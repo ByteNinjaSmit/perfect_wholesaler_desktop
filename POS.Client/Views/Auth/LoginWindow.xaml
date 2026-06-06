@@ -1,0 +1,190 @@
+<Window x:Class="POS.Client.Views.Auth.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="Login - Perfect Wholesaler POS"
+        Icon="/Resources/Icons/app.ico"
+        Width="440" Height="520"
+        MinWidth="380" MinHeight="460"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent">
+
+    <Window.Resources>
+        <Style x:Key="LoginInputStyle" TargetType="TextBox">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="8,7"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+        </Style>
+        <Style x:Key="LoginPasswordStyle" TargetType="PasswordBox">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="8,7"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+        </Style>
+        <Style x:Key="LoginButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#4A235A"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#6B3A7D"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#7B1FA2"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <!-- Mouse drag on title area -->
+    <Border CornerRadius="8" ClipToBounds="True"
+            MouseLeftButtonDown="Border_MouseLeftButtonDown">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.3" Color="#000000"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Border Grid.Row="0" Background="White" CornerRadius="8,8,0,0" Padding="0,20,0,14">
+                <Grid>
+                    <!-- Close button -->
+                    <Button Content="✕" Width="28" Height="28"
+                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Margin="0,4,8,0"
+                            Click="CloseButton_Click"
+                            Background="Transparent" Foreground="#888888"
+                            BorderThickness="0" FontSize="14" Cursor="Hand"/>
+
+                    <!-- Logo -->
+                    <StackPanel HorizontalAlignment="Center">
+                        <Image Source="/Resources/Images/perfectwholesalerlogo.png"
+                               Width="160" Height="120"
+                               Stretch="Uniform"
+                               HorizontalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="Billing Software"
+                                   FontSize="12" FontFamily="Segoe UI"
+                                   Foreground="#666666"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Form -->
+            <Border Grid.Row="1" Background="#FFF8E8">
+                <StackPanel Margin="40,24,40,16">
+
+                    <!-- Error -->
+                    <Border Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
+                            CornerRadius="4" Padding="10,8" Margin="0,0,0,14"
+                            Visibility="{Binding HasError, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828"
+                                   FontSize="12" TextWrapping="Wrap"/>
+                    </Border>
+
+                    <!-- Username -->
+                    <TextBlock Text="Username / Mobile" FontSize="12" FontWeight="SemiBold"
+                               Foreground="#666666" Margin="0,0,0,4"/>
+                    <Border BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="4"
+                            Background="White" Margin="0,0,0,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="38"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="#F3E5F5" CornerRadius="3,0,0,3">
+                                <TextBlock Text="👤" FontSize="16" HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBox Grid.Column="1" x:Name="UsernameBox"
+                                     Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource LoginInputStyle}"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Password -->
+                    <TextBlock Text="Password" FontSize="12" FontWeight="SemiBold"
+                               Foreground="#666666" Margin="0,0,0,4"/>
+                    <Border BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="4"
+                            Background="White" Margin="0,0,0,24">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="38"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="#F3E5F5" CornerRadius="3,0,0,3">
+                                <TextBlock Text="🔒" FontSize="16" HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+                            <PasswordBox Grid.Column="1" x:Name="PasswordBox"
+                                         Style="{StaticResource LoginPasswordStyle}"
+                                         PasswordChanged="PasswordBox_PasswordChanged"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Login Button -->
+                    <Button x:Name="LoginBtn"
+                            Height="44"
+                            Style="{StaticResource LoginButtonStyle}"
+                            Command="{Binding LoginCommand}"
+                            IsEnabled="{Binding IsLoginEnabled}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="LoginBtnText" Text="Sign In"
+                                       FontSize="15" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Busy indicator -->
+                    <TextBlock Text="{Binding StatusMessage}"
+                               FontSize="12" Foreground="#4A235A"
+                               HorizontalAlignment="Center" Margin="0,8,0,0"
+                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Footer -->
+            <Border Grid.Row="2" Background="#EEEEEE" CornerRadius="0,0,8,8" Padding="20,10">
+                <Grid>
+                    <TextBlock Text="{Binding FirmName}" FontSize="11" Foreground="#888888"/>
+                    <TextBlock Text="{Binding AppVersion}" FontSize="11" Foreground="#888888"
+                               HorizontalAlignment="Right"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

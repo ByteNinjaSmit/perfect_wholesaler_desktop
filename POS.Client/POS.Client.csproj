@@ -1,0 +1,47 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <ApplicationIcon>Resources\Icons\app.ico</ApplicationIcon>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Product>Perfect Wholesaler POS</Product>
+    <Company>Perfect Wholesaler</Company>
+    <Copyright>Copyright © Perfect Wholesaler 2025</Copyright>
+    <Description>Billing and Inventory Management Software</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="appsettings.Production.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <Resource Include="Resources\Images\perfectwholesalerlogo.png"/>
+    <Resource Include="Resources\Icons\app.ico"/>
+  </ItemGroup>
+
+  <!-- dotnet watch: ignore generated folders, only watch source files -->
+  <ItemGroup>
+    <Watch Include="**\*.cs"          Exclude="bin\**;obj\**" />
+    <Watch Include="**\*.xaml"        Exclude="bin\**;obj\**" />
+    <Watch Include="appsettings*.json" />
+  </ItemGroup>
+
+</Project>

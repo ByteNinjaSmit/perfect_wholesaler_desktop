@@ -1,0 +1,101 @@
+﻿using System.Windows;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using POS.Client.Services;
+using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels;
+using POS.Client.Views;
+using POS.Client.Views.Auth;
+using POS.Client.Views.Dashboard;
+using POS.Client.Views.Purchase;
+using POS.Client.Views.Sales;
+
+namespace POS.Client;
+
+public partial class App : Application
+{
+    private ServiceProvider _serviceProvider = null!;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        var config = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: false)
+            .Build();
+
+        var services = new ServiceCollection();
+        ConfigureServices(services, config);
+        _serviceProvider = services.BuildServiceProvider();
+
+        var loginWindow = _serviceProvider.GetRequiredService<LoginWindow>();
+        var loggedIn = loginWindow.ShowDialog();
+
+        if (loggedIn == true)
+        {
+            var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+            mainWindow.Show();
+        }
+        else
+        {
+            Shutdown();
+        }
+    }
+
+    private static void ConfigureServices(IServiceCollection services, IConfiguration config)
+    {
+        var baseUrl = config["ApiSettings:BaseUrl"] ?? "http://localhost:5000/api";
+        var timeout = int.Parse(config["ApiSettings:Timeout"] ?? "30");
+
+        // Auth HTTP client (no auth handler — used for login itself)
+        services.AddHttpClient("POSAuth", client =>
+        {
+            client.BaseAddress = new Uri(baseUrl + "/");
+            client.Timeout = TimeSpan.FromSeconds(timeout);
+            client.DefaultRequestHeaders.Add("Accept", "application/json");
+        });
+
+        // Authenticated HTTP client — attaches JWT to every request
+        services.AddTransient<AuthenticatedHttpHandler>();
+        services.AddHttpClient("POS", client =>
+        {
+            client.BaseAddress = new Uri(baseUrl + "/");
+            client.Timeout = TimeSpan.FromSeconds(timeout);
+            client.DefaultRequestHeaders.Add("Accept", "application/json");
+        })
+        .AddHttpMessageHandler<AuthenticatedHttpHandler>();
+
+        // Services
+        services.AddSingleton<IAuthService, AuthService>();
+        services.AddSingleton<INavigationService, NavigationService>();
+        services.AddTransient<IProductService, ProductService>();
+        services.AddTransient<ICustomerService, CustomerService>();
+        services.AddTransient<ISalesService, SalesService>();
+        services.AddTransient<IPurchaseService, PurchaseService>();
+        services.AddTransient<IInventoryService, InventoryService>();
+
+        // ViewModels
+        services.AddSingleton<MainViewModel>();
+        services.AddTransient<DashboardViewModel>();
+        services.AddTransient<SalesViewModel>();
+        services.AddTransient<PurchaseViewModel>();
+        services.AddTransient<LoginViewModel>();
+
+        // Views
+        services.AddSingleton<MainWindow>();
+        services.AddTransient<LoginWindow>();
+        services.AddTransient<DashboardView>();
+        services.AddTransient<SalesView>();
+        services.AddTransient<PurchaseView>();
+
+        services.AddSingleton<IServiceProvider>(sp => sp);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _serviceProvider?.Dispose();
+        base.OnExit(e);
+    }
+}
+

@@ -1,0 +1,76 @@
+<Window x:Class="POS.Client.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:POS.Client.ViewModels"
+        mc:Ignorable="d"
+        Title="Perfect Wholesaler POS - Billing Software"
+        Icon="/Resources/Icons/app.ico"
+        Height="768" Width="1366"
+        MinHeight="600" MinWidth="1024"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource AppBackgroundBrush}">
+
+    <Window.InputBindings>
+        <KeyBinding Key="F2" Command="{Binding NavigateToSalesCommand}"/>
+        <KeyBinding Key="F9" Command="{Binding NavigateToInventoryCommand}"/>
+        <KeyBinding Key="F10" Command="{Binding NavigateToReportsCommand}"/>
+    </Window.InputBindings>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="36"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="24"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top Navigation Bar -->
+        <Border Grid.Row="0" Background="{StaticResource PrimaryHeaderBrush}">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left"
+                           Text="Speed ERP - Perfect Wholesaler Billing Software"
+                           Foreground="White" FontSize="13" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="10,0"/>
+
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Dashboard"
+                            Command="{Binding NavigateToDashboardCommand}"/>
+                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Menu"/>
+                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Reports"
+                            Command="{Binding NavigateToReportsCommand}"/>
+                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Firms"/>
+                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Barcode"/>
+                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Settings"
+                            Command="{Binding NavigateToSettingsCommand}"/>
+                    <Button Style="{StaticResource TopNavButtonStyle}" Content="SMS"/>
+                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Logout"
+                            Command="{Binding LogoutCommand}"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0">
+                    <TextBlock Text="{Binding CurrentUser}" Foreground="White" FontSize="12"
+                               VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Text="{Binding CurrentTime}" Foreground="White" FontSize="12"
+                               VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock Text="{Binding CurrentDate}" Foreground="White" FontSize="12"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Main Content Area -->
+        <ContentControl Grid.Row="1" x:Name="MainContent"/>
+
+        <!-- Status Bar -->
+        <Border Grid.Row="2" Background="{StaticResource PrimaryHeaderBrush}">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left"
+                           Text="Sale Bill=>Alt+1 | Purchase Bill=>Alt+2 | Receipt=>Alt+3 | Item Add/List=>F9 | Account Add/List=>F10 | Save=>F2"
+                           Foreground="White" FontSize="11" VerticalAlignment="Center" Margin="6,0"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding FirmName}"
+                           Foreground="White" FontSize="11" VerticalAlignment="Center" Margin="10,0"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

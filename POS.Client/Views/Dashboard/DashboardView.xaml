@@ -1,0 +1,222 @@
+<UserControl x:Class="POS.Client.Views.Dashboard.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Background="{StaticResource AppBackgroundBrush}">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="190"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="130"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Menu -->
+        <Border Grid.Column="0" Background="{StaticResource LeftMenuBgBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+            <StackPanel>
+                <Button Style="{StaticResource MenuButtonStyle}"
+                        Command="{Binding NewBillCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#x1F6CD;" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="New Bill (N)" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource MenuButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#x1F4CB;" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Item List (I)" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource MenuButtonStyle}"
+                        Command="{Binding OpenStockCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#x1F4E6;" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Stock (S)" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource MenuButtonStyle}"
+                        Command="{Binding OpenPurchaseCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#x1F6D2;" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Purchase (P)" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource MenuButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#x1F464;" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Users (U)" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource MenuButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#x1F4B3;" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Payments (A)" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource MenuButtonStyle}"
+                        Command="{Binding OpenReportsCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#x1F4CA;" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Reports (R)" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource MenuButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#x2139;" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="About us (W)" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- Center - Stock Grid + Stats -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Stats Bar -->
+            <Grid Grid.Row="0" Margin="8,6,8,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="{StaticResource SuccessBrush}" CornerRadius="4" Margin="2" Padding="10,8">
+                    <StackPanel>
+                        <TextBlock Text="Today's Sales" Foreground="White" FontSize="11"/>
+                        <TextBlock Text="{Binding TodaySales, StringFormat='₹ {0:N2}'}"
+                                   Foreground="White" FontSize="18" FontWeight="Bold"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Background="{StaticResource InfoBrush}" CornerRadius="4" Margin="2" Padding="10,8">
+                    <StackPanel>
+                        <TextBlock Text="Today's Purchase" Foreground="White" FontSize="11"/>
+                        <TextBlock Text="{Binding TodayPurchase, StringFormat='₹ {0:N2}'}"
+                                   Foreground="White" FontSize="18" FontWeight="Bold"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Background="{StaticResource WarningBrush}" CornerRadius="4" Margin="2" Padding="10,8">
+                    <StackPanel>
+                        <TextBlock Text="Receivable" Foreground="White" FontSize="11"/>
+                        <TextBlock Text="{Binding TotalReceivable, StringFormat='₹ {0:N2}'}"
+                                   Foreground="White" FontSize="18" FontWeight="Bold"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="3" Background="{StaticResource DangerBrush}" CornerRadius="4" Margin="2" Padding="10,8">
+                    <StackPanel>
+                        <TextBlock Text="Low Stock Items" Foreground="White" FontSize="11"/>
+                        <TextBlock Text="{Binding LowStockCount}" Foreground="White" FontSize="18" FontWeight="Bold"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Stock Grid -->
+            <Border Grid.Row="1" Margin="8,0,8,8"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                    Background="{StaticResource WhiteBrush}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Background="{StaticResource GridHeaderBrush}" LastChildFill="False">
+                        <TextBlock DockPanel.Dock="Left" Text="Stock Overview"
+                                   FontWeight="SemiBold" FontSize="13" Margin="8,6"/>
+                        <Button DockPanel.Dock="Right" Content="Export To Excel"
+                                Style="{StaticResource ActionButtonStyle}" Margin="6,4"/>
+                        <Button DockPanel.Dock="Right" Content="&#x21BB;"
+                                Style="{StaticResource ActionButtonStyle}" Margin="0,4,4,4"
+                                Command="{Binding LoadCommand}"/>
+                    </DockPanel>
+
+                    <DataGrid Grid.Row="1" Style="{StaticResource POSDataGridStyle}"
+                              ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                              ItemsSource="{Binding StockItems}"
+                              IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="60"/>
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTextColumn Header="Batch" Binding="{Binding Batch}" Width="100"/>
+                            <DataGridTemplateColumn Header="Stock" Width="80">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Stock}"
+                                                   HorizontalAlignment="Center"
+                                                   FontWeight="SemiBold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="Black"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Stock}" Value="-2">
+                                                            <Setter Property="Foreground" Value="Red"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Stock}" Value="0">
+                                                            <Setter Property="Foreground" Value="DarkOrange"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Right Quick Actions Panel -->
+        <Border Grid.Column="2" Background="{StaticResource RightPanelBgBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0">
+            <StackPanel Margin="6">
+                <TextBlock Text="Quick Actions" FontWeight="SemiBold" FontSize="12"
+                           Foreground="{StaticResource AccentTextBrush}" Margin="0,4,0,8"
+                           HorizontalAlignment="Center"/>
+
+                <Button Content="Save Backup" Style="{StaticResource ActionButtonStyle}"
+                        Margin="2,3" HorizontalAlignment="Stretch"/>
+                <Button Content="Barcode Print" Style="{StaticResource ActionButtonStyle}"
+                        Margin="2,3" HorizontalAlignment="Stretch"/>
+                <Button Content="Bulk Barcode" Style="{StaticResource ActionButtonStyle}"
+                        Margin="2,3" HorizontalAlignment="Stretch"/>
+                <Button Content="SMS" Style="{StaticResource ActionButtonStyle}"
+                        Margin="2,3" HorizontalAlignment="Stretch"/>
+
+                <Separator Style="{StaticResource HSeparator}" Margin="0,8"/>
+
+                <Button Content="Sale Return" Style="{StaticResource ActionButtonStyle}"
+                        Margin="2,3" HorizontalAlignment="Stretch"/>
+                <Button Content="Purchase Return" Style="{StaticResource ActionButtonStyle}"
+                        Margin="2,3" HorizontalAlignment="Stretch"/>
+
+                <Separator Style="{StaticResource HSeparator}" Margin="0,8"/>
+
+                <TextBlock Text="{Binding CurrentDate}" FontSize="11"
+                           Foreground="{StaticResource SecondaryTextBrush}"
+                           HorizontalAlignment="Center" Margin="0,2"/>
+                <TextBlock Text="{Binding CurrentTime}" FontSize="18" FontWeight="Bold"
+                           Foreground="{StaticResource AccentTextBrush}"
+                           HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

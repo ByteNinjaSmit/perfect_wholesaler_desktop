@@ -1,0 +1,56 @@
+using System.Net.Http;
+using System.Net.Http.Json;
+using POS.Client.DTOs;
+using POS.Client.Models;
+using POS.Client.Services.Interfaces;
+
+namespace POS.Client.Services;
+
+public class SalesService : ISalesService
+{
+    private readonly HttpClient _http;
+
+    public SalesService(IHttpClientFactory factory)
+    {
+        _http = factory.CreateClient("POS");
+    }
+
+    public async Task<ApiResponse<SaleInvoice>> CreateAsync(SaleInvoice invoice)
+    {
+        var resp = await _http.PostAsJsonAsync("sales", invoice);
+        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>() ?? new ApiResponse<SaleInvoice> { Success = false };
+    }
+
+    public async Task<SaleInvoice?> GetByIdAsync(int id)
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<SaleInvoice>>($"sales/{id}");
+        return resp?.Data;
+    }
+
+    public async Task<SaleInvoice?> GetByBillNoAsync(string billNo)
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<SaleInvoice>>($"sales/billno/{Uri.EscapeDataString(billNo)}");
+        return resp?.Data;
+    }
+
+    public async Task<PagedResponse<SaleInvoice>> GetAllAsync(DateTime? from = null, DateTime? to = null, int page = 1, int pageSize = 50)
+    {
+        var url = $"sales?page={page}&pageSize={pageSize}";
+        if (from.HasValue) url += $"&from={from.Value:yyyy-MM-dd}";
+        if (to.HasValue) url += $"&to={to.Value:yyyy-MM-dd}";
+        var resp = await _http.GetFromJsonAsync<ApiResponse<PagedResponse<SaleInvoice>>>(url);
+        return resp?.Data ?? new PagedResponse<SaleInvoice>();
+    }
+
+    public async Task<ApiResponse<SaleInvoice>> UpdateAsync(SaleInvoice invoice)
+    {
+        var resp = await _http.PutAsJsonAsync($"sales/{invoice.Id}", invoice);
+        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>() ?? new ApiResponse<SaleInvoice> { Success = false };
+    }
+
+    public async Task<string> GetNextBillNoAsync()
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<string>>("sales/next-billno");
+        return resp?.Data ?? string.Empty;
+    }
+}

@@ -1,0 +1,106 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using POS.Client.Models;
+using POS.Client.Services.Interfaces;
+
+namespace POS.Client.ViewModels;
+
+public partial class DashboardViewModel : BaseViewModel
+{
+    private readonly IInventoryService _inventoryService;
+    private readonly INavigationService _navigationService;
+
+    [ObservableProperty] private decimal _todaySales;
+    [ObservableProperty] private decimal _todayPurchase;
+    [ObservableProperty] private int _totalProducts;
+    [ObservableProperty] private int _lowStockCount;
+    [ObservableProperty] private decimal _totalReceivable;
+    [ObservableProperty] private decimal _totalPayable;
+    [ObservableProperty] private string _currentDate = DateTime.Now.ToString("dd MMMM yyyy");
+    [ObservableProperty] private string _currentTime = DateTime.Now.ToString("hh:mm tt");
+
+    public ObservableCollection<StockItem> StockItems { get; } = new();
+    public ObservableCollection<RecentSale> RecentSales { get; } = new();
+
+    public DashboardViewModel(IInventoryService inventoryService, INavigationService navigationService)
+    {
+        _inventoryService = inventoryService;
+        _navigationService = navigationService;
+
+        StartClock();
+    }
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        SetBusy(true, "Loading dashboard...");
+        try
+        {
+            var stats = await _inventoryService.GetDashboardStatsAsync();
+            TodaySales = stats.TodaySales;
+            TodayPurchase = stats.TodayPurchase;
+            TotalProducts = stats.TotalProducts;
+            LowStockCount = stats.LowStockCount;
+            TotalReceivable = stats.TotalReceivable;
+            TotalPayable = stats.TotalPayable;
+
+            StockItems.Clear();
+            foreach (var item in stats.LowStockItems) StockItems.Add(item);
+
+            RecentSales.Clear();
+            foreach (var sale in stats.RecentSales) RecentSales.Add(sale);
+        }
+        catch (Exception ex)
+        {
+            SetError($"Failed to load dashboard: {ex.Message}");
+            LoadMockData();
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    [RelayCommand]
+    public void NewBill() => _navigationService.NavigateTo("Sales");
+
+    [RelayCommand]
+    public void OpenPurchase() => _navigationService.NavigateTo("Purchase");
+
+    [RelayCommand]
+    public void OpenReports() => _navigationService.NavigateTo("Reports");
+
+    [RelayCommand]
+    public void OpenStock() => _navigationService.NavigateTo("Inventory");
+
+    private void LoadMockData()
+    {
+        TodaySales = 15420.50m;
+        TodayPurchase = 8200.00m;
+        TotalProducts = 142;
+        LowStockCount = 7;
+        TotalReceivable = 45000m;
+        TotalPayable = 12500m;
+
+        StockItems.Clear();
+        StockItems.Add(new StockItem { Id = 405, Name = "SHIRT", Batch = "", Stock = 1 });
+        StockItems.Add(new StockItem { Id = 406, Name = "pant", Batch = "", Stock = -2 });
+        StockItems.Add(new StockItem { Id = 406, Name = "pant", Batch = "", Stock = 0 });
+        StockItems.Add(new StockItem { Id = 406, Name = "pant", Batch = "", Stock = 6 });
+    }
+
+    private void StartClock()
+    {
+        var timer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        timer.Tick += (_, _) =>
+        {
+            CurrentTime = DateTime.Now.ToString("hh:mm tt");
+            CurrentDate = DateTime.Now.ToString("dd MMMM yyyy");
+        };
+        timer.Start();
+    }
+}
