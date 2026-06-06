@@ -16,7 +16,7 @@ public partial class LoginWindow : Window
         DataContext = viewModel;
 
         viewModel.LoginSuccess += OnLoginSuccess;
-        Loaded += (_, _) => UsernameBox.Focus();
+        Loaded += (_, _) => EmailBox.Focus();
     }
 
     private void OnLoginSuccess(object? sender, UserInfo user)

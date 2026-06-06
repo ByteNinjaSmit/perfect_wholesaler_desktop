@@ -20,6 +20,9 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Prevent WPF auto-shutdown when LoginWindow closes (no open windows momentarily)
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
         var config = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json", optional: false)
@@ -34,7 +37,9 @@ public partial class App : Application
 
         if (loggedIn == true)
         {
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+            Application.Current.MainWindow = mainWindow;
             mainWindow.Show();
         }
         else

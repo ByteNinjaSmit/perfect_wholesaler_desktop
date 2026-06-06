@@ -117,8 +117,8 @@
                                    FontSize="12" TextWrapping="Wrap"/>
                     </Border>
 
-                    <!-- Username -->
-                    <TextBlock Text="Username / Mobile" FontSize="12" FontWeight="SemiBold"
+                    <!-- Email -->
+                    <TextBlock Text="Email Address" FontSize="12" FontWeight="SemiBold"
                                Foreground="#666666" Margin="0,0,0,4"/>
                     <Border BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="4"
                             Background="White" Margin="0,0,0,14">
@@ -128,11 +128,11 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Background="#F3E5F5" CornerRadius="3,0,0,3">
-                                <TextBlock Text="👤" FontSize="16" HorizontalAlignment="Center"
+                                <TextBlock Text="📧" FontSize="16" HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
                             </Border>
-                            <TextBox Grid.Column="1" x:Name="UsernameBox"
-                                     Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Grid.Column="1" x:Name="EmailBox"
+                                     Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"
                                      Style="{StaticResource LoginInputStyle}"/>
                         </Grid>
                     </Border>

@@ -9,7 +9,7 @@ public partial class LoginViewModel : BaseViewModel
 {
     private readonly IAuthService _authService;
 
-    [ObservableProperty] private string _username = string.Empty;
+    [ObservableProperty] private string _email = string.Empty;
     [ObservableProperty] private string _password = string.Empty;
     [ObservableProperty] private string _firmName = "Perfect Wholesaler";
     [ObservableProperty] private bool _isLoginEnabled = true;
@@ -25,9 +25,9 @@ public partial class LoginViewModel : BaseViewModel
     [RelayCommand]
     public async Task LoginAsync()
     {
-        if (string.IsNullOrWhiteSpace(Username))
+        if (string.IsNullOrWhiteSpace(Email))
         {
-            SetError("Username is required.");
+            SetError("Email address is required.");
             return;
         }
         if (string.IsNullOrWhiteSpace(Password))
@@ -44,7 +44,7 @@ public partial class LoginViewModel : BaseViewModel
         {
             var result = await _authService.LoginAsync(new LoginRequest
             {
-                Username = Username.Trim(),
+                Email    = Email.Trim(),
                 Password = Password
             });
 

@@ -3,73 +3,111 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:vm="clr-namespace:POS.Client.ViewModels"
         mc:Ignorable="d"
-        Title="Perfect Wholesaler POS - Billing Software"
+        Title="Perfect Wholesaler | Billing Software"
         Icon="/Resources/Icons/app.ico"
         Height="768" Width="1366"
         MinHeight="600" MinWidth="1024"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource AppBackgroundBrush}">
+        Background="{StaticResource SpeedWindowBgBrush}">
+
+    <Window.Resources>
+        <Style x:Key="SpeedMenuItemStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource SpeedMenuTextBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background"
+                                        Value="{StaticResource SpeedMenuHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#C8D8EE"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
     <Window.InputBindings>
-        <KeyBinding Key="F2" Command="{Binding NavigateToSalesCommand}"/>
-        <KeyBinding Key="F9" Command="{Binding NavigateToInventoryCommand}"/>
+        <KeyBinding Key="F2"  Command="{Binding NavigateToSalesCommand}"/>
+        <KeyBinding Key="F9"  Command="{Binding NavigateToInventoryCommand}"/>
         <KeyBinding Key="F10" Command="{Binding NavigateToReportsCommand}"/>
     </Window.InputBindings>
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="36"/>
+            <RowDefinition Height="30"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="24"/>
+            <RowDefinition Height="22"/>
         </Grid.RowDefinitions>
 
-        <!-- Top Navigation Bar -->
-        <Border Grid.Row="0" Background="{StaticResource PrimaryHeaderBrush}">
+        <!-- Top Menu Bar — Speed ERP style (white, dark text) -->
+        <Border Grid.Row="0"
+                Background="{StaticResource SpeedMenuBgBrush}"
+                BorderBrush="{StaticResource SpeedMenuBorderBrush}"
+                BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left"
-                           Text="Speed ERP - Perfect Wholesaler Billing Software"
-                           Foreground="White" FontSize="13" FontWeight="SemiBold"
-                           VerticalAlignment="Center" Margin="10,0"/>
 
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Dashboard"
-                            Command="{Binding NavigateToDashboardCommand}"/>
-                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Menu"/>
-                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Reports"
-                            Command="{Binding NavigateToReportsCommand}"/>
-                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Firms"/>
-                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Barcode"/>
-                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Settings"
-                            Command="{Binding NavigateToSettingsCommand}"/>
-                    <Button Style="{StaticResource TopNavButtonStyle}" Content="SMS"/>
-                    <Button Style="{StaticResource TopNavButtonStyle}" Content="Logout"
-                            Command="{Binding LogoutCommand}"/>
-                </StackPanel>
+                <!-- Right: User name -->
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding CurrentUser}"
+                           FontSize="13" FontFamily="Segoe UI" FontWeight="SemiBold"
+                           Foreground="{StaticResource SpeedMenuTextBrush}"
+                           VerticalAlignment="Center" Margin="16,0"/>
 
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0">
-                    <TextBlock Text="{Binding CurrentUser}" Foreground="White" FontSize="12"
-                               VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <TextBlock Text="{Binding CurrentTime}" Foreground="White" FontSize="12"
-                               VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBlock Text="{Binding CurrentDate}" Foreground="White" FontSize="12"
-                               VerticalAlignment="Center"/>
-                </StackPanel>
+                <!-- Menu items -->
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dashboard"
+                        Command="{Binding NavigateToDashboardCommand}"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Menu"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Reports"
+                        Command="{Binding NavigateToReportsCommand}"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Firms"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Barcode"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Settings"
+                        Command="{Binding NavigateToSettingsCommand}"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="SMS"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Logout"
+                        Command="{Binding LogoutCommand}"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Close POS"
+                        Click="ClosePOS_Click"/>
             </DockPanel>
         </Border>
 
         <!-- Main Content Area -->
         <ContentControl Grid.Row="1" x:Name="MainContent"/>
 
-        <!-- Status Bar -->
-        <Border Grid.Row="2" Background="{StaticResource PrimaryHeaderBrush}">
+        <!-- Status Bar — Speed ERP style (light gray, dark text) -->
+        <Border Grid.Row="2"
+                Background="{StaticResource SpeedStatusBgBrush}"
+                BorderBrush="{StaticResource SpeedMenuBorderBrush}"
+                BorderThickness="0,1,0,0">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left"
                            Text="Sale Bill=>Alt+1 | Purchase Bill=>Alt+2 | Receipt=>Alt+3 | Item Add/List=>F9 | Account Add/List=>F10 | Save=>F2"
-                           Foreground="White" FontSize="11" VerticalAlignment="Center" Margin="6,0"/>
-                <TextBlock DockPanel.Dock="Right" Text="{Binding FirmName}"
-                           Foreground="White" FontSize="11" VerticalAlignment="Center" Margin="10,0"/>
+                           Foreground="{StaticResource SpeedStatusTextBrush}"
+                           FontSize="11" FontFamily="Segoe UI"
+                           VerticalAlignment="Center" Margin="6,0"/>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding FirmName}"
+                           Foreground="{StaticResource SpeedStatusTextBrush}"
+                           FontSize="11" FontFamily="Segoe UI"
+                           VerticalAlignment="Center" Margin="10,0"/>
             </DockPanel>
         </Border>
     </Grid>

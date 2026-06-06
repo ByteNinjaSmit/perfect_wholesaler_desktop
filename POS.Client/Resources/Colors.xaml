@@ -45,6 +45,25 @@
     <Color x:Key="GridRowAlternateColor">#F9FBE7</Color>
     <Color x:Key="GridRowSelectedColor">#BBDEFB</Color>
 
+    <!-- Speed ERP Clone Theme -->
+    <Color x:Key="SpeedWindowBgColor">#D6E4F0</Color>
+    <Color x:Key="SpeedMenuBgColor">#FFFFFF</Color>
+    <Color x:Key="SpeedMenuTextColor">#1A1A1A</Color>
+    <Color x:Key="SpeedMenuHoverColor">#E4EFF8</Color>
+    <Color x:Key="SpeedMenuBorderColor">#BBBBBB</Color>
+    <Color x:Key="SpeedLeftBtnTextColor">#1A3055</Color>
+    <Color x:Key="SpeedLeftBtnHoverColor">#EDF4FF</Color>
+    <Color x:Key="SpeedLeftBtnPressColor">#D9EBFF</Color>
+    <Color x:Key="SpeedRightBtnBorderColor">#AAAAAA</Color>
+    <Color x:Key="SpeedRightBtnHoverColor">#E8F0FF</Color>
+    <Color x:Key="SpeedExcelGreenColor">#1A7C34</Color>
+    <Color x:Key="SpeedStatusBgColor">#F0F0F0</Color>
+    <Color x:Key="SpeedStatusTextColor">#333333</Color>
+    <Color x:Key="SpeedMarathiOrangeColor">#E65100</Color>
+    <Color x:Key="SpeedGridHeaderColor">#D5E8F5</Color>
+    <Color x:Key="SpeedPanelBorderColor">#CCCCCC</Color>
+    <Color x:Key="SpeedBtnSepColor">#DDDDDD</Color>
+
     <!-- Brushes -->
     <SolidColorBrush x:Key="PrimaryHeaderBrush" Color="{StaticResource PrimaryHeaderColor}"/>
     <SolidColorBrush x:Key="PrimaryHeaderLightBrush" Color="{StaticResource PrimaryHeaderLightColor}"/>
@@ -73,5 +92,24 @@
     <SolidColorBrush x:Key="SectionBgBrush" Color="{StaticResource SectionBgColor}"/>
     <SolidColorBrush x:Key="GridRowAlternateBrush" Color="{StaticResource GridRowAlternateColor}"/>
     <SolidColorBrush x:Key="GridRowSelectedBrush" Color="{StaticResource GridRowSelectedColor}"/>
+
+    <!-- Speed ERP Clone Brushes -->
+    <SolidColorBrush x:Key="SpeedWindowBgBrush"      Color="{StaticResource SpeedWindowBgColor}"/>
+    <SolidColorBrush x:Key="SpeedMenuBgBrush"         Color="{StaticResource SpeedMenuBgColor}"/>
+    <SolidColorBrush x:Key="SpeedMenuTextBrush"       Color="{StaticResource SpeedMenuTextColor}"/>
+    <SolidColorBrush x:Key="SpeedMenuHoverBrush"      Color="{StaticResource SpeedMenuHoverColor}"/>
+    <SolidColorBrush x:Key="SpeedMenuBorderBrush"     Color="{StaticResource SpeedMenuBorderColor}"/>
+    <SolidColorBrush x:Key="SpeedLeftBtnTextBrush"    Color="{StaticResource SpeedLeftBtnTextColor}"/>
+    <SolidColorBrush x:Key="SpeedLeftBtnHoverBrush"   Color="{StaticResource SpeedLeftBtnHoverColor}"/>
+    <SolidColorBrush x:Key="SpeedLeftBtnPressBrush"   Color="{StaticResource SpeedLeftBtnPressColor}"/>
+    <SolidColorBrush x:Key="SpeedRightBtnBorderBrush" Color="{StaticResource SpeedRightBtnBorderColor}"/>
+    <SolidColorBrush x:Key="SpeedRightBtnHoverBrush"  Color="{StaticResource SpeedRightBtnHoverColor}"/>
+    <SolidColorBrush x:Key="SpeedExcelGreenBrush"     Color="{StaticResource SpeedExcelGreenColor}"/>
+    <SolidColorBrush x:Key="SpeedStatusBgBrush"       Color="{StaticResource SpeedStatusBgColor}"/>
+    <SolidColorBrush x:Key="SpeedStatusTextBrush"     Color="{StaticResource SpeedStatusTextColor}"/>
+    <SolidColorBrush x:Key="SpeedMarathiOrangeBrush"  Color="{StaticResource SpeedMarathiOrangeColor}"/>
+    <SolidColorBrush x:Key="SpeedGridHeaderBrush"     Color="{StaticResource SpeedGridHeaderColor}"/>
+    <SolidColorBrush x:Key="SpeedPanelBorderBrush"    Color="{StaticResource SpeedPanelBorderColor}"/>
+    <SolidColorBrush x:Key="SpeedBtnSepBrush"         Color="{StaticResource SpeedBtnSepColor}"/>
 
 </ResourceDictionary>

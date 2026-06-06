@@ -18,6 +18,7 @@ public class StockItem
     public string Name { get; set; } = string.Empty;
     public string Batch { get; set; } = string.Empty;
     public int Stock { get; set; }
+    public bool IsNegative => Stock < 0;
 }
 
 public class RecentSale

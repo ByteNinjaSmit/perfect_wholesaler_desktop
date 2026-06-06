@@ -27,7 +27,7 @@ public partial class MainViewModel : BaseViewModel
         if (authService.CurrentUser != null)
             CurrentUser = authService.CurrentUser.FullName.Length > 0
                 ? authService.CurrentUser.FullName
-                : authService.CurrentUser.Username;
+                : authService.CurrentUser.Email;
 
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         timer.Tick += (_, _) =>
@@ -58,7 +58,7 @@ public partial class MainViewModel : BaseViewModel
             if (_authService.CurrentUser != null)
                 CurrentUser = _authService.CurrentUser.FullName.Length > 0
                     ? _authService.CurrentUser.FullName
-                    : _authService.CurrentUser.Username;
+                    : _authService.CurrentUser.Email;
             _navigationService.NavigateTo("Dashboard");
         }
         else
