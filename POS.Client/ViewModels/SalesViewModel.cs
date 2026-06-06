@@ -64,19 +64,48 @@ public partial class SalesViewModel : BaseViewModel
     [ObservableProperty] private string _printerStatus = "Connected";
     [ObservableProperty] private string _internetStatus = "Online";
 
+    // Past Bills Panel
+    [ObservableProperty] private bool _isPastBillsPanelVisible;
+
+    public class PastBillDto
+    {
+        public string HeaderText { get; set; } = string.Empty;
+        public string SubText { get; set; } = string.Empty;
+        public bool IsHighlighted { get; set; }
+    }
+
+    public ObservableCollection<PastBillDto> DummyPastBills { get; } = new();
+
     private Product? _selectedProduct;
     private int? _selectedCustomerId;
 
     public ObservableCollection<SaleInvoiceItem> InvoiceItems { get; } = new();
     public ObservableCollection<Product> ProductSuggestions { get; } = new();
     public ObservableCollection<Customer> CustomerSuggestions { get; } = new();
-    public List<string> BillTypes { get; } = new() { "Cash", "Credit", "Online", "Cheque" };
+    public List<string> BillTypes { get; } = new() { "Cash", "Credit" };
+
+    [RelayCommand]
+    public void ToggleBillType()
+    {
+        BillType = BillType == "Cash" ? "Credit" : "Cash";
+    }
+
+    [RelayCommand]
+    public void TogglePastBillsPanel()
+    {
+        IsPastBillsPanelVisible = !IsPastBillsPanelVisible;
+    }
 
     public SalesViewModel(IProductService productService, ICustomerService customerService, ISalesService salesService)
     {
         _productService = productService;
         _customerService = customerService;
         _salesService = salesService;
+
+        // Dummy data for design
+        DummyPastBills.Add(new PastBillDto { HeaderText = "(SALE)Bill No: 3 DT:. 14/04/26 02:27 P", SubText = "Rs.280", IsHighlighted = false });
+        DummyPastBills.Add(new PastBillDto { HeaderText = "(SALE)Bill No: 2 DT:. 14/04/26 02:27 P", SubText = "Rs.280", IsHighlighted = true });
+        DummyPastBills.Add(new PastBillDto { HeaderText = "([E] SALE)Bill No: 1 ani DT:. 14/04/26", SubText = "02:27 P Rs.2000", IsHighlighted = false });
     }
 
     [RelayCommand]

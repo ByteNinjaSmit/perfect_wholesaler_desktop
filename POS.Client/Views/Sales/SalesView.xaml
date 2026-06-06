@@ -7,15 +7,16 @@
              Background="White">
 
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
         <!-- Sale Invoice palette -->
         <SolidColorBrush x:Key="SaleFormBg"         Color="#F0F0F0"/>
         <SolidColorBrush x:Key="SaleTitleBox"        Color="#411A42"/>
         <SolidColorBrush x:Key="SaleBtnBg"           Color="#BFC8FA"/>
         <SolidColorBrush x:Key="SaleBtnBorder"       Color="#9DAAF0"/>
-        <SolidColorBrush x:Key="SaleBtnText"         Color="#0000A0"/>
+        <SolidColorBrush x:Key="SaleBtnText"         Color="#000066"/>
         <SolidColorBrush x:Key="SaleGridHeader"      Color="#E2F1E5"/>
-        <SolidColorBrush x:Key="SaleGridHeaderFg"    Color="#004422"/>
+        <SolidColorBrush x:Key="SaleGridHeaderFg"    Color="#000000"/>
         <SolidColorBrush x:Key="SaleGrandTotalFg"    Color="#004422"/>
         <SolidColorBrush x:Key="SaleBillTypeFg"      Color="#0000FF"/>
         <SolidColorBrush x:Key="SaleOnlineFg"        Color="#000000"/>
@@ -27,8 +28,9 @@
             <Setter Property="Background"   Value="{StaticResource SaleBtnBg}"/>
             <Setter Property="Foreground"   Value="{StaticResource SaleBtnText}"/>
             <Setter Property="BorderBrush"  Value="{StaticResource SaleBtnBorder}"/>
-            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderThickness" Value="3"/>
             <Setter Property="FontFamily"   Value="Segoe UI"/>
+            <Setter Property="FontWeight"   Value="Bold"/>
             <Setter Property="Cursor"       Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
@@ -67,8 +69,8 @@
 
         <!-- Small action buttons: Clear, Convert, User List -->
         <Style x:Key="SaleActionBtnStyle" BasedOn="{StaticResource SaleBaseBtnStyle}" TargetType="Button">
-            <Setter Property="FontSize"     Value="12"/>
-            <Setter Property="Height"       Value="24"/>
+            <Setter Property="FontSize"     Value="14"/>
+            <Setter Property="Height"       Value="26"/>
             <Setter Property="Padding"      Value="8,0"/>
         </Style>
 
@@ -108,7 +110,7 @@
         <!-- Sale label -->
         <Style x:Key="SaleLbl" TargetType="TextBlock">
             <Setter Property="FontFamily"   Value="Segoe UI"/>
-            <Setter Property="FontSize"     Value="13"/>
+            <Setter Property="FontSize"     Value="15"/>
             <Setter Property="FontWeight"   Value="SemiBold"/>
             <Setter Property="Foreground"   Value="#1A1A1A"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -118,8 +120,8 @@
         <!-- Sale input -->
         <Style x:Key="SaleInput" TargetType="TextBox">
             <Setter Property="FontFamily"   Value="Segoe UI"/>
-            <Setter Property="FontSize"     Value="13"/>
-            <Setter Property="Height"       Value="25"/>
+            <Setter Property="FontSize"     Value="15"/>
+            <Setter Property="Height"       Value="28"/>
             <Setter Property="Padding"      Value="4,2"/>
             <Setter Property="BorderBrush"  Value="#AAAAAA"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -130,9 +132,9 @@
         <!-- Sale ComboBox -->
         <Style x:Key="SaleCombo" TargetType="ComboBox">
             <Setter Property="FontFamily"   Value="Segoe UI"/>
-            <Setter Property="FontSize"     Value="13"/>
+            <Setter Property="FontSize"     Value="15"/>
             <Setter Property="FontWeight"   Value="SemiBold"/>
-            <Setter Property="Height"       Value="25"/>
+            <Setter Property="Height"       Value="28"/>
             <Setter Property="Padding"      Value="4,2"/>
             <Setter Property="BorderBrush"  Value="#AAAAAA"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -141,7 +143,7 @@
         <!-- Total label (right-aligned) -->
         <Style x:Key="TotLbl" TargetType="TextBlock">
             <Setter Property="FontFamily"   Value="Segoe UI"/>
-            <Setter Property="FontSize"     Value="13"/>
+            <Setter Property="FontSize"     Value="15"/>
             <Setter Property="FontWeight"   Value="SemiBold"/>
             <Setter Property="Foreground"   Value="#222222"/>
             <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -152,7 +154,7 @@
         <!-- Total value (right-aligned) -->
         <Style x:Key="TotVal" TargetType="TextBlock">
             <Setter Property="FontFamily"   Value="Segoe UI"/>
-            <Setter Property="FontSize"     Value="13"/>
+            <Setter Property="FontSize"     Value="15"/>
             <Setter Property="FontWeight"   Value="SemiBold"/>
             <Setter Property="Foreground"   Value="#111111"/>
             <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -168,13 +170,19 @@
     </UserControl.InputBindings>
 
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>  <!-- 0: Title bar -->
-            <RowDefinition Height="Auto"/>  <!-- 1: Customer + Bill info -->
-            <RowDefinition Height="Auto"/>  <!-- 2: Product entry -->
-            <RowDefinition Height="*"/>     <!-- 3: Invoice grid -->
-            <RowDefinition Height="Auto"/>  <!-- 4: Footer -->
-        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>  <!-- 0: Title bar -->
+                <RowDefinition Height="Auto"/>  <!-- 1: Customer + Bill info -->
+                <RowDefinition Height="Auto"/>  <!-- 2: Product entry -->
+                <RowDefinition Height="*"/>     <!-- 3: Invoice grid -->
+                <RowDefinition Height="Auto"/>  <!-- 4: Footer -->
+            </Grid.RowDefinitions>
 
         <!-- ══════════════════════════════════════════════════════════ -->
         <!-- ROW 0 — Title bar                                         -->
@@ -229,7 +237,7 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
                     <Button Style="{StaticResource SaleIconBtnStyle}" Content="⟳" ToolTip="Refresh"
                             Command="{Binding InitCommand}"/>
-                    <Button Style="{StaticResource SaleIconBtnStyle}" Content="👁" ToolTip="Preview" Margin="4,0,0,0"/>
+                    <Button Style="{StaticResource SaleIconBtnStyle}" Content="👁" ToolTip="Preview" Margin="4,0,0,0" Command="{Binding TogglePastBillsPanelCommand}"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -248,20 +256,20 @@
                     <RowDefinition Height="28"/>
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="130"/> <!-- 0: Labels -->
-                    <ColumnDefinition Width="200"/> <!-- 1: TextBox -->
+                    <ColumnDefinition Width="Auto"/> <!-- 0: Labels -->
+                    <ColumnDefinition Width="2.5*"/> <!-- 1: TextBox -->
                     <ColumnDefinition Width="10"/>  <!-- 2: gap -->
-                    <ColumnDefinition Width="50"/>  <!-- 3: Labels -->
-                    <ColumnDefinition Width="130"/> <!-- 4: TextBox -->
+                    <ColumnDefinition Width="Auto"/>  <!-- 3: Labels -->
+                    <ColumnDefinition Width="1.5*"/> <!-- 4: TextBox -->
                     <ColumnDefinition Width="10"/>  <!-- 5: gap -->
-                    <ColumnDefinition Width="65"/>  <!-- 6: Action Buttons -->
-                    <ColumnDefinition Width="*"/>   <!-- 7: flexible gap to push right controls -->
-                    <ColumnDefinition Width="65"/>  <!-- 8: Bill Date/Type -->
+                    <ColumnDefinition Width="Auto"/>  <!-- 6: Action Buttons -->
+                    <ColumnDefinition Width="0.5*"/>   <!-- 7: flexible gap to push right controls -->
+                    <ColumnDefinition Width="Auto"/>  <!-- 8: Bill Date/Type -->
                     <ColumnDefinition Width="Auto"/> <!-- 9: DatePicker/Combo -->
                     <ColumnDefinition Width="10"/>  <!-- 10: gap -->
-                    <ColumnDefinition Width="80"/>  <!-- 11: Checkboxes -->
+                    <ColumnDefinition Width="Auto"/>  <!-- 11: Checkboxes -->
                     <ColumnDefinition Width="10"/>  <!-- 12: gap -->
-                    <ColumnDefinition Width="90"/>  <!-- 13: Save/Reset Buttons -->
+                    <ColumnDefinition Width="Auto"/>  <!-- 13: Save/Reset Buttons -->
                 </Grid.ColumnDefinitions>
 
                 <!-- Left Side Light Green Box Background -->
@@ -280,12 +288,12 @@
                 <Button Grid.Row="0" Grid.Column="6" Content="Clear" Style="{StaticResource SaleActionBtnStyle}" Command="{Binding ClearCustomerCommand}" Margin="0,2"/>
 
                 <TextBlock Grid.Row="0" Grid.Column="8" Text="Bill Date:" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                <DatePicker Grid.Row="0" Grid.Column="9" SelectedDate="{Binding BillDate}" Style="{StaticResource DatePickerStyle}" Width="160" HorizontalAlignment="Left" Margin="4,2" BorderBrush="#81C784" BorderThickness="1"/>
+                <TextBox Grid.Row="0" Grid.Column="9" Text="{Binding BillDate, StringFormat='{}{0:dd/MM/yyyy hh:mm:ss tt}'}" Style="{StaticResource SaleInput}" Width="190" HorizontalAlignment="Left" Margin="4,2" BorderBrush="#81C784" BorderThickness="1"/>
 
                 <CheckBox Grid.Row="0" Grid.Column="11" Content="Wholesale" IsChecked="{Binding IsWholesale}" Style="{StaticResource CheckBoxStyle}" VerticalAlignment="Center"/>
 
                 <Button Grid.Row="0" Grid.Column="13" Grid.RowSpan="2" Style="{StaticResource SaleSaveBtnStyle}" Command="{Binding SaveAndPrintCommand}" Margin="0,1,0,2">
-                    <TextBlock TextAlignment="Center" FontFamily="Segoe UI" FontSize="13" Foreground="{StaticResource SaleBtnText}">Save and<LineBreak/>Print(F3)</TextBlock>
+                    <TextBlock TextAlignment="Center" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="{StaticResource SaleBtnText}">Save and<LineBreak/>Print(F3)</TextBlock>
                 </Button>
 
                 <!-- ROW 1 -->
@@ -299,9 +307,9 @@
 
                 <TextBlock Grid.Row="1" Grid.Column="8" Text="Bill Type" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 <StackPanel Grid.Row="1" Grid.Column="9" Orientation="Horizontal" Margin="4,2">
-                    <ComboBox ItemsSource="{Binding BillTypes}" SelectedItem="{Binding BillType}" Style="{StaticResource SaleCombo}" Width="80" BorderBrush="#81C784" BorderThickness="1"/>
+                    <ComboBox ItemsSource="{Binding BillTypes}" SelectedItem="{Binding BillType}" Style="{StaticResource SaleCombo}" Width="120" BorderBrush="#81C784" BorderThickness="1"/>
                     <TextBlock Text="Due Date" Style="{StaticResource SaleLbl}" Margin="6,0" VerticalAlignment="Center"/>
-                    <DatePicker SelectedDate="{Binding DueDate}" Style="{StaticResource DatePickerStyle}" Width="100" BorderBrush="#81C784" BorderThickness="1"/>
+                    <DatePicker SelectedDate="{Binding DueDate}" Style="{StaticResource DatePickerStyle}" Width="110" BorderBrush="#81C784" BorderThickness="1"/>
                 </StackPanel>
 
                 <CheckBox Grid.Row="1" Grid.Column="11" Content="Credit" IsChecked="{Binding IsCredit}" Style="{StaticResource CheckBoxStyle}" VerticalAlignment="Center"/>
@@ -331,120 +339,83 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="24"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.5*"/>  <!-- 0 Barcode -->
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="3*"/>    <!-- 2 Product -->
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>  <!-- 4 Full Search -->
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>  <!-- 6 Add New -->
+                    <ColumnDefinition Width="0.5*"/>  <!-- 7 Spacer -->
+                    <ColumnDefinition Width="40"/>    <!-- 8 Free Qty -->
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="40"/>    <!-- 10 Qty -->
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="85"/>    <!-- 12 Rate With GST -->
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="50"/>    <!-- 14 Dis(%) -->
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="60"/>    <!-- 16 Dis(Rs.) -->
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="50"/>    <!-- 18 GST(%) -->
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="30"/>    <!-- 20 Stacked Icons -->
+                </Grid.ColumnDefinitions>
 
-                <!-- Header labels row -->
-                <Grid Grid.Row="0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="150"/>  <!-- Barcode -->
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="300"/>  <!-- Product -->
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition Width="Auto"/> <!-- Full Search -->
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition Width="70"/>   <!-- Add New -->
-                        <ColumnDefinition Width="*"/>    <!-- Spacer -->
-                        <ColumnDefinition Width="40"/>   <!-- Free Qty -->
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="40"/>   <!-- Qty -->
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="85"/>   <!-- Rate With GST -->
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="50"/>   <!-- Dis(%) -->
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="60"/>   <!-- Dis(Rs.) -->
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="50"/>   <!-- GST(%) -->
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition Width="30"/>   <!-- Grid icon -->
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="30"/>   <!-- X -->
-                    </Grid.ColumnDefinitions>
+                <!-- ROW 0: Labels -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Text="Scan Barcode/Enter Item" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                <CheckBox  Grid.Row="0" Grid.Column="4" Content="Full&#x0a;Search" IsChecked="{Binding IsFullSearch}" Style="{StaticResource CheckBoxStyle}" FontSize="13" VerticalAlignment="Center"/>
+                <Button    Grid.Row="0" Grid.Column="6" Style="{StaticResource SaleAddNewBtnStyle}" Content="Add New" Height="26" FontSize="14"/>
+                <TextBlock Grid.Row="0" Grid.Column="8" Text="Free&#x0a;Qty" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
+                <TextBlock Grid.Row="0" Grid.Column="10" Text="Qty" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
+                <TextBlock Grid.Row="0" Grid.Column="12" Text="Rate With GST" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                <TextBlock Grid.Row="0" Grid.Column="14" Text="Dis (%)" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
+                <TextBlock Grid.Row="0" Grid.Column="16" Text="Dis (Rs.)" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
+                <TextBlock Grid.Row="0" Grid.Column="18" Text="GST(%)" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
+                
+                <!-- ROW 1: Inputs -->
+                <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" x:Name="BarcodeBox" Text="{Binding ProductSearch, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SaleInput}" Height="24" Margin="0,3,0,0"/>
+                
+                <TextBox Grid.Row="1" Grid.Column="8" Text="{Binding EntryFreeQty}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0"/>
+                <TextBox Grid.Row="1" Grid.Column="10" Text="{Binding EntryQty}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0"/>
+                <TextBox Grid.Row="1" Grid.Column="12" Text="{Binding EntryRateWithGst}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Right" Margin="0,3,0,0"/>
+                <TextBox Grid.Row="1" Grid.Column="14" Text="{Binding EntryDiscountPercent}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0"/>
+                <TextBox Grid.Row="1" Grid.Column="16" Text="{Binding EntryDiscountAmount}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Right" Margin="0,3,0,0"/>
+                <TextBox Grid.Row="1" Grid.Column="18" Text="{Binding EntryGstPercent}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0"/>
 
-                    <TextBlock Grid.Column="0" Grid.ColumnSpan="3" Text="Scan Barcode/Enter Item" FontFamily="Segoe UI" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
-                    <CheckBox  Grid.Column="4" Content="Full&#x0a;Search" IsChecked="{Binding IsFullSearch}" Style="{StaticResource CheckBoxStyle}" FontSize="11" VerticalAlignment="Center"/>
-                    <Button    Grid.Column="6" Style="{StaticResource SaleAddNewBtnStyle}" Content="Add New" Height="24" FontSize="12"/>
-                    <TextBlock Grid.Column="8" Text="Free&#x0a;Qty" FontFamily="Segoe UI" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
-                    <TextBlock Grid.Column="10" Text="Qty" FontFamily="Segoe UI" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
-                    <TextBlock Grid.Column="12" Text="Rate With GST" FontFamily="Segoe UI" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBlock Grid.Column="14" Text="Dis (%)" FontFamily="Segoe UI" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
-                    <TextBlock Grid.Column="16" Text="Dis (Rs.)" FontFamily="Segoe UI" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
-                    <TextBlock Grid.Column="18" Text="GST (%)" FontFamily="Segoe UI" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
-                    
-                    <Border Grid.Column="20" Background="#4CAF50" CornerRadius="4" BorderThickness="0" HorizontalAlignment="Center" VerticalAlignment="Center" Width="24" Height="24">
-                        <TextBlock Text="⊞" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
-                    </Border>
-                    <Border Grid.Column="22" Background="#EF5350" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center" Width="24" Height="24">
-                        <TextBlock Text="X" FontSize="14" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
-                    </Border>
-                </Grid>
+                <!-- ROW 2: Links and Indicators -->
+                <TextBlock Grid.Row="2" Grid.Column="10" Text="-" FontSize="14" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                <TextBlock Grid.Row="2" Grid.Column="12" Text="Edit Qty(*)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="13" TextDecorations="Underline" HorizontalAlignment="Center" Cursor="Hand" Margin="0,2,0,0"/>
+                <TextBlock Grid.Row="2" Grid.Column="14" Grid.ColumnSpan="3" Text="Edit Rate(+)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="13" TextDecorations="Underline" HorizontalAlignment="Left" Cursor="Hand" Margin="4,2,0,0"/>
 
-                <!-- Input row -->
-                <Grid Grid.Row="1" Margin="0,3,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="150"/>
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="300"/>
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition Width="Auto"/> <!-- Full Search col -->
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition Width="70"/>   <!-- Add New col -->
-                        <ColumnDefinition Width="*"/>    <!-- Spacer -->
-                        <ColumnDefinition Width="40"/>
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="40"/>
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="85"/>
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="50"/>
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="60"/>
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="50"/>
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition Width="30"/>
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="30"/>
-                    </Grid.ColumnDefinitions>
-
-                    <TextBox  Grid.Column="0" x:Name="BarcodeBox" Text="{Binding BarcodeSearch, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BarcodeInputStyle}" Height="24"/>
-                    <TextBox  Grid.Column="2" Text="{Binding ProductSearch, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SaleInput}" Height="24"/>
-                    
-                    <TextBox  Grid.Column="8" Text="{Binding EntryFreeQty}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center"/>
-                    <TextBox  Grid.Column="10" Text="{Binding EntryQty}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center"/>
-                    <TextBox  Grid.Column="12" Text="{Binding EntryRateWithGst}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Right"/>
-                    <TextBox  Grid.Column="14" Text="{Binding EntryDiscountPercent}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center"/>
-                    <TextBox  Grid.Column="16" Text="{Binding EntryDiscountAmount}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Right"/>
-                    <TextBox  Grid.Column="18" Text="{Binding EntryGstPercent}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center"/>
-                </Grid>
-
-                <!-- Product display + Edit links + Add Item -->
-                <Grid Grid.Row="2" Margin="0,3,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="455"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Background="#C8E6C9" BorderBrush="#81C784" BorderThickness="1" Padding="4,0" Height="24">
-                        <TextBlock Text="{Binding SelectedProductDisplay}" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" Foreground="#1B5E20" VerticalAlignment="Center"/>
-                    </Border>
-
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
-                        <TextBlock Text="Edit Qty (*)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="12" TextDecorations="Underline" VerticalAlignment="Center" Cursor="Hand" Margin="0,0,16,0"/>
-                        <TextBlock Text="Edit Rate (+)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="12" TextDecorations="Underline" VerticalAlignment="Center" Cursor="Hand"/>
-                    </StackPanel>
-
-                    <Button Grid.Column="2" Style="{StaticResource SaleBaseBtnStyle}" Command="{Binding AddProductCommand}" Content="Add Item" Height="24" FontSize="12" Padding="12,0" Margin="4,0"/>
-                    <Button Grid.Column="3" Style="{StaticResource SaleBaseBtnStyle}" Content="Reset" Height="24" FontSize="12" Padding="12,0" Margin="4,0"/>
-                </Grid>
-
+                <!-- STACKED ICONS: Column 20, spanning Rows 0 to 2 -->
+                <StackPanel Grid.Row="0" Grid.RowSpan="3" Grid.Column="20" VerticalAlignment="Center">
+                    <Button Command="{Binding AddProductCommand}" Background="#689F38" Foreground="White" BorderThickness="0" Width="24" Height="24" Margin="0,0,0,4" Cursor="Hand" ToolTip="Add Item">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="12">
+                                    <TextBlock Text="⊞" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <Button Background="#9FA8DA" Foreground="#333333" BorderThickness="1" BorderBrush="#7986CB" Width="24" Height="24" Cursor="Hand" ToolTip="Reset">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="2">
+                                    <TextBlock Text="X" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
-        <!-- ══════════════════════════════════════════════════════════ -->
+        <!-- ══════════════════════════════════════════════════════════ --> 
         <!-- ROW 3 — Invoice Grid                                      -->
         <!-- ══════════════════════════════════════════════════════════ -->
         <DataGrid Grid.Row="3"
@@ -458,16 +429,16 @@
                   SelectionMode="Single" BorderThickness="0"
                   CanUserResizeRows="False" CanUserAddRows="False"
                   HeadersVisibility="Column"
-                  FontFamily="Segoe UI" FontSize="13"
-                  RowHeight="26">
+                  FontFamily="Segoe UI" FontSize="15"
+                  RowHeight="30">
             <DataGrid.ColumnHeaderStyle>
                 <Style TargetType="DataGridColumnHeader">
                     <Setter Property="Background" Value="{StaticResource SaleGridHeader}"/>
                     <Setter Property="Foreground" Value="{StaticResource SaleGridHeaderFg}"/>
                     <Setter Property="FontFamily" Value="Segoe UI"/>
-                    <Setter Property="FontSize"   Value="13"/>
+                    <Setter Property="FontSize"   Value="15"/>
                     <Setter Property="FontWeight" Value="Bold"/>
-                    <Setter Property="Height"     Value="45"/>
+                    <Setter Property="Height"     Value="50"/>
                     <Setter Property="Padding"    Value="6,0"/>
                     <Setter Property="BorderBrush" Value="#80CBC4"/>
                     <Setter Property="BorderThickness" Value="0,0,1,1"/>
@@ -515,68 +486,72 @@
         <Border Grid.Row="4"
                 Background="#F5F5F5"
                 BorderBrush="#BBBBBB" BorderThickness="0,1,0,0">
-            <Grid Margin="6,4" HorizontalAlignment="Center">
+            <Grid Margin="10,6" HorizontalAlignment="Stretch">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="240"/>   <!-- Ref + Bill Type + Pending -->
-                    <ColumnDefinition Width="150"/>   <!-- Jama / Parat box -->
-                    <ColumnDefinition Width="220"/>   <!-- Line Discount + Last Bill -->
-                    <ColumnDefinition Width="50"/>    <!-- Spacer -->
-                    <ColumnDefinition Width="280"/>   <!-- Totals -->
+                    <ColumnDefinition Width="1.8*"/>   <!-- Ref + Bill Type + Pending -->
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="1.5*"/>   <!-- Jama / Parat box -->
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="1.8*"/>   <!-- Line Discount + Last Bill -->
+                    <ColumnDefinition Width="*"/>      <!-- Spacer -->
+                    <ColumnDefinition Width="Auto"/>   <!-- Totals -->
                 </Grid.ColumnDefinitions>
 
                 <!-- ── Col 0: Ref Bill + Bill Type + Pending ── -->
-                <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                    <Grid Margin="0,2">
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                    <Grid Margin="0,4">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="100"/>
+                            <ColumnDefinition Width="120"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Ref. Bill Person:" Style="{StaticResource SaleLbl}" VerticalAlignment="Center"/>
-                        <TextBox Grid.Column="1" Text="{Binding RefBillPerson}" Style="{StaticResource SaleInput}"/>
+                        <TextBlock Text="Ref. Bill Person:" Style="{StaticResource SaleLbl}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding RefBillPerson}" Style="{StaticResource SaleInput}" FontSize="15" Height="28"/>
                     </Grid>
-                    <Grid Margin="0,2">
+                    <Grid Margin="0,4">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="100"/>
+                            <ColumnDefinition Width="120"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Ref. Bill No.:" Style="{StaticResource SaleLbl}" VerticalAlignment="Center"/>
-                        <TextBox Grid.Column="1" Text="{Binding RefBillNo}" Style="{StaticResource SaleInput}"/>
+                        <TextBlock Text="Ref. Bill No.:" Style="{StaticResource SaleLbl}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding RefBillNo}" Style="{StaticResource SaleInput}" FontSize="15" Height="28"/>
                     </Grid>
-                    <StackPanel Orientation="Horizontal" Margin="0,6,0,2">
-                        <TextBlock Text="Bill Type: " Style="{StaticResource SaleLbl}"/>
-                        <TextBlock Text="{Binding BillType}" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="{StaticResource SaleBillTypeFg}" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,4">
+                        <TextBlock Text="Bill Type: " Style="{StaticResource SaleLbl}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Button Command="{Binding ToggleBillTypeCommand}" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" FocusVisualStyle="{x:Null}">
+                            <TextBlock Text="{Binding BillType}" FontFamily="Segoe UI" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SaleBillTypeFg}" VerticalAlignment="Center"/>
+                        </Button>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Pending Payment: " Style="{StaticResource SaleLbl}"/>
-                        <TextBlock Text="0.00" FontFamily="Segoe UI" FontSize="13" FontWeight="Bold" Foreground="#004D40" VerticalAlignment="Center"/>
+                        <TextBlock Text="Pending Payment: " Style="{StaticResource SaleLbl}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBlock Text="0.00" FontFamily="Segoe UI" FontSize="18" FontWeight="Bold" Foreground="#004D40" VerticalAlignment="Center"/>
                     </StackPanel>
                 </StackPanel>
 
-                <!-- ── Col 1: जमा / Parat + Printer status ── -->
-                <Grid Grid.Column="1" Margin="0,0,16,0">
+                <!-- ── Col 2: जमा / Parat + Printer status ── -->
+                <Grid Grid.Column="2" Margin="8,0,8,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Background="White" BorderBrush="#A0A0A0" BorderThickness="1" Padding="8,6">
-                        <StackPanel>
-                            <TextBlock Text="जमा रक्कम:" FontFamily="Nirmala UI" FontSize="13" FontWeight="Bold" Foreground="Black"/>
-                            <TextBox Text="{Binding ReceivedAmount}" FontFamily="Segoe UI" FontSize="20" FontWeight="Bold" BorderThickness="1" BorderBrush="#CCCCCC" Background="White" Foreground="Black" HorizontalAlignment="Stretch" TextAlignment="Center"/>
-                            <TextBlock Text="परत रक्कम" FontFamily="Nirmala UI" FontSize="12" FontWeight="Bold" Foreground="Black" Margin="0,4,0,0"/>
-                            <TextBlock Text="{Binding ReturnAmount, StringFormat='Rs. {0:N0}'}" FontFamily="Segoe UI" FontSize="20" FontWeight="Bold" Foreground="#0000FF" HorizontalAlignment="Center"/>
+                    <Border Grid.Row="0" Background="White" BorderBrush="#A0A0A0" BorderThickness="1" Padding="12,10">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="जमा रक्कम:" FontFamily="Nirmala UI" FontSize="16" FontWeight="Bold" Foreground="Black"/>
+                            <TextBox Text="{Binding ReceivedAmount}" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" BorderThickness="1" BorderBrush="#CCCCCC" Background="White" Foreground="Black" HorizontalAlignment="Stretch" TextAlignment="Center" Margin="0,6,0,6" Height="38"/>
+                            <TextBlock Text="परत रक्कम" FontFamily="Nirmala UI" FontSize="15" FontWeight="Bold" Foreground="Black"/>
+                            <TextBlock Text="{Binding ReturnAmount, StringFormat='Rs. {0:N0}'}" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#0000FF" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
 
-                    <!-- Printer + Narration -->
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,0">
-                        <TextBlock Text="Printer: " Style="{StaticResource SaleLbl}"/>
-                        <TextBlock Text="{Binding PrinterStatus}" FontFamily="Segoe UI" FontSize="12" FontWeight="Bold" Foreground="{StaticResource SaleOnlineFg}" VerticalAlignment="Center"/>
+                    <!-- Printer status -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Center">
+                        <TextBlock Text="Printer: " Style="{StaticResource SaleLbl}" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding PrinterStatus}" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="{StaticResource SaleOnlineFg}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Grid>
 
-                <!-- ── Col 2: Line Discount + Total Qty + Last Bill + Narration ── -->
-                <Grid Grid.Column="2" Margin="0,0,16,0" Background="#F5F5F5">
+                <!-- ── Col 4: Line Discount + Total Qty + Last Bill + Narration ── -->
+                <Grid Grid.Column="4" Margin="8,0,16,0" Background="#F5F5F5">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -585,41 +560,41 @@
                     </Grid.RowDefinitions>
 
                     <!-- Line Discount -->
-                    <Border Grid.Row="0" Background="#E3F2FD" BorderBrush="#AAAAAA" BorderThickness="1" Padding="6,5" Margin="4,4,4,4">
+                    <Border Grid.Row="0" Background="#E3F2FD" BorderBrush="#AAAAAA" BorderThickness="1" Padding="10,8" Margin="4,0,4,4">
                         <StackPanel>
-                            <TextBlock Text="Line Discount (Alt+D)" FontFamily="Segoe UI" FontSize="12" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                            <TextBlock Text="Line Discount (Alt+D)" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" Margin="0,0,0,6"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <TextBlock Text="%" Style="{StaticResource SaleLbl}"/>
-                                <TextBox Text="{Binding LineDiscountPercent}" Style="{StaticResource SaleInput}" Width="45" TextAlignment="Right"/>
-                                <TextBlock Text="Rs." Style="{StaticResource SaleLbl}" Margin="8,0,4,0"/>
-                                <TextBox Text="{Binding LineDiscountAmount}" Style="{StaticResource SaleInput}" Width="60" TextAlignment="Right"/>
+                                <TextBlock Text="%" Style="{StaticResource SaleLbl}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBox Text="{Binding LineDiscountPercent}" Style="{StaticResource SaleInput}" Width="55" FontSize="15" Height="26" TextAlignment="Right"/>
+                                <TextBlock Text="Rs." Style="{StaticResource SaleLbl}" FontSize="15" FontWeight="SemiBold" Margin="12,0,6,0" VerticalAlignment="Center"/>
+                                <TextBox Text="{Binding LineDiscountAmount}" Style="{StaticResource SaleInput}" Width="80" FontSize="15" Height="26" TextAlignment="Right"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
 
                     <!-- Total Qty -->
-                    <TextBlock Grid.Row="1" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="#0000FF" HorizontalAlignment="Center" Margin="0,4">
+                    <TextBlock Grid.Row="1" FontFamily="Segoe UI" FontSize="18" FontWeight="Bold" Foreground="#0000FF" HorizontalAlignment="Center" Margin="0,6">
                         <Run Text="Total Qty: "/>
                         <Run Text="{Binding TotalQty}"/>
                     </TextBlock>
 
                     <!-- Last Bill -->
-                    <Border Grid.Row="2" Background="White" BorderBrush="#0000A0" BorderThickness="1" Padding="8,6" Margin="4,0,4,0">
+                    <Border Grid.Row="2" Background="White" BorderBrush="#0000A0" BorderThickness="1" Padding="10,8" Margin="4,0,4,0" VerticalAlignment="Center">
                         <StackPanel>
-                            <TextBlock Text="Last Bill:" FontFamily="Segoe UI" FontSize="12" FontWeight="Bold" Foreground="#004D40" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding LastBillAmount, StringFormat='{}{0:N2}'}" FontFamily="Segoe UI" FontSize="28" FontWeight="Bold" Foreground="#0000A0" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Last Bill:" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="#004D40" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding LastBillAmount, StringFormat='{}{0:N2}'}" FontFamily="Segoe UI" FontSize="36" FontWeight="Bold" Foreground="#0000A0" HorizontalAlignment="Center"/>
                         </StackPanel>
                     </Border>
 
                     <!-- Narration -->
-                    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,4,0,0">
-                        <TextBlock Text="Narration: " Style="{StaticResource SaleLbl}" VerticalAlignment="Center"/>
-                        <TextBox Text="{Binding Narration}" Style="{StaticResource SaleInput}" Width="120"/>
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Center">
+                        <TextBlock Text="Narration: " Style="{StaticResource SaleLbl}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBox Text="{Binding Narration}" Style="{StaticResource SaleInput}" FontSize="14" Width="160" Height="26"/>
                     </StackPanel>
                 </Grid>
 
-                <!-- ── Col 4: GST Summary Totals ── -->
-                <Grid Grid.Column="4">
+                <!-- ── Col 6: GST Summary Totals ── -->
+                <Grid Grid.Column="6" VerticalAlignment="Center">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -634,42 +609,170 @@
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="130"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Total M.R.P.:"           Style="{StaticResource TotLbl}"/>
-                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding TotalMrp, StringFormat=N2}"       Style="{StaticResource TotVal}"/>
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Taxable Amount:"          Style="{StaticResource TotLbl}"/>
-                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TaxableAmount, StringFormat=N2}"  Style="{StaticResource TotVal}"/>
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="CGST:"                    Style="{StaticResource TotLbl}"/>
-                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Cgst, StringFormat=N2}"           Style="{StaticResource TotVal}"/>
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="SGST:"                    Style="{StaticResource TotLbl}"/>
-                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Sgst, StringFormat=N2}"           Style="{StaticResource TotVal}"/>
-                    <TextBlock Grid.Row="4" Grid.Column="0" Text="CESS:"                    Style="{StaticResource TotLbl}"/>
-                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Cess, StringFormat=N2}"           Style="{StaticResource TotVal}"/>
-                    <TextBlock Grid.Row="5" Grid.Column="0" Text="Total Discount:"          Style="{StaticResource TotLbl}"/>
-                    <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding TotalDiscount, StringFormat=N2}"  Style="{StaticResource TotVal}"/>
-                    <TextBlock Grid.Row="6" Grid.Column="0" Text="Freight or Extra Charges:" Style="{StaticResource TotLbl}"/>
-                    <TextBox   Grid.Row="6" Grid.Column="1" Text="{Binding FreightCharges}" Style="{StaticResource SaleInput}" Margin="0,2" TextAlignment="Right"/>
-                    <TextBlock Grid.Row="7" Grid.Column="0" Text="Round off:"               Style="{StaticResource TotLbl}"/>
-                    <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding RoundOff, StringFormat=N2}"       Style="{StaticResource TotVal}"/>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Total M.R.P.:"           Style="{StaticResource TotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding TotalMrp, StringFormat=N2}"       Style="{StaticResource TotVal}" FontSize="15"/>
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Taxable Amount:"          Style="{StaticResource TotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TaxableAmount, StringFormat=N2}"  Style="{StaticResource TotVal}" FontSize="15"/>
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="CGST:"                    Style="{StaticResource TotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Cgst, StringFormat=N2}"           Style="{StaticResource TotVal}" FontSize="15"/>
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="SGST:"                    Style="{StaticResource TotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Sgst, StringFormat=N2}"           Style="{StaticResource TotVal}" FontSize="15"/>
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="CESS:"                    Style="{StaticResource TotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Cess, StringFormat=N2}"           Style="{StaticResource TotVal}" FontSize="15"/>
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="Total Discount:"          Style="{StaticResource TotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding TotalDiscount, StringFormat=N2}"  Style="{StaticResource TotVal}" FontSize="15"/>
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="Freight or Extra Charges:" Style="{StaticResource TotLbl}" FontSize="15"/>
+                    <TextBox   Grid.Row="6" Grid.Column="1" Text="{Binding FreightCharges}" Style="{StaticResource SaleInput}" FontSize="15" Margin="0,3" TextAlignment="Right" Height="26"/>
+                    <TextBlock Grid.Row="7" Grid.Column="0" Text="Round off:"               Style="{StaticResource TotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding RoundOff, StringFormat=N2}"       Style="{StaticResource TotVal}" FontSize="15"/>
 
-                    <Rectangle Grid.Row="8" Grid.ColumnSpan="2" Fill="#AAAAAA" Margin="0,2"/>
+                    <Rectangle Grid.Row="8" Grid.ColumnSpan="2" Fill="#AAAAAA" Margin="0,4"/>
 
                     <!-- Grand Total -->
-                    <Border Grid.Row="9" Grid.ColumnSpan="2" Background="White" BorderBrush="#2E7D32" BorderThickness="0,1,0,0" Padding="6,4">
+                    <Border Grid.Row="9" Grid.ColumnSpan="2" Background="White" BorderBrush="#2E7D32" BorderThickness="0,1,0,0" Padding="8,6">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Total Bill Amount:" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="#004D40" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Text="{Binding GrandTotal, StringFormat=N2}" FontFamily="Segoe UI" FontSize="20" FontWeight="Bold" Foreground="#004D40" HorizontalAlignment="Right" Margin="0,0,4,0"/>
+                            <TextBlock Text="Total Bill Amount:" FontFamily="Segoe UI" FontSize="18" FontWeight="Bold" Foreground="#004D40" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding GrandTotal, StringFormat=N2}" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#004D40" HorizontalAlignment="Right" Margin="0,0,4,0"/>
                         </Grid>
                     </Border>
                 </Grid>
 
             </Grid>
         </Border>
+        </Grid> <!-- Close Main Left Grid -->
+
+        <!-- Right Side Panel: Past Bills -->
+        <Border Grid.Column="1" 
+                Width="340" 
+                Background="#F0F0F0" 
+                BorderBrush="#999999" BorderThickness="1,0,0,0" 
+                Visibility="{Binding IsPastBillsPanelVisible, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/> <!-- Search Fields -->
+                    <RowDefinition Height="Auto"/> <!-- Buttons -->
+                    <RowDefinition Height="*"/>    <!-- List -->
+                </Grid.RowDefinitions>
+
+                <!-- Search Fields -->
+                <Border Grid.Row="0" BorderBrush="#999999" BorderThickness="0,0,0,1" Background="#E8E8E8" Padding="6">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        
+                        <Grid Grid.Row="0" Margin="0,0,0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Bill No." Foreground="#555" FontSize="12" Margin="0,0,0,0"/>
+                            <TextBlock Grid.Column="1" Text="Bill Amt (Rs.)" Foreground="#555" FontSize="12" Margin="4,0,0,0"/>
+                            <TextBlock Grid.Column="2" Text="Enter any fields to search" Foreground="#0000A0" FontSize="12" TextWrapping="Wrap" Margin="4,0,0,0"/>
+                        </Grid>
+
+                        <Grid Grid.Row="1" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" Height="24" Margin="0,0,4,0"/>
+                            <TextBox Grid.Column="1" Height="24" Margin="0,0,4,0"/>
+                            <DatePicker Grid.Column="2" Height="24" Margin="0,0,4,0"/>
+                        </Grid>
+
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="90"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" Height="26" Margin="0,0,6,0"/>
+                            <Button Grid.Column="1" Content="Clear Search" Background="#BFC8FA" BorderBrush="#9DAAF0" Foreground="#0000A0" Height="26" BorderThickness="1" Cursor="Hand"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Buttons Section -->
+                <Border Grid.Row="1" BorderBrush="#999999" BorderThickness="0,0,0,1" Padding="4">
+                    <Grid HorizontalAlignment="Stretch" Margin="0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <Button Grid.Column="0" Content="Cr Sale" Background="#BFC8FA" BorderBrush="#32CD32" BorderThickness="1" Height="28" VerticalAlignment="Bottom" Margin="2,0" Cursor="Hand" Padding="2,0"/>
+                        <Button Grid.Column="1" Background="#BFC8FA" BorderBrush="#32CD32" BorderThickness="1" Height="45" VerticalAlignment="Bottom" Margin="2,0" Cursor="Hand" Padding="2,0">
+                            <TextBlock TextAlignment="Center" TextWrapping="Wrap">Sale Return</TextBlock>
+                        </Button>
+                        
+                        <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Margin="2,0">
+                            <Button Content="Quotation" Background="#FFF9C4" BorderBrush="#32CD32" BorderThickness="1" Height="22" Margin="0,0,0,2" Cursor="Hand" Padding="2,0"/>
+                            <Button Content="Sale" Background="#BFC8FA" BorderBrush="#32CD32" BorderThickness="2" Height="22" Cursor="Hand" Padding="2,0"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="3" Background="#FFCDD2" BorderBrush="#32CD32" BorderThickness="1" Height="45" VerticalAlignment="Bottom" Margin="2,0" Cursor="Hand" Padding="2,0">
+                            <TextBlock TextAlignment="Center" FontWeight="Bold" TextWrapping="Wrap">Hold Bills</TextBlock>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Items List -->
+                <ListBox Grid.Row="2" ItemsSource="{Binding DummyPastBills}" Background="White" BorderThickness="0" HorizontalContentAlignment="Stretch">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="#999999" BorderThickness="0,0,0,1" Padding="6,8">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="#F5F5F5"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                <Setter Property="Background" Value="#E8F5E9"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding HeaderText}" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="#222222" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding SubText}" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="#222222" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
+                                        <Button Content="👁" Background="Transparent" BorderThickness="0" FontSize="18" Margin="2,0" Cursor="Hand"/>
+                                        <Button Content="🖨" Background="Transparent" BorderThickness="0" FontSize="16" Margin="2,0" Cursor="Hand"/>
+                                        <Button Content="🗑" Background="Transparent" BorderThickness="0" FontSize="16" Margin="2,0" Cursor="Hand"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+            </Grid>
+        </Border>
+
     </Grid>
 </UserControl>
