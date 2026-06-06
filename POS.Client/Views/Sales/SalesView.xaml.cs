@@ -15,7 +15,7 @@ public partial class SalesView : UserControl
         DataContext = viewModel;
         Loaded += async (_, _) =>
         {
-            await viewModel.InitCommand.ExecuteAsync(null);
+            try { await viewModel.InitCommand.ExecuteAsync(null); } catch { }
             BarcodeBox.Focus();
         };
     }

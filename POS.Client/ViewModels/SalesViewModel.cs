@@ -62,6 +62,7 @@ public partial class SalesViewModel : BaseViewModel
     [ObservableProperty] private decimal _grandTotal;
     [ObservableProperty] private decimal _lastBillAmount;
     [ObservableProperty] private string _printerStatus = "Connected";
+    [ObservableProperty] private string _internetStatus = "Online";
 
     private Product? _selectedProduct;
     private int? _selectedCustomerId;
@@ -81,7 +82,11 @@ public partial class SalesViewModel : BaseViewModel
     [RelayCommand]
     public async Task InitAsync()
     {
-        BillNo = await _salesService.GetNextBillNoAsync();
+        try
+        {
+            BillNo = await _salesService.GetNextBillNoAsync();
+        }
+        catch { BillNo = string.Empty; }
         if (string.IsNullOrEmpty(BillNo))
             BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001";
         BillDate = DateTime.Now;
