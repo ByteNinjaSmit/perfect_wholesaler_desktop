@@ -47,11 +47,17 @@ public partial class MainWindow : Window
     {
         PreviewKeyDown += (_, e) =>
         {
+            bool onDashboard = MainContent.Content is DashboardView;
+
             switch (e.Key)
             {
                 case Key.F2:
-                    _navigationService.NavigateTo("Sales");
-                    e.Handled = true;
+                    // When SalesView is active, F2 = Save (handled by SalesView.OnPreviewKeyDown)
+                    if (MainContent.Content is not SalesView)
+                    {
+                        _navigationService.NavigateTo("Sales");
+                        e.Handled = true;
+                    }
                     break;
                 case Key.F9:
                     _navigationService.NavigateTo("Inventory");
@@ -62,6 +68,40 @@ public partial class MainWindow : Window
                     e.Handled = true;
                     break;
                 case Key.System when e.SystemKey == Key.F4:
+                    e.Handled = true;
+                    break;
+
+                // Dashboard letter shortcuts — only fire when dashboard is active
+                case Key.N when onDashboard:
+                    _navigationService.NavigateTo("Sales");
+                    e.Handled = true;
+                    break;
+                case Key.I when onDashboard:
+                    _navigationService.NavigateTo("Inventory");
+                    e.Handled = true;
+                    break;
+                case Key.S when onDashboard:
+                    _navigationService.NavigateTo("Inventory");
+                    e.Handled = true;
+                    break;
+                case Key.P when onDashboard:
+                    _navigationService.NavigateTo("Purchase");
+                    e.Handled = true;
+                    break;
+                case Key.U when onDashboard:
+                    _navigationService.NavigateTo("Users");
+                    e.Handled = true;
+                    break;
+                case Key.A when onDashboard:
+                    _navigationService.NavigateTo("Payments");
+                    e.Handled = true;
+                    break;
+                case Key.R when onDashboard:
+                    _navigationService.NavigateTo("Reports");
+                    e.Handled = true;
+                    break;
+                case Key.W when onDashboard:
+                    _navigationService.NavigateTo("About");
                     e.Handled = true;
                     break;
             }
