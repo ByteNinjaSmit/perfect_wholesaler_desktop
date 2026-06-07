@@ -62,6 +62,7 @@ public partial class SalesViewModel : BaseViewModel
     private decimal _currentMrp          = 0;
     private bool    _isLiveSearching;
     private bool    _syncingLineDiscount;
+    private bool    _syncingReceived;
 
     // ── Footer ────────────────────────────────────────────────────
     [ObservableProperty] private decimal _receivedAmount;
@@ -93,6 +94,16 @@ public partial class SalesViewModel : BaseViewModel
     [ObservableProperty] private int     _todayBillCount;
     [ObservableProperty] private decimal _todayGrandTotal;
 
+    // ── Today's-Sales live filters (client-side, instant per keystroke) ──
+    [ObservableProperty] private string _filterBillNo = string.Empty;
+    [ObservableProperty] private string _filterAmount = string.Empty;
+    [ObservableProperty] private string _filterText   = string.Empty;
+    [ObservableProperty] private string _filterAny    = string.Empty;
+    [ObservableProperty] private bool   _showCreditOnly;
+
+    // Full unfiltered snapshot of today's bills; TodaySales is the filtered view.
+    private readonly List<SaleInvoice> _allTodaySales = new();
+
     public ObservableCollection<SaleInvoiceItem>    InvoiceItems         { get; } = new();
     public ObservableCollection<Customer>           CustomerSuggestions  { get; } = new();
     public ObservableCollection<StoreProductLookup> ProductSearchResults { get; } = new();
@@ -100,6 +111,10 @@ public partial class SalesViewModel : BaseViewModel
     public List<string> BillTypes { get; } = new() { "Cash", "Credit", "UPI", "Estimate" };
 
     private int? _selectedCustomerId;
+
+    // Set when a held draft is loaded for editing → re-save updates it in place
+    // (same bill no) instead of creating a new bill. Cleared on reset.
+    private string? _loadedDraftId;
 
     public SalesViewModel(
         IAuthService     authService,
@@ -150,20 +165,86 @@ public partial class SalesViewModel : BaseViewModel
         IsTodaySalesLoading = true;
         try
         {
-            var sales = await _salesService.GetTodayListAsync();
-            TodaySales.Clear();
-            foreach (var s in sales.OrderByDescending(s => s.BillDate))
-                TodaySales.Add(s);
-            TodayBillCount  = TodaySales.Count;
-            TodayGrandTotal = TodaySales.Sum(s => s.GrandTotal);
+            var sales = await _salesService.GetTodayListAsync(SelectedStore?.Id);
+            _allTodaySales.Clear();
+            _allTodaySales.AddRange(sales.OrderByDescending(s => s.BillDate));
+            // Header totals always reflect the full day, not the filtered view.
+            TodayBillCount  = _allTodaySales.Count;
+            TodayGrandTotal = _allTodaySales.Sum(s => s.GrandTotal);
+            ApplyTodayFilter();
         }
         catch { /* silently ignore — panel shows empty state */ }
         finally { IsTodaySalesLoading = false; }
     }
 
+    // ── Live filtering ────────────────────────────────────────────
+    partial void OnFilterBillNoChanged(string value) => ApplyTodayFilter();
+    partial void OnFilterAmountChanged(string value) => ApplyTodayFilter();
+    partial void OnFilterTextChanged(string value)   => ApplyTodayFilter();
+    partial void OnFilterAnyChanged(string value)    => ApplyTodayFilter();
+    partial void OnShowCreditOnlyChanged(bool value) => ApplyTodayFilter();
+
+    [RelayCommand]
+    public void ToggleCreditFilter() => ShowCreditOnly = !ShowCreditOnly;
+
+    [RelayCommand]
+    public void ClearTodayFilter()
+    {
+        FilterBillNo   = string.Empty;
+        FilterAmount   = string.Empty;
+        FilterText     = string.Empty;
+        FilterAny      = string.Empty;
+        ShowCreditOnly = false;
+        // setters trigger ApplyTodayFilter; ensure one final pass
+        ApplyTodayFilter();
+    }
+
+    private void ApplyTodayFilter()
+    {
+        IEnumerable<SaleInvoice> q = _allTodaySales;
+
+        const StringComparison ci = StringComparison.OrdinalIgnoreCase;
+
+        if (ShowCreditOnly)
+            q = q.Where(s => s.IsCredit
+                          || string.Equals(s.PaymentMethod, "credit", ci));
+
+        if (!string.IsNullOrWhiteSpace(FilterBillNo))
+            q = q.Where(s => (s.BillNo ?? string.Empty).Contains(FilterBillNo.Trim(), ci));
+
+        if (!string.IsNullOrWhiteSpace(FilterAmount))
+        {
+            var amt = FilterAmount.Trim();
+            q = q.Where(s => s.GrandTotal.ToString("0.##").Contains(amt)
+                          || s.GrandTotal.ToString("0").Contains(amt));
+        }
+
+        if (!string.IsNullOrWhiteSpace(FilterText))
+        {
+            var t = FilterText.Trim();
+            q = q.Where(s => (s.CustomerEnglishName ?? string.Empty).Contains(t, ci)
+                          || s.BillDate.ToString("dd/MM/yy hh:mm tt").Contains(t, ci));
+        }
+
+        if (!string.IsNullOrWhiteSpace(FilterAny))
+        {
+            var a = FilterAny.Trim();
+            q = q.Where(s => (s.DisplayLine ?? string.Empty).Contains(a, ci));
+        }
+
+        TodaySales.Clear();
+        foreach (var s in q) TodaySales.Add(s);
+    }
+
     partial void OnIsPastBillsPanelVisibleChanged(bool value)
     {
         if (value) _ = LoadTodaySalesAsync();
+    }
+
+    partial void OnSelectedStoreChanged(Store? value)
+    {
+        // Re-scope today's bills to the newly selected store.
+        if (value != null) _ = LoadTodaySalesAsync();
     }
 
     private async Task LoadStoresAsync()
@@ -368,7 +449,25 @@ public partial class SalesViewModel : BaseViewModel
 
     partial void OnReceivedAmountChanged(decimal value)
     {
-        ReturnAmount = Math.Max(0, value - GrandTotal);
+        if (_syncingReceived) return;
+
+        // Jama Rakkam cannot exceed the bill total, and cannot be negative.
+        if (value > GrandTotal)
+        {
+            _syncingReceived = true;
+            ReceivedAmount = GrandTotal;   // clamp to bill max; setter re-enters
+            _syncingReceived = false;
+            return;
+        }
+        if (value < 0)
+        {
+            _syncingReceived = true;
+            ReceivedAmount = 0;
+            _syncingReceived = false;
+            return;
+        }
+
+        ReturnAmount = Math.Max(0, GrandTotal - value);   // outstanding balance
     }
 
     partial void OnLineDiscountPercentChanged(decimal value)
@@ -613,7 +712,12 @@ public partial class SalesViewModel : BaseViewModel
         TotalDiscount = Math.Round(mrpDiscount + lineDiscAmt, 2);
         RoundOff      = roundOff;
         GrandTotal    = rounded;
-        ReturnAmount  = Math.Max(0, ReceivedAmount - GrandTotal);
+
+        // Jama Rakkam defaults to the full bill (its max); user may reduce manually.
+        _syncingReceived = true;
+        ReceivedAmount   = rounded;
+        _syncingReceived = false;
+        ReturnAmount     = 0;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -626,7 +730,12 @@ public partial class SalesViewModel : BaseViewModel
     [RelayCommand]
     public async Task SaveAsync() => await SaveCoreAsync();
 
-    private async Task SaveCoreAsync(bool triggerPrint = false)
+    // Hold the current bill as a draft — NO inventory or money movement.
+    // It just parks the bill; viewing it later lets the user save it for real.
+    [RelayCommand]
+    public async Task HoldBillAsync() => await SaveCoreAsync(asDraft: true);
+
+    private async Task SaveCoreAsync(bool triggerPrint = false, bool asDraft = false)
     {
         if (InvoiceItems.Count == 0)
         {
@@ -641,21 +750,33 @@ public partial class SalesViewModel : BaseViewModel
             return;
         }
 
-        SetBusy(true, "Saving invoice…");
+        SetBusy(true, asDraft ? "Holding bill…" : "Saving invoice…");
         try
         {
             var request = BuildCreateRequest();
-            var result  = await _salesService.CreateWithPayloadAsync(request);
+            request.Status = asDraft ? "draft" : "confirmed";
+
+            // Editing a loaded held draft → update in place (same bill no).
+            bool isEditingDraft = !string.IsNullOrEmpty(_loadedDraftId);
+            var result = isEditingDraft
+                ? await _salesService.UpdateWithPayloadAsync(_loadedDraftId!, request)
+                : await _salesService.CreateWithPayloadAsync(request);
 
             if (result.Success)
             {
                 var savedBillNo = result.Data?.BillNo ?? BillNo;
                 LastBillAmount  = GrandTotal;
 
-                // Snapshot print data before ResetBillAsync clears everything
-                SalesPrintData? printData = triggerPrint ? BuildPrintData(savedBillNo) : null;
+                // Draft = held bill: no print.
+                SalesPrintData? printData = (triggerPrint && !asDraft) ? BuildPrintData(savedBillNo) : null;
 
-                SetStatus($"Invoice saved. Bill No: {savedBillNo}");
+                SetStatus((isEditingDraft, asDraft) switch
+                {
+                    (true,  true)  => $"Held bill {savedBillNo} updated.",
+                    (true,  false) => $"Held bill {savedBillNo} confirmed & saved.",
+                    (false, true)  => $"Bill {savedBillNo} held (draft — no stock/payment posted).",
+                    (false, false) => $"Invoice saved. Bill No: {savedBillNo}",
+                });
                 await ResetBillAsync();
                 _ = LoadTodaySalesAsync();
 
@@ -728,6 +849,8 @@ public partial class SalesViewModel : BaseViewModel
             IsOnline            = false,
             PaymentMethod       = paymentMethod,
             PaidAmount          = ReceivedAmount,
+            ReturnAmount        = ReturnAmount,
+            TotalMrp            = TotalMrp,
             Items = InvoiceItems.Select(item => new SaleItemPayload
             {
                 ProductId       = item.ProductId,
@@ -774,6 +897,7 @@ public partial class SalesViewModel : BaseViewModel
     public async Task ResetBillAsync()
     {
         InvoiceItems.Clear();
+        _loadedDraftId      = null;
         CustomerEnglishName = string.Empty;
         CustomerMarathiName = string.Empty;
         CustomerAddress     = string.Empty;
@@ -862,6 +986,178 @@ public partial class SalesViewModel : BaseViewModel
 
     [RelayCommand]
     public void TogglePastBillsPanel() => IsPastBillsPanelVisible = !IsPastBillsPanelVisible;
+
+    // ═══════════════════════════════════════════════════════════════
+    // LOAD SAVED BILL (eye button in Today's Sales panel)
+    // ═══════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task LoadSaleAsync(SaleInvoice? sale)
+    {
+        if (sale == null || string.IsNullOrEmpty(sale.Id)) return;
+
+        SetBusy(true, "Loading bill…");
+        try
+        {
+            var detail = await _salesService.GetDetailAsync(sale.Id);
+            if (detail == null) { SetError("Bill not found."); return; }
+
+            await ResetBillAsync();   // clear form first
+
+            // ── Header ──
+            CustomerEnglishName = detail.Customer?.Name    ?? string.Empty;
+            CustomerAddress     = detail.Customer?.Address ?? string.Empty;
+            CustomerMobile      = detail.Customer?.Mobile  ?? string.Empty;
+            CustomerGstin       = detail.Customer?.Gstin   ?? string.Empty;
+            CustomerMarathiName = detail.CustomerMarathiName;
+            CustomerAadhar      = detail.CustomerAadhar;
+            RefBillPerson       = detail.RefBillPerson;
+            RefBillNo           = detail.RefBillNo;
+            Narration           = detail.Narration;
+            IsWholesale         = detail.IsWholesale;
+            IsCredit            = detail.IsCredit;
+            BillDate            = detail.BillDate;
+            FreightCharges      = detail.FreightCharges;
+            BillType            = string.Equals(detail.BillType, "estimate", StringComparison.OrdinalIgnoreCase)
+                ? "Estimate"
+                : detail.PaymentMethod?.ToLowerInvariant() switch
+                {
+                    "credit" => "Credit",
+                    "upi"    => "UPI",
+                    _        => "Cash",
+                };
+
+            // ── Items ──
+            InvoiceItems.Clear();
+            foreach (var item in BuildItemsFromDetail(detail))
+                InvoiceItems.Add(item);
+
+            RecalculateTotals();
+
+            // Restore saved values that recalculation defaults override.
+            BillNo = detail.BillNo;
+            _syncingReceived = true;
+            ReceivedAmount = detail.PaidAmount;
+            _syncingReceived = false;
+            ReturnAmount = detail.ReturnAmount;
+
+            // Only held drafts are editable in place; confirmed bills load as a
+            // fresh copy (re-save creates a new bill).
+            _loadedDraftId = string.Equals(detail.Status, "draft", StringComparison.OrdinalIgnoreCase)
+                ? detail.Id : null;
+
+            SetStatus(_loadedDraftId != null
+                ? $"Editing held bill {detail.BillNo} — save/hold updates it."
+                : $"Viewing saved bill {detail.BillNo}");
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    // Reprint a saved bill (printer button in Today's Sales panel).
+    [RelayCommand]
+    public async Task ReprintSaleAsync(SaleInvoice? sale)
+    {
+        if (sale == null || string.IsNullOrEmpty(sale.Id)) return;
+
+        SetBusy(true, "Preparing print…");
+        try
+        {
+            var detail = await _salesService.GetDetailAsync(sale.Id);
+            if (detail == null) { SetError("Bill not found."); return; }
+            PrintRequested?.Invoke(BuildPrintDataFromDetail(detail));
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    // Cancel a saved bill (trash button in Today's Sales panel).
+    [RelayCommand]
+    public async Task DeleteSaleAsync(SaleInvoice? sale)
+    {
+        if (sale == null || string.IsNullOrEmpty(sale.Id)) return;
+
+        var confirm = MessageBox.Show(
+            $"Cancel bill {sale.BillNo}? This reverses stock and ledger entries and cannot be undone.",
+            "Cancel Sale", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        SetBusy(true, "Cancelling bill…");
+        try
+        {
+            var result = await _salesService.CancelAsync(sale.Id);
+            if (result.Success)
+            {
+                SetStatus($"Bill {sale.BillNo} cancelled.");
+                await LoadTodaySalesAsync();
+            }
+            else { SetError(result.Message); }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    private List<SaleInvoiceItem> BuildItemsFromDetail(SaleDetail detail)
+    {
+        var list = new List<SaleInvoiceItem>();
+        int no = 1;
+        foreach (var it in detail.Items)
+        {
+            decimal gstAmt = it.GstAmount;
+            list.Add(new SaleInvoiceItem
+            {
+                No                 = no++,
+                ProductId          = it.ProductId,
+                ProductName        = it.ProductName,
+                Unit               = it.Unit,
+                Qty                = it.Qty,
+                FreeQty            = it.FreeQty,
+                AvailableQty       = it.Qty,          // already sold; don't block display
+                Mrp                = it.Mrp,
+                DiscountPercent    = it.DiscountPercent,
+                DiscountAmount     = it.DiscountAmount,
+                TaxableRate        = it.Rate,
+                GstPercent         = it.GstPercent,
+                RateWithGst        = it.RetailRate,
+                TotalTaxable       = it.TaxableAmount,
+                TotalMrp           = Math.Round(it.Mrp * it.Qty, 2),
+                TotalAmount        = it.TotalAmount,
+                GstAmount          = gstAmt,
+                CgstAmount         = Math.Round(gstAmt / 2m, 2),
+                SgstAmount         = Math.Round(gstAmt / 2m, 2),
+                MrpDiscountPercent = it.Mrp > 0
+                    ? Math.Round((it.Mrp - it.RetailRate) / it.Mrp * 100m, 2) : 0,
+            });
+        }
+        return list;
+    }
+
+    private SalesPrintData BuildPrintDataFromDetail(SaleDetail detail)
+    {
+        var s = detail.Summary;
+        return new SalesPrintData
+        {
+            FirmName        = SelectedStore?.Name ?? "Perfect Wholesaler",
+            BillNo          = detail.BillNo,
+            BillDate        = detail.BillDate,
+            BillType        = detail.BillType,
+            CustomerName    = detail.Customer?.Name    ?? string.Empty,
+            CustomerAddress = detail.Customer?.Address ?? string.Empty,
+            CustomerMobile  = detail.Customer?.Mobile  ?? string.Empty,
+            CustomerGstin   = detail.Customer?.Gstin   ?? string.Empty,
+            Items           = BuildItemsFromDetail(detail),
+            TaxableAmount   = s?.TaxableAmount ?? 0,
+            Cgst            = s?.CgstAmount ?? 0,
+            Sgst            = s?.SgstAmount ?? 0,
+            TotalDiscount   = s?.TotalDiscountAmount ?? 0,
+            FreightCharges  = detail.FreightCharges,
+            RoundOff        = s?.RoundOff ?? 0,
+            GrandTotal      = s == null ? 0 : (s.GrandTotal > 0 ? s.GrandTotal : s.FinalAmount),
+            ReceivedAmount  = detail.PaidAmount,
+            ReturnAmount    = detail.ReturnAmount,
+            Narration       = detail.Narration,
+        };
+    }
 
     // ═══════════════════════════════════════════════════════════════
     // HELPERS

@@ -1,8 +1,13 @@
+using System.Text.Json.Serialization;
+using POS.Client.Helpers;
+
 namespace POS.Client.Models;
 
 public class PurchaseInvoice
 {
     public int Id { get; set; }
+
+    [JsonConverter(typeof(FlexibleStringConverter))]
     public string BillNo { get; set; } = string.Empty;
     public DateTime BillDate { get; set; } = DateTime.Now;
     public string StateType { get; set; } = "Within State";

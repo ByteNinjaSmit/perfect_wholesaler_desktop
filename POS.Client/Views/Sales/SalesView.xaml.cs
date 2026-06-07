@@ -47,6 +47,11 @@ public partial class SalesView : UserControl
             _ = _viewModel.SaveAndPrintCommand.ExecuteAsync(null);
             e.Handled = true;
         }
+        else if (e.Key == Key.F4)
+        {
+            _ = _viewModel.HoldBillCommand.ExecuteAsync(null);
+            e.Handled = true;
+        }
         else if ((e.Key == Key.D || e.SystemKey == Key.D) && e.KeyboardDevice.Modifiers == ModifierKeys.Alt)
         {
             LineDiscPercentBox.Focus();

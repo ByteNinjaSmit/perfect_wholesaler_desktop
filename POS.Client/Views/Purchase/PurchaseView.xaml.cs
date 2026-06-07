@@ -19,6 +19,7 @@ public partial class PurchaseView : UserControl
         viewModel.FocusBarcodeRequested += () => Dispatcher.BeginInvoke(() => { BarcodeBox.Focus(); BarcodeBox.SelectAll(); });
         viewModel.FocusQtyRequested     += () => Dispatcher.BeginInvoke(() => { EntryQtyBox.Focus();  EntryQtyBox.SelectAll();  });
         viewModel.FocusRateRequested    += () => Dispatcher.BeginInvoke(() => { EntryRateBox.Focus(); EntryRateBox.SelectAll(); });
+        viewModel.PrintRequested        += data => Dispatcher.BeginInvoke(() => new PurchaseInvoicePrintWindow(data).Show());
 
         Loaded += async (_, _) =>
         {

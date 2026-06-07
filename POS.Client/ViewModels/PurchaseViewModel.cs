@@ -95,6 +95,7 @@ public partial class PurchaseViewModel : BaseViewModel
     public event Action? FocusBarcodeRequested;
     public event Action? FocusQtyRequested;
     public event Action? FocusRateRequested;
+    public event Action<PurchasePrintData>? PrintRequested;
 
     public PurchaseViewModel(IProductService productService, IPurchaseService purchaseService)
     {
@@ -512,12 +513,12 @@ public partial class PurchaseViewModel : BaseViewModel
     // ═══════════════════════════════════════════════════════════════
 
     [RelayCommand]
-    public async Task SaveAndPrintAsync() => await SaveCoreAsync();
+    public async Task SaveAndPrintAsync() => await SaveCoreAsync(triggerPrint: true);
 
     [RelayCommand]
     public async Task SaveAsync() => await SaveCoreAsync();
 
-    private async Task SaveCoreAsync()
+    private async Task SaveCoreAsync(bool triggerPrint = false)
     {
         if (InvoiceItems.Count == 0)
         {
@@ -532,14 +533,46 @@ public partial class PurchaseViewModel : BaseViewModel
             var result  = await _purchaseService.CreateAsync(invoice);
             if (result.Success)
             {
-                SetStatus($"Purchase {BillNo} saved.");
+                var savedBillNo = result.Data?.BillNo ?? BillNo;
+
+                // Snapshot print data before ResetBillAsync clears everything
+                PurchasePrintData? printData = triggerPrint ? BuildPrintData(savedBillNo) : null;
+
+                SetStatus($"Purchase {savedBillNo} saved.");
                 await ResetBillAsync();
+
+                if (printData != null)
+                    PrintRequested?.Invoke(printData);
             }
             else { SetError(result.Message); }
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
+
+    private PurchasePrintData BuildPrintData(string billNo) => new()
+    {
+        FirmName        = "Perfect Wholesaler",
+        BillNo          = billNo,
+        BillDate        = BillDate,
+        BillType        = BillType,
+        StateType       = StateType,
+        SupplierName    = SupplierEnglishName,
+        SupplierAddress = SupplierAddress,
+        SupplierMobile  = SupplierMobile,
+        SupplierGstin   = SupplierGstin,
+        RefBillPerson   = RefBillPerson,
+        RefBillNo       = RefBillNo,
+        Items           = InvoiceItems.ToList(),
+        TaxableAmount   = TaxableAmount,
+        Sgst            = Sgst,
+        Igst            = Igst,
+        TotalDiscount   = TotalDiscount,
+        FreightCharges  = FreightCharges,
+        RoundOff        = RoundOff,
+        GrandTotal      = GrandTotal,
+        TotalQty        = TotalQty,
+    };
 
     private PurchaseInvoice BuildInvoice() => new()
     {
