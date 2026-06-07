@@ -699,9 +699,9 @@
                             <TextBlock Text="Line Discount (Alt+D)" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" Margin="0,0,0,6"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <TextBlock Text="%" Style="{StaticResource SaleLbl}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                <TextBox x:Name="LineDiscPercentBox" Text="{Binding LineDiscountPercent}" Style="{StaticResource SaleInput}" Width="55" FontSize="15" Height="26" TextAlignment="Right"/>
+                                <TextBox x:Name="LineDiscPercentBox" Text="{Binding LineDiscountPercent, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SaleInput}" Width="55" FontSize="15" Height="26" TextAlignment="Right"/>
                                 <TextBlock Text="Rs." Style="{StaticResource SaleLbl}" FontSize="15" FontWeight="SemiBold" Margin="12,0,6,0" VerticalAlignment="Center"/>
-                                <TextBox x:Name="LineDiscAmountBox" Text="{Binding LineDiscountAmount}" Style="{StaticResource SaleInput}" Width="80" FontSize="15" Height="26" TextAlignment="Right"/>
+                                <TextBox x:Name="LineDiscAmountBox" Text="{Binding LineDiscountAmount, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SaleInput}" Width="80" FontSize="15" Height="26" TextAlignment="Right"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>

@@ -28,20 +28,20 @@ public partial class SalesView : UserControl
     }
 
     // ── Global shortcuts ──────────────────────────────────────────────
-    protected override void OnKeyDown(KeyEventArgs e)
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
         {
             _ = _viewModel.ResetBillCommand.ExecuteAsync(null);
             e.Handled = true;
         }
-        else if (e.Key == Key.D && e.KeyboardDevice.Modifiers == ModifierKeys.Alt)
+        else if ((e.Key == Key.D || e.SystemKey == Key.D) && e.KeyboardDevice.Modifiers == ModifierKeys.Alt)
         {
             LineDiscPercentBox.Focus();
             LineDiscPercentBox.SelectAll();
             e.Handled = true;
         }
-        base.OnKeyDown(e);
+        base.OnPreviewKeyDown(e);
     }
 
     // ── Customer field Enter navigation ───────────────────────────────

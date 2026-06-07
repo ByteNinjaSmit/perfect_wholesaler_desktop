@@ -61,6 +61,7 @@ public partial class SalesViewModel : BaseViewModel
     private decimal _currentAvailableQty = 0;
     private decimal _currentMrp          = 0;
     private bool    _isLiveSearching;
+    private bool    _syncingLineDiscount;
 
     // ── Footer ────────────────────────────────────────────────────
     [ObservableProperty] private decimal _receivedAmount;
@@ -355,12 +356,22 @@ public partial class SalesViewModel : BaseViewModel
 
     partial void OnLineDiscountPercentChanged(decimal value)
     {
+        if (_syncingLineDiscount) return;
+        _syncingLineDiscount = true;
+        decimal subTotal = InvoiceItems.Sum(i => i.TotalAmount);
+        LineDiscountAmount = subTotal > 0 ? Math.Round(subTotal * value / 100m, 2) : 0;
+        _syncingLineDiscount = false;
         if (InvoiceItems.Count > 0) RecalculateTotals();
     }
 
     partial void OnLineDiscountAmountChanged(decimal value)
     {
-        if (InvoiceItems.Count > 0 && LineDiscountPercent == 0) RecalculateTotals();
+        if (_syncingLineDiscount) return;
+        _syncingLineDiscount = true;
+        decimal subTotal = InvoiceItems.Sum(i => i.TotalAmount);
+        LineDiscountPercent = subTotal > 0 ? Math.Round(value / subTotal * 100m, 2) : 0;
+        _syncingLineDiscount = false;
+        if (InvoiceItems.Count > 0) RecalculateTotals();
     }
 
     partial void OnFreightChargesChanged(decimal value)
@@ -567,9 +578,7 @@ public partial class SalesViewModel : BaseViewModel
         decimal gstSum     = InvoiceItems.Sum(i => i.GstAmount);
         decimal subTotal   = InvoiceItems.Sum(i => i.TotalAmount);
 
-        decimal lineDiscAmt = LineDiscountPercent > 0
-            ? Math.Round(subTotal * LineDiscountPercent / 100m, 2)
-            : LineDiscountAmount;
+        decimal lineDiscAmt = LineDiscountAmount;
 
         // Total Discount = (MRP total − selling total) + line discount
         decimal mrpDiscount   = mrpSum - subTotal;
@@ -642,10 +651,8 @@ public partial class SalesViewModel : BaseViewModel
     {
         string paymentMethod = BillType.ToLower() switch { "credit" => "credit", "upi" => "upi", _ => "cash" };
 
-        decimal subTotal = InvoiceItems.Sum(i => i.TotalAmount);
-        decimal lineDiscAmt = LineDiscountPercent > 0
-            ? Math.Round(subTotal * LineDiscountPercent / 100m, 2)
-            : LineDiscountAmount;
+        decimal subTotal    = InvoiceItems.Sum(i => i.TotalAmount);
+        decimal lineDiscAmt = LineDiscountAmount;
 
         return new CreateSaleRequest
         {
