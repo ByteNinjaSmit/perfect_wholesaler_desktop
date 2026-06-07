@@ -1,22 +1,28 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace POS.Client.Models;
 
-public class PurchaseInvoiceItem
+public partial class PurchaseInvoiceItem : ObservableObject
 {
-    public int No { get; set; }
-    public int ProductId { get; set; }
-    public string ProductName { get; set; } = string.Empty;
-    public string Batch { get; set; } = string.Empty;
-    public string Size { get; set; } = string.Empty;
-    public string Manufacturer { get; set; } = string.Empty;
-    public decimal Qty { get; set; }
-    public decimal Rate { get; set; }
-    public decimal GstPercent { get; set; }
-    public decimal RateWithGst { get; set; }
-    public decimal MarginPercent { get; set; }
-    public decimal Mrp { get; set; }
-    public decimal RetailRate { get; set; }
-    public decimal WholesaleRate { get; set; }
-    public decimal CreditRate { get; set; }
-    public decimal TaxableAmount { get; set; }
-    public decimal TotalAmount { get; set; }
+    [ObservableProperty] private int     _no;
+    [ObservableProperty] private string  _productId    = string.Empty;
+    [ObservableProperty] private string  _productName  = string.Empty;
+    [ObservableProperty] private string  _unit         = string.Empty;
+    [ObservableProperty] private string  _batch        = string.Empty;
+    [ObservableProperty] private string  _size         = string.Empty;
+    [ObservableProperty] private string  _manufacturer = string.Empty;
+    [ObservableProperty] private decimal _qty;
+    [ObservableProperty] private decimal _freeQty;
+    [ObservableProperty] private decimal _mrp;
+    [ObservableProperty] private decimal _discountPercent;
+    [ObservableProperty] private decimal _discountAmount;
+    [ObservableProperty] private decimal _taxableRate;    // pre-GST purchase rate (after supplier discount)
+    [ObservableProperty] private decimal _gstPercent;
+    [ObservableProperty] private decimal _rateWithGst;   // = taxableRate * (1 + gst%)
+    [ObservableProperty] private decimal _retailRate;    // MRP OUT — selling price
+    [ObservableProperty] private decimal _wholesaleRate;
+    [ObservableProperty] private decimal _creditRate;
+    [ObservableProperty] private decimal _marginPercent;
+    [ObservableProperty] private decimal _totalTaxable;  // taxableRate * qty
+    [ObservableProperty] private decimal _totalAmount;   // rateWithGst * qty
 }
