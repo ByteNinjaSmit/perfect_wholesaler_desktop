@@ -64,4 +64,12 @@ public class SalesService : ISalesService
         var resp = await _http.GetFromJsonAsync<ApiResponse<string>>("sales/next-billno");
         return resp?.Data ?? string.Empty;
     }
+
+    public async Task<List<SaleInvoice>> GetTodayListAsync()
+    {
+        var today = DateTime.Today;
+        var url   = $"sales?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}&pageSize=200";
+        var resp  = await _http.GetFromJsonAsync<PaginatedApiResponse<SaleInvoice>>(url);
+        return resp?.Data ?? [];
+    }
 }

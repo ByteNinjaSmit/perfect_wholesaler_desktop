@@ -12,4 +12,5 @@ public interface ISalesService
     Task<PagedResponse<SaleInvoice>> GetAllAsync(DateTime? from = null, DateTime? to = null, int page = 1, int pageSize = 50);
     Task<ApiResponse<SaleInvoice>> UpdateAsync(SaleInvoice invoice);
     Task<string> GetNextBillNoAsync();
+    Task<List<SaleInvoice>> GetTodayListAsync();
 }

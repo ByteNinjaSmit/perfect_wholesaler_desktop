@@ -86,22 +86,18 @@ public partial class SalesViewModel : BaseViewModel
     [ObservableProperty] private SaleInvoiceItem? _selectedInvoiceItem;
 
     // ── UI state ──────────────────────────────────────────────────
-    [ObservableProperty] private bool   _isPastBillsPanelVisible;
-    [ObservableProperty] private string _printerStatus  = "Connected";
-    [ObservableProperty] private string _internetStatus = "Online";
+    [ObservableProperty] private bool    _isPastBillsPanelVisible;
+    [ObservableProperty] private string  _printerStatus     = "Connected";
+    [ObservableProperty] private string  _internetStatus    = "Online";
+    [ObservableProperty] private bool    _isTodaySalesLoading;
+    [ObservableProperty] private int     _todayBillCount;
+    [ObservableProperty] private decimal _todayGrandTotal;
 
-    public ObservableCollection<SaleInvoiceItem>   InvoiceItems          { get; } = new();
-    public ObservableCollection<Customer>          CustomerSuggestions   { get; } = new();
+    public ObservableCollection<SaleInvoiceItem>    InvoiceItems         { get; } = new();
+    public ObservableCollection<Customer>           CustomerSuggestions  { get; } = new();
     public ObservableCollection<StoreProductLookup> ProductSearchResults { get; } = new();
+    public ObservableCollection<SaleInvoice>        TodaySales           { get; } = new();
     public List<string> BillTypes { get; } = new() { "Cash", "Credit", "UPI", "Estimate" };
-
-    public class PastBillDto
-    {
-        public string HeaderText    { get; set; } = string.Empty;
-        public string SubText       { get; set; } = string.Empty;
-        public bool   IsHighlighted { get; set; }
-    }
-    public ObservableCollection<PastBillDto> DummyPastBills { get; } = new();
 
     private int? _selectedCustomerId;
 
@@ -117,10 +113,6 @@ public partial class SalesViewModel : BaseViewModel
         _customerService = customerService;
         _salesService    = salesService;
         _storeService    = storeService;
-
-        DummyPastBills.Add(new PastBillDto { HeaderText = "(SALE)Bill No: 3 DT:. 14/04/26 02:27 P", SubText = "Rs.280",  IsHighlighted = false });
-        DummyPastBills.Add(new PastBillDto { HeaderText = "(SALE)Bill No: 2 DT:. 14/04/26 02:27 P", SubText = "Rs.280",  IsHighlighted = true  });
-        DummyPastBills.Add(new PastBillDto { HeaderText = "([E] SALE)Bill No: 1 ani DT:. 14/04/26",  SubText = "02:27 P Rs.2000", IsHighlighted = false });
 
         var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clockTimer.Tick += (_, _) => BillDate = DateTime.Now;
@@ -147,6 +139,31 @@ public partial class SalesViewModel : BaseViewModel
         {
             BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001";
         }
+        _ = LoadTodaySalesAsync();
+    }
+
+    [RelayCommand]
+    public async Task RefreshTodaySalesAsync() => await LoadTodaySalesAsync();
+
+    private async Task LoadTodaySalesAsync()
+    {
+        IsTodaySalesLoading = true;
+        try
+        {
+            var sales = await _salesService.GetTodayListAsync();
+            TodaySales.Clear();
+            foreach (var s in sales.OrderByDescending(s => s.BillDate))
+                TodaySales.Add(s);
+            TodayBillCount  = TodaySales.Count;
+            TodayGrandTotal = TodaySales.Sum(s => s.GrandTotal);
+        }
+        catch { /* silently ignore — panel shows empty state */ }
+        finally { IsTodaySalesLoading = false; }
+    }
+
+    partial void OnIsPastBillsPanelVisibleChanged(bool value)
+    {
+        if (value) _ = LoadTodaySalesAsync();
     }
 
     private async Task LoadStoresAsync()
@@ -517,6 +534,7 @@ public partial class SalesViewModel : BaseViewModel
     public event Action? FocusBarcodeRequested;
     public event Action? FocusQtyRequested;
     public event Action? FocusRateRequested;
+    public event Action<SalesPrintData>? PrintRequested;
 
     [RelayCommand]
     public void EditSelectedQty()
@@ -603,12 +621,12 @@ public partial class SalesViewModel : BaseViewModel
     // ═══════════════════════════════════════════════════════════════
 
     [RelayCommand]
-    public async Task SaveAndPrintAsync() => await SaveCoreAsync();
+    public async Task SaveAndPrintAsync() => await SaveCoreAsync(triggerPrint: true);
 
     [RelayCommand]
     public async Task SaveAsync() => await SaveCoreAsync();
 
-    private async Task SaveCoreAsync()
+    private async Task SaveCoreAsync(bool triggerPrint = false)
     {
         if (InvoiceItems.Count == 0)
         {
@@ -631,9 +649,18 @@ public partial class SalesViewModel : BaseViewModel
 
             if (result.Success)
             {
-                LastBillAmount = GrandTotal;
-                SetStatus($"Invoice saved. Bill No: {result.Data?.BillNo}");
+                var savedBillNo = result.Data?.BillNo ?? BillNo;
+                LastBillAmount  = GrandTotal;
+
+                // Snapshot print data before ResetBillAsync clears everything
+                SalesPrintData? printData = triggerPrint ? BuildPrintData(savedBillNo) : null;
+
+                SetStatus($"Invoice saved. Bill No: {savedBillNo}");
                 await ResetBillAsync();
+                _ = LoadTodaySalesAsync();
+
+                if (printData != null)
+                    PrintRequested?.Invoke(printData);
             }
             else
             {
@@ -646,6 +673,29 @@ public partial class SalesViewModel : BaseViewModel
         }
         finally { SetBusy(false, string.Empty); }
     }
+
+    private SalesPrintData BuildPrintData(string billNo) => new SalesPrintData
+    {
+        FirmName        = SelectedStore?.Name ?? "Perfect Wholesaler",
+        BillNo          = billNo,
+        BillDate        = BillDate,
+        BillType        = BillType,
+        CustomerName    = CustomerEnglishName,
+        CustomerAddress = CustomerAddress,
+        CustomerMobile  = CustomerMobile,
+        CustomerGstin   = CustomerGstin,
+        Items           = InvoiceItems.ToList(),
+        TaxableAmount   = TaxableAmount,
+        Cgst            = Cgst,
+        Sgst            = Sgst,
+        TotalDiscount   = TotalDiscount,
+        FreightCharges  = FreightCharges,
+        RoundOff        = RoundOff,
+        GrandTotal      = GrandTotal,
+        ReceivedAmount  = ReceivedAmount,
+        ReturnAmount    = ReturnAmount,
+        Narration       = Narration,
+    };
 
     private CreateSaleRequest BuildCreateRequest()
     {

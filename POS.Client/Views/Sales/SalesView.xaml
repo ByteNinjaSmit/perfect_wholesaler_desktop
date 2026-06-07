@@ -782,63 +782,91 @@
         </Border>
         </Grid> <!-- Close Main Left Grid -->
 
-        <!-- Right Side Panel: Past Bills -->
-        <Border Grid.Column="1" 
-                Width="340" 
-                Background="#F0F0F0" 
-                BorderBrush="#999999" BorderThickness="1,0,0,0" 
+        <!-- Right Side Panel: Today's Sales -->
+        <Border Grid.Column="1"
+                Width="340"
+                Background="#F0F0F0"
+                BorderBrush="#999999" BorderThickness="1,0,0,0"
                 Visibility="{Binding IsPastBillsPanelVisible, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- Search Fields -->
-                    <RowDefinition Height="Auto"/> <!-- Buttons -->
-                    <RowDefinition Height="*"/>    <!-- List -->
+                    <RowDefinition Height="Auto"/>  <!-- Header summary -->
+                    <RowDefinition Height="Auto"/>  <!-- Search filters -->
+                    <RowDefinition Height="Auto"/>  <!-- Action buttons -->
+                    <RowDefinition Height="*"/>     <!-- Sales list -->
                 </Grid.RowDefinitions>
 
-                <!-- Search Fields -->
-                <Border Grid.Row="0" BorderBrush="#999999" BorderThickness="0,0,0,1" Background="#E8E8E8" Padding="6">
+                <!-- ── Header: Today's summary ──────────────────────── -->
+                <Border Grid.Row="0" Background="#411A42" Padding="8,7">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Today's Sales" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock FontFamily="Segoe UI" FontSize="11" Foreground="#E0D0FF">
+                                <Run Text="{Binding TodayBillCount}"/>
+                                <Run Text=" bills"/>
+                            </TextBlock>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock FontFamily="Segoe UI" FontSize="18" FontWeight="Bold" Foreground="White" TextAlignment="Right">
+                                <Run Text="₹"/><Run Text="{Binding TodayGrandTotal, StringFormat=N2}"/>
+                            </TextBlock>
+                            <Button Content="Refresh" Background="#5C2D6E" Foreground="White"
+                                    BorderThickness="0" FontFamily="Segoe UI" FontSize="10"
+                                    Height="18" Padding="6,0" Cursor="Hand"
+                                    Command="{Binding RefreshTodaySalesCommand}"
+                                    HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ── Search filters ────────────────────────────────── -->
+                <Border Grid.Row="1" BorderBrush="#999999" BorderThickness="0,0,0,1" Background="#E8E8E8" Padding="6">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        
+
                         <Grid Grid.Row="0" Margin="0,0,0,2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="80"/>
                                 <ColumnDefinition Width="90"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Bill No." Foreground="#555" FontSize="12" Margin="0,0,0,0"/>
+                            <TextBlock Grid.Column="0" Text="Bill No." Foreground="#555" FontSize="12"/>
                             <TextBlock Grid.Column="1" Text="Bill Amt (Rs.)" Foreground="#555" FontSize="12" Margin="4,0,0,0"/>
-                            <TextBlock Grid.Column="2" Text="Enter any fields to search" Foreground="#0000A0" FontSize="12" TextWrapping="Wrap" Margin="4,0,0,0"/>
+                            <TextBlock Grid.Column="2" Text="Customer / Date" Foreground="#0000A0" FontSize="12" Margin="4,0,0,0"/>
                         </Grid>
 
-                        <Grid Grid.Row="1" Margin="0,0,0,6">
+                        <Grid Grid.Row="1" Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="80"/>
                                 <ColumnDefinition Width="90"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" Height="24" Margin="0,0,4,0"/>
-                            <TextBox Grid.Column="1" Height="24" Margin="0,0,4,0"/>
-                            <DatePicker Grid.Column="2" Height="24" Margin="0,0,4,0"/>
+                            <TextBox Grid.Column="0" Height="24" Margin="0,0,4,0" FontSize="12"/>
+                            <TextBox Grid.Column="1" Height="24" Margin="0,0,4,0" FontSize="12"/>
+                            <TextBox Grid.Column="2" Height="24" FontSize="12"/>
                         </Grid>
 
                         <Grid Grid.Row="2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="80"/>
                             </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" Height="26" Margin="0,0,6,0"/>
-                            <Button Grid.Column="1" Content="Clear Search" Background="#BFC8FA" BorderBrush="#9DAAF0" Foreground="#0000A0" Height="26" BorderThickness="1" Cursor="Hand"/>
+                            <TextBox Grid.Column="0" Height="24" Margin="0,0,6,0" FontSize="12"/>
+                            <Button Grid.Column="1" Content="Clear" Background="#BFC8FA" BorderBrush="#9DAAF0" Foreground="#0000A0" Height="24" BorderThickness="1" Cursor="Hand" FontSize="12"/>
                         </Grid>
                     </Grid>
                 </Border>
 
-                <!-- Buttons Section -->
-                <Border Grid.Row="1" BorderBrush="#999999" BorderThickness="0,0,0,1" Padding="4">
+                <!-- ── Action buttons ─────────────────────────────────── -->
+                <Border Grid.Row="2" BorderBrush="#999999" BorderThickness="0,0,0,1" Padding="4">
                     <Grid HorizontalAlignment="Stretch" Margin="0,2">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -846,64 +874,131 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        
-                        <Button Grid.Column="0" Content="Cr Sale" Background="#BFC8FA" BorderBrush="#32CD32" BorderThickness="1" Height="28" VerticalAlignment="Bottom" Margin="2,0" Cursor="Hand" Padding="2,0"/>
+                        <Button Grid.Column="0" Content="Cr Sale"   Background="#BFC8FA" BorderBrush="#32CD32" BorderThickness="1" Height="28" VerticalAlignment="Bottom" Margin="2,0" Cursor="Hand" Padding="2,0" FontSize="12"/>
                         <Button Grid.Column="1" Background="#BFC8FA" BorderBrush="#32CD32" BorderThickness="1" Height="45" VerticalAlignment="Bottom" Margin="2,0" Cursor="Hand" Padding="2,0">
-                            <TextBlock TextAlignment="Center" TextWrapping="Wrap">Sale Return</TextBlock>
+                            <TextBlock TextAlignment="Center" TextWrapping="Wrap" FontSize="12">Sale Return</TextBlock>
                         </Button>
-                        
                         <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Margin="2,0">
-                            <Button Content="Quotation" Background="#FFF9C4" BorderBrush="#32CD32" BorderThickness="1" Height="22" Margin="0,0,0,2" Cursor="Hand" Padding="2,0"/>
-                            <Button Content="Sale" Background="#BFC8FA" BorderBrush="#32CD32" BorderThickness="2" Height="22" Cursor="Hand" Padding="2,0"/>
+                            <Button Content="Quotation" Background="#FFF9C4" BorderBrush="#32CD32" BorderThickness="1" Height="22" Margin="0,0,0,2" Cursor="Hand" Padding="2,0" FontSize="11"/>
+                            <Button Content="Sale"      Background="#BFC8FA" BorderBrush="#32CD32" BorderThickness="2" Height="22" Cursor="Hand" Padding="2,0" FontSize="12"/>
                         </StackPanel>
-
                         <Button Grid.Column="3" Background="#FFCDD2" BorderBrush="#32CD32" BorderThickness="1" Height="45" VerticalAlignment="Bottom" Margin="2,0" Cursor="Hand" Padding="2,0">
-                            <TextBlock TextAlignment="Center" FontWeight="Bold" TextWrapping="Wrap">Hold Bills</TextBlock>
+                            <TextBlock TextAlignment="Center" FontWeight="Bold" TextWrapping="Wrap" FontSize="12">Hold Bills</TextBlock>
                         </Button>
                     </Grid>
                 </Border>
 
-                <!-- Items List -->
-                <ListBox Grid.Row="2" ItemsSource="{Binding DummyPastBills}" Background="White" BorderThickness="0" HorizontalContentAlignment="Stretch">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Padding" Value="0"/>
-                            <Setter Property="Margin" Value="0"/>
-                            <Setter Property="BorderThickness" Value="0"/>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <Border BorderBrush="#999999" BorderThickness="0,0,0,1" Padding="6,8">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Background" Value="#F5F5F5"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                                                <Setter Property="Background" Value="#E8F5E9"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding HeaderText}" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="#222222" TextWrapping="Wrap"/>
-                                        <TextBlock Text="{Binding SubText}" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="#222222" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
-                                        <Button Content="👁" Background="Transparent" BorderThickness="0" FontSize="18" Margin="2,0" Cursor="Hand"/>
-                                        <Button Content="🖨" Background="Transparent" BorderThickness="0" FontSize="16" Margin="2,0" Cursor="Hand"/>
-                                        <Button Content="🗑" Background="Transparent" BorderThickness="0" FontSize="16" Margin="2,0" Cursor="Hand"/>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                <!-- ── Today's Sales list ────────────────────────────── -->
+                <Grid Grid.Row="3">
+                    <!-- Loading overlay -->
+                    <Border Background="#88FFFFFF" Visibility="{Binding IsTodaySalesLoading, Converter={StaticResource BoolToVis}}" Panel.ZIndex="10">
+                        <TextBlock Text="Loading..." FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold"
+                                   Foreground="#411A42" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+
+                    <!-- Empty state -->
+                    <TextBlock Text="No sales today yet."
+                               FontFamily="Segoe UI" FontSize="13" Foreground="#888"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Margin="0,40">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsTodaySalesLoading}" Value="False"/>
+                                            <Condition Binding="{Binding TodayBillCount}" Value="0"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <!-- Bill list -->
+                    <ListBox ItemsSource="{Binding TodaySales}" Background="White" BorderThickness="0"
+                             HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding"          Value="0"/>
+                                <Setter Property="Margin"           Value="0"/>
+                                <Setter Property="BorderThickness"  Value="0"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#EEF2FF"/>
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter Property="Background" Value="#DDE3FF"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#DDDDDD" BorderThickness="0,0,0,1" Padding="8,7">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding BillType}" Value="estimate">
+                                                    <Setter Property="Background" Value="#FFFDE7"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsCredit}" Value="True">
+                                                    <Setter Property="Background" Value="#FFF3E0"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <!-- Bill No + Time + Payment method badge -->
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding BillNo}"
+                                                           FontFamily="Segoe UI" FontSize="13" FontWeight="Bold" Foreground="#1A1A1A"/>
+                                                <TextBlock Text="{Binding BillDate, StringFormat='  hh:mm tt'}"
+                                                           FontFamily="Segoe UI" FontSize="12" Foreground="#666" VerticalAlignment="Bottom" Margin="0,0,0,1"/>
+                                                <Border Background="#411A42" CornerRadius="2" Padding="4,1" Margin="6,1,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding PaymentMethod}"
+                                                               FontFamily="Segoe UI" FontSize="9" FontWeight="Bold" Foreground="White"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <!-- Customer name -->
+                                            <TextBlock FontFamily="Segoe UI" FontSize="12" Foreground="#555" Margin="0,1,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="{Binding CustomerEnglishName}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding CustomerEnglishName}" Value="">
+                                                                <Setter Property="Text" Value="Walk-in Customer"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <!-- Amount -->
+                                            <TextBlock FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="#004D40" Margin="0,2,0,0">
+                                                <Run Text="₹ "/><Run Text="{Binding GrandTotal, StringFormat=N2}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <!-- Action icon buttons -->
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
+                                            <Button Content="👁" Background="Transparent" BorderThickness="0" FontSize="16" Cursor="Hand" Margin="0,1" ToolTip="View"/>
+                                            <Button Content="🖨" Background="Transparent" BorderThickness="0" FontSize="14" Cursor="Hand" Margin="0,1" ToolTip="Reprint"/>
+                                            <Button Content="🗑" Background="Transparent" BorderThickness="0" FontSize="14" Cursor="Hand" Margin="0,1" ToolTip="Delete"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
 
             </Grid>
         </Border>

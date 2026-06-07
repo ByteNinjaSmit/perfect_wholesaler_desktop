@@ -19,6 +19,7 @@ public partial class SalesView : UserControl
         viewModel.FocusBarcodeRequested += () => Dispatcher.BeginInvoke(() => { BarcodeBox.Focus(); BarcodeBox.SelectAll(); });
         viewModel.FocusQtyRequested     += () => Dispatcher.BeginInvoke(() => { EntryQtyBox.Focus();  EntryQtyBox.SelectAll();  });
         viewModel.FocusRateRequested    += () => Dispatcher.BeginInvoke(() => { EntryRateBox.Focus(); EntryRateBox.SelectAll(); });
+        viewModel.PrintRequested        += data => Dispatcher.BeginInvoke(() => new SalesInvoicePrintWindow(data).Show());
 
         Loaded += async (_, _) =>
         {
@@ -28,11 +29,22 @@ public partial class SalesView : UserControl
     }
 
     // ── Global shortcuts ──────────────────────────────────────────────
+    // ESC = reset   F2 = save   F3 = save + print   Alt+D = line discount
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
         {
             _ = _viewModel.ResetBillCommand.ExecuteAsync(null);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F2)
+        {
+            _ = _viewModel.SaveCommand.ExecuteAsync(null);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F3)
+        {
+            _ = _viewModel.SaveAndPrintCommand.ExecuteAsync(null);
             e.Handled = true;
         }
         else if ((e.Key == Key.D || e.SystemKey == Key.D) && e.KeyboardDevice.Modifiers == ModifierKeys.Alt)
