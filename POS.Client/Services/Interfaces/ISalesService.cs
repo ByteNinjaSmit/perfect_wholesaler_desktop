@@ -6,6 +6,7 @@ namespace POS.Client.Services.Interfaces;
 public interface ISalesService
 {
     Task<ApiResponse<SaleInvoice>> CreateAsync(SaleInvoice invoice);
+    Task<ApiResponse<SaleInvoice>> CreateWithPayloadAsync(CreateSaleRequest request);
     Task<SaleInvoice?> GetByIdAsync(int id);
     Task<SaleInvoice?> GetByBillNoAsync(string billNo);
     Task<PagedResponse<SaleInvoice>> GetAllAsync(DateTime? from = null, DateTime? to = null, int page = 1, int pageSize = 50);

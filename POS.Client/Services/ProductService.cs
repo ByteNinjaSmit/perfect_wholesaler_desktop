@@ -56,4 +56,48 @@ public class ProductService : IProductService
         var resp = await _http.DeleteAsync($"products/{id}");
         return await resp.Content.ReadFromJsonAsync<ApiResponse<bool>>() ?? new ApiResponse<bool> { Success = false };
     }
+
+    // Store-scoped: exact barcode match via inventory endpoint
+    public async Task<StoreProductLookup?> GetFromStoreByBarcodeAsync(string storeId, string barcode)
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<StoreProductLookup>>(
+            $"inventory/store/{Uri.EscapeDataString(storeId)}/barcode/{Uri.EscapeDataString(barcode)}");
+        return resp?.Data;
+    }
+
+    // Store-scoped: text/name search via inventory list endpoint
+    public async Task<List<StoreProductLookup>> SearchInStoreAsync(string storeId, string query, int limit = 10)
+    {
+        var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<StoreInventorySearchItem>>(
+            $"inventory/store/{Uri.EscapeDataString(storeId)}?search={Uri.EscapeDataString(query)}&limit={limit}");
+
+        if (resp?.Data == null) return new List<StoreProductLookup>();
+
+        return resp.Data.Select(item => new StoreProductLookup
+        {
+            Product = item.ProductId == null ? null : new StoreProductInfo
+            {
+                Id      = item.ProductId.Id,
+                Name    = item.ProductId.Name,
+                Barcode = item.ProductId.Barcode,
+                Unit    = item.ProductId.Unit,
+                GstPercent = item.ProductId.GstPercent,
+            },
+            AvailableQty = item.AvailableQty,
+            Pricing = item.Pricing,
+        }).ToList();
+    }
+}
+
+// Matches the enriched inventory item returned by GET /inventory/store/:storeId
+file class StoreInventorySearchItem
+{
+    [System.Text.Json.Serialization.JsonPropertyName("productId")]
+    public StoreProductInfo? ProductId { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("availableQty")]
+    public decimal AvailableQty { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("pricing")]
+    public StoreProductPricing? Pricing { get; set; }
 }

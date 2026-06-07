@@ -15,10 +15,20 @@ public class SalesService : ISalesService
         _http = factory.CreateClient("POS");
     }
 
+    // Legacy — sends SaleInvoice (UI model) as-is. Kept for compatibility.
     public async Task<ApiResponse<SaleInvoice>> CreateAsync(SaleInvoice invoice)
     {
         var resp = await _http.PostAsJsonAsync("sales", invoice);
-        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>() ?? new ApiResponse<SaleInvoice> { Success = false };
+        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>()
+               ?? new ApiResponse<SaleInvoice> { Success = false };
+    }
+
+    // Preferred — sends CreateSaleRequest (backend-shaped payload).
+    public async Task<ApiResponse<SaleInvoice>> CreateWithPayloadAsync(CreateSaleRequest request)
+    {
+        var resp = await _http.PostAsJsonAsync("sales", request);
+        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>()
+               ?? new ApiResponse<SaleInvoice> { Success = false };
     }
 
     public async Task<SaleInvoice?> GetByIdAsync(int id)
@@ -37,7 +47,7 @@ public class SalesService : ISalesService
     {
         var url = $"sales?page={page}&pageSize={pageSize}";
         if (from.HasValue) url += $"&from={from.Value:yyyy-MM-dd}";
-        if (to.HasValue) url += $"&to={to.Value:yyyy-MM-dd}";
+        if (to.HasValue)   url += $"&to={to.Value:yyyy-MM-dd}";
         var resp = await _http.GetFromJsonAsync<ApiResponse<PagedResponse<SaleInvoice>>>(url);
         return resp?.Data ?? new PagedResponse<SaleInvoice>();
     }
@@ -45,7 +55,8 @@ public class SalesService : ISalesService
     public async Task<ApiResponse<SaleInvoice>> UpdateAsync(SaleInvoice invoice)
     {
         var resp = await _http.PutAsJsonAsync($"sales/{invoice.Id}", invoice);
-        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>() ?? new ApiResponse<SaleInvoice> { Success = false };
+        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>()
+               ?? new ApiResponse<SaleInvoice> { Success = false };
     }
 
     public async Task<string> GetNextBillNoAsync()

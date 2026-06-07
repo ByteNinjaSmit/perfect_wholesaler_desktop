@@ -1,20 +1,27 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace POS.Client.Models;
 
-public class SaleInvoiceItem
+public partial class SaleInvoiceItem : ObservableObject
 {
-    public int No { get; set; }
-    public int ProductId { get; set; }
-    public string ProductName { get; set; } = string.Empty;
-    public string Unit { get; set; } = string.Empty;
-    public decimal Qty { get; set; }
-    public decimal FreeQty { get; set; }
-    public decimal Mrp { get; set; }
-    public decimal DiscountPercent { get; set; }
-    public decimal DiscountAmount { get; set; }
-    public decimal TaxableRate { get; set; }
-    public decimal GstPercent { get; set; }
-    public decimal RateWithGst { get; set; }
-    public decimal TotalTaxable { get; set; }
-    public decimal TotalMrp { get; set; }
-    public decimal TotalAmount { get; set; }
+    [ObservableProperty] private int     _no;
+    [ObservableProperty] private string  _productId   = string.Empty;
+    [ObservableProperty] private string  _productName = string.Empty;
+    [ObservableProperty] private string  _unit        = string.Empty;
+    [ObservableProperty] private decimal _qty;
+    [ObservableProperty] private decimal _freeQty;
+    [ObservableProperty] private decimal _availableQty;
+    [ObservableProperty] private decimal _mrp;
+    [ObservableProperty] private decimal _discountPercent;     // extra sale discount % (user entered)
+    [ObservableProperty] private decimal _discountAmount;      // extra sale discount amount
+    [ObservableProperty] private decimal _mrpDiscountPercent;  // (MRP - RateWithGst) / MRP × 100 — display only
+    [ObservableProperty] private decimal _taxableRate;
+    [ObservableProperty] private decimal _gstPercent;
+    [ObservableProperty] private decimal _rateWithGst;
+    [ObservableProperty] private decimal _totalTaxable;
+    [ObservableProperty] private decimal _totalMrp;
+    [ObservableProperty] private decimal _totalAmount;
+    [ObservableProperty] private decimal _gstAmount;
+    [ObservableProperty] private decimal _cgstAmount;
+    [ObservableProperty] private decimal _sgstAmount;
 }

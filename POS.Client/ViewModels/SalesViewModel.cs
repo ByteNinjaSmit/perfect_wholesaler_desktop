@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Models;
@@ -8,49 +10,66 @@ namespace POS.Client.ViewModels;
 
 public partial class SalesViewModel : BaseViewModel
 {
+    private readonly IAuthService    _authService;
     private readonly IProductService _productService;
     private readonly ICustomerService _customerService;
-    private readonly ISalesService _salesService;
+    private readonly ISalesService   _salesService;
+    private readonly IStoreService   _storeService;
 
-    // Customer fields
+    // ── Store / Firm ──────────────────────────────────────────────
+    [ObservableProperty] private ObservableCollection<Store> _stores      = new();
+    [ObservableProperty] private Store?                      _selectedStore;
+    [ObservableProperty] private bool                        _storeComboEnabled = true;
+
+    // ── Customer fields ───────────────────────────────────────────
     [ObservableProperty] private string _customerEnglishName = string.Empty;
     [ObservableProperty] private string _customerMarathiName = string.Empty;
-    [ObservableProperty] private string _customerAddress = string.Empty;
-    [ObservableProperty] private string _customerMobile = string.Empty;
-    [ObservableProperty] private string _customerAadhar = string.Empty;
-    [ObservableProperty] private string _customerGstin = string.Empty;
+    [ObservableProperty] private string _customerAddress     = string.Empty;
+    [ObservableProperty] private string _customerMobile      = string.Empty;
+    [ObservableProperty] private string _customerAadhar      = string.Empty;
+    [ObservableProperty] private string _customerGstin       = string.Empty;
 
-    // Invoice fields
-    [ObservableProperty] private DateTime _billDate = DateTime.Now;
-    [ObservableProperty] private string _billType = "Cash";
+    // ── Bill header ───────────────────────────────────────────────
+    [ObservableProperty] private DateTime  _billDate = DateTime.Now;
+    [ObservableProperty] private string    _billType = "Cash";
     [ObservableProperty] private DateTime? _dueDate;
-    [ObservableProperty] private bool _isWholesale;
-    [ObservableProperty] private bool _isCredit;
-    [ObservableProperty] private string _billNo = string.Empty;
+    [ObservableProperty] private bool      _isWholesale;
+    [ObservableProperty] private bool      _isCredit;
+    [ObservableProperty] private string    _billNo = string.Empty;
 
-    // Product entry
-    [ObservableProperty] private string _barcodeSearch = string.Empty;
-    [ObservableProperty] private string _productSearch = string.Empty;
-    [ObservableProperty] private decimal _entryQty = 1;
+    // ── Reference / extras ────────────────────────────────────────
+    [ObservableProperty] private string  _refBillPerson = string.Empty;
+    [ObservableProperty] private string  _refBillNo     = string.Empty;
+    [ObservableProperty] private string  _narration     = string.Empty;
+
+    // ── Product entry row ─────────────────────────────────────────
+    [ObservableProperty] private string  _productSearch         = string.Empty;
+    [ObservableProperty] private bool    _isFullSearch;
+    [ObservableProperty] private decimal _entryQty              = 1;
     [ObservableProperty] private decimal _entryFreeQty;
     [ObservableProperty] private decimal _entryRateWithGst;
     [ObservableProperty] private decimal _entryDiscountPercent;
     [ObservableProperty] private decimal _entryDiscountAmount;
     [ObservableProperty] private decimal _entryGstPercent;
-    [ObservableProperty] private bool _isFullSearch;
-    [ObservableProperty] private string _selectedProductDisplay = string.Empty;
+    [ObservableProperty] private string  _selectedProductDisplay = string.Empty;
+    [ObservableProperty] private bool    _isSearchDropdownOpen;
 
-    // Footer
-    [ObservableProperty] private string _refBillPerson = string.Empty;
-    [ObservableProperty] private string _refBillNo = string.Empty;
-    [ObservableProperty] private string _narration = string.Empty;
+    // Currently loaded product (from store inventory)
+    private string  _currentProductId    = string.Empty;
+    private string  _currentProductName  = string.Empty;
+    private string  _currentProductUnit  = string.Empty;
+    private decimal _currentAvailableQty = 0;
+    private decimal _currentMrp          = 0;
+    private bool    _isLiveSearching;
+
+    // ── Footer ────────────────────────────────────────────────────
     [ObservableProperty] private decimal _receivedAmount;
     [ObservableProperty] private decimal _returnAmount;
     [ObservableProperty] private decimal _lineDiscountPercent;
     [ObservableProperty] private decimal _lineDiscountAmount;
     [ObservableProperty] private decimal _freightCharges;
 
-    // Totals
+    // ── Totals ────────────────────────────────────────────────────
     [ObservableProperty] private decimal _totalQty;
     [ObservableProperty] private decimal _totalMrp;
     [ObservableProperty] private decimal _taxableAmount;
@@ -61,103 +80,272 @@ public partial class SalesViewModel : BaseViewModel
     [ObservableProperty] private decimal _roundOff;
     [ObservableProperty] private decimal _grandTotal;
     [ObservableProperty] private decimal _lastBillAmount;
-    [ObservableProperty] private string _printerStatus = "Connected";
+
+    // ── Selected grid row (for keyboard edit / delete) ───────────
+    [ObservableProperty] private SaleInvoiceItem? _selectedInvoiceItem;
+
+    // ── UI state ──────────────────────────────────────────────────
+    [ObservableProperty] private bool   _isPastBillsPanelVisible;
+    [ObservableProperty] private string _printerStatus  = "Connected";
     [ObservableProperty] private string _internetStatus = "Online";
 
-    // Past Bills Panel
-    [ObservableProperty] private bool _isPastBillsPanelVisible;
+    public ObservableCollection<SaleInvoiceItem>   InvoiceItems          { get; } = new();
+    public ObservableCollection<Customer>          CustomerSuggestions   { get; } = new();
+    public ObservableCollection<StoreProductLookup> ProductSearchResults { get; } = new();
+    public List<string> BillTypes { get; } = new() { "Cash", "Credit", "UPI", "Estimate" };
 
     public class PastBillDto
     {
-        public string HeaderText { get; set; } = string.Empty;
-        public string SubText { get; set; } = string.Empty;
-        public bool IsHighlighted { get; set; }
+        public string HeaderText    { get; set; } = string.Empty;
+        public string SubText       { get; set; } = string.Empty;
+        public bool   IsHighlighted { get; set; }
     }
-
     public ObservableCollection<PastBillDto> DummyPastBills { get; } = new();
 
-    private Product? _selectedProduct;
     private int? _selectedCustomerId;
 
-    public ObservableCollection<SaleInvoiceItem> InvoiceItems { get; } = new();
-    public ObservableCollection<Product> ProductSuggestions { get; } = new();
-    public ObservableCollection<Customer> CustomerSuggestions { get; } = new();
-    public List<string> BillTypes { get; } = new() { "Cash", "Credit" };
-
-    [RelayCommand]
-    public void ToggleBillType()
+    public SalesViewModel(
+        IAuthService     authService,
+        IProductService  productService,
+        ICustomerService customerService,
+        ISalesService    salesService,
+        IStoreService    storeService)
     {
-        BillType = BillType == "Cash" ? "Credit" : "Cash";
-    }
-
-    [RelayCommand]
-    public void TogglePastBillsPanel()
-    {
-        IsPastBillsPanelVisible = !IsPastBillsPanelVisible;
-    }
-
-    public SalesViewModel(IProductService productService, ICustomerService customerService, ISalesService salesService)
-    {
-        _productService = productService;
+        _authService     = authService;
+        _productService  = productService;
         _customerService = customerService;
-        _salesService = salesService;
+        _salesService    = salesService;
+        _storeService    = storeService;
 
-        // Dummy data for design
-        DummyPastBills.Add(new PastBillDto { HeaderText = "(SALE)Bill No: 3 DT:. 14/04/26 02:27 P", SubText = "Rs.280", IsHighlighted = false });
-        DummyPastBills.Add(new PastBillDto { HeaderText = "(SALE)Bill No: 2 DT:. 14/04/26 02:27 P", SubText = "Rs.280", IsHighlighted = true });
-        DummyPastBills.Add(new PastBillDto { HeaderText = "([E] SALE)Bill No: 1 ani DT:. 14/04/26", SubText = "02:27 P Rs.2000", IsHighlighted = false });
+        DummyPastBills.Add(new PastBillDto { HeaderText = "(SALE)Bill No: 3 DT:. 14/04/26 02:27 P", SubText = "Rs.280",  IsHighlighted = false });
+        DummyPastBills.Add(new PastBillDto { HeaderText = "(SALE)Bill No: 2 DT:. 14/04/26 02:27 P", SubText = "Rs.280",  IsHighlighted = true  });
+        DummyPastBills.Add(new PastBillDto { HeaderText = "([E] SALE)Bill No: 1 ani DT:. 14/04/26",  SubText = "02:27 P Rs.2000", IsHighlighted = false });
+
+        var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        clockTimer.Tick += (_, _) => BillDate = DateTime.Now;
+        clockTimer.Start();
     }
+
+    // ═══════════════════════════════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════════════════════════════
 
     [RelayCommand]
     public async Task InitAsync()
     {
         try
         {
+            await LoadStoresAsync();
             BillNo = await _salesService.GetNextBillNoAsync();
+            if (string.IsNullOrEmpty(BillNo))
+                BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001";
+            BillDate = DateTime.Now;
+            ResetEntryFields();
         }
-        catch { BillNo = string.Empty; }
-        if (string.IsNullOrEmpty(BillNo))
+        catch
+        {
             BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001";
-        BillDate = DateTime.Now;
-        ResetEntryFields();
+        }
     }
 
-    partial void OnBarcodeSearchChanged(string value)
+    private async Task LoadStoresAsync()
     {
-        if (!string.IsNullOrWhiteSpace(value) && value.Length >= 3)
-            _ = SearchByBarcodeAsync(value);
-    }
+        var user = _authService.CurrentUser;
+        if (user == null) return;
 
-    partial void OnProductSearchChanged(string value)
-    {
-        if (!string.IsNullOrWhiteSpace(value) && value.Length >= 2)
-            _ = SearchProductsAsync(value);
+        bool isSuperAdmin = string.Equals(user.Role, "super_admin", StringComparison.OrdinalIgnoreCase);
+
+        if (isSuperAdmin)
+        {
+            var allStores = await _storeService.GetAllAsync();
+            Stores = new ObservableCollection<Store>(allStores);
+            SelectedStore = Stores.FirstOrDefault();
+            StoreComboEnabled = true;
+        }
         else
-            ProductSuggestions.Clear();
+        {
+            var store = new Store
+            {
+                Id       = user.StoreId ?? string.Empty,
+                Name     = user.StoreName ?? user.FirmName,
+                IsActive = true,
+            };
+            Stores = new ObservableCollection<Store> { store };
+            SelectedStore = store;
+            StoreComboEnabled = false;
+        }
     }
 
-    partial void OnCustomerMobileChanged(string value)
+    // ═══════════════════════════════════════════════════════════════
+    // BARCODE / PRODUCT SEARCH  (store-scoped)
+    // ═══════════════════════════════════════════════════════════════
+
+    // Called from code-behind on Enter key in BarcodeBox
+    [RelayCommand]
+    public async Task SearchProductAsync()
     {
-        if (value.Length >= 10)
-            _ = LookupCustomerAsync(value);
+        var query = ProductSearch?.Trim();
+        if (string.IsNullOrEmpty(query)) return;
+
+        if (string.IsNullOrEmpty(SelectedStore?.Id))
+        {
+            SetStatus("Select a store first.");
+            return;
+        }
+
+        // Dropdown already open: pick first result and add
+        if (IsSearchDropdownOpen && ProductSearchResults.Count > 0)
+        {
+            SelectSearchResult(ProductSearchResults[0]);
+            return;
+        }
+
+        SetBusy(true, "Searching…");
+        try
+        {
+            StoreProductLookup? lookup;
+
+            if (IsFullSearch)
+            {
+                var results = await _productService.SearchInStoreAsync(SelectedStore.Id, query, 10);
+                if (results.Count > 1)
+                {
+                    // Multiple matches — show dropdown for user to pick
+                    ProductSearchResults.Clear();
+                    foreach (var r in results) ProductSearchResults.Add(r);
+                    IsSearchDropdownOpen = true;
+                    return;
+                }
+                lookup = results.FirstOrDefault();
+            }
+            else
+            {
+                lookup = await _productService.GetFromStoreByBarcodeAsync(SelectedStore.Id, query);
+            }
+
+            if (lookup?.Product == null)
+            {
+                SetStatus("Product not found in this store's inventory.");
+                return;
+            }
+
+            // Single match — auto-add directly without pressing Add
+            MapLookupToEntryRow(lookup);
+            AddProduct();
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Search error: {ex.Message}");
+        }
+        finally { SetBusy(false, string.Empty); }
     }
+
+    private void MapLookupToEntryRow(StoreProductLookup lookup)
+    {
+        var product = lookup.Product!;
+        var pricing  = lookup.Pricing;
+
+        _currentProductId    = product.Id;
+        _currentProductName  = product.Name;
+        _currentProductUnit  = product.Unit;
+        _currentAvailableQty = lookup.AvailableQty;
+        _currentMrp          = pricing?.Mrp ?? 0;
+
+        EntryGstPercent = product.GstPercent;
+        EntryRateWithGst = IsWholesale
+            ? (pricing?.WholesaleRate ?? pricing?.RetailRate ?? 0)
+            : (pricing?.RetailRate ?? 0);
+
+        // Rate entered by user IS the taxable selling price — no pre-applied discount
+        EntryDiscountPercent = 0;
+        EntryDiscountAmount  = 0;
+        EntryQty    = 1;
+        EntryFreeQty = 0;
+
+        SelectedProductDisplay = $"{product.Name}  [{product.Unit}]  Avail: {lookup.AvailableQty}";
+        SetStatus(string.Empty);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // ENTRY ROW — discount sync
+    // ═══════════════════════════════════════════════════════════════
 
     partial void OnEntryDiscountPercentChanged(decimal value)
     {
-        if (_selectedProduct != null)
-            EntryDiscountAmount = Math.Round(EntryRateWithGst * value / 100, 2);
+        if (EntryRateWithGst > 0)
+            EntryDiscountAmount = Math.Round(EntryRateWithGst * value / 100m, 2);
+    }
+
+    partial void OnEntryDiscountAmountChanged(decimal value)
+    {
+        if (EntryRateWithGst > 0)
+            EntryDiscountPercent = Math.Round(value / EntryRateWithGst * 100m, 4);
     }
 
     partial void OnIsWholesaleChanged(bool value)
     {
-        if (value && _selectedProduct != null)
-            EntryRateWithGst = _selectedProduct.WholesaleRate;
+        if (!string.IsNullOrEmpty(_currentProductId))
+            _ = SearchProductAsync();
     }
 
-    partial void OnIsCreditChanged(bool value)
+    partial void OnProductSearchChanged(string value)
     {
-        if (value && _selectedProduct != null)
-            EntryRateWithGst = _selectedProduct.CreditRate;
+        if (value.Length < 2)
+        {
+            ProductSearchResults.Clear();
+            IsSearchDropdownOpen = false;
+            return;
+        }
+        _ = LiveSearchAsync(value);
+    }
+
+    partial void OnIsFullSearchChanged(bool _)
+    {
+        ProductSearchResults.Clear();
+        IsSearchDropdownOpen = false;
+    }
+
+    private async Task LiveSearchAsync(string query)
+    {
+        if (_isLiveSearching) return;
+        if (string.IsNullOrEmpty(SelectedStore?.Id)) return;
+        _isLiveSearching = true;
+        try
+        {
+            var results = await _productService.SearchInStoreAsync(SelectedStore.Id, query, 10);
+            if (ProductSearch?.Trim() == query.Trim())
+            {
+                ProductSearchResults.Clear();
+                foreach (var r in results) ProductSearchResults.Add(r);
+                IsSearchDropdownOpen = ProductSearchResults.Count > 0;
+            }
+        }
+        catch { }
+        finally { _isLiveSearching = false; }
+    }
+
+    [RelayCommand]
+    public void SelectSearchResult(StoreProductLookup lookup)
+    {
+        MapLookupToEntryRow(lookup);
+        AddProduct();
+        ProductSearchResults.Clear();
+        IsSearchDropdownOpen = false;
+    }
+
+    partial void OnCustomerMobileChanged(string value)
+    {
+        // Strip non-digits (handles paste) and clamp to 10
+        var digits = new string(value.Where(char.IsDigit).Take(10).ToArray());
+        if (digits != value) { CustomerMobile = digits; return; }
+        if (value.Length == 10)
+            _ = LookupCustomerByMobileAsync(value);
+    }
+
+    private async Task LookupCustomerByMobileAsync(string mobile)
+    {
+        var customer = await _customerService.GetByMobileAsync(mobile);
+        if (customer != null) PopulateCustomer(customer);
     }
 
     partial void OnReceivedAmountChanged(decimal value)
@@ -165,92 +353,137 @@ public partial class SalesViewModel : BaseViewModel
         ReturnAmount = Math.Max(0, value - GrandTotal);
     }
 
-    private async Task SearchByBarcodeAsync(string barcode)
+    partial void OnLineDiscountPercentChanged(decimal value)
     {
-        var product = await _productService.GetByBarcodeAsync(barcode);
-        if (product != null)
-        {
-            SelectProduct(product);
-            BarcodeSearch = string.Empty;
-        }
+        if (InvoiceItems.Count > 0) RecalculateTotals();
     }
 
-    private async Task SearchProductsAsync(string query)
+    partial void OnLineDiscountAmountChanged(decimal value)
     {
-        var results = await _productService.SearchAsync(query);
-        ProductSuggestions.Clear();
-        foreach (var p in results) ProductSuggestions.Add(p);
+        if (InvoiceItems.Count > 0 && LineDiscountPercent == 0) RecalculateTotals();
     }
 
-    private async Task LookupCustomerAsync(string mobile)
+    partial void OnFreightChargesChanged(decimal value)
     {
-        var customer = await _customerService.GetByMobileAsync(mobile);
-        if (customer != null) PopulateCustomer(customer);
+        if (InvoiceItems.Count > 0) RecalculateTotals();
     }
 
-    [RelayCommand]
-    public void SelectProduct(Product product)
-    {
-        _selectedProduct = product;
-        SelectedProductDisplay = product.Name;
-        EntryRateWithGst = IsWholesale ? product.WholesaleRate :
-                           IsCredit ? product.CreditRate : product.RetailRate;
-        EntryGstPercent = product.GstPercent;
-        EntryDiscountPercent = 0;
-        EntryDiscountAmount = 0;
-        EntryQty = 1;
-        EntryFreeQty = 0;
-        ProductSuggestions.Clear();
-    }
+    // ═══════════════════════════════════════════════════════════════
+    // ADD PRODUCT TO GRID
+    // ═══════════════════════════════════════════════════════════════
 
     [RelayCommand]
     public void AddProduct()
     {
-        if (_selectedProduct == null || EntryQty <= 0) return;
+        if (string.IsNullOrEmpty(_currentProductId))
+        {
+            SetStatus("Scan or search a product first.");
+            return;
+        }
+        if (EntryQty <= 0)
+        {
+            SetStatus("Qty must be greater than 0.");
+            return;
+        }
+        if (EntryQty > _currentAvailableQty)
+        {
+            SetStatus($"Insufficient stock. Available: {_currentAvailableQty}");
+            return;
+        }
 
-        var rateWithGst = EntryRateWithGst - EntryDiscountAmount;
-        var gstFactor = 1 + (EntryGstPercent / 100);
-        var taxableRate = gstFactor > 0 ? Math.Round(rateWithGst / gstFactor, 4) : rateWithGst;
-        var totalTaxable = Math.Round(taxableRate * EntryQty, 2);
-        var gstAmount = Math.Round(rateWithGst * EntryQty - totalTaxable, 2);
+        // Merge into existing row if same product
+        var existing = InvoiceItems.FirstOrDefault(i => i.ProductId == _currentProductId);
 
-        var existing = InvoiceItems.FirstOrDefault(i => i.ProductId == _selectedProduct.Id && i.GstPercent == EntryGstPercent);
         if (existing != null)
         {
-            existing.Qty += EntryQty;
-            existing.TotalTaxable = Math.Round(taxableRate * existing.Qty, 2);
-            existing.TotalMrp = Math.Round(existing.Mrp * existing.Qty, 2);
-            existing.TotalAmount = Math.Round(existing.RateWithGst * existing.Qty, 2);
-            var idx = InvoiceItems.IndexOf(existing);
-            InvoiceItems.RemoveAt(idx);
-            InvoiceItems.Insert(idx, existing);
+            decimal newQty = existing.Qty + EntryQty;
+            if (newQty > _currentAvailableQty)
+            {
+                SetStatus($"Total qty {newQty} exceeds available {_currentAvailableQty}.");
+                return;
+            }
+            UpdateExistingItem(existing, newQty);
         }
         else
         {
-            var item = new SaleInvoiceItem
-            {
-                No = InvoiceItems.Count + 1,
-                ProductId = _selectedProduct.Id,
-                ProductName = _selectedProduct.Name,
-                Unit = _selectedProduct.Unit,
-                Qty = EntryQty,
-                FreeQty = EntryFreeQty,
-                Mrp = _selectedProduct.Mrp,
-                DiscountPercent = EntryDiscountPercent,
-                DiscountAmount = EntryDiscountAmount,
-                TaxableRate = taxableRate,
-                GstPercent = EntryGstPercent,
-                RateWithGst = rateWithGst,
-                TotalTaxable = totalTaxable,
-                TotalMrp = Math.Round(_selectedProduct.Mrp * EntryQty, 2),
-                TotalAmount = Math.Round(rateWithGst * EntryQty, 2)
-            };
-            InvoiceItems.Add(item);
+            InvoiceItems.Add(BuildNewItem());
         }
 
         RecalculateTotals();
         ResetEntryFields();
+        SetStatus(string.Empty);
+        FocusBarcodeRequested?.Invoke();
     }
+
+    private SaleInvoiceItem BuildNewItem()
+    {
+        decimal gstFactor = 1m + EntryGstPercent / 100m;
+
+        // User enters taxable (pre-GST) rate; Rate+GST is computed from it
+        decimal taxableRate    = EntryRateWithGst;
+        decimal rateWithGst    = Math.Round(taxableRate * gstFactor, 2);
+
+        // Discount on taxable base; effective rates after discount
+        decimal discAmtPerUnit = Math.Round(taxableRate * EntryDiscountPercent / 100m, 4);
+        decimal effTaxable     = taxableRate - discAmtPerUnit;
+        decimal effRateWithGst = Math.Round(effTaxable * gstFactor, 2);
+
+        decimal totalTaxable   = Math.Round(effTaxable * EntryQty, 2);
+        decimal gstAmount      = Math.Round(totalTaxable * EntryGstPercent / 100m, 2);
+        decimal totalAmount    = Math.Round(totalTaxable + gstAmount, 2);
+        decimal discAmt        = Math.Round(discAmtPerUnit * EntryQty, 2);
+
+        // Disc% column = how much off MRP the customer pays (informational)
+        decimal mrpDiscPct = _currentMrp > 0
+            ? Math.Round((_currentMrp - effRateWithGst) / _currentMrp * 100m, 2) : 0;
+
+        return new SaleInvoiceItem
+        {
+            No                 = InvoiceItems.Count + 1,
+            ProductId          = _currentProductId,
+            ProductName        = _currentProductName,
+            Unit               = _currentProductUnit,
+            Qty                = EntryQty,
+            FreeQty            = EntryFreeQty,
+            AvailableQty       = _currentAvailableQty,
+            Mrp                = _currentMrp,
+            DiscountPercent    = EntryDiscountPercent,  // user's extra sale discount
+            DiscountAmount     = discAmt,               // extra discount amount
+            MrpDiscountPercent = mrpDiscPct,            // (MRP - Rate+GST) / MRP × 100
+            TaxableRate        = taxableRate,           // pre-GST rate entered by user
+            GstPercent         = EntryGstPercent,
+            RateWithGst        = effRateWithGst,        // effective rate incl GST (after extra discount)
+            TotalTaxable       = totalTaxable,          // pre-GST base × qty
+            TotalMrp           = Math.Round(_currentMrp * EntryQty, 2),
+            TotalAmount        = totalAmount,           // TotalTaxable + GST = Rate+GST × qty
+            GstAmount          = gstAmount,
+            CgstAmount         = Math.Round(gstAmount / 2m, 2),
+            SgstAmount         = Math.Round(gstAmount / 2m, 2),
+        };
+    }
+
+    private static void UpdateExistingItem(SaleInvoiceItem item, decimal newQty)
+    {
+        item.Qty = newQty;
+        decimal gstFactor      = 1m + item.GstPercent / 100m;
+        decimal discAmtPerUnit = Math.Round(item.TaxableRate * item.DiscountPercent / 100m, 4);
+        decimal effTaxable     = item.TaxableRate - discAmtPerUnit;
+        decimal effRateWithGst = Math.Round(effTaxable * gstFactor, 2);
+
+        item.TotalTaxable       = Math.Round(effTaxable * newQty, 2);
+        item.TotalMrp           = Math.Round(item.Mrp * newQty, 2);
+        item.GstAmount          = Math.Round(item.TotalTaxable * item.GstPercent / 100m, 2);
+        item.CgstAmount         = Math.Round(item.GstAmount / 2m, 2);
+        item.SgstAmount         = Math.Round(item.GstAmount / 2m, 2);
+        item.TotalAmount        = Math.Round(item.TotalTaxable + item.GstAmount, 2);
+        item.DiscountAmount     = Math.Round(discAmtPerUnit * newQty, 2);
+        item.MrpDiscountPercent = item.Mrp > 0
+            ? Math.Round((item.Mrp - effRateWithGst) / item.Mrp * 100m, 2) : 0;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // REMOVE ITEM
+    // ═══════════════════════════════════════════════════════════════
 
     [RelayCommand]
     public void RemoveItem(SaleInvoiceItem item)
@@ -260,23 +493,137 @@ public partial class SalesViewModel : BaseViewModel
         RecalculateTotals();
     }
 
+    private void RenumberItems()
+    {
+        for (int i = 0; i < InvoiceItems.Count; i++)
+            InvoiceItems[i].No = i + 1;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // EDIT SELECTED ITEM (Qty / Rate)
+    // ═══════════════════════════════════════════════════════════════
+
+    public event Action? FocusBarcodeRequested;
+    public event Action? FocusQtyRequested;
+    public event Action? FocusRateRequested;
+
     [RelayCommand]
-    public async Task SaveAsync()
+    public void EditSelectedQty()
+    {
+        if (SelectedInvoiceItem == null) return;
+        LoadItemIntoEntry(SelectedInvoiceItem);
+        InvoiceItems.Remove(SelectedInvoiceItem);
+        SelectedInvoiceItem = null;
+        RenumberItems();
+        RecalculateTotals();
+        FocusQtyRequested?.Invoke();
+    }
+
+    [RelayCommand]
+    public void EditSelectedRate()
+    {
+        if (SelectedInvoiceItem == null) return;
+        LoadItemIntoEntry(SelectedInvoiceItem);
+        InvoiceItems.Remove(SelectedInvoiceItem);
+        SelectedInvoiceItem = null;
+        RenumberItems();
+        RecalculateTotals();
+        FocusRateRequested?.Invoke();
+    }
+
+    [RelayCommand]
+    public void RemoveSelectedItem()
+    {
+        if (SelectedInvoiceItem != null)
+            RemoveItem(SelectedInvoiceItem);
+    }
+
+    private void LoadItemIntoEntry(SaleInvoiceItem item)
+    {
+        _currentProductId    = item.ProductId;
+        _currentProductName  = item.ProductName;
+        _currentProductUnit  = item.Unit;
+        _currentAvailableQty = item.AvailableQty + item.Qty; // restore available qty
+        _currentMrp          = item.Mrp;
+        EntryGstPercent      = item.GstPercent;
+        EntryRateWithGst     = item.TaxableRate;
+        EntryDiscountPercent = item.DiscountPercent;  // restore extra sale discount
+        EntryDiscountAmount  = Math.Round(item.TaxableRate * item.DiscountPercent / 100m, 2);
+        EntryQty             = item.Qty;
+        EntryFreeQty         = item.FreeQty;
+        SelectedProductDisplay = $"{item.ProductName}  [{item.Unit}]  Avail: {_currentAvailableQty}";
+        SetStatus(string.Empty);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // TOTALS
+    // ═══════════════════════════════════════════════════════════════
+
+    private void RecalculateTotals()
+    {
+        decimal qty        = InvoiceItems.Sum(i => i.Qty);
+        decimal mrpSum     = InvoiceItems.Sum(i => i.TotalMrp);
+        decimal taxable    = InvoiceItems.Sum(i => i.TotalTaxable);
+        decimal gstSum     = InvoiceItems.Sum(i => i.GstAmount);
+        decimal subTotal   = InvoiceItems.Sum(i => i.TotalAmount);
+
+        decimal lineDiscAmt = LineDiscountPercent > 0
+            ? Math.Round(subTotal * LineDiscountPercent / 100m, 2)
+            : LineDiscountAmount;
+
+        // Total Discount = (MRP total − selling total) + line discount
+        decimal mrpDiscount   = mrpSum - subTotal;
+        decimal afterLineDisc = subTotal - lineDiscAmt;
+        decimal beforeRound   = afterLineDisc + FreightCharges;
+        decimal rounded       = Math.Round(beforeRound);
+        decimal roundOff      = Math.Round(rounded - beforeRound, 2);
+
+        TotalQty      = qty;
+        TotalMrp      = mrpSum;
+        TaxableAmount = Math.Round(taxable, 2);   // sum of pre-GST base × qty per row
+        Cgst          = Math.Round(gstSum / 2m, 2);
+        Sgst          = Math.Round(gstSum / 2m, 2);
+        TotalDiscount = Math.Round(mrpDiscount + lineDiscAmt, 2);
+        RoundOff      = roundOff;
+        GrandTotal    = rounded;
+        ReturnAmount  = Math.Max(0, ReceivedAmount - GrandTotal);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // SAVE
+    // ═══════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task SaveAndPrintAsync() => await SaveCoreAsync();
+
+    [RelayCommand]
+    public async Task SaveAsync() => await SaveCoreAsync();
+
+    private async Task SaveCoreAsync()
     {
         if (InvoiceItems.Count == 0)
         {
-            StatusMessage = "Add at least one product.";
+            MessageBox.Show("Add at least one product before saving.", "Validation",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        SetBusy(true, "Saving invoice...");
+        if (string.IsNullOrEmpty(SelectedStore?.Id))
+        {
+            MessageBox.Show("Select a store first.", "Validation",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        SetBusy(true, "Saving invoice…");
         try
         {
-            var invoice = BuildInvoice();
-            var result = await _salesService.CreateAsync(invoice);
+            var request = BuildCreateRequest();
+            var result  = await _salesService.CreateWithPayloadAsync(request);
+
             if (result.Success)
             {
                 LastBillAmount = GrandTotal;
-                StatusMessage = $"Invoice {BillNo} saved successfully.";
+                SetStatus($"Invoice saved. Bill No: {result.Data?.BillNo}");
                 await ResetBillAsync();
             }
             else
@@ -288,17 +635,83 @@ public partial class SalesViewModel : BaseViewModel
         {
             SetError(ex.Message);
         }
-        finally
-        {
-            SetBusy(false);
-        }
+        finally { SetBusy(false, string.Empty); }
     }
 
-    [RelayCommand]
-    public async Task SaveAndPrintAsync()
+    private CreateSaleRequest BuildCreateRequest()
     {
-        await SaveAsync();
+        string paymentMethod = BillType.ToLower() switch { "credit" => "credit", "upi" => "upi", _ => "cash" };
+
+        decimal subTotal = InvoiceItems.Sum(i => i.TotalAmount);
+        decimal lineDiscAmt = LineDiscountPercent > 0
+            ? Math.Round(subTotal * LineDiscountPercent / 100m, 2)
+            : LineDiscountAmount;
+
+        return new CreateSaleRequest
+        {
+            StoreId             = SelectedStore?.Id,
+            Customer            = new SaleCustomerPayload
+            {
+                Name    = CustomerEnglishName,
+                Mobile  = CustomerMobile,
+                Address = CustomerAddress,
+                Gstin   = CustomerGstin,
+            },
+            CustomerMarathiName = CustomerMarathiName,
+            CustomerAadhar      = CustomerAadhar,
+            DueDate             = DueDate?.ToString("yyyy-MM-dd"),
+            IsCredit            = IsCredit || BillType == "Credit",
+            RefBillPerson       = RefBillPerson,
+            RefBillNo           = RefBillNo,
+            Narration           = Narration,
+            FreightCharges      = FreightCharges,
+            BillDate            = BillDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+            BillType            = BillType == "Estimate" ? "estimate" : "invoice",
+            IsWholesale         = IsWholesale,
+            IsOnline            = false,
+            PaymentMethod       = paymentMethod,
+            PaidAmount          = ReceivedAmount,
+            Items = InvoiceItems.Select(item => new SaleItemPayload
+            {
+                ProductId       = item.ProductId,
+                Qty             = item.Qty,
+                FreeQty         = item.FreeQty,
+                Rate            = item.TaxableRate,
+                RetailRate      = item.RateWithGst,
+                Mrp             = item.Mrp,
+                ProductName     = item.ProductName,
+                Unit            = item.Unit,
+                GstPercent      = item.GstPercent,
+                CessPercent     = 0,
+                DiscountPercent = item.DiscountPercent,
+                DiscountAmount  = item.DiscountAmount,
+                TaxableAmount   = item.TotalTaxable,
+                GstAmount       = item.GstAmount,
+                CessAmount      = 0,
+                TotalAmount     = item.TotalAmount,
+            }).ToList(),
+            Summary = new SaleSummaryPayload
+            {
+                Subtotal               = subTotal,
+                TaxableAmount          = TaxableAmount,
+                GstAmount              = Cgst + Sgst,
+                CgstAmount             = Cgst,
+                SgstAmount             = Sgst,
+                CessAmount             = Cess,
+                DiscountAmount         = InvoiceItems.Sum(i => i.DiscountAmount),
+                OverallDiscountPercent = LineDiscountPercent,
+                OverallDiscountAmount  = lineDiscAmt,
+                TotalDiscountAmount    = TotalDiscount,
+                RoundOff               = RoundOff,
+                FinalAmount            = GrandTotal,
+                GrandTotal             = GrandTotal,
+            },
+        };
     }
+
+    // ═══════════════════════════════════════════════════════════════
+    // RESET BILL
+    // ═══════════════════════════════════════════════════════════════
 
     [RelayCommand]
     public async Task ResetBillAsync()
@@ -306,40 +719,48 @@ public partial class SalesViewModel : BaseViewModel
         InvoiceItems.Clear();
         CustomerEnglishName = string.Empty;
         CustomerMarathiName = string.Empty;
-        CustomerAddress = string.Empty;
-        CustomerMobile = string.Empty;
-        CustomerAadhar = string.Empty;
-        CustomerGstin = string.Empty;
-        RefBillPerson = string.Empty;
-        RefBillNo = string.Empty;
-        Narration = string.Empty;
-        ReceivedAmount = 0;
-        ReturnAmount = 0;
+        CustomerAddress     = string.Empty;
+        CustomerMobile      = string.Empty;
+        CustomerAadhar      = string.Empty;
+        CustomerGstin       = string.Empty;
+        RefBillPerson       = string.Empty;
+        RefBillNo           = string.Empty;
+        Narration           = string.Empty;
+        ReceivedAmount      = 0;
+        ReturnAmount        = 0;
         LineDiscountPercent = 0;
-        LineDiscountAmount = 0;
-        FreightCharges = 0;
-        IsWholesale = false;
-        IsCredit = false;
-        BillType = "Cash";
-        DueDate = null;
+        LineDiscountAmount  = 0;
+        FreightCharges      = 0;
+        IsWholesale         = false;
+        IsCredit            = false;
+        BillType            = "Cash";
+        DueDate             = null;
         _selectedCustomerId = null;
-        _selectedProduct = null;
+        BillDate            = DateTime.Now;
         ResetEntryFields();
         RecalculateTotals();
-        BillNo = await _salesService.GetNextBillNoAsync();
-        if (string.IsNullOrEmpty(BillNo))
-            BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001";
+        try
+        {
+            BillNo = await _salesService.GetNextBillNoAsync();
+            if (string.IsNullOrEmpty(BillNo))
+                BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001";
+        }
+        catch { BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001"; }
     }
+
+    // ═══════════════════════════════════════════════════════════════
+    // CUSTOMER COMMANDS
+    // ═══════════════════════════════════════════════════════════════
 
     [RelayCommand]
     public void ClearCustomer()
     {
         CustomerEnglishName = string.Empty;
         CustomerMarathiName = string.Empty;
-        CustomerAddress = string.Empty;
-        CustomerMobile = string.Empty;
-        CustomerAadhar = string.Empty;
-        CustomerGstin = string.Empty;
+        CustomerAddress     = string.Empty;
+        CustomerMobile      = string.Empty;
+        CustomerAadhar      = string.Empty;
+        CustomerGstin       = string.Empty;
         _selectedCustomerId = null;
     }
 
@@ -352,89 +773,59 @@ public partial class SalesViewModel : BaseViewModel
     }
 
     [RelayCommand]
-    public void SelectCustomer(Customer customer)
-    {
-        PopulateCustomer(customer);
-        CustomerSuggestions.Clear();
-    }
+    public void SelectCustomer(Customer customer) => PopulateCustomer(customer);
 
     private void PopulateCustomer(Customer c)
     {
         _selectedCustomerId = c.Id;
         CustomerEnglishName = c.EnglishName;
         CustomerMarathiName = c.MarathiName;
-        CustomerAddress = c.Address;
-        CustomerMobile = c.Mobile;
-        CustomerAadhar = c.Aadhar;
-        CustomerGstin = c.Gstin;
+        CustomerAddress     = c.Address;
+        CustomerMobile      = c.Mobile;
+        CustomerAadhar      = c.Aadhar;
+        CustomerGstin       = c.Gstin;
+        CustomerSuggestions.Clear();
     }
 
-    private void RecalculateTotals()
+    // ═══════════════════════════════════════════════════════════════
+    // BILL TYPE TOGGLE
+    // ═══════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public void ToggleBillType()
     {
-        TotalQty = InvoiceItems.Sum(i => i.Qty);
-        TotalMrp = InvoiceItems.Sum(i => i.TotalMrp);
-        TaxableAmount = InvoiceItems.Sum(i => i.TotalTaxable);
-        var gstTotal = InvoiceItems.Sum(i => i.TotalAmount - i.TotalTaxable);
-        Cgst = Math.Round(gstTotal / 2, 2);
-        Sgst = Math.Round(gstTotal / 2, 2);
-        TotalDiscount = InvoiceItems.Sum(i => i.DiscountAmount * i.Qty) + LineDiscountAmount;
-        var beforeRound = TaxableAmount + Cgst + Sgst + Cess - TotalDiscount + FreightCharges;
-        RoundOff = Math.Round(Math.Round(beforeRound) - beforeRound, 2);
-        GrandTotal = Math.Round(beforeRound) + RoundOff;
-        ReturnAmount = Math.Max(0, ReceivedAmount - GrandTotal);
+        var idx = BillTypes.IndexOf(BillType);
+        BillType = BillTypes[(idx + 1) % BillTypes.Count];
+        IsCredit = BillType == "Credit";
     }
+
+    // ═══════════════════════════════════════════════════════════════
+    // PANEL TOGGLE
+    // ═══════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public void TogglePastBillsPanel() => IsPastBillsPanelVisible = !IsPastBillsPanelVisible;
+
+    // ═══════════════════════════════════════════════════════════════
+    // HELPERS
+    // ═══════════════════════════════════════════════════════════════
 
     private void ResetEntryFields()
     {
-        _selectedProduct = null;
-        SelectedProductDisplay = "-";
-        BarcodeSearch = string.Empty;
-        ProductSearch = string.Empty;
-        EntryQty = 1;
-        EntryFreeQty = 0;
-        EntryRateWithGst = 0;
-        EntryDiscountPercent = 0;
-        EntryDiscountAmount = 0;
-        EntryGstPercent = 0;
+        _currentProductId    = string.Empty;
+        _currentProductName  = string.Empty;
+        _currentProductUnit  = string.Empty;
+        _currentAvailableQty = 0;
+        _currentMrp          = 0;
+        SelectedProductDisplay = string.Empty;
+        ProductSearch          = string.Empty;
+        EntryQty               = 1;
+        EntryFreeQty           = 0;
+        EntryRateWithGst       = 0;
+        EntryDiscountPercent   = 0;
+        EntryDiscountAmount    = 0;
+        EntryGstPercent        = 0;
     }
 
-    private void RenumberItems()
-    {
-        for (int i = 0; i < InvoiceItems.Count; i++)
-            InvoiceItems[i].No = i + 1;
-    }
-
-    private SaleInvoice BuildInvoice() => new()
-    {
-        BillNo = BillNo,
-        BillDate = BillDate,
-        BillType = BillType,
-        DueDate = DueDate,
-        IsWholesale = IsWholesale,
-        IsCredit = IsCredit,
-        CustomerId = _selectedCustomerId,
-        CustomerName = CustomerEnglishName,
-        CustomerMarathiName = CustomerMarathiName,
-        CustomerAddress = CustomerAddress,
-        CustomerMobile = CustomerMobile,
-        CustomerAadhar = CustomerAadhar,
-        CustomerGstin = CustomerGstin,
-        RefBillPerson = RefBillPerson,
-        RefBillNo = RefBillNo,
-        Narration = Narration,
-        TotalQty = TotalQty,
-        TotalMrp = TotalMrp,
-        TaxableAmount = TaxableAmount,
-        Cgst = Cgst,
-        Sgst = Sgst,
-        Cess = Cess,
-        LineDiscountPercent = LineDiscountPercent,
-        LineDiscountAmount = LineDiscountAmount,
-        FreightCharges = FreightCharges,
-        RoundOff = RoundOff,
-        GrandTotal = GrandTotal,
-        ReceivedAmount = ReceivedAmount,
-        ReturnAmount = ReturnAmount,
-        Items = InvoiceItems.ToList()
-    };
+    private void SetStatus(string msg) => StatusMessage = msg;
 }

@@ -207,9 +207,11 @@
                     <TextBlock Text="Firm:"
                                FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
                                Foreground="#333333" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <ComboBox Style="{StaticResource SaleCombo}" Width="180" SelectedIndex="0">
-                        <ComboBoxItem Content="Perfect Wholesaler"/>
-                    </ComboBox>
+                    <ComboBox Style="{StaticResource SaleCombo}" Width="180"
+                              ItemsSource="{Binding Stores}"
+                              SelectedItem="{Binding SelectedStore}"
+                              DisplayMemberPath="Name"
+                              IsEnabled="{Binding StoreComboEnabled}"/>
 
                     <!-- Printer + Internet status -->
                     <Border Margin="14,0,0,0" VerticalAlignment="Center">
@@ -280,15 +282,23 @@
 
                 <!-- ROW 0 -->
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Cust English Name:" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right"/>
-                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding CustomerEnglishName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SaleInput}" Margin="0,1"/>
+                <TextBox Grid.Row="0" Grid.Column="1" x:Name="CustomerEnglishBox"
+                         Text="{Binding CustomerEnglishName, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource SaleInput}" Margin="0,1"
+                         KeyDown="CustomerField_EnterNext"/>
 
                 <TextBlock Grid.Row="0" Grid.Column="3" Text="Mobile:" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right"/>
-                <TextBox Grid.Row="0" Grid.Column="4" Text="{Binding CustomerMobile, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SaleInput}" Margin="0,1"/>
+                <TextBox Grid.Row="0" Grid.Column="4" x:Name="MobileBox"
+                         Text="{Binding CustomerMobile, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource SaleInput}" Margin="0,1"
+                         MaxLength="10"
+                         PreviewTextInput="MobileBox_PreviewTextInput"
+                         KeyDown="CustomerField_EnterNext"/>
 
                 <Button Grid.Row="0" Grid.Column="6" Content="Clear" Style="{StaticResource SaleActionBtnStyle}" Command="{Binding ClearCustomerCommand}" Margin="0,2"/>
 
                 <TextBlock Grid.Row="0" Grid.Column="8" Text="Bill Date:" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                <TextBox Grid.Row="0" Grid.Column="9" Text="{Binding BillDate, StringFormat='{}{0:dd/MM/yyyy hh:mm:ss tt}'}" Style="{StaticResource SaleInput}" Width="190" HorizontalAlignment="Left" Margin="4,2" BorderBrush="#81C784" BorderThickness="1"/>
+                <TextBox Grid.Row="0" Grid.Column="9" Text="{Binding BillDate, StringFormat='{}{0:dd/MM/yyyy hh:mm:ss tt}'}" Style="{StaticResource SaleInput}" Width="190" HorizontalAlignment="Left" Margin="4,2" BorderBrush="#81C784" BorderThickness="1" IsReadOnly="True" Background="#F9FFF9"/>
 
                 <CheckBox Grid.Row="0" Grid.Column="11" Content="Wholesale" IsChecked="{Binding IsWholesale}" Style="{StaticResource CheckBoxStyle}" VerticalAlignment="Center"/>
 
@@ -298,10 +308,16 @@
 
                 <!-- ROW 1 -->
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Cust Marathi Name:" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right"/>
-                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CustomerMarathiName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SaleInput}" Margin="0,1"/>
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="CustomerMarathiBox"
+                         Text="{Binding CustomerMarathiName, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource SaleInput}" Margin="0,1"
+                         KeyDown="CustomerField_EnterNext"/>
 
                 <TextBlock Grid.Row="1" Grid.Column="3" Text="Adhar:" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right"/>
-                <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding CustomerAadhar, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SaleInput}" Margin="0,1"/>
+                <TextBox Grid.Row="1" Grid.Column="4" x:Name="CustomerAadharBox"
+                         Text="{Binding CustomerAadhar, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource SaleInput}" Margin="0,1"
+                         KeyDown="CustomerField_EnterNext"/>
 
                 <Button Grid.Row="1" Grid.Column="6" Content="Convert" Style="{StaticResource SaleActionBtnStyle}" Margin="0,2"/>
 
@@ -316,14 +332,20 @@
 
                 <!-- ROW 2 -->
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Address:" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right"/>
-                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding CustomerAddress, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SaleInput}" Margin="0,1"/>
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="CustomerAddressBox"
+                         Text="{Binding CustomerAddress, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource SaleInput}" Margin="0,1"
+                         KeyDown="CustomerField_EnterNext"/>
 
                 <TextBlock Grid.Row="2" Grid.Column="3" Text="GSTIN:" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right"/>
-                <TextBox Grid.Row="2" Grid.Column="4" Text="{Binding CustomerGstin, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SaleInput}" Margin="0,1"/>
+                <TextBox Grid.Row="2" Grid.Column="4" x:Name="CustomerGstinBox"
+                         Text="{Binding CustomerGstin, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource SaleInput}" Margin="0,1"
+                         KeyDown="CustomerField_EnterNext"/>
 
                 <Button Grid.Row="2" Grid.Column="6" Content="User List" Style="{StaticResource SaleActionBtnStyle}" Command="{Binding SearchCustomerListCommand}" Margin="0,2"/>
 
-                <Button Grid.Row="2" Grid.Column="13" Content="Reset Bill" Style="{StaticResource SaleResetBtnStyle}" Height="24" Margin="0,2"/>
+                <Button Grid.Row="2" Grid.Column="13" Content="Reset Bill" Style="{StaticResource SaleResetBtnStyle}" Height="24" Margin="0,2" Command="{Binding ResetBillCommand}"/>
 
             </Grid>
         </Border>
@@ -377,19 +399,91 @@
                 <TextBlock Grid.Row="0" Grid.Column="18" Text="GST(%)" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
                 
                 <!-- ROW 1: Inputs -->
-                <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" x:Name="BarcodeBox" Text="{Binding ProductSearch, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource SaleInput}" Height="24" Margin="0,3,0,0"/>
+                <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" x:Name="BarcodeBox"
+                         Text="{Binding ProductSearch, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource SaleInput}" Height="24" Margin="0,3,0,0"
+                         KeyDown="BarcodeBox_KeyDown"/>
+
+                <!-- Live search dropdown -->
+                <Popup Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3"
+                       PlacementTarget="{Binding ElementName=BarcodeBox}"
+                       Placement="Bottom"
+                       IsOpen="{Binding IsSearchDropdownOpen, Mode=TwoWay}"
+                       StaysOpen="False"
+                       AllowsTransparency="True"
+                       PopupAnimation="Slide"
+                       MinWidth="420">
+                    <Border Background="White" BorderBrush="#5C6BC0" BorderThickness="1" MaxHeight="280">
+                        <Border.Effect>
+                            <DropShadowEffect ShadowDepth="3" BlurRadius="6" Opacity="0.25"/>
+                        </Border.Effect>
+                        <ListBox x:Name="SearchResultsList"
+                                 ItemsSource="{Binding ProductSearchResults}"
+                                 Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 SelectionChanged="SearchResultsList_SelectionChanged">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Padding" Value="8,5"/>
+                                    <Setter Property="Cursor" Value="Hand"/>
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#E8EAF6"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Background" Value="#C5CAE9"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="50"/>
+                                            <ColumnDefinition Width="70"/>
+                                            <ColumnDefinition Width="80"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Product.Name}"
+                                                   FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Product.Unit}"
+                                                   FontFamily="Segoe UI" FontSize="13" Foreground="#555555"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="2" FontFamily="Segoe UI" FontSize="13"
+                                                   Foreground="#1565C0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Run Text="Avl: "/><Run Text="{Binding AvailableQty}"/>
+                                        </TextBlock>
+                                        <TextBlock Grid.Column="3" FontFamily="Segoe UI" FontSize="13"
+                                                   Foreground="#2E7D32" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Run Text="₹ "/><Run Text="{Binding Pricing.RetailRate, StringFormat=N2}"/>
+                                        </TextBlock>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                </Popup>
                 
-                <TextBox Grid.Row="1" Grid.Column="8" Text="{Binding EntryFreeQty}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0"/>
-                <TextBox Grid.Row="1" Grid.Column="10" Text="{Binding EntryQty}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0"/>
-                <TextBox Grid.Row="1" Grid.Column="12" Text="{Binding EntryRateWithGst}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Right" Margin="0,3,0,0"/>
-                <TextBox Grid.Row="1" Grid.Column="14" Text="{Binding EntryDiscountPercent}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0"/>
-                <TextBox Grid.Row="1" Grid.Column="16" Text="{Binding EntryDiscountAmount}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Right" Margin="0,3,0,0"/>
-                <TextBox Grid.Row="1" Grid.Column="18" Text="{Binding EntryGstPercent}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0"/>
+                <TextBox Grid.Row="1" Grid.Column="8"  x:Name="EntryFreeQtyBox"     Text="{Binding EntryFreeQty}"         Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0" KeyDown="EntryFreeQtyBox_KeyDown"/>
+                <TextBox Grid.Row="1" Grid.Column="10" x:Name="EntryQtyBox"      Text="{Binding EntryQty}"             Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0" KeyDown="EntryQtyBox_KeyDown"/>
+                <TextBox Grid.Row="1" Grid.Column="12" x:Name="EntryRateBox"     Text="{Binding EntryRateWithGst}"     Style="{StaticResource SaleInput}" Height="24" TextAlignment="Right"  Margin="0,3,0,0" KeyDown="EntryRateBox_KeyDown"/>
+                <TextBox Grid.Row="1" Grid.Column="14" x:Name="EntryDiscPercentBox" Text="{Binding EntryDiscountPercent}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0" KeyDown="EntryField_AddOnEnter"/>
+                <TextBox Grid.Row="1" Grid.Column="16" x:Name="EntryDiscAmountBox"  Text="{Binding EntryDiscountAmount}"  Style="{StaticResource SaleInput}" Height="24" TextAlignment="Right"  Margin="0,3,0,0" KeyDown="EntryField_AddOnEnter"/>
+                <TextBox Grid.Row="1" Grid.Column="18" x:Name="EntryGstPercentBox"  Text="{Binding EntryGstPercent}"      Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0" KeyDown="EntryField_AddOnEnter"/>
 
                 <!-- ROW 2: Links and Indicators -->
                 <TextBlock Grid.Row="2" Grid.Column="10" Text="-" FontSize="14" HorizontalAlignment="Center" Margin="0,2,0,0"/>
-                <TextBlock Grid.Row="2" Grid.Column="12" Text="Edit Qty(*)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="13" TextDecorations="Underline" HorizontalAlignment="Center" Cursor="Hand" Margin="0,2,0,0"/>
-                <TextBlock Grid.Row="2" Grid.Column="14" Grid.ColumnSpan="3" Text="Edit Rate(+)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="13" TextDecorations="Underline" HorizontalAlignment="Left" Cursor="Hand" Margin="4,2,0,0"/>
+                <TextBlock Grid.Row="2" Grid.Column="12" x:Name="EditQtyLink"
+                           Text="Edit Qty(*)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="13"
+                           TextDecorations="Underline" HorizontalAlignment="Center" Cursor="Hand" Margin="0,2,0,0"
+                           MouseLeftButtonUp="EditQtyLink_MouseLeftButtonUp"/>
+                <TextBlock Grid.Row="2" Grid.Column="14" Grid.ColumnSpan="3" x:Name="EditRateLink"
+                           Text="Edit Rate(+)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="13"
+                           TextDecorations="Underline" HorizontalAlignment="Left" Cursor="Hand" Margin="4,2,0,0"
+                           MouseLeftButtonUp="EditRateLink_MouseLeftButtonUp"/>
 
                 <!-- STACKED ICONS: Column 20, spanning Rows 0 to 2 -->
                 <StackPanel Grid.Row="0" Grid.RowSpan="3" Grid.Column="20" VerticalAlignment="Center">
@@ -420,6 +514,7 @@
         <!-- ══════════════════════════════════════════════════════════ -->
         <DataGrid Grid.Row="3"
                   ItemsSource="{Binding InvoiceItems}"
+                  SelectedItem="{Binding SelectedInvoiceItem, Mode=TwoWay}"
                   IsReadOnly="True" AutoGenerateColumns="False"
                   GridLinesVisibility="All"
                   HorizontalGridLinesBrush="#E0E0E0"
@@ -429,8 +524,23 @@
                   SelectionMode="Single" BorderThickness="0"
                   CanUserResizeRows="False" CanUserAddRows="False"
                   HeadersVisibility="Column"
-                  FontFamily="Segoe UI" FontSize="15"
-                  RowHeight="30">
+                  HorizontalScrollBarVisibility="Auto"
+                  FontFamily="Segoe UI" FontSize="17"
+                  RowHeight="34">
+            <DataGrid.InputBindings>
+                <KeyBinding Key="Multiply" Command="{Binding EditSelectedQtyCommand}"/>
+                <KeyBinding Key="Add"      Command="{Binding EditSelectedRateCommand}"/>
+                <KeyBinding Key="Delete"   Command="{Binding RemoveSelectedItemCommand}"/>
+            </DataGrid.InputBindings>
+            <DataGrid.CellStyle>
+                <Style TargetType="DataGridCell">
+                    <Setter Property="FontSize"   Value="17"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                    <Setter Property="Padding"    Value="4,0"/>
+                    <Setter Property="BorderBrush" Value="Transparent"/>
+                </Style>
+            </DataGrid.CellStyle>
             <DataGrid.ColumnHeaderStyle>
                 <Style TargetType="DataGridColumnHeader">
                     <Setter Property="Background" Value="{StaticResource SaleGridHeader}"/>
@@ -453,22 +563,46 @@
                 </Style>
             </DataGrid.ColumnHeaderStyle>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="No"           Binding="{Binding No}"                          Width="38"/>
-                <DataGridTextColumn Header="Name"         Binding="{Binding ProductName}"                 Width="*"/>
-                <DataGridTextColumn Header="QTY"          Binding="{Binding Qty}"                         Width="48"/>
-                <DataGridTextColumn Header="Unit"         Binding="{Binding Unit}"                        Width="48"/>
-                <DataGridTextColumn Header="MRP"          Binding="{Binding Mrp, StringFormat=N2}"        Width="70"/>
-                <DataGridTextColumn Header="Disc%"        Binding="{Binding DiscountPercent, StringFormat=N2}" Width="58"/>
-                <DataGridTextColumn Header="Taxable Rate" Binding="{Binding TaxableRate, StringFormat=N4}" Width="95"/>
-                <DataGridTextColumn Header="GST%"         Binding="{Binding GstPercent, StringFormat=N1}" Width="52"/>
-                <DataGridTextColumn Header="Rate+GST"     Binding="{Binding RateWithGst, StringFormat=N2}" Width="80"/>
-                <DataGridTextColumn Header="Total Taxable" Binding="{Binding TotalTaxable, StringFormat=N2}" Width="90"/>
-                <DataGridTextColumn Header="Total MRP"    Binding="{Binding TotalMrp, StringFormat=N2}"   Width="80"/>
-                <DataGridTextColumn Header="Total Amount" Binding="{Binding TotalAmount, StringFormat=N2}" Width="90"/>
-                <DataGridTemplateColumn Header="Del" Width="36">
+                <DataGridTextColumn Header="No" Binding="{Binding No}" Width="40">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Name" Binding="{Binding ProductName}" Width="*" MinWidth="150">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="4,0"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="QTY" Binding="{Binding Qty}" Width="52">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="52">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="MRP" Binding="{Binding Mrp, StringFormat=N2}" Width="80">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Disc%" Binding="{Binding MrpDiscountPercent, StringFormat=N2}" Width="62">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Taxable Rate" Binding="{Binding TaxableRate, StringFormat=N2}" Width="100">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="GST%" Binding="{Binding GstPercent, StringFormat=N1}" Width="55">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Rate+GST" Binding="{Binding RateWithGst, StringFormat=N2}" Width="88">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Total Taxable" Binding="{Binding TotalTaxable, StringFormat=N2}" Width="100">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Total MRP" Binding="{Binding TotalMrp, StringFormat=N2}" Width="88">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Total Amount" Binding="{Binding TotalAmount, StringFormat=N2}" Width="100">
+                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/></Style></DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTemplateColumn Header="✕" Width="44">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <Button Content="✕" FontSize="11" Width="24" Height="20"
+                            <Button Content="✕" FontSize="12" Width="28" Height="22"
                                     Background="#EF5350" Foreground="White"
                                     BorderThickness="0" Cursor="Hand"
                                     Command="{Binding DataContext.RemoveItemCommand,
@@ -565,9 +699,9 @@
                             <TextBlock Text="Line Discount (Alt+D)" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" Margin="0,0,0,6"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <TextBlock Text="%" Style="{StaticResource SaleLbl}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding LineDiscountPercent}" Style="{StaticResource SaleInput}" Width="55" FontSize="15" Height="26" TextAlignment="Right"/>
+                                <TextBox x:Name="LineDiscPercentBox" Text="{Binding LineDiscountPercent}" Style="{StaticResource SaleInput}" Width="55" FontSize="15" Height="26" TextAlignment="Right"/>
                                 <TextBlock Text="Rs." Style="{StaticResource SaleLbl}" FontSize="15" FontWeight="SemiBold" Margin="12,0,6,0" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding LineDiscountAmount}" Style="{StaticResource SaleInput}" Width="80" FontSize="15" Height="26" TextAlignment="Right"/>
+                                <TextBox x:Name="LineDiscAmountBox" Text="{Binding LineDiscountAmount}" Style="{StaticResource SaleInput}" Width="80" FontSize="15" Height="26" TextAlignment="Right"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -578,11 +712,11 @@
                         <Run Text="{Binding TotalQty}"/>
                     </TextBlock>
 
-                    <!-- Last Bill -->
+                    <!-- Current Bill Total (mirrors Grand Total) -->
                     <Border Grid.Row="2" Background="White" BorderBrush="#0000A0" BorderThickness="1" Padding="10,8" Margin="4,0,4,0" VerticalAlignment="Center">
                         <StackPanel>
-                            <TextBlock Text="Last Bill:" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="#004D40" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding LastBillAmount, StringFormat='{}{0:N2}'}" FontFamily="Segoe UI" FontSize="36" FontWeight="Bold" Foreground="#0000A0" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Total Bill:" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="#004D40" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding GrandTotal, StringFormat='{}{0:N2}'}" FontFamily="Segoe UI" FontSize="36" FontWeight="Bold" Foreground="#0000A0" HorizontalAlignment="Center"/>
                         </StackPanel>
                     </Border>
 

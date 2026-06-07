@@ -79,6 +79,7 @@ public partial class App : Application
         services.AddTransient<ISalesService, SalesService>();
         services.AddTransient<IPurchaseService, PurchaseService>();
         services.AddTransient<IInventoryService, InventoryService>();
+        services.AddTransient<IStoreService, StoreService>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();

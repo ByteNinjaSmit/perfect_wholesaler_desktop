@@ -12,4 +12,8 @@ public interface IProductService
     Task<ApiResponse<Product>> CreateAsync(Product product);
     Task<ApiResponse<Product>> UpdateAsync(Product product);
     Task<ApiResponse<bool>> DeleteAsync(int id);
+
+    // Store-scoped inventory lookup for POS sale modal
+    Task<StoreProductLookup?> GetFromStoreByBarcodeAsync(string storeId, string barcode);
+    Task<List<StoreProductLookup>> SearchInStoreAsync(string storeId, string query, int limit = 10);
 }
