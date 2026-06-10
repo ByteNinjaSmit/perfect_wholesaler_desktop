@@ -10,6 +10,7 @@ public partial class DashboardViewModel : BaseViewModel
 {
     private readonly IInventoryService _inventoryService;
     private readonly INavigationService _navigationService;
+    private readonly IProductService _productService;
 
     [ObservableProperty] private decimal _todaySales;
     [ObservableProperty] private decimal _todayPurchase;
@@ -20,13 +21,15 @@ public partial class DashboardViewModel : BaseViewModel
     [ObservableProperty] private string _currentDate = DateTime.Now.ToString("dd MMMM yyyy");
     [ObservableProperty] private string _currentTime = DateTime.Now.ToString("hh:mm tt");
 
+    public ObservableCollection<Product> Products { get; } = new();
     public ObservableCollection<StockItem> StockItems { get; } = new();
     public ObservableCollection<RecentSale> RecentSales { get; } = new();
 
-    public DashboardViewModel(IInventoryService inventoryService, INavigationService navigationService)
+    public DashboardViewModel(IInventoryService inventoryService, INavigationService navigationService, IProductService productService)
     {
         _inventoryService = inventoryService;
         _navigationService = navigationService;
+        _productService = productService;
 
         StartClock();
     }
@@ -50,6 +53,10 @@ public partial class DashboardViewModel : BaseViewModel
 
             RecentSales.Clear();
             foreach (var sale in stats.RecentSales) RecentSales.Add(sale);
+
+            var productPage = await _productService.GetAllAsync(page: 1, pageSize: 500);
+            Products.Clear();
+            foreach (var p in productPage.Items) Products.Add(p);
         }
         catch (Exception ex)
         {
@@ -64,6 +71,9 @@ public partial class DashboardViewModel : BaseViewModel
 
     [RelayCommand]
     public void NewBill() => _navigationService.NavigateTo("Sales");
+
+    [RelayCommand]
+    public void OpenItemList() => _navigationService.NavigateTo("ItemList");
 
     [RelayCommand]
     public void OpenPurchase() => _navigationService.NavigateTo("Purchase");

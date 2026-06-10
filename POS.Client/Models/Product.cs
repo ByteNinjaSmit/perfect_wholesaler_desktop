@@ -18,4 +18,5 @@ public class Product
     public string Size { get; set; } = string.Empty;
     public string Manufacturer { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
+    public bool IsNegativeStock => Stock < 0;
 }

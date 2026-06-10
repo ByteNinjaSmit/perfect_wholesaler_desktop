@@ -15,9 +15,9 @@ public class PurchaseService : IPurchaseService
         _http = factory.CreateClient("POS");
     }
 
-    public async Task<ApiResponse<PurchaseInvoice>> CreateAsync(PurchaseInvoice invoice)
+    public async Task<ApiResponse<PurchaseInvoice>> CreateAsync(CreatePurchaseRequest request)
     {
-        var resp = await _http.PostAsJsonAsync("purchase", invoice);
+        var resp = await _http.PostAsJsonAsync("purchase", request);
         return await resp.Content.ReadFromJsonAsync<ApiResponse<PurchaseInvoice>>() ?? new ApiResponse<PurchaseInvoice> { Success = false };
     }
 
