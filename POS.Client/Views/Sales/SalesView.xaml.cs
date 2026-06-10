@@ -1,25 +1,45 @@
 using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using POS.Client.Models;
+using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 
 namespace POS.Client.Views.Sales;
 
 public partial class SalesView : UserControl
 {
-    private readonly SalesViewModel _viewModel;
+    private readonly SalesViewModel  _viewModel;
+    private readonly IProductService _productService;
 
-    public SalesView(SalesViewModel viewModel)
+    public SalesView(SalesViewModel viewModel, IProductService productService)
     {
         InitializeComponent();
-        _viewModel = viewModel;
-        DataContext = viewModel;
+        _viewModel      = viewModel;
+        _productService = productService;
+        DataContext     = viewModel;
 
         viewModel.FocusBarcodeRequested += () => Dispatcher.BeginInvoke(() => { BarcodeBox.Focus(); BarcodeBox.SelectAll(); });
         viewModel.FocusQtyRequested     += () => Dispatcher.BeginInvoke(() => { EntryQtyBox.Focus();  EntryQtyBox.SelectAll();  });
         viewModel.FocusRateRequested    += () => Dispatcher.BeginInvoke(() => { EntryRateBox.Focus(); EntryRateBox.SelectAll(); });
-        viewModel.PrintRequested        += data => Dispatcher.BeginInvoke(() => new SalesInvoicePrintWindow(data).Show());
+        viewModel.PrintRequested += data => Dispatcher.BeginInvoke(() =>
+        {
+            int copies = Math.Max(1, data.PrintCount);
+            for (int i = 0; i < copies; i++)
+                new SalesInvoicePrintWindow(data).Show();
+        });
+
+        viewModel.ShowPaymentSplitDialog += (grandTotal, triggerPrint) =>
+        {
+            var dialog = new PaymentSplitDialog(grandTotal, triggerPrint)
+            {
+                Owner = Window.GetWindow(this),
+            };
+            return dialog.ShowDialog() == true ? dialog.Result : null;
+        };
+
+        viewModel.BatchSelectRequested  += OnBatchSelectRequested;
 
         Loaded += async (_, _) =>
         {
@@ -151,5 +171,56 @@ public partial class SalesView : UserControl
     private void EditRateLink_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         _viewModel.EditSelectedRateCommand.Execute(null);
+    }
+
+    // ── Batch select handler ──────────────────────────────────────────
+    // Fired by ViewModel after a product is resolved; shows the batch dialog.
+    // Already on UI thread — event fires from a RelayCommand / async Task.
+    private async void OnBatchSelectRequested(
+        string productId, string productName, string? storeId, bool isWholesale)
+    {
+        List<InventoryBatch> batches;
+        try
+        {
+            batches = await _productService.GetProductBatchesAsync(productId, storeId);
+        }
+        catch
+        {
+            // Network error — fall back to FIFO silently
+            _viewModel.AddProductFifo();
+            BarcodeBox.Focus();
+            return;
+        }
+
+        // Zero batches → FIFO (server will handle); one batch → auto-select silently
+        if (batches.Count == 0)
+        {
+            _viewModel.AddProductFifo();
+            BarcodeBox.Focus();
+            return;
+        }
+
+        if (batches.Count == 1)
+        {
+            _viewModel.AddProductWithBatch(batches[0]);
+            BarcodeBox.Focus();
+            return;
+        }
+
+        // Multiple batches — show modal picker
+        var dialog = new BatchSelectDialog(productName, batches, isWholesale)
+        {
+            Owner = Window.GetWindow(this),
+        };
+
+        bool picked = dialog.ShowDialog() == true;
+
+        if (picked && dialog.SelectedBatch != null)
+            _viewModel.AddProductWithBatch(dialog.SelectedBatch);
+        else
+            _viewModel.AddProductFifo();
+
+        BarcodeBox.Focus();
+        BarcodeBox.SelectAll();
     }
 }

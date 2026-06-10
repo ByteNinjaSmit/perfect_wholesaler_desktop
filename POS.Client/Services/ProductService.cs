@@ -65,6 +65,16 @@ public class ProductService : IProductService
         return resp?.Data;
     }
 
+    // Batch pricing lookup — no storeId → WarehouseBatch, with storeId → StoreBatch
+    public async Task<List<InventoryBatch>> GetProductBatchesAsync(string productId, string? storeId = null)
+    {
+        var url = $"inventory/product-batches?productId={Uri.EscapeDataString(productId)}";
+        if (!string.IsNullOrEmpty(storeId))
+            url += $"&storeId={Uri.EscapeDataString(storeId)}";
+        var resp = await _http.GetFromJsonAsync<ApiResponse<List<InventoryBatch>>>(url);
+        return resp?.Data ?? new List<InventoryBatch>();
+    }
+
     // Store-scoped: text/name search via inventory list endpoint
     public async Task<List<StoreProductLookup>> SearchInStoreAsync(string storeId, string query, int limit = 10)
     {

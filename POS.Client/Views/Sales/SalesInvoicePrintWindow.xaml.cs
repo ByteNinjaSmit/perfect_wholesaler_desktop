@@ -23,10 +23,11 @@ public partial class SalesInvoicePrintWindow : Window
 
         try
         {
-            dlg.PrintTicket.PageMediaSize   = new PageMediaSize(PageMediaSizeName.ISOA5);
+            // 80mm wide thermal: 302 WPF units (80 mm at 96 DPI). Height = actual content.
+            dlg.PrintTicket.PageMediaSize   = new PageMediaSize(302, PrintRoot.ActualHeight);
             dlg.PrintTicket.PageOrientation = PageOrientation.Portrait;
         }
-        catch { /* printer may not support A5 ticket — proceed anyway */ }
+        catch { }
 
         dlg.PrintVisual(PrintRoot, $"Sale Invoice - {_data.BillNo}");
         Close();

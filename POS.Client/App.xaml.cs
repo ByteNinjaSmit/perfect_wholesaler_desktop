@@ -7,6 +7,7 @@ using POS.Client.ViewModels;
 using POS.Client.Views;
 using POS.Client.Views.Auth;
 using POS.Client.Views.Dashboard;
+using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
 
@@ -86,6 +87,7 @@ public partial class App : Application
         services.AddTransient<DashboardViewModel>();
         services.AddTransient<SalesViewModel>();
         services.AddTransient<PurchaseViewModel>();
+        services.AddTransient<ProductViewModel>();
         services.AddTransient<LoginViewModel>();
 
         // Views
@@ -94,6 +96,7 @@ public partial class App : Application
         services.AddTransient<DashboardView>();
         services.AddTransient<SalesView>();
         services.AddTransient<PurchaseView>();
+        services.AddTransient<ProductView>();
 
         services.AddSingleton<IServiceProvider>(sp => sp);
     }

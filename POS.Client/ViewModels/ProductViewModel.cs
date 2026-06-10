@@ -1,0 +1,328 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using POS.Client.DTOs;
+using POS.Client.Models;
+using POS.Client.Services.Interfaces;
+
+namespace POS.Client.ViewModels;
+
+public partial class ProductViewModel : BaseViewModel
+{
+    private readonly IProductService _productService;
+    private static readonly Random _rng = new();
+
+    // ── Form fields ───────────────────────────────────────────────────
+    [ObservableProperty] private int     _editingId;
+    [ObservableProperty] private string  _barcode      = string.Empty;
+    [ObservableProperty] private string  _productName  = string.Empty;
+    [ObservableProperty] private string  _hsnCode      = string.Empty;
+    [ObservableProperty] private string  _unit         = "Pcs";
+    [ObservableProperty] private decimal _gstPercent   = 12;
+    [ObservableProperty] private decimal _mrp;
+    [ObservableProperty] private decimal _retailRate;
+    [ObservableProperty] private decimal _wholesaleRate;
+    [ObservableProperty] private decimal _creditRate;
+    [ObservableProperty] private decimal _taxableRate;
+    [ObservableProperty] private string  _manufacturer = string.Empty;
+    [ObservableProperty] private string  _size         = string.Empty;
+    [ObservableProperty] private string  _batch        = string.Empty;
+    [ObservableProperty] private bool    _isActive     = true;
+    [ObservableProperty] private bool    _isEditing;   // true = editing existing product
+
+    // ── List / search / pagination ────────────────────────────────────
+    [ObservableProperty] private string _searchQuery = string.Empty;
+    [ObservableProperty] private int    _currentPage  = 1;
+    [ObservableProperty] private int    _totalPages   = 1;
+    [ObservableProperty] private int    _totalCount;
+    [ObservableProperty] private bool   _hasNextPage;
+    [ObservableProperty] private bool   _hasPrevPage;
+
+    private const int PageSize = 30;
+
+    public List<string>  Units    { get; } = new() { "Pcs", "Kg", "Ltr", "Box", "Dozen", "Ctn", "Pair", "Set", "Nos", "Mtr", "Gm" };
+    public List<decimal> GstRates { get; } = new() { 0m, 3m, 5m, 12m, 18m, 28m };
+
+    public ObservableCollection<Product> Products { get; } = new();
+
+    public ProductViewModel(IProductService productService)
+    {
+        _productService = productService;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task InitAsync()
+    {
+        await LoadProductsAsync();
+        GenerateBarcode();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // BARCODE
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public void GenerateBarcode()
+    {
+        var used = Products.Select(p => p.Barcode).ToHashSet();
+        string code;
+        int attempts = 0;
+        do
+        {
+            code = _rng.Next(10000, 100000).ToString();
+            attempts++;
+        } while (used.Contains(code) && attempts < 500);
+
+        Barcode = code;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // AUTO-COMPUTE: MRP / GstPercent → TaxableRate
+    // ═══════════════════════════════════════════════════════════════════
+
+    partial void OnMrpChanged(decimal value)        => ComputeTaxableRate();
+    partial void OnGstPercentChanged(decimal value) => ComputeTaxableRate();
+
+    private void ComputeTaxableRate()
+    {
+        if (GstPercent <= 0 || Mrp <= 0) { TaxableRate = Mrp; return; }
+        TaxableRate = Math.Round(Mrp / (1 + GstPercent / 100m), 2);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // SAVE / UPDATE
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task SaveProductAsync()
+    {
+        if (string.IsNullOrWhiteSpace(ProductName))
+        {
+            MessageBox.Show("Product name is required.", "Validation",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Barcode))
+        {
+            MessageBox.Show("Barcode is required. Use Generate or enter manually.", "Validation",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        SetBusy(true, IsEditing ? "Updating product…" : "Saving product…");
+        try
+        {
+            var product = BuildProduct();
+            ApiResponse<Product> result;
+
+            if (IsEditing && EditingId > 0)
+            {
+                product.Id = EditingId;
+                result = await _productService.UpdateAsync(product);
+            }
+            else
+            {
+                result = await _productService.CreateAsync(product);
+            }
+
+            if (result.Success)
+            {
+                SetBusy(false, IsEditing ? "Product updated." : "Product saved.");
+                ClearForm();
+                await LoadProductsAsync();
+            }
+            else
+            {
+                SetError(result.Message.Length > 0 ? result.Message : "Save failed.");
+            }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // CLEAR FORM
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public void ClearForm()
+    {
+        EditingId     = 0;
+        IsEditing     = false;
+        ProductName   = string.Empty;
+        HsnCode       = string.Empty;
+        Unit          = "Pcs";
+        GstPercent    = 12;
+        Mrp           = 0;
+        RetailRate    = 0;
+        WholesaleRate = 0;
+        CreditRate    = 0;
+        TaxableRate   = 0;
+        Manufacturer  = string.Empty;
+        Size          = string.Empty;
+        Batch         = string.Empty;
+        IsActive      = true;
+        GenerateBarcode();
+        ClearError();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // EDIT (load product into form)
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public void EditProduct(Product? product)
+    {
+        if (product == null) return;
+        EditingId     = product.Id;
+        IsEditing     = true;
+        Barcode       = product.Barcode;
+        ProductName   = product.Name;
+        HsnCode       = product.HsnCode;
+        Unit          = product.Unit.Length > 0 ? product.Unit : "Pcs";
+        GstPercent    = product.GstPercent;
+        Mrp           = product.Mrp;
+        RetailRate    = product.RetailRate;
+        WholesaleRate = product.WholesaleRate;
+        CreditRate    = product.CreditRate;
+        TaxableRate   = product.TaxableRate;
+        Manufacturer  = product.Manufacturer;
+        Size          = product.Size;
+        Batch         = product.Batch;
+        IsActive      = product.IsActive;
+        SetBusy(false, $"Editing: {product.Name}");
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // DELETE
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task DeleteProductAsync(Product? product)
+    {
+        if (product == null) return;
+        var confirm = MessageBox.Show(
+            $"Delete product '{product.Name}'?",
+            "Confirm Delete",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        SetBusy(true, "Deleting…");
+        try
+        {
+            var result = await _productService.DeleteAsync(product.Id);
+            if (result.Success)
+            {
+                SetBusy(false, "Deleted.");
+                await LoadProductsAsync();
+                if (IsEditing && EditingId == product.Id) ClearForm();
+            }
+            else { SetError(result.Message.Length > 0 ? result.Message : "Delete failed."); }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // SEARCH
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task SearchAsync()
+    {
+        CurrentPage = 1;
+        await LoadProductsAsync();
+    }
+
+    [RelayCommand]
+    public async Task ClearSearchAsync()
+    {
+        SearchQuery = string.Empty;
+        CurrentPage = 1;
+        await LoadProductsAsync();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // PAGINATION
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task NextPageAsync()
+    {
+        if (!HasNextPage) return;
+        CurrentPage++;
+        await LoadProductsAsync();
+    }
+
+    [RelayCommand]
+    public async Task PrevPageAsync()
+    {
+        if (!HasPrevPage) return;
+        CurrentPage--;
+        await LoadProductsAsync();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // LOAD LIST
+    // ═══════════════════════════════════════════════════════════════════
+
+    private async Task LoadProductsAsync()
+    {
+        SetBusy(true, "Loading…");
+        try
+        {
+            // If search query, use search endpoint; else use paged list
+            if (!string.IsNullOrWhiteSpace(SearchQuery))
+            {
+                var results = await _productService.SearchAsync(SearchQuery.Trim());
+                Products.Clear();
+                foreach (var p in results) Products.Add(p);
+                TotalCount  = results.Count;
+                TotalPages  = 1;
+                CurrentPage = 1;
+                HasNextPage = false;
+                HasPrevPage = false;
+            }
+            else
+            {
+                var paged = await _productService.GetAllAsync(CurrentPage, PageSize);
+                Products.Clear();
+                foreach (var p in paged.Items) Products.Add(p);
+                TotalCount  = paged.TotalCount;
+                TotalPages  = Math.Max(1, paged.TotalPages);
+                HasNextPage = CurrentPage < TotalPages;
+                HasPrevPage = CurrentPage > 1;
+            }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // HELPERS
+    // ═══════════════════════════════════════════════════════════════════
+
+    private Product BuildProduct() => new()
+    {
+        Barcode       = Barcode.Trim(),
+        Name          = ProductName.Trim(),
+        HsnCode       = HsnCode.Trim(),
+        Unit          = Unit,
+        GstPercent    = GstPercent,
+        Mrp           = Mrp,
+        RetailRate    = RetailRate,
+        WholesaleRate = WholesaleRate,
+        CreditRate    = CreditRate,
+        TaxableRate   = TaxableRate,
+        Manufacturer  = Manufacturer.Trim(),
+        Size          = Size.Trim(),
+        Batch         = Batch.Trim(),
+        IsActive      = IsActive,
+    };
+}

@@ -25,7 +25,10 @@ public class SalesPrintData
     public decimal FreightCharges { get; set; }
     public decimal RoundOff       { get; set; }
     public decimal GrandTotal     { get; set; }
-    public decimal ReceivedAmount { get; set; }
-    public decimal ReturnAmount   { get; set; }
-    public string  Narration      { get; set; } = string.Empty;
+    public decimal ReceivedAmount  { get; set; }
+    public decimal ReturnAmount    { get; set; }
+    public decimal CashAmount      { get; set; }
+    public decimal BankAmount      { get; set; }
+    public string  Narration       { get; set; } = string.Empty;
+    public int     PrintCount      { get; set; } = 1;
 }

@@ -215,6 +215,9 @@ public class SaleItemPayload
     [JsonPropertyName("productId")]
     public string ProductId { get; set; } = string.Empty;
 
+    [JsonPropertyName("batchId")]
+    public string? BatchId { get; set; }  // null = server-side FIFO
+
     [JsonPropertyName("qty")]
     public decimal Qty { get; set; }
 
@@ -226,6 +229,12 @@ public class SaleItemPayload
 
     [JsonPropertyName("retailRate")]
     public decimal RetailRate { get; set; }
+
+    [JsonPropertyName("wholesaleRate")]
+    public decimal WholesaleRate { get; set; }
+
+    [JsonPropertyName("purchaseRate")]
+    public decimal PurchaseRate { get; set; }
 
     [JsonPropertyName("mrp")]
     public decimal Mrp { get; set; }

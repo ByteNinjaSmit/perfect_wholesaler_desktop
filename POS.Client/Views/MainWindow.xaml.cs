@@ -3,6 +3,7 @@ using System.Windows.Input;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 using POS.Client.Views.Dashboard;
+using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
 
@@ -35,8 +36,11 @@ public partial class MainWindow : Window
         MainContent.Content = viewName switch
         {
             "Dashboard" => _serviceProvider.GetService(typeof(DashboardView)),
-            "Sales" => _serviceProvider.GetService(typeof(SalesView)),
-            "Purchase" => _serviceProvider.GetService(typeof(PurchaseView)),
+            "Sales"     => _serviceProvider.GetService(typeof(SalesView)),
+            "Purchase"  => _serviceProvider.GetService(typeof(PurchaseView)),
+            "Inventory" => _serviceProvider.GetService(typeof(ProductView)),
+            "Products"  => _serviceProvider.GetService(typeof(ProductView)),
+            "ItemList"  => _serviceProvider.GetService(typeof(ProductView)),
             _ => _serviceProvider.GetService(typeof(DashboardView))
         };
     }

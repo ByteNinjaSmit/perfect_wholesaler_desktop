@@ -16,4 +16,7 @@ public interface IProductService
     // Store-scoped inventory lookup for POS sale modal
     Task<StoreProductLookup?> GetFromStoreByBarcodeAsync(string storeId, string barcode);
     Task<List<StoreProductLookup>> SearchInStoreAsync(string storeId, string query, int limit = 10);
+
+    // Batch-level pricing lookup — storeId=null → WarehouseBatch, storeId set → StoreBatch
+    Task<List<InventoryBatch>> GetProductBatchesAsync(string productId, string? storeId = null);
 }
