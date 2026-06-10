@@ -16,4 +16,7 @@ public interface ISalesService
     Task<ApiResponse<SaleInvoice>> UpdateAsync(SaleInvoice invoice);
     Task<string> GetNextBillNoAsync();
     Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null);
+    Task<SaleForReturn?> GetSaleForReturnAsync(string saleId);
+    Task<List<SaleForReturn>> GetEligibleSalesAsync(string search, int limit = 15);
+    Task<ApiResponse<object>> CreateSaleReturnAsync(CreateSaleReturnRequest request);
 }

@@ -115,6 +115,8 @@ public partial class SalesViewModel : BaseViewModel
     public ObservableCollection<SaleInvoice>        TodaySales           { get; } = new();
     public List<string> BillTypes { get; } = new() { "Cash", "Credit", "UPI", "Estimate" };
 
+    [ObservableProperty] private SaleInvoice? _selectedTodaySale;
+
     private int? _selectedCustomerId;
 
     // Set when a held draft is loaded for editing → re-save updates it in place
@@ -1292,4 +1294,24 @@ public partial class SalesViewModel : BaseViewModel
     }
 
     private void SetStatus(string msg) => StatusMessage = msg;
+
+    // ═══════════════════════════════════════════════════════════════
+    // SALE RETURN
+    // ═══════════════════════════════════════════════════════════════
+
+    /// <summary>Raised when user clicks Sale Return — passes the selected sale's id.</summary>
+    public event Action<string>? SaleReturnRequested;
+
+    [RelayCommand]
+    public void OpenSaleReturn()
+    {
+        if (SelectedTodaySale != null && !string.IsNullOrEmpty(SelectedTodaySale.Id))
+        {
+            SaleReturnRequested?.Invoke(SelectedTodaySale.Id);
+        }
+        else
+        {
+            SaleReturnRequested?.Invoke(string.Empty);
+        }
+    }
 }

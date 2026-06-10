@@ -89,6 +89,7 @@ public partial class App : Application
         services.AddTransient<PurchaseViewModel>();
         services.AddTransient<ProductViewModel>();
         services.AddTransient<LoginViewModel>();
+        services.AddTransient<SaleReturnViewModel>();
 
         // Views
         services.AddSingleton<MainWindow>();

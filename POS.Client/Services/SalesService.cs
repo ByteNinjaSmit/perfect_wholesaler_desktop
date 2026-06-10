@@ -94,4 +94,27 @@ public class SalesService : ISalesService
         var resp  = await _http.GetFromJsonAsync<PaginatedApiResponse<SaleInvoice>>(url);
         return resp?.Data ?? [];
     }
+
+    public async Task<SaleForReturn?> GetSaleForReturnAsync(string saleId)
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<SaleForReturn>>(
+            $"returns/sales/from-sale/{Uri.EscapeDataString(saleId)}");
+        return resp?.Data;
+    }
+
+    public async Task<List<SaleForReturn>> GetEligibleSalesAsync(string search, int limit = 15)
+    {
+        var url  = $"returns/sales/eligible?limit={limit}";
+        if (!string.IsNullOrWhiteSpace(search))
+            url += $"&search={Uri.EscapeDataString(search)}";
+        var resp = await _http.GetFromJsonAsync<ApiResponse<List<SaleForReturn>>>(url);
+        return resp?.Data ?? new List<SaleForReturn>();
+    }
+
+    public async Task<ApiResponse<object>> CreateSaleReturnAsync(CreateSaleReturnRequest request)
+    {
+        var resp = await _http.PostAsJsonAsync("returns/sales", request);
+        return await resp.Content.ReadFromJsonAsync<ApiResponse<object>>()
+               ?? new ApiResponse<object> { Success = false };
+    }
 }

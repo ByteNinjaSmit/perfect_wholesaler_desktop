@@ -2,6 +2,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Microsoft.Extensions.DependencyInjection;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
@@ -12,13 +13,15 @@ public partial class SalesView : UserControl
 {
     private readonly SalesViewModel  _viewModel;
     private readonly IProductService _productService;
+    private readonly IServiceProvider _serviceProvider;
 
-    public SalesView(SalesViewModel viewModel, IProductService productService)
+    public SalesView(SalesViewModel viewModel, IProductService productService, IServiceProvider serviceProvider)
     {
         InitializeComponent();
-        _viewModel      = viewModel;
-        _productService = productService;
-        DataContext     = viewModel;
+        _viewModel        = viewModel;
+        _productService   = productService;
+        _serviceProvider  = serviceProvider;
+        DataContext       = viewModel;
 
         viewModel.FocusBarcodeRequested += () => Dispatcher.BeginInvoke(() => { BarcodeBox.Focus(); BarcodeBox.SelectAll(); });
         viewModel.FocusQtyRequested     += () => Dispatcher.BeginInvoke(() => { EntryQtyBox.Focus();  EntryQtyBox.SelectAll();  });
@@ -40,6 +43,8 @@ public partial class SalesView : UserControl
         };
 
         viewModel.BatchSelectRequested  += OnBatchSelectRequested;
+
+        viewModel.SaleReturnRequested += OnSaleReturnRequested;
 
         Loaded += async (_, _) =>
         {
@@ -222,5 +227,18 @@ public partial class SalesView : UserControl
 
         BarcodeBox.Focus();
         BarcodeBox.SelectAll();
+    }
+
+    // ── Sale Return ───────────────────────────────────────────────────────────
+    private void OnSaleReturnRequested(string saleId)
+    {
+        var vm     = _serviceProvider.GetRequiredService<SaleReturnViewModel>();
+        var window = new SaleReturnWindow(vm)
+        {
+            Owner = Window.GetWindow(this),
+        };
+        // saleId may be empty — window shows search panel in that case
+        window.LoadSale(saleId);
+        window.Show();
     }
 }
