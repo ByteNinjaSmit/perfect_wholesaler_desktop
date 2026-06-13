@@ -18,6 +18,7 @@ public partial class SaleInvoiceItem : ObservableObject
     [ObservableProperty] private decimal _discountPercent;     // extra sale discount % (user entered)
     [ObservableProperty] private decimal _discountAmount;      // extra sale discount amount
     [ObservableProperty] private decimal _mrpDiscountPercent;  // (MRP - RateWithGst) / MRP × 100 — display only
+    [ObservableProperty] private decimal _mrpDiscountAmount;   // (TotalMrp - TotalAmount) — rupee saving vs MRP, display only
     [ObservableProperty] private decimal _taxableRate;
     [ObservableProperty] private decimal _gstPercent;
     [ObservableProperty] private decimal _rateWithGst;

@@ -8,18 +8,33 @@ namespace POS.Client.Views.Sales;
 public partial class SalesInvoicePrintWindow : Window
 {
     private readonly SalesPrintData _data;
+    private readonly bool           _autoPrint;
 
-    public SalesInvoicePrintWindow(SalesPrintData data)
+    public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false)
     {
         InitializeComponent();
-        _data = data;
+        _data      = data;
+        _autoPrint = autoPrint;
         DataContext = data;
+
+        // Save + Print (F3): open the printer dialog automatically once laid out.
+        if (autoPrint)
+            Loaded += (_, _) => Dispatcher.BeginInvoke(
+                new Action(ShowPrintDialog),
+                System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
-    private void Print_Click(object sender, RoutedEventArgs e)
+    private void Print_Click(object sender, RoutedEventArgs e) => ShowPrintDialog();
+
+    private void ShowPrintDialog()
     {
         var dlg = new PrintDialog();
-        if (dlg.ShowDialog() != true) return;
+        if (dlg.ShowDialog() != true)
+        {
+            // User cancelled the printer dialog — close only on auto-print flow.
+            if (_autoPrint) Close();
+            return;
+        }
 
         try
         {

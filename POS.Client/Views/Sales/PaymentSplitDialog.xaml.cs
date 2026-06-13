@@ -19,9 +19,9 @@ public partial class PaymentSplitDialog : Window
         "Cash in Hand", "Petty Cash", "Counter Cash"
     };
 
-    private static readonly List<string> BankAccounts = new()
+    private static readonly List<string> UpiAccounts = new()
     {
-        "Saving Bank Account", "Current Account", "HDFC Bank", "SBI Bank", "ICICI Bank"
+        "UPI", "PhonePe", "Google Pay", "Paytm"
     };
 
     private static readonly List<string> PrintTemplates = new()
@@ -38,7 +38,7 @@ public partial class PaymentSplitDialog : Window
 
         CashAccountCombo.ItemsSource   = CashAccounts;
         CashAccountCombo.SelectedIndex = 0;
-        BankAccountCombo.ItemsSource   = BankAccounts;
+        BankAccountCombo.ItemsSource   = UpiAccounts;
         BankAccountCombo.SelectedIndex = 0;
         PrintTemplateCombo.ItemsSource = PrintTemplates;
         PrintTemplateCombo.SelectedIndex = 0;
@@ -74,10 +74,7 @@ public partial class PaymentSplitDialog : Window
         if (TotalReceiveText != null) TotalReceiveText.Text = receive.ToString("F2");
         if (TotalPendingText != null)
         {
-            TotalPendingText.Text       = pending.ToString("F2");
-            TotalPendingText.Foreground = pending > 0.005m
-                ? new SolidColorBrush(Color.FromRgb(0xFF, 0x80, 0x80))
-                : new SolidColorBrush(Color.FromRgb(0x69, 0xF0, 0xAE));
+            TotalPendingText.Text = pending.ToString("F2");
         }
     }
 
@@ -105,7 +102,7 @@ public partial class PaymentSplitDialog : Window
             CashAmount        = cash,
             BankAmount        = bank,
             CashAccountName   = CashAccountCombo.SelectedItem?.ToString() ?? "Cash in Hand",
-            BankAccountName   = BankAccountCombo.SelectedItem?.ToString() ?? "Saving Bank Account",
+            BankAccountName   = BankAccountCombo.SelectedItem?.ToString() ?? "UPI",
             PrintTemplateName = PrintTemplateNameBox.Text.Trim(),
             PrintCount        = printCount,
         };

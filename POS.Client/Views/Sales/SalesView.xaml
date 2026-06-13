@@ -165,7 +165,7 @@
     </UserControl.Resources>
 
     <UserControl.InputBindings>
-        <KeyBinding Key="F3"              Command="{Binding SaveAndPrintCommand}"/>
+        <!-- F3 handled in code-behind OnPreviewKeyDown to avoid double-firing. -->
         <KeyBinding Modifiers="Ctrl" Key="S" Command="{Binding SaveCommand}"/>
     </UserControl.InputBindings>
 
@@ -581,7 +581,7 @@
                 <DataGridTextColumn Header="Retail Rate" Binding="{Binding RateWithGst, StringFormat=N2}" Width="100">
                     <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/></Style></DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="Discount" Binding="{Binding MrpDiscountPercent, StringFormat=N2}" Width="80">
+                <DataGridTextColumn Header="Discount" Binding="{Binding MrpDiscountAmount, StringFormat=N2}" Width="80">
                     <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/></Style></DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
                 <DataGridTextColumn Header="GST%" Binding="{Binding GstPercent, StringFormat=N1}" Width="60">

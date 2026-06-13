@@ -30,7 +30,7 @@ public partial class SalesView : UserControl
         {
             int copies = Math.Max(1, data.PrintCount);
             for (int i = 0; i < copies; i++)
-                new SalesInvoicePrintWindow(data).Show();
+                new SalesInvoicePrintWindow(data, autoPrint: true).Show();
         });
 
         viewModel.ShowPaymentSplitDialog += (grandTotal, triggerPrint) =>

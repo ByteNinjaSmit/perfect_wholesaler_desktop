@@ -38,52 +38,47 @@
                             <!-- 0 Header -->
                             <Grid Grid.Row="0">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="130"/>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="130"/>
                                 </Grid.ColumnDefinitions>
                                 
-                                <StackPanel Grid.Column="0" Margin="5,15,0,0">
-                                    <TextBlock FontSize="11" FontWeight="Bold" FontFamily="Arial">
+                                <StackPanel Grid.Column="0" Margin="0,5,0,10">
+                                    <TextBlock Text="{Binding FirmName}" FontSize="20" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" Margin="0,5,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
+                                    <!-- ── Firm address ──────────────────────────────── -->
+                                    <TextBlock Text="{Binding FirmAddress}"
+                                               FontFamily="Arial" FontSize="7.5" Foreground="Black"
+                                               TextAlignment="Center" TextWrapping="Wrap"
+                                               Margin="0,0,0,1"/>
+
+                                    <!-- ── Phone + GSTIN ─────────────────────────────── -->
+                                    <TextBlock FontFamily="Arial" FontSize="7.5" Foreground="Black"
+                                               TextAlignment="Center" Margin="0,0,0,4">
                                         <Run Text="Ph: "/><Run Text="{Binding FirmPhone}"/>
-                                    </TextBlock>
-                                    <TextBlock FontSize="11" FontWeight="Bold" FontFamily="Arial" Margin="0,2,0,0">
-                                        <Run Text="GSTIN: "/><Run Text="{Binding FirmGstin}"/>
+                                        <Run Text="   GSTIN: "/><Run Text="{Binding FirmGstin}"/>
                                     </TextBlock>
                                 </StackPanel>
-
-                                <StackPanel Grid.Column="1" Margin="0,5,0,10">
-                                    <TextBlock Text="PURCHASE INVOICE" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="{Binding FirmName}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,5,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
-                                    <TextBlock Text="{Binding FirmAddress}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,5,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
-                                </StackPanel>
-
-                                <TextBlock Grid.Column="2" FontSize="11" FontWeight="Bold" Margin="0,5,5,0" HorizontalAlignment="Right">
-                                    <Run Text="Bill Type: "/><Run Text="{Binding BillType}"/>
-                                </TextBlock>
                             </Grid>
 
                             <Rectangle Grid.Row="0" VerticalAlignment="Bottom" Height="1" Fill="Black"/>
 
                             <!-- 1 Bill Info -->
-                            <Grid Grid.Row="1" Margin="5,5,5,5">
+                            <Grid Background="Transparent" Margin="0,0,0,3">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock FontSize="12" FontWeight="Bold" FontFamily="Arial" Margin="0,0,0,2">
+                                    <TextBlock FontSize="12" FontWeight="Bold" FontFamily="Arial" Foreground="Black" Margin="0,0,0,2">
                                         <Run Text="Name:"/><Run Text=" "/><Run Text="{Binding SupplierName}"/>
                                     </TextBlock>
-                                    <TextBlock FontSize="12" FontWeight="Bold" FontFamily="Arial">
+                                    <TextBlock FontSize="12" FontWeight="Bold" FontFamily="Arial" Foreground="Black">
                                         <Run Text="Mobile:"/><Run Text=" "/><Run Text="{Binding SupplierMobile}"/>
                                     </TextBlock>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                    <TextBlock FontSize="12" FontWeight="Bold" FontFamily="Arial" Margin="0,0,0,2">
+                                    <TextBlock FontSize="12" FontWeight="Bold" FontFamily="Arial" Foreground="Black" Margin="0,0,0,2">
                                         <Run Text="Bill No.: "/><Run Text="{Binding BillNo}"/>
                                     </TextBlock>
-                                    <TextBlock FontSize="12" FontWeight="Bold" FontFamily="Arial">
+                                    <TextBlock FontSize="12" FontWeight="Bold" FontFamily="Arial" Foreground="Black">
                                         <Run Text="Date: "/><Run Text="{Binding BillDate, StringFormat='dd/MM/yyyy hh:mm tt'}"/>
                                     </TextBlock>
                                 </StackPanel>
@@ -101,22 +96,22 @@
                                     <ColumnDefinition Width="60"/>
                                     <ColumnDefinition Width="140"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="No." FontSize="12" FontWeight="Bold" Padding="5" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="0" Text="No." FontSize="12" FontWeight="Bold" Foreground="Black" Padding="5" HorizontalAlignment="Center"/>
                                 <Rectangle Grid.Column="0" HorizontalAlignment="Right" Width="1" Fill="Black"/>
                                 
-                                <TextBlock Grid.Column="1" Text="Item Name" FontSize="12" FontWeight="Bold" Padding="5"/>
+                                <TextBlock Grid.Column="1" Text="Item Name" FontSize="12" FontWeight="Bold" Foreground="Black" Padding="5"/>
                                 <Rectangle Grid.Column="1" HorizontalAlignment="Right" Width="1" Fill="Black"/>
                                 
-                                <TextBlock Grid.Column="2" Text="QTY" FontSize="12" FontWeight="Bold" Padding="5" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="QTY" FontSize="12" FontWeight="Bold" Foreground="Black" Padding="5" HorizontalAlignment="Center"/>
                                 <Rectangle Grid.Column="2" HorizontalAlignment="Right" Width="1" Fill="Black"/>
                                 
-                                <TextBlock Grid.Column="3" Text="MRP" FontSize="12" FontWeight="Bold" Padding="5" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="3" Text="MRP" FontSize="12" FontWeight="Bold" Foreground="Black" Padding="5" HorizontalAlignment="Center"/>
                                 <Rectangle Grid.Column="3" HorizontalAlignment="Right" Width="1" Fill="Black"/>
                                 
-                                <TextBlock Grid.Column="4" Text="Rate" FontSize="12" FontWeight="Bold" Padding="5" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="4" Text="Rate" FontSize="12" FontWeight="Bold" Foreground="Black" Padding="5" HorizontalAlignment="Center"/>
                                 <Rectangle Grid.Column="4" HorizontalAlignment="Right" Width="1" Fill="Black"/>
                                 
-                                <TextBlock Grid.Column="5" Text="Total Amt" FontSize="12" FontWeight="Bold" Padding="5" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="5" Text="Total Amt" FontSize="12" FontWeight="Bold" Foreground="Black" Padding="5" HorizontalAlignment="Center"/>
                             </Grid>
                             <Rectangle Grid.Row="2" VerticalAlignment="Bottom" Height="1" Fill="Black"/>
 
@@ -150,12 +145,12 @@
                                                     <ColumnDefinition Width="60"/>
                                                     <ColumnDefinition Width="140"/>
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding No}" FontSize="12" Padding="5,5" HorizontalAlignment="Center"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding ProductName}" FontSize="12" Padding="5,5" TextWrapping="Wrap"/>
-                                                <TextBlock Grid.Column="2" Text="{Binding Qty, StringFormat=N0}" FontSize="12" Padding="5,5" HorizontalAlignment="Center"/>
-                                                <TextBlock Grid.Column="3" Text="{Binding Mrp, StringFormat=N0}" FontSize="12" Padding="5,5" HorizontalAlignment="Center"/>
-                                                <TextBlock Grid.Column="4" Text="{Binding RateWithGst, StringFormat=N0}" FontSize="12" Padding="5,5" HorizontalAlignment="Center"/>
-                                                <TextBlock Grid.Column="5" Text="{Binding TotalAmount, StringFormat=N0}" FontSize="12" Padding="5,5" HorizontalAlignment="Center"/>
+                                                <TextBlock Grid.Column="0" Text="{Binding No}" FontSize="12" Foreground="Black" Padding="5,5" HorizontalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding ProductName}" FontSize="12" Foreground="Black" Padding="5,5" TextWrapping="Wrap"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Qty, StringFormat=N0}" FontSize="12" Foreground="Black" Padding="5,5" HorizontalAlignment="Center"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding Mrp, StringFormat=N0}" FontSize="12" Foreground="Black" Padding="5,5" HorizontalAlignment="Center"/>
+                                                <TextBlock Grid.Column="4" Text="{Binding RateWithGst, StringFormat=N0}" FontSize="12" Foreground="Black" Padding="5,5" HorizontalAlignment="Center"/>
+                                                <TextBlock Grid.Column="5" Text="{Binding TotalAmount, StringFormat=N0}" FontSize="12" Foreground="Black" Padding="5,5" HorizontalAlignment="Center"/>
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -172,7 +167,7 @@
                                 </Grid.ColumnDefinitions>
                                 
                                 <StackPanel Grid.Column="0" Margin="10,5">
-                                    <TextBlock FontSize="12" FontWeight="Bold">
+                                    <TextBlock FontSize="12" FontWeight="Bold" Foreground="Black">
                                         <Run Text="Total Qty: "/><Run Text="{Binding TotalQty}"/>
                                     </TextBlock>
                                 </StackPanel>
@@ -180,12 +175,11 @@
                                 <Rectangle Grid.Column="0" HorizontalAlignment="Right" Width="1" Fill="Black"/>
 
                                 <StackPanel Grid.Column="1" HorizontalAlignment="Center" Margin="0,5,0,10">
-                                    <TextBlock FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,5">
+                                    <TextBlock FontSize="12" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" Margin="0,0,0,5">
                                         <Run Text="Total Bill : "/><Run Text="{Binding GrandTotal, StringFormat=N2}"/>
                                     </TextBlock>
-                                    <TextBlock Text="*" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,5"/>
-                                    <Border BorderBrush="Black" BorderThickness="1" Margin="10,0" Padding="5">
-                                        <TextBlock FontSize="14" FontWeight="Bold" HorizontalAlignment="Center">
+                                    <Border BorderBrush="Black" BorderThickness="0,0,0,0.5" Margin="0,0,0,0" Padding="5">
+                                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center">
                                             <Run Text="Bill Amt: "/><Run Text="{Binding GrandTotal, StringFormat=N0}"/>
                                         </TextBlock>
                                     </Border>
@@ -196,7 +190,7 @@
 
                             <!-- 5 Amount Words -->
                             <Grid Grid.Row="5">
-                                <TextBlock Text="{Binding AmountInWords}" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,5"/>
+                                <TextBlock Text="{Binding AmountInWords}" FontSize="12" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" Margin="0,5"/>
                             </Grid>
 
                             <Rectangle Grid.Row="5" VerticalAlignment="Bottom" Height="1" Fill="Black"/>
@@ -207,18 +201,29 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <Grid Grid.Row="0" Margin="5,5,5,10">
+                                <Grid Background="Transparent" Margin="0,0,0,1">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Goods received in good condition. Subject to local jurisdiction." FontSize="11" FontWeight="Bold" Foreground="#444" TextWrapping="Wrap"/>
-                                        <TextBlock Text="System-generated purchase invoice" FontSize="10" FontWeight="Bold" Foreground="#777" Margin="0,2,0,0"/>
+                                    <StackPanel Grid.Column="0" Margin="5">
+                                        <TextBlock Text="{Binding Narration}"
+                                                   FontFamily="Arial" FontSize="7.5"
+                                                   TextWrapping="Wrap" Foreground="Black"
+                                                   Margin="0,0,0,4"/>
+                                        <Rectangle Height="1" Fill="Black" Margin="0,0,0,4"/>
+                                        <TextBlock FontFamily="Arial" FontSize="7" Foreground="Black"
+                                                   TextAlignment="Center" TextWrapping="Wrap"
+                                                   Text="Subject to local jurisdiction."
+                                                   Margin="0,0,0,4"/>
+                                        <TextBlock Text="*** Thank You!  Please Visit Again ***"
+                                                   FontFamily="Arial" FontSize="8.5" FontWeight="Bold"
+                                                   Foreground="Black"
+                                                   TextAlignment="Center" Margin="0,0,0,2"/>
                                     </StackPanel>
                                     
-                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                        <TextBlock FontSize="12" FontWeight="Bold" TextAlignment="Right" Foreground="#444">
+                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="5">
+                                        <TextBlock FontSize="12" FontWeight="Bold" Foreground="Black" TextAlignment="Right">
                                             <Run Text="Total Amount : "/><Run Text="{Binding GrandTotal, StringFormat=N2}"/>
                                         </TextBlock>
                                     </StackPanel>

@@ -356,6 +356,7 @@ public partial class SalesViewModel : BaseViewModel
         _currentProductUnit  = product.Unit;
         _currentAvailableQty = lookup.AvailableQty;
         _currentMrp          = pricing?.Mrp ?? 0;
+        _currentWholesaleRate = pricing?.WholesaleRate ?? 0;
 
         EntryGstPercent = product.GstPercent;
         EntryRateWithGst = IsWholesale
@@ -528,12 +529,16 @@ public partial class SalesViewModel : BaseViewModel
     {
         _currentBatchId      = batch.Id;
         _currentPurchaseRate = batch.PurchaseRate;
-        _currentWholesaleRate = batch.WholesaleRate;
+        // Keep product-master wholesale rate when the batch carries none.
+        _currentWholesaleRate = batch.WholesaleRate > 0 ? batch.WholesaleRate : _currentWholesaleRate;
 
-        // Override entry rate from the selected batch's pricing
-        EntryRateWithGst = IsWholesale
-            ? batch.WholesaleRate
-            : batch.RetailRate;
+        // Selling rate always comes from the product/store pricing (set in
+        // MapLookupToEntryRow). Only fall back to the batch rate if pricing was
+        // missing AND the batch actually carries one — never clobber a valid
+        // product rate with a zero batch rate.
+        decimal batchRate = IsWholesale ? batch.WholesaleRate : batch.RetailRate;
+        if (EntryRateWithGst <= 0 && batchRate > 0)
+            EntryRateWithGst = batchRate;
 
         // Clamp available qty to what the batch actually holds
         _currentAvailableQty = batch.RemainingQty;
@@ -604,18 +609,19 @@ public partial class SalesViewModel : BaseViewModel
     {
         decimal gstFactor = 1m + EntryGstPercent / 100m;
 
-        // User enters taxable (pre-GST) rate; Rate+GST is computed from it
-        decimal taxableRate    = EntryRateWithGst;
-        decimal rateWithGst    = Math.Round(taxableRate * gstFactor, 2);
+        // EntryRateWithGst is the GST-inclusive selling rate (retail/wholesale price).
+        // Taxable (pre-GST) base is derived by dividing out the GST factor.
+        decimal inclRate       = EntryRateWithGst;
+        decimal taxableRate    = gstFactor > 0 ? Math.Round(inclRate / gstFactor, 4) : inclRate;
 
-        // Discount on taxable base; effective rates after discount
-        decimal discAmtPerUnit = Math.Round(taxableRate * EntryDiscountPercent / 100m, 4);
-        decimal effTaxable     = taxableRate - discAmtPerUnit;
-        decimal effRateWithGst = Math.Round(effTaxable * gstFactor, 2);
+        // Discount is applied on the GST-inclusive rate; effective rates after discount
+        decimal discAmtPerUnit = Math.Round(inclRate * EntryDiscountPercent / 100m, 4);
+        decimal effRateWithGst = Math.Round(inclRate - discAmtPerUnit, 2);
+        decimal effTaxable     = gstFactor > 0 ? (inclRate - discAmtPerUnit) / gstFactor : (inclRate - discAmtPerUnit);
 
         decimal totalTaxable   = Math.Round(effTaxable * EntryQty, 2);
         decimal gstAmount      = Math.Round(totalTaxable * EntryGstPercent / 100m, 2);
-        decimal totalAmount    = Math.Round(totalTaxable + gstAmount, 2);
+        decimal totalAmount    = Math.Round((inclRate - discAmtPerUnit) * EntryQty, 2);
         decimal discAmt        = Math.Round(discAmtPerUnit * EntryQty, 2);
 
         // Disc% column = how much off MRP the customer pays (informational)
@@ -638,6 +644,7 @@ public partial class SalesViewModel : BaseViewModel
             DiscountPercent    = EntryDiscountPercent,
             DiscountAmount     = discAmt,
             MrpDiscountPercent = mrpDiscPct,
+            MrpDiscountAmount  = Math.Round((_currentMrp - effRateWithGst) * EntryQty, 2),
             TaxableRate        = taxableRate,
             GstPercent         = EntryGstPercent,
             RateWithGst        = effRateWithGst,
@@ -654,19 +661,23 @@ public partial class SalesViewModel : BaseViewModel
     {
         item.Qty = newQty;
         decimal gstFactor      = 1m + item.GstPercent / 100m;
-        decimal discAmtPerUnit = Math.Round(item.TaxableRate * item.DiscountPercent / 100m, 4);
-        decimal effTaxable     = item.TaxableRate - discAmtPerUnit;
-        decimal effRateWithGst = Math.Round(effTaxable * gstFactor, 2);
+        // TaxableRate is the pre-GST base; reconstruct the GST-inclusive rate.
+        decimal inclRate       = Math.Round(item.TaxableRate * gstFactor, 4);
+        decimal discAmtPerUnit = Math.Round(inclRate * item.DiscountPercent / 100m, 4);
+        decimal effRateWithGst = Math.Round(inclRate - discAmtPerUnit, 2);
+        decimal effTaxable     = gstFactor > 0 ? (inclRate - discAmtPerUnit) / gstFactor : (inclRate - discAmtPerUnit);
 
         item.TotalTaxable       = Math.Round(effTaxable * newQty, 2);
         item.TotalMrp           = Math.Round(item.Mrp * newQty, 2);
         item.GstAmount          = Math.Round(item.TotalTaxable * item.GstPercent / 100m, 2);
         item.CgstAmount         = Math.Round(item.GstAmount / 2m, 2);
         item.SgstAmount         = Math.Round(item.GstAmount / 2m, 2);
-        item.TotalAmount        = Math.Round(item.TotalTaxable + item.GstAmount, 2);
+        item.TotalAmount        = Math.Round((inclRate - discAmtPerUnit) * newQty, 2);
         item.DiscountAmount     = Math.Round(discAmtPerUnit * newQty, 2);
+        item.RateWithGst        = effRateWithGst;
         item.MrpDiscountPercent = item.Mrp > 0
             ? Math.Round((item.Mrp - effRateWithGst) / item.Mrp * 100m, 2) : 0;
+        item.MrpDiscountAmount  = Math.Round((item.Mrp - effRateWithGst) * newQty, 2);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -746,9 +757,12 @@ public partial class SalesViewModel : BaseViewModel
         _currentAvailableQty  = item.AvailableQty + item.Qty; // restore available qty
         _currentMrp           = item.Mrp;
         EntryGstPercent       = item.GstPercent;
-        EntryRateWithGst      = item.TaxableRate;
+        // Restore the GST-inclusive rate: RateWithGst is post-discount, so add the
+        // per-unit discount back to recover the original entered rate.
+        decimal perUnitDisc   = item.Qty > 0 ? item.DiscountAmount / item.Qty : 0;
+        EntryRateWithGst      = Math.Round(item.RateWithGst + perUnitDisc, 2);
         EntryDiscountPercent  = item.DiscountPercent;
-        EntryDiscountAmount   = Math.Round(item.TaxableRate * item.DiscountPercent / 100m, 2);
+        EntryDiscountAmount   = Math.Round(EntryRateWithGst * item.DiscountPercent / 100m, 2);
         EntryQty              = item.Qty;
         EntryFreeQty          = item.FreeQty;
         SelectedProductDisplay = $"{item.ProductName}  [{item.Unit}]  Avail: {_currentAvailableQty}";
@@ -1237,6 +1251,7 @@ public partial class SalesViewModel : BaseViewModel
                 SgstAmount         = Math.Round(gstAmt / 2m, 2),
                 MrpDiscountPercent = it.Mrp > 0
                     ? Math.Round((it.Mrp - it.RetailRate) / it.Mrp * 100m, 2) : 0,
+                MrpDiscountAmount  = Math.Round((it.Mrp - it.RetailRate) * it.Qty, 2),
             });
         }
         return list;
