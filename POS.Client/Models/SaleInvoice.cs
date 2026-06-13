@@ -179,6 +179,11 @@ public class CreateSaleRequest
     [JsonPropertyName("paidAmount")]
     public decimal PaidAmount { get; set; }
 
+    // Hybrid-payment legs (cash/upi). Server records each leg; primary method
+    // = first leg. Empty = single-tender (falls back to PaymentMethod/PaidAmount).
+    [JsonPropertyName("paymentSplits")]
+    public List<SalePaymentSplit> PaymentSplits { get; set; } = new();
+
     [JsonPropertyName("returnAmount")]
     public decimal ReturnAmount { get; set; }
 
@@ -193,6 +198,16 @@ public class CreateSaleRequest
 
     [JsonPropertyName("status")]
     public string Status { get; set; } = "confirmed";   // "draft" = held bill
+}
+
+// One settled payment leg. method must match server enum: cash | credit | upi.
+public class SalePaymentSplit
+{
+    [JsonPropertyName("method")]
+    public string Method { get; set; } = "cash";
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
 }
 
 public class SaleCustomerPayload

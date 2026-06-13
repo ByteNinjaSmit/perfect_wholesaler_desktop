@@ -14,15 +14,9 @@ public partial class PaymentSplitDialog : Window
 
     public PaymentSplitResult? Result { get; private set; }
 
-    private static readonly List<string> CashAccounts = new()
-    {
-        "Cash in Hand", "Petty Cash", "Counter Cash"
-    };
-
-    private static readonly List<string> UpiAccounts = new()
-    {
-        "UPI", "PhonePe", "Google Pay", "Paytm"
-    };
+    // ERP sales settle in two tenders only: Cash and UPI.
+    private const string CashMethodName = "Cash";
+    private const string UpiMethodName  = "UPI";
 
     private static readonly List<string> PrintTemplates = new()
     {
@@ -36,10 +30,6 @@ public partial class PaymentSplitDialog : Window
         InitializeComponent();
         _grandTotal = grandTotal;
 
-        CashAccountCombo.ItemsSource   = CashAccounts;
-        CashAccountCombo.SelectedIndex = 0;
-        BankAccountCombo.ItemsSource   = UpiAccounts;
-        BankAccountCombo.SelectedIndex = 0;
         PrintTemplateCombo.ItemsSource = PrintTemplates;
         PrintTemplateCombo.SelectedIndex = 0;
 
@@ -101,8 +91,8 @@ public partial class PaymentSplitDialog : Window
         {
             CashAmount        = cash,
             BankAmount        = bank,
-            CashAccountName   = CashAccountCombo.SelectedItem?.ToString() ?? "Cash in Hand",
-            BankAccountName   = BankAccountCombo.SelectedItem?.ToString() ?? "UPI",
+            CashAccountName   = CashMethodName,
+            BankAccountName   = UpiMethodName,
             PrintTemplateName = PrintTemplateNameBox.Text.Trim(),
             PrintCount        = printCount,
         };

@@ -928,13 +928,21 @@ public partial class SalesViewModel : BaseViewModel
     {
         decimal paidAmount;
         string  paymentMethod;
+        var     paymentSplits = new List<SalePaymentSplit>();
 
         if (paymentResult != null)
         {
-            paidAmount    = paymentResult.CashAmount + paymentResult.BankAmount;
-            paymentMethod = (paymentResult.CashAmount > 0 && paymentResult.BankAmount > 0) ? "split"
-                          : paymentResult.BankAmount > 0 ? "bank"
-                          : "cash";
+            paidAmount = paymentResult.CashAmount + paymentResult.BankAmount;
+
+            // Build one leg per non-zero tender. Server enum allows cash|credit|upi
+            // only — UPI is the desktop's bank tender.
+            if (paymentResult.CashAmount > 0)
+                paymentSplits.Add(new SalePaymentSplit { Method = "cash", Amount = paymentResult.CashAmount });
+            if (paymentResult.BankAmount > 0)
+                paymentSplits.Add(new SalePaymentSplit { Method = "upi", Amount = paymentResult.BankAmount });
+
+            // Primary method = first leg (mirrors server). Default cash when nothing paid.
+            paymentMethod = paymentSplits.FirstOrDefault()?.Method ?? "cash";
         }
         else
         {
@@ -970,6 +978,7 @@ public partial class SalesViewModel : BaseViewModel
             IsOnline            = false,
             PaymentMethod       = paymentMethod,
             PaidAmount          = paidAmount,
+            PaymentSplits       = paymentSplits,
             ReturnAmount        = returnAmount,
             TotalMrp            = TotalMrp,
             Items = InvoiceItems.Select(item => new SaleItemPayload
