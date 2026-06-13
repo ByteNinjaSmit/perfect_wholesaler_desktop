@@ -56,8 +56,8 @@ public partial class MainWindow : Window
             switch (e.Key)
             {
                 case Key.F2:
-                    // When SalesView is active, F2 = Save (handled by SalesView.OnPreviewKeyDown)
-                    if (MainContent.Content is not SalesView)
+                    // SalesView and PurchaseView handle F2 as Save via their own OnPreviewKeyDown
+                    if (MainContent.Content is not SalesView && MainContent.Content is not PurchaseView)
                     {
                         _navigationService.NavigateTo("Sales");
                         e.Handled = true;

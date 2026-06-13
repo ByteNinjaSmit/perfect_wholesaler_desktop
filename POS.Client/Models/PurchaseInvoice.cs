@@ -5,7 +5,8 @@ namespace POS.Client.Models;
 
 public class PurchaseInvoice
 {
-    public int Id { get; set; }
+    [JsonPropertyName("_id")]
+    public string Id { get; set; } = string.Empty;
 
     [JsonPropertyName("referenceNumber")]
     [JsonConverter(typeof(FlexibleStringConverter))]

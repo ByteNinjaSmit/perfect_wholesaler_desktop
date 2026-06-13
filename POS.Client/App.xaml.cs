@@ -17,7 +17,7 @@ public partial class App : Application
 {
     private ServiceProvider _serviceProvider = null!;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
@@ -32,6 +32,17 @@ public partial class App : Application
         var services = new ServiceCollection();
         ConfigureServices(services, config);
         _serviceProvider = services.BuildServiceProvider();
+
+        // Try restoring persisted session — skips login if token is still valid
+        var authService = _serviceProvider.GetRequiredService<IAuthService>();
+        if (await authService.TryRestoreSessionAsync())
+        {
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+            Application.Current.MainWindow = mainWindow;
+            mainWindow.Show();
+            return;
+        }
 
         var loginWindow = _serviceProvider.GetRequiredService<LoginWindow>();
         var loggedIn = loginWindow.ShowDialog();

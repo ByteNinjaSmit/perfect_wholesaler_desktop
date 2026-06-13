@@ -1,6 +1,7 @@
 using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using POS.Client.Models;
 
 namespace POS.Client.Views.Purchase;
@@ -8,15 +9,29 @@ namespace POS.Client.Views.Purchase;
 public partial class PurchaseInvoicePrintWindow : Window
 {
     private readonly PurchasePrintData _data;
+    private readonly bool _autoPrint;
 
-    public PurchaseInvoicePrintWindow(PurchasePrintData data)
+    public PurchaseInvoicePrintWindow(PurchasePrintData data, bool autoPrint = false)
     {
         InitializeComponent();
-        _data = data;
+        _data      = data;
+        _autoPrint = autoPrint;
         DataContext = data;
+
+        if (autoPrint)
+            Loaded += (_, _) => DoPrint();
     }
 
-    private void Print_Click(object sender, RoutedEventArgs e)
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.F2) { DoPrint(); e.Handled = true; }
+        else if (e.Key == Key.Escape) { Close(); e.Handled = true; }
+        base.OnPreviewKeyDown(e);
+    }
+
+    private void Print_Click(object sender, RoutedEventArgs e) => DoPrint();
+
+    private void DoPrint()
     {
         var dlg = new PrintDialog();
         if (dlg.ShowDialog() != true) return;

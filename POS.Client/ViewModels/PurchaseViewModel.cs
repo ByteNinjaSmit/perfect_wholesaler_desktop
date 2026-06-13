@@ -62,12 +62,10 @@ public partial class PurchaseViewModel : BaseViewModel
     [ObservableProperty] private decimal _entryRetailRate;
     [ObservableProperty] private decimal _entryWholesaleRate;
     [ObservableProperty] private decimal _entryCreditRate;
-    [ObservableProperty] private string  _entryBatch        = string.Empty;
-    [ObservableProperty] private string  _entrySize         = string.Empty;
-    [ObservableProperty] private string  _entryManufacturer = string.Empty;
     [ObservableProperty] private bool    _showDetails;
     [ObservableProperty] private string  _selectedProductDisplay = string.Empty;
     [ObservableProperty] private bool    _isSearchDropdownOpen;
+    [ObservableProperty] private bool    _isSupplierDropdownOpen;
 
     // ── Footer ────────────────────────────────────────────────────
     [ObservableProperty] private decimal _lineDiscountPercent;
@@ -110,7 +108,9 @@ public partial class PurchaseViewModel : BaseViewModel
     private string  _currentProductId   = string.Empty;
     private string  _currentProductName = string.Empty;
     private string  _currentProductUnit = string.Empty;
-    private bool        _isLiveSearching;
+    private CancellationTokenSource? _searchDebounce;
+    private bool        _isSupplierSearching;
+    private bool        _suppressSupplierSearch;
     private bool        _syncingLineDiscount;
     private bool        _syncingEntryRate;
     private string?     _selectedSupplierId;
@@ -125,7 +125,7 @@ public partial class PurchaseViewModel : BaseViewModel
     public event Action? FocusBarcodeRequested;
     public event Action? FocusQtyRequested;
     public event Action? FocusRateRequested;
-    public event Action<PurchasePrintData>? PrintRequested;
+    public event Action<PurchasePrintData, bool>? PrintRequested;
 
     public PurchaseViewModel(IProductService productService, IPurchaseService purchaseService,
                              IAuthService authService, IStoreService storeService)
@@ -161,6 +161,10 @@ public partial class PurchaseViewModel : BaseViewModel
         BillDate = DateTime.Now;
         ResetEntryFields();
         await LoadPurchaseRoutingOptionsAsync();
+
+        // Show today's purchases in the right panel from the start
+        // (setter triggers LoadTodayPurchasesAsync via OnIsPastBillsPanelVisibleChanged).
+        IsPastBillsPanelVisible = true;
     }
 
     private async Task LoadPurchaseRoutingOptionsAsync()
@@ -262,31 +266,67 @@ public partial class PurchaseViewModel : BaseViewModel
 
     partial void OnProductSearchChanged(string value)
     {
+        _searchDebounce?.Cancel();
         if (value.Length < 2)
         {
             ProductSearchResults.Clear();
             IsSearchDropdownOpen = false;
             return;
         }
-        _ = LiveSearchAsync(value);
+        _searchDebounce = new CancellationTokenSource();
+        _ = LiveSearchAsync(value, _searchDebounce.Token);
     }
 
-    private async Task LiveSearchAsync(string query)
+    private async Task LiveSearchAsync(string query, CancellationToken ct)
     {
-        if (_isLiveSearching) return;
-        _isLiveSearching = true;
         try
         {
+            await Task.Delay(180, ct);
             var results = await _productService.SearchAsync(query);
-            if (ProductSearch?.Trim() == query.Trim())
+            if (ct.IsCancellationRequested) return;
+            ProductSearchResults.Clear();
+            foreach (var r in results) ProductSearchResults.Add(r);
+            IsSearchDropdownOpen = ProductSearchResults.Count > 0;
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+    }
+
+    // ── Supplier live search ──────────────────────────────────────────
+    partial void OnSupplierEnglishNameChanged(string value)
+    {
+        if (_suppressSupplierSearch) return;
+        if (value.Length < 2)
+        {
+            SupplierSuggestions.Clear();
+            IsSupplierDropdownOpen = false;
+            return;
+        }
+        _ = LiveSupplierSearchAsync(value);
+    }
+
+    private async Task LiveSupplierSearchAsync(string query)
+    {
+        if (_isSupplierSearching) return;
+        _isSupplierSearching = true;
+        try
+        {
+            var results = await _purchaseService.SearchSuppliersAsync(query);
+            if (SupplierEnglishName?.Trim() == query.Trim())
             {
-                ProductSearchResults.Clear();
-                foreach (var r in results) ProductSearchResults.Add(r);
-                IsSearchDropdownOpen = ProductSearchResults.Count > 0;
+                SupplierSuggestions.Clear();
+                foreach (var s in results) SupplierSuggestions.Add(s);
+                IsSupplierDropdownOpen = SupplierSuggestions.Count > 0;
             }
         }
         catch { }
-        finally { _isLiveSearching = false; }
+        finally { _isSupplierSearching = false; }
+    }
+
+    public void SelectFirstSupplierSuggestion()
+    {
+        if (SupplierSuggestions.Count > 0)
+            SelectSupplierCommand.Execute(SupplierSuggestions[0]);
     }
 
     [RelayCommand]
@@ -295,6 +335,8 @@ public partial class PurchaseViewModel : BaseViewModel
         MapProductToEntryRow(product);
         ProductSearchResults.Clear();
         IsSearchDropdownOpen = false;
+        ProductSearch = string.Empty;
+        FocusQtyRequested?.Invoke();
     }
 
     private void MapProductToEntryRow(Product product)
@@ -309,11 +351,18 @@ public partial class PurchaseViewModel : BaseViewModel
         EntryRetailRate    = product.RetailRate;
         EntryWholesaleRate = product.WholesaleRate;
         EntryCreditRate    = product.CreditRate;
-        EntryBatch         = product.Batch;
-        EntrySize          = product.Size;
-        EntryManufacturer  = product.Manufacturer;
         EntryDiscountPercent = 0;
         EntryDiscountAmount  = 0;
+        
+        if (product.Mrp > 0 && product.RetailRate > 0 && product.Mrp >= product.RetailRate)
+        {
+            EntryMarginPercent = Math.Round((1m - (product.RetailRate / product.Mrp)) * 100m, 2);
+        }
+        else
+        {
+            EntryMarginPercent = 0;
+        }
+
         EntryQty    = 1;
         EntryFreeQty = 0;
         SelectedProductDisplay = $"{product.Name}  [{product.Unit}]";
@@ -463,9 +512,6 @@ public partial class PurchaseViewModel : BaseViewModel
             ProductId        = _currentProductId,
             ProductName      = _currentProductName,
             Unit             = _currentProductUnit,
-            Batch            = EntryBatch,
-            Size             = EntrySize,
-            Manufacturer     = EntryManufacturer,
             Qty              = EntryQty,
             FreeQty          = EntryFreeQty,
             Mrp              = EntryMrp,
@@ -549,9 +595,6 @@ public partial class PurchaseViewModel : BaseViewModel
         EntryWholesaleRate   = item.WholesaleRate;
         EntryCreditRate      = item.CreditRate;
         EntryMarginPercent   = item.MarginPercent;
-        EntryBatch           = item.Batch;
-        EntrySize            = item.Size;
-        EntryManufacturer    = item.Manufacturer;
         SelectedProductDisplay = $"{item.ProductName}  [{item.Unit}]";
         SetStatus(string.Empty);
     }
@@ -631,8 +674,12 @@ public partial class PurchaseViewModel : BaseViewModel
                 SetStatus($"Purchase {savedBillNo} saved.");
                 await ResetBillAsync();
 
+                // Refresh right-panel list so the new bill shows immediately.
+                if (IsPastBillsPanelVisible)
+                    await LoadTodayPurchasesAsync();
+
                 if (printData != null)
-                    PrintRequested?.Invoke(printData);
+                    PrintRequested?.Invoke(printData, triggerPrint);
             }
             else { SetError(result.Message); }
         }
@@ -671,16 +718,28 @@ public partial class PurchaseViewModel : BaseViewModel
 
         return new CreatePurchaseRequest
         {
-            SupplierId      = source == "external" ? _selectedSupplierId : null,
-            ReferenceNumber = BillNo,
-            BillDate        = BillDate.ToString("yyyy-MM-ddTHH:mm:ss"),
-            PaymentMethod   = BillType.ToLowerInvariant(),
-            StoreId         = _selectedStoreId,
-            Source          = source,
-            Items           = InvoiceItems.Select(i => new CreatePurchaseItemRequest
+            SupplierId            = source == "external" ? _selectedSupplierId : null,
+            SupplierName          = SupplierEnglishName?.Trim(),
+            SupplierMarathiName   = SupplierMarathiName?.Trim(),
+            SupplierAddress       = SupplierAddress?.Trim(),
+            SupplierMobile        = SupplierMobile?.Trim(),
+            SupplierGstin         = SupplierGstin?.Trim(),
+            ReferenceNumber       = BillNo,
+            BillDate              = BillDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+            PaymentMethod         = BillType.ToLowerInvariant(),
+            StoreId               = _selectedStoreId,
+            Source                = source,
+            GstStateType          = _gstStateType,
+            RefBillPerson         = RefBillPerson?.Trim(),
+            RefBillNo             = RefBillNo?.Trim(),
+            OverallDiscountPercent = LineDiscountPercent,
+            OverallDiscountAmount  = LineDiscountAmount,
+            FreightCharges        = FreightCharges,
+            Items                 = InvoiceItems.Select(i => new CreatePurchaseItemRequest
             {
                 ProductId       = i.ProductId,
                 Qty             = i.Qty,
+                FreeQty         = i.FreeQty,
                 RateWithoutGST  = i.TaxableRate,
                 Mrp             = i.Mrp,
                 GstPercent      = i.GstPercent,
@@ -751,16 +810,19 @@ public partial class PurchaseViewModel : BaseViewModel
     [RelayCommand]
     public void SelectSupplier(Supplier supplier)
     {
-        _selectedSupplierId = supplier.Id;
-        SupplierEnglishName = supplier.EnglishName;
-        SupplierMarathiName = supplier.MarathiName;
-        SupplierAddress     = supplier.Address;
-        SupplierMobile      = supplier.Mobile;
-        SupplierGstin       = supplier.Gstin;
+        _suppressSupplierSearch    = true;
+        _selectedSupplierId        = supplier.Id;
+        SupplierEnglishName        = supplier.EnglishName;
+        SupplierMarathiName        = supplier.MarathiName;
+        SupplierAddress            = supplier.Address;
+        SupplierMobile             = supplier.Mobile;
+        SupplierGstin              = supplier.Gstin;
         _selectedSupplierStateType = supplier.StateType;
         _gstStateType              = PurchaseSource == "External Supplier" ? supplier.StateType : "Within State";
         if (InvoiceItems.Count > 0) RecalculateTotals();
         SupplierSuggestions.Clear();
+        IsSupplierDropdownOpen  = false;
+        _suppressSupplierSearch = false;
     }
 
     [RelayCommand]
@@ -793,9 +855,6 @@ public partial class PurchaseViewModel : BaseViewModel
         EntryRetailRate        = 0;
         EntryWholesaleRate     = 0;
         EntryCreditRate        = 0;
-        EntryBatch             = string.Empty;
-        EntrySize              = string.Empty;
-        EntryManufacturer      = string.Empty;
     }
 
     private void SetStatus(string msg) => StatusMessage = msg;
@@ -888,56 +947,92 @@ public partial class PurchaseViewModel : BaseViewModel
     }
 
     [RelayCommand]
-    public void LoadPurchase(PurchaseInvoice? purchase)
+    public async Task LoadPurchaseAsync(PurchaseInvoice? purchase)
     {
-        if (purchase == null) return;
-        SupplierEnglishName = purchase.SupplierName;
-        SupplierMarathiName = purchase.SupplierMarathiName;
-        SupplierAddress     = purchase.SupplierAddress;
-        SupplierMobile      = purchase.SupplierMobile;
-        SupplierGstin       = purchase.SupplierGstin;
-        RefBillPerson       = purchase.RefBillPerson;
-        RefBillNo           = purchase.RefBillNo;
-        BillType                   = purchase.BillType;
-        BillNo                     = purchase.BillNo;
-        BillDate                   = purchase.BillDate;
-        _gstStateType              = purchase.StateType;
-        _selectedSupplierStateType = purchase.StateType;
-        InvoiceItems.Clear();
-        int n = 1;
-        foreach (var item in purchase.Items) { item.No = n++; InvoiceItems.Add(item); }
-        RecalculateTotals();
-        SetStatus($"Loaded purchase {purchase.BillNo}");
+        if (purchase == null || string.IsNullOrEmpty(purchase.Id)) return;
+
+        SetBusy(true, "Loading bill…");
+        try
+        {
+            // List rows carry no line items — pull the full detail by id.
+            var full = await _purchaseService.GetByIdAsync(purchase.Id);
+            if (full == null) { SetError("Bill not found."); return; }
+
+            SupplierEnglishName = full.SupplierName;
+            SupplierMarathiName = full.SupplierMarathiName;
+            SupplierAddress     = full.SupplierAddress;
+            SupplierMobile      = full.SupplierMobile;
+            SupplierGstin       = full.SupplierGstin;
+            RefBillPerson       = full.RefBillPerson;
+            RefBillNo           = full.RefBillNo;
+            BillType                   = full.BillType;
+            BillNo                     = full.BillNo;
+            BillDate                   = full.BillDate;
+            LineDiscountPercent        = full.LineDiscountPercent;
+            LineDiscountAmount         = full.LineDiscountAmount;
+            FreightCharges             = full.FreightCharges;
+            _gstStateType              = full.StateType;
+            _selectedSupplierStateType = full.StateType;
+
+            InvoiceItems.Clear();
+            int n = 1;
+            foreach (var item in full.Items) { item.No = n++; InvoiceItems.Add(item); }
+
+            RecalculateTotals();
+            SetStatus($"Loaded purchase {full.BillNo}");
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
     }
 
     [RelayCommand]
-    public void ReprintPurchase(PurchaseInvoice? purchase)
+    public async Task ReprintPurchaseAsync(PurchaseInvoice? purchase)
     {
-        if (purchase == null) return;
-        var printData = new PurchasePrintData
+        if (purchase == null || string.IsNullOrEmpty(purchase.Id)) return;
+        
+        SetBusy(true, "Loading bill for print…");
+        try
         {
-            FirmName        = "Perfect Wholesaler",
-            BillNo          = purchase.BillNo,
-            BillDate        = purchase.BillDate,
-            BillType        = purchase.BillType,
-            StateType       = purchase.StateType,
-            SupplierName    = purchase.SupplierName,
-            SupplierAddress = purchase.SupplierAddress,
-            SupplierMobile  = purchase.SupplierMobile,
-            SupplierGstin   = purchase.SupplierGstin,
-            RefBillPerson   = purchase.RefBillPerson,
-            RefBillNo       = purchase.RefBillNo,
-            Items           = purchase.Items,
-            TaxableAmount   = purchase.TaxableAmount,
-            Sgst            = purchase.Sgst,
-            Igst            = purchase.Igst,
-            TotalDiscount   = purchase.TotalDiscount,
-            FreightCharges  = purchase.FreightCharges,
-            RoundOff        = purchase.RoundOff,
-            GrandTotal      = purchase.GrandTotal,
-            TotalQty        = purchase.Items.Sum(i => i.Qty),
-        };
-        PrintRequested?.Invoke(printData);
+            var full = await _purchaseService.GetByIdAsync(purchase.Id);
+            if (full == null)
+            {
+                SetError("Bill not found.");
+                return;
+            }
+
+            var printData = new PurchasePrintData
+            {
+                FirmName        = "Perfect Wholesaler",
+                BillNo          = full.BillNo,
+                BillDate        = full.BillDate,
+                BillType        = full.BillType,
+                StateType       = full.StateType,
+                SupplierName    = full.SupplierName,
+                SupplierAddress = full.SupplierAddress,
+                SupplierMobile  = full.SupplierMobile,
+                SupplierGstin   = full.SupplierGstin,
+                RefBillPerson   = full.RefBillPerson,
+                RefBillNo       = full.RefBillNo,
+                Items           = full.Items,
+                TaxableAmount   = full.TaxableAmount,
+                Sgst            = full.Sgst,
+                Igst            = full.Igst,
+                TotalDiscount   = full.TotalDiscount,
+                FreightCharges  = full.FreightCharges,
+                RoundOff        = full.RoundOff,
+                GrandTotal      = full.GrandTotal,
+                TotalQty        = full.Items.Sum(i => i.Qty),
+            };
+            PrintRequested?.Invoke(printData, false);
+        }
+        catch (Exception ex)
+        {
+            SetError(ex.Message);
+        }
+        finally
+        {
+            SetBusy(false, string.Empty);
+        }
     }
 
     [RelayCommand]

@@ -14,7 +14,7 @@ public partial class ProductViewModel : BaseViewModel
     private static readonly Random _rng = new();
 
     // ── Form fields ───────────────────────────────────────────────────
-    [ObservableProperty] private int     _editingId;
+    [ObservableProperty] private string  _editingId = string.Empty;
     [ObservableProperty] private string  _barcode      = string.Empty;
     [ObservableProperty] private string  _productName  = string.Empty;
     [ObservableProperty] private string  _hsnCode      = string.Empty;
@@ -25,9 +25,6 @@ public partial class ProductViewModel : BaseViewModel
     [ObservableProperty] private decimal _wholesaleRate;
     [ObservableProperty] private decimal _creditRate;
     [ObservableProperty] private decimal _taxableRate;
-    [ObservableProperty] private string  _manufacturer = string.Empty;
-    [ObservableProperty] private string  _size         = string.Empty;
-    [ObservableProperty] private string  _batch        = string.Empty;
     [ObservableProperty] private bool    _isActive     = true;
     [ObservableProperty] private bool    _isEditing;   // true = editing existing product
 
@@ -82,19 +79,6 @@ public partial class ProductViewModel : BaseViewModel
     }
 
     // ═══════════════════════════════════════════════════════════════════
-    // AUTO-COMPUTE: MRP / GstPercent → TaxableRate
-    // ═══════════════════════════════════════════════════════════════════
-
-    partial void OnMrpChanged(decimal value)        => ComputeTaxableRate();
-    partial void OnGstPercentChanged(decimal value) => ComputeTaxableRate();
-
-    private void ComputeTaxableRate()
-    {
-        if (GstPercent <= 0 || Mrp <= 0) { TaxableRate = Mrp; return; }
-        TaxableRate = Math.Round(Mrp / (1 + GstPercent / 100m), 2);
-    }
-
-    // ═══════════════════════════════════════════════════════════════════
     // SAVE / UPDATE
     // ═══════════════════════════════════════════════════════════════════
 
@@ -120,7 +104,7 @@ public partial class ProductViewModel : BaseViewModel
             var product = BuildProduct();
             ApiResponse<Product> result;
 
-            if (IsEditing && EditingId > 0)
+            if (IsEditing && !string.IsNullOrEmpty(EditingId))
             {
                 product.Id = EditingId;
                 result = await _productService.UpdateAsync(product);
@@ -152,7 +136,7 @@ public partial class ProductViewModel : BaseViewModel
     [RelayCommand]
     public void ClearForm()
     {
-        EditingId     = 0;
+        EditingId     = string.Empty;
         IsEditing     = false;
         ProductName   = string.Empty;
         HsnCode       = string.Empty;
@@ -163,9 +147,6 @@ public partial class ProductViewModel : BaseViewModel
         WholesaleRate = 0;
         CreditRate    = 0;
         TaxableRate   = 0;
-        Manufacturer  = string.Empty;
-        Size          = string.Empty;
-        Batch         = string.Empty;
         IsActive      = true;
         GenerateBarcode();
         ClearError();
@@ -191,11 +172,20 @@ public partial class ProductViewModel : BaseViewModel
         WholesaleRate = product.WholesaleRate;
         CreditRate    = product.CreditRate;
         TaxableRate   = product.TaxableRate;
-        Manufacturer  = product.Manufacturer;
-        Size          = product.Size;
-        Batch         = product.Batch;
         IsActive      = product.IsActive;
         SetBusy(false, $"Editing: {product.Name}");
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // PRINT BARCODE
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public void PrintBarcode(Product? product)
+    {
+        if (product == null) return;
+        var printWindow = new POS.Client.Views.Products.BarcodePrintWindow(product);
+        printWindow.ShowDialog();
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -221,7 +211,7 @@ public partial class ProductViewModel : BaseViewModel
             {
                 SetBusy(false, "Deleted.");
                 await LoadProductsAsync();
-                if (IsEditing && EditingId == product.Id) ClearForm();
+                if (IsEditing && EditingId == product.Id) ClearForm();  // product.Id is now string
             }
             else { SetError(result.Message.Length > 0 ? result.Message : "Delete failed."); }
         }
@@ -320,9 +310,6 @@ public partial class ProductViewModel : BaseViewModel
         WholesaleRate = WholesaleRate,
         CreditRate    = CreditRate,
         TaxableRate   = TaxableRate,
-        Manufacturer  = Manufacturer.Trim(),
-        Size          = Size.Trim(),
-        Batch         = Batch.Trim(),
         IsActive      = IsActive,
     };
 }

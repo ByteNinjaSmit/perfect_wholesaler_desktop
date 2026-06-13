@@ -1,10 +1,137 @@
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Text.Json.Serialization;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.Services;
+
+// ── Party API response DTOs (server uses unified Party model, type=supplier) ──
+file class PartyPagedResponse
+{
+    [JsonPropertyName("success")] public bool Success { get; set; }
+    [JsonPropertyName("data")]    public List<PartyItemDto> Data { get; set; } = new();
+}
+
+file class PartyItemDto
+{
+    [JsonPropertyName("_id")]     public string Id      { get; set; } = string.Empty;
+    [JsonPropertyName("name")]    public string Name    { get; set; } = string.Empty;
+    [JsonPropertyName("mobile")]  public string Mobile  { get; set; } = string.Empty;
+    [JsonPropertyName("gstin")]   public string Gstin   { get; set; } = string.Empty;
+    [JsonPropertyName("address")] public PartyAddressDto Address { get; set; } = new();
+    [JsonPropertyName("isActive")] public bool IsActive { get; set; } = true;
+}
+
+file class PartyAddressDto
+{
+    [JsonPropertyName("billing")] public PartyBillingDto Billing { get; set; } = new();
+}
+
+file class PartyBillingDto
+{
+    [JsonPropertyName("fullAddress")] public string FullAddress { get; set; } = string.Empty;
+    [JsonPropertyName("state")]       public string State       { get; set; } = string.Empty;
+}
+
+// ── Purchase list API response (sendPaginated: { success, data:[], pagination }) ──
+file class PurchaseListResponse
+{
+    [JsonPropertyName("success")]    public bool Success { get; set; }
+    [JsonPropertyName("data")]       public List<PurchaseListItemDto> Data { get; set; } = new();
+    [JsonPropertyName("pagination")] public PurchaseListPaginationDto? Pagination { get; set; }
+}
+
+file class PurchaseListPaginationDto
+{
+    [JsonPropertyName("total")] public int Total { get; set; }
+    [JsonPropertyName("page")]  public int Page  { get; set; }
+    [JsonPropertyName("limit")] public int Limit { get; set; }
+}
+
+file class PurchaseListItemDto
+{
+    [JsonPropertyName("_id")]             public string Id              { get; set; } = string.Empty;
+    [JsonPropertyName("referenceNumber")] public string ReferenceNumber { get; set; } = string.Empty;
+    [JsonPropertyName("billDate")]        public DateTime BillDate      { get; set; }
+    [JsonPropertyName("billType")]        public string BillType        { get; set; } = string.Empty;
+    [JsonPropertyName("paymentMethod")]   public string PaymentMethod   { get; set; } = string.Empty;
+    [JsonPropertyName("status")]          public string Status          { get; set; } = string.Empty;
+    [JsonPropertyName("totalQty")]        public decimal TotalQty       { get; set; }
+    [JsonPropertyName("supplierName")]    public string SupplierName    { get; set; } = string.Empty;
+    [JsonPropertyName("supplierAddress")] public string SupplierAddress { get; set; } = string.Empty;
+    [JsonPropertyName("supplierMobile")]  public string SupplierMobile  { get; set; } = string.Empty;
+    [JsonPropertyName("supplierGstin")]   public string SupplierGstin   { get; set; } = string.Empty;
+    [JsonPropertyName("gstStateType")]    public string GstStateType    { get; set; } = string.Empty;
+    [JsonPropertyName("refBillPerson")]   public string RefBillPerson   { get; set; } = string.Empty;
+    [JsonPropertyName("refBillNo")]       public string RefBillNo       { get; set; } = string.Empty;
+    [JsonPropertyName("summary")]         public PurchaseSummaryDto Summary { get; set; } = new();
+}
+
+file class PurchaseSummaryDto
+{
+    [JsonPropertyName("taxableAmount")]         public decimal TaxableAmount         { get; set; }
+    [JsonPropertyName("gstAmount")]             public decimal GstAmount             { get; set; }
+    [JsonPropertyName("discountAmount")]        public decimal DiscountAmount        { get; set; }
+    [JsonPropertyName("overallDiscountPercent")] public decimal OverallDiscountPercent { get; set; }
+    [JsonPropertyName("overallDiscountAmount")] public decimal OverallDiscountAmount { get; set; }
+    [JsonPropertyName("freightCharges")]        public decimal FreightCharges        { get; set; }
+    [JsonPropertyName("roundOff")]              public decimal RoundOff              { get; set; }
+    [JsonPropertyName("finalAmount")]           public decimal FinalAmount           { get; set; }
+}
+
+// ── Purchase detail API response (sendSuccess: { success, data:{...,items:[]} }) ──
+file class PurchaseDetailResponse
+{
+    [JsonPropertyName("success")] public bool Success { get; set; }
+    [JsonPropertyName("data")]    public PurchaseDetailDto? Data { get; set; }
+}
+
+file class PurchaseDetailDto
+{
+    [JsonPropertyName("_id")]                 public string Id              { get; set; } = string.Empty;
+    [JsonPropertyName("referenceNumber")]     public string ReferenceNumber { get; set; } = string.Empty;
+    [JsonPropertyName("billDate")]            public DateTime BillDate      { get; set; }
+    [JsonPropertyName("billType")]            public string BillType        { get; set; } = string.Empty;
+    [JsonPropertyName("paymentMethod")]       public string PaymentMethod   { get; set; } = string.Empty;
+    [JsonPropertyName("status")]              public string Status          { get; set; } = string.Empty;
+    [JsonPropertyName("supplierName")]        public string SupplierName    { get; set; } = string.Empty;
+    [JsonPropertyName("supplierMarathiName")] public string SupplierMarathiName { get; set; } = string.Empty;
+    [JsonPropertyName("supplierAddress")]     public string SupplierAddress { get; set; } = string.Empty;
+    [JsonPropertyName("supplierMobile")]      public string SupplierMobile  { get; set; } = string.Empty;
+    [JsonPropertyName("supplierGstin")]       public string SupplierGstin   { get; set; } = string.Empty;
+    [JsonPropertyName("gstStateType")]        public string GstStateType    { get; set; } = string.Empty;
+    [JsonPropertyName("refBillPerson")]       public string RefBillPerson   { get; set; } = string.Empty;
+    [JsonPropertyName("refBillNo")]           public string RefBillNo       { get; set; } = string.Empty;
+    [JsonPropertyName("summary")]             public PurchaseSummaryDto Summary { get; set; } = new();
+    [JsonPropertyName("items")]               public List<PurchaseDetailItemDto> Items { get; set; } = new();
+}
+
+file class PurchaseDetailItemDto
+{
+    [JsonPropertyName("productId")]      public PurchaseItemProductDto? Product { get; set; }
+    [JsonPropertyName("qty")]            public decimal Qty             { get; set; }
+    [JsonPropertyName("freeQty")]        public decimal FreeQty         { get; set; }
+    [JsonPropertyName("mrp")]            public decimal Mrp             { get; set; }
+    [JsonPropertyName("rateWithoutGST")] public decimal RateWithoutGST  { get; set; }
+    [JsonPropertyName("rateWithGST")]    public decimal RateWithGST     { get; set; }
+    [JsonPropertyName("gstPercent")]     public decimal GstPercent      { get; set; }
+    [JsonPropertyName("discountPercent")] public decimal DiscountPercent { get; set; }
+    [JsonPropertyName("discountAmount")] public decimal DiscountAmount  { get; set; }
+    [JsonPropertyName("retailRate")]     public decimal RetailRate      { get; set; }
+    [JsonPropertyName("wholesaleRate")]  public decimal WholesaleRate   { get; set; }
+    [JsonPropertyName("taxableAmount")]  public decimal TaxableAmount   { get; set; }
+    [JsonPropertyName("totalAmount")]    public decimal TotalAmount     { get; set; }
+}
+
+file class PurchaseItemProductDto
+{
+    [JsonPropertyName("_id")]     public string Id      { get; set; } = string.Empty;
+    [JsonPropertyName("name")]    public string Name    { get; set; } = string.Empty;
+    [JsonPropertyName("unit")]    public string Unit    { get; set; } = string.Empty;
+    [JsonPropertyName("barcode")] public string Barcode { get; set; } = string.Empty;
+}
 
 public class PurchaseService : IPurchaseService
 {
@@ -17,40 +144,148 @@ public class PurchaseService : IPurchaseService
 
     public async Task<ApiResponse<PurchaseInvoice>> CreateAsync(CreatePurchaseRequest request)
     {
-        var resp = await _http.PostAsJsonAsync("purchase", request);
-        return await resp.Content.ReadFromJsonAsync<ApiResponse<PurchaseInvoice>>() ?? new ApiResponse<PurchaseInvoice> { Success = false };
+        var resp = await _http.PostAsJsonAsync("purchases", request);
+
+        // Server rejected (validation / conflict / auth) — surface its message.
+        if (!resp.IsSuccessStatusCode)
+        {
+            var raw = await resp.Content.ReadAsStringAsync();
+            string message = $"Server returned {(int)resp.StatusCode}.";
+            try
+            {
+                var err = System.Text.Json.JsonSerializer.Deserialize<ApiResponse<object>>(raw);
+                if (!string.IsNullOrWhiteSpace(err?.Message)) message = err!.Message;
+            }
+            catch { /* non-JSON body — keep generic message */ }
+            return new ApiResponse<PurchaseInvoice> { Success = false, Message = message, StatusCode = (int)resp.StatusCode };
+        }
+
+        // 201 Created — the purchase IS saved. Body parse is best-effort only;
+        // a deserialization hiccup must NOT block the form reset.
+        try
+        {
+            var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<PurchaseInvoice>>();
+            if (parsed != null) { parsed.Success = true; return parsed; }
+        }
+        catch { /* fall through — treat 201 as success regardless */ }
+
+        return new ApiResponse<PurchaseInvoice> { Success = true, StatusCode = (int)resp.StatusCode };
     }
 
-    public async Task<PurchaseInvoice?> GetByIdAsync(int id)
+    public async Task<PurchaseInvoice?> GetByIdAsync(string id)
     {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<PurchaseInvoice>>($"purchase/{id}");
-        return resp?.Data;
+        var resp = await _http.GetFromJsonAsync<PurchaseDetailResponse>($"purchases/{id}");
+        var d = resp?.Data;
+        if (d == null) return null;
+
+        return new PurchaseInvoice
+        {
+            Id              = d.Id,
+            BillNo          = d.ReferenceNumber,
+            BillDate        = d.BillDate.ToLocalTime(),
+            BillType        = string.Equals(d.PaymentMethod, "credit", StringComparison.OrdinalIgnoreCase) ? "Credit" : "Cash",
+            Status          = string.IsNullOrEmpty(d.Status) ? "confirmed" : d.Status,
+            StateType       = string.IsNullOrEmpty(d.GstStateType) ? "Within State" : d.GstStateType,
+            SupplierName        = d.SupplierName,
+            SupplierMarathiName = d.SupplierMarathiName,
+            SupplierAddress = d.SupplierAddress,
+            SupplierMobile  = d.SupplierMobile,
+            SupplierGstin   = d.SupplierGstin,
+            RefBillPerson   = d.RefBillPerson,
+            RefBillNo       = d.RefBillNo,
+            TaxableAmount   = d.Summary.TaxableAmount,
+            TotalDiscount   = d.Summary.DiscountAmount + d.Summary.OverallDiscountAmount,
+            LineDiscountPercent = d.Summary.OverallDiscountPercent,
+            LineDiscountAmount  = d.Summary.OverallDiscountAmount,
+            FreightCharges  = d.Summary.FreightCharges,
+            RoundOff        = d.Summary.RoundOff,
+            GrandTotal      = d.Summary.FinalAmount,
+            Items = d.Items.Select((it, idx) => new PurchaseInvoiceItem
+            {
+                No              = idx + 1,
+                ProductId       = it.Product?.Id   ?? string.Empty,
+                ProductName     = it.Product?.Name ?? string.Empty,
+                Unit            = it.Product?.Unit ?? string.Empty,
+                Qty             = it.Qty,
+                FreeQty         = it.FreeQty,
+                Mrp             = it.Mrp,
+                TaxableRate     = it.RateWithoutGST,
+                RateWithGst     = it.RateWithGST,
+                GstPercent      = it.GstPercent,
+                DiscountPercent = it.DiscountPercent,
+                DiscountAmount  = it.DiscountAmount,
+                RetailRate      = it.RetailRate,
+                WholesaleRate   = it.WholesaleRate,
+                TotalTaxable    = it.TaxableAmount,
+                TotalAmount     = it.TotalAmount,
+            }).ToList(),
+        };
     }
 
     public async Task<PagedResponse<PurchaseInvoice>> GetAllAsync(DateTime? from = null, DateTime? to = null, int page = 1, int pageSize = 50)
     {
-        var url = $"purchase?page={page}&pageSize={pageSize}";
-        if (from.HasValue) url += $"&from={from.Value:yyyy-MM-dd}";
-        if (to.HasValue) url += $"&to={to.Value:yyyy-MM-dd}";
-        var resp = await _http.GetFromJsonAsync<ApiResponse<PagedResponse<PurchaseInvoice>>>(url);
-        return resp?.Data ?? new PagedResponse<PurchaseInvoice>();
+        // Backend reads startDate/endDate (inclusive day bounds) and `limit`.
+        var url = $"purchases?page={page}&limit={pageSize}";
+        if (from.HasValue) url += $"&startDate={from.Value:yyyy-MM-dd}T00:00:00.000";
+        if (to.HasValue)   url += $"&endDate={to.Value:yyyy-MM-dd}T23:59:59.999";
+
+        var resp  = await _http.GetFromJsonAsync<PurchaseListResponse>(url);
+        // Map each backend list row (nested summary + denormalised supplier) to the flat desktop model.
+        var items = (resp?.Data ?? new List<PurchaseListItemDto>()).Select(d => new PurchaseInvoice
+        {
+            Id              = d.Id,
+            BillNo          = d.ReferenceNumber,
+            BillDate        = d.BillDate.ToLocalTime(),
+            BillType        = string.Equals(d.PaymentMethod, "credit", StringComparison.OrdinalIgnoreCase) ? "Credit" : "Cash",
+            Status          = string.IsNullOrEmpty(d.Status) ? "confirmed" : d.Status,
+            StateType       = string.IsNullOrEmpty(d.GstStateType) ? "Within State" : d.GstStateType,
+            SupplierName    = d.SupplierName,
+            SupplierAddress = d.SupplierAddress,
+            SupplierMobile  = d.SupplierMobile,
+            SupplierGstin   = d.SupplierGstin,
+            RefBillPerson   = d.RefBillPerson,
+            RefBillNo       = d.RefBillNo,
+            TaxableAmount   = d.Summary.TaxableAmount,
+            TotalDiscount   = d.Summary.DiscountAmount + d.Summary.OverallDiscountAmount,
+            FreightCharges  = d.Summary.FreightCharges,
+            RoundOff        = d.Summary.RoundOff,
+            GrandTotal      = d.Summary.FinalAmount,
+        }).ToList();
+
+        return new PagedResponse<PurchaseInvoice>
+        {
+            Items      = items,
+            TotalCount = resp?.Pagination?.Total ?? items.Count,
+            Page       = resp?.Pagination?.Page  ?? page,
+            PageSize   = resp?.Pagination?.Limit ?? pageSize,
+        };
     }
 
     public async Task<ApiResponse<PurchaseInvoice>> UpdateAsync(PurchaseInvoice invoice)
     {
-        var resp = await _http.PutAsJsonAsync($"purchase/{invoice.Id}", invoice);
+        var resp = await _http.PutAsJsonAsync($"purchases/{invoice.Id}", invoice);
         return await resp.Content.ReadFromJsonAsync<ApiResponse<PurchaseInvoice>>() ?? new ApiResponse<PurchaseInvoice> { Success = false };
     }
 
     public async Task<List<Supplier>> SearchSuppliersAsync(string query)
     {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<List<Supplier>>>($"suppliers/search?q={Uri.EscapeDataString(query)}");
-        return resp?.Data ?? new List<Supplier>();
+        var url  = $"parties?type=supplier&search={Uri.EscapeDataString(query)}&limit=20";
+        var resp = await _http.GetFromJsonAsync<PartyPagedResponse>(url);
+        return resp?.Data?.Select(p => new Supplier
+        {
+            Id          = p.Id,
+            EnglishName = p.Name,
+            Mobile      = p.Mobile,
+            Gstin       = p.Gstin,
+            Address     = p.Address.Billing.FullAddress,
+            StateType   = "Within State",
+            IsActive    = p.IsActive,
+        }).ToList() ?? new List<Supplier>();
     }
 
     public async Task<string> GetNextBillNoAsync()
     {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<string>>("purchase/next-billno");
+        var resp = await _http.GetFromJsonAsync<ApiResponse<string>>("purchases/next-billno");
         return resp?.Data ?? string.Empty;
     }
 }

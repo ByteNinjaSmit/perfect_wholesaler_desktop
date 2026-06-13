@@ -7,6 +7,21 @@ public class CreatePurchaseRequest
     [JsonPropertyName("supplierId")]
     public string? SupplierId { get; set; }
 
+    [JsonPropertyName("supplierName")]
+    public string? SupplierName { get; set; }
+
+    [JsonPropertyName("supplierMarathiName")]
+    public string? SupplierMarathiName { get; set; }
+
+    [JsonPropertyName("supplierAddress")]
+    public string? SupplierAddress { get; set; }
+
+    [JsonPropertyName("supplierMobile")]
+    public string? SupplierMobile { get; set; }
+
+    [JsonPropertyName("supplierGstin")]
+    public string? SupplierGstin { get; set; }
+
     [JsonPropertyName("referenceNumber")]
     public string? ReferenceNumber { get; set; }
 
@@ -22,6 +37,24 @@ public class CreatePurchaseRequest
     [JsonPropertyName("source")]
     public string Source { get; set; } = "external";
 
+    [JsonPropertyName("gstStateType")]
+    public string GstStateType { get; set; } = "Within State";
+
+    [JsonPropertyName("refBillPerson")]
+    public string? RefBillPerson { get; set; }
+
+    [JsonPropertyName("refBillNo")]
+    public string? RefBillNo { get; set; }
+
+    [JsonPropertyName("overallDiscountPercent")]
+    public decimal OverallDiscountPercent { get; set; }
+
+    [JsonPropertyName("overallDiscountAmount")]
+    public decimal OverallDiscountAmount { get; set; }
+
+    [JsonPropertyName("freightCharges")]
+    public decimal FreightCharges { get; set; }
+
     [JsonPropertyName("notes")]
     public string? Notes { get; set; }
 
@@ -36,6 +69,9 @@ public class CreatePurchaseItemRequest
 
     [JsonPropertyName("qty")]
     public decimal Qty { get; set; }
+
+    [JsonPropertyName("freeQty")]
+    public decimal FreeQty { get; set; }
 
     [JsonPropertyName("rateWithoutGST")]
     public decimal RateWithoutGST { get; set; }

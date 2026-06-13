@@ -7,11 +7,11 @@ public interface IProductService
 {
     Task<List<Product>> SearchAsync(string query);
     Task<Product?> GetByBarcodeAsync(string barcode);
-    Task<Product?> GetByIdAsync(int id);
+    Task<Product?> GetByIdAsync(string id);
     Task<PagedResponse<Product>> GetAllAsync(int page = 1, int pageSize = 50);
     Task<ApiResponse<Product>> CreateAsync(Product product);
     Task<ApiResponse<Product>> UpdateAsync(Product product);
-    Task<ApiResponse<bool>> DeleteAsync(int id);
+    Task<ApiResponse<bool>> DeleteAsync(string id);
 
     // Store-scoped inventory lookup for POS sale modal
     Task<StoreProductLookup?> GetFromStoreByBarcodeAsync(string storeId, string barcode);

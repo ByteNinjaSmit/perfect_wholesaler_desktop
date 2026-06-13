@@ -45,7 +45,6 @@
     </Window.Resources>
 
     <Window.InputBindings>
-        <KeyBinding Key="F2"  Command="{Binding NavigateToSalesCommand}"/>
         <KeyBinding Key="F9"  Command="{Binding NavigateToInventoryCommand}"/>
         <KeyBinding Key="F10" Command="{Binding NavigateToReportsCommand}"/>
     </Window.InputBindings>

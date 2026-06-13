@@ -92,6 +92,11 @@
             <Setter Property="Foreground"  Value="White"/>
             <Setter Property="BorderBrush" Value="#0D47A1"/>
         </Style>
+        <Style x:Key="ProdPrintBtn" BasedOn="{StaticResource ProdActionBtn}" TargetType="Button">
+            <Setter Property="Background"  Value="#4527A0"/>
+            <Setter Property="Foreground"  Value="White"/>
+            <Setter Property="BorderBrush" Value="#311B92"/>
+        </Style>
         <Style x:Key="ProdPageBtn" BasedOn="{StaticResource ProdBtnBase}" TargetType="Button">
             <Setter Property="Height"   Value="28"/>
             <Setter Property="Padding"  Value="14,0"/>
@@ -186,25 +191,21 @@
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="12,10">
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>  <!-- 0  Barcode -->
                             <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>  <!-- 2  Name -->
                             <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>  <!-- 4  HSN+Unit -->
                             <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>  <!-- 6  GST+Active -->
                             <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>  <!-- 8  MRP+PurchRate -->
                             <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>  <!-- 10 Retail+Wholesale -->
                             <RowDefinition Height="12"/>
-                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>  <!-- 12 Error -->
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="Auto"/>  <!-- 14 Status -->
                         </Grid.RowDefinitions>
 
                         <!-- ROW: Barcode -->
@@ -253,83 +254,8 @@
                                        Style="{StaticResource ProdCombo}"/>
                         </Grid>
 
-                        <!-- ROW: GST% + Taxable Rate -->
+                        <!-- ROW: GST% + Active -->
                         <Grid Grid.Row="6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="GST %" Style="{StaticResource ProdLbl}"/>
-                            <ComboBox  Grid.Column="1" ItemsSource="{Binding GstRates}" SelectedItem="{Binding GstPercent}"
-                                       Style="{StaticResource ProdCombo}"/>
-                            <TextBlock Grid.Column="3" Text="Taxable Rate" Style="{StaticResource ProdLbl}" FontSize="13"/>
-                            <TextBox   Grid.Column="4" Text="{Binding TaxableRate, UpdateSourceTrigger=PropertyChanged, StringFormat='{}{0:0.00}'}"
-                                       Style="{StaticResource ProdInput}" Background="#EDF7ED" IsReadOnly="True"
-                                       ToolTip="Auto-computed: MRP ÷ (1 + GST%)"/>
-                        </Grid>
-
-                        <!-- Separator -->
-                        <Rectangle Grid.Row="7" Height="1" Fill="#BDBDBD" Margin="0,2"/>
-
-                        <!-- ROW: MRP + Retail Rate -->
-                        <Grid Grid.Row="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="MRP" Style="{StaticResource ProdLbl}"/>
-                            <TextBox   Grid.Column="1" Text="{Binding Mrp, UpdateSourceTrigger=PropertyChanged, StringFormat='{}{0:0.##}'}"
-                                       Style="{StaticResource ProdInput}" Background="{StaticResource ProdHighlight}"/>
-                            <TextBlock Grid.Column="3" Text="Retail Rate" Style="{StaticResource ProdLbl}" FontSize="13"/>
-                            <TextBox   Grid.Column="4" Text="{Binding RetailRate, UpdateSourceTrigger=PropertyChanged, StringFormat='{}{0:0.##}'}"
-                                       Style="{StaticResource ProdInput}"/>
-                        </Grid>
-
-                        <!-- ROW: Wholesale + Credit Rate -->
-                        <Grid Grid.Row="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Wholesale" Style="{StaticResource ProdLbl}" FontSize="13"/>
-                            <TextBox   Grid.Column="1" Text="{Binding WholesaleRate, UpdateSourceTrigger=PropertyChanged, StringFormat='{}{0:0.##}'}"
-                                       Style="{StaticResource ProdInput}"/>
-                            <TextBlock Grid.Column="3" Text="Credit Rate" Style="{StaticResource ProdLbl}" FontSize="13"/>
-                            <TextBox   Grid.Column="4" Text="{Binding CreditRate, UpdateSourceTrigger=PropertyChanged, StringFormat='{}{0:0.##}'}"
-                                       Style="{StaticResource ProdInput}"/>
-                        </Grid>
-
-                        <!-- Separator -->
-                        <Rectangle Grid.Row="11" Height="1" Fill="#BDBDBD" Margin="0,2"/>
-
-                        <!-- ROW: Manufacturer + Size -->
-                        <Grid Grid.Row="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Manufacturer" Style="{StaticResource ProdLbl}" FontSize="13"/>
-                            <TextBox   Grid.Column="1" Text="{Binding Manufacturer, UpdateSourceTrigger=PropertyChanged}"
-                                       Style="{StaticResource ProdInput}"/>
-                            <TextBlock Grid.Column="3" Text="Size/Pack" Style="{StaticResource ProdLbl}" FontSize="13"/>
-                            <TextBox   Grid.Column="4" Text="{Binding Size, UpdateSourceTrigger=PropertyChanged}"
-                                       Style="{StaticResource ProdInput}"/>
-                        </Grid>
-
-                        <!-- ROW: Batch + Active -->
-                        <Grid Grid.Row="14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="100"/>
                                 <ColumnDefinition Width="*"/>
@@ -337,16 +263,50 @@
                                 <ColumnDefinition Width="60"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Batch" Style="{StaticResource ProdLbl}"/>
-                            <TextBox   Grid.Column="1" Text="{Binding Batch, UpdateSourceTrigger=PropertyChanged}"
-                                       Style="{StaticResource ProdInput}"/>
+                            <TextBlock Grid.Column="0" Text="GST %" Style="{StaticResource ProdLbl}"/>
+                            <ComboBox  Grid.Column="1" ItemsSource="{Binding GstRates}" SelectedItem="{Binding GstPercent}"
+                                       Style="{StaticResource ProdCombo}"/>
                             <TextBlock Grid.Column="3" Text="Active" Style="{StaticResource ProdLbl}"/>
                             <CheckBox  Grid.Column="4" IsChecked="{Binding IsActive}"
                                        VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="15"/>
                         </Grid>
 
+                        <!-- ROW: MRP + Retail Rate -->
+                        <Grid Grid.Row="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="MRP (₹)" Style="{StaticResource ProdLbl}"/>
+                            <TextBox   Grid.Column="1" Text="{Binding Mrp, UpdateSourceTrigger=PropertyChanged}"
+                                       Style="{StaticResource ProdInput}"/>
+                            <TextBlock Grid.Column="3" Text="Retail (₹)" Style="{StaticResource ProdLbl}"/>
+                            <TextBox   Grid.Column="4" Text="{Binding RetailRate, UpdateSourceTrigger=PropertyChanged}"
+                                       Style="{StaticResource ProdInput}"/>
+                        </Grid>
+
+                        <!-- ROW: Wholesale Rate + Credit Rate -->
+                        <Grid Grid.Row="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Wholesale (₹)" Style="{StaticResource ProdLbl}" FontSize="13"/>
+                            <TextBox   Grid.Column="1" Text="{Binding WholesaleRate, UpdateSourceTrigger=PropertyChanged}"
+                                       Style="{StaticResource ProdInput}"/>
+                            <TextBlock Grid.Column="3" Text="Credit (₹)" Style="{StaticResource ProdLbl}"/>
+                            <TextBox   Grid.Column="4" Text="{Binding CreditRate, UpdateSourceTrigger=PropertyChanged}"
+                                       Style="{StaticResource ProdInput}"/>
+                        </Grid>
+
                         <!-- Error message -->
-                        <Border Grid.Row="16"
+                        <Border Grid.Row="12"
                                 Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
                                 CornerRadius="3" Padding="8,5"
                                 Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
@@ -355,7 +315,7 @@
                         </Border>
 
                         <!-- Status message -->
-                        <Border Grid.Row="18"
+                        <Border Grid.Row="14"
                                 Background="#E8F5E9" BorderBrush="#A5D6A7" BorderThickness="1"
                                 CornerRadius="3" Padding="8,5"
                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
@@ -498,16 +458,6 @@
                 </DataGrid.RowStyle>
 
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="#" Width="46" Binding="{Binding Id}">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="HorizontalAlignment" Value="Center"/>
-                                <Setter Property="Foreground"          Value="#777777"/>
-                                <Setter Property="Padding"             Value="2,0"/>
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-
                     <DataGridTextColumn Header="Barcode" Width="90" Binding="{Binding Barcode}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
@@ -591,7 +541,7 @@
                     </DataGridTextColumn>
 
                     <!-- Actions column -->
-                    <DataGridTemplateColumn Header="Actions" Width="110">
+                    <DataGridTemplateColumn Header="Actions" Width="180">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="2,2">
@@ -600,6 +550,12 @@
                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
                                             Margin="0,0,5,0"/>
+                                    <Button Content="🖨 Print" Style="{StaticResource ProdPrintBtn}"
+                                            Command="{Binding DataContext.PrintBarcodeCommand,
+                                                      RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Margin="0,0,5,0"
+                                            ToolTip="Print Barcode Labels"/>
                                     <Button Content="🗑" Style="{StaticResource ProdDelBtn}" Width="28"
                                             Command="{Binding DataContext.DeleteProductCommand,
                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"

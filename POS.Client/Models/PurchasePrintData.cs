@@ -1,3 +1,5 @@
+using POS.Client.Helpers;
+
 namespace POS.Client.Models;
 
 public class PurchasePrintData
@@ -30,4 +32,6 @@ public class PurchasePrintData
     public decimal RoundOff       { get; set; }
     public decimal GrandTotal     { get; set; }
     public decimal TotalQty       { get; set; }
+
+    public string AmountInWords => AmountToWords.Convert(GrandTotal);
 }

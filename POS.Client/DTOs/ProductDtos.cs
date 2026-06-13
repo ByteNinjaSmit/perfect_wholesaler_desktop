@@ -1,0 +1,122 @@
+using System.Text.Json.Serialization;
+using POS.Client.Models;
+
+namespace POS.Client.DTOs;
+
+public class BackendProductWithPricing
+{
+    [JsonPropertyName("product")]
+    public BackendProductDto Product { get; set; } = new();
+
+    [JsonPropertyName("pricing")]
+    public BackendPricingDto? Pricing { get; set; }
+}
+
+public class BackendProductDto
+{
+    [JsonPropertyName("_id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("barcode")]
+    public string Barcode { get; set; } = string.Empty;
+
+    [JsonPropertyName("hsn")]
+    public string Hsn { get; set; } = string.Empty;
+
+    [JsonPropertyName("unit")]
+    public string Unit { get; set; } = string.Empty;
+
+    [JsonPropertyName("gstPercent")]
+    public decimal GstPercent { get; set; }
+
+    // Latest selling-price mirror (server now stores these on the product doc).
+    [JsonPropertyName("mrp")]
+    public decimal Mrp { get; set; }
+
+    [JsonPropertyName("retailRate")]
+    public decimal RetailRate { get; set; }
+
+    [JsonPropertyName("wholesaleRate")]
+    public decimal WholesaleRate { get; set; }
+
+    [JsonPropertyName("isActive")]
+    public bool IsActive { get; set; } = true;
+
+    [JsonPropertyName("isBatchEnabled")]
+    public bool IsBatchEnabled { get; set; }
+
+    [JsonPropertyName("localName")]
+    public string LocalName { get; set; } = string.Empty;
+}
+
+public class BackendPricingDto
+{
+    [JsonPropertyName("mrp")]
+    public decimal Mrp { get; set; }
+
+    [JsonPropertyName("retailRate")]
+    public decimal RetailRate { get; set; }
+
+    [JsonPropertyName("wholesaleRate")]
+    public decimal WholesaleRate { get; set; }
+
+    [JsonPropertyName("purchaseRate")]
+    public decimal PurchaseRate { get; set; }
+
+    [JsonPropertyName("discountPercent")]
+    public decimal DiscountPercent { get; set; }
+}
+
+public static class ProductMapper
+{
+    public static Product ToProduct(BackendProductWithPricing dto)
+    {
+        var gst = dto.Product.GstPercent;
+        // Prefer the product-level price mirror; fall back to the pricing doc for older records.
+        var mrp = dto.Product.Mrp != 0 ? dto.Product.Mrp : (dto.Pricing?.Mrp ?? 0);
+        var retail = dto.Product.RetailRate != 0 ? dto.Product.RetailRate : (dto.Pricing?.RetailRate ?? 0);
+        var wholesale = dto.Product.WholesaleRate != 0 ? dto.Product.WholesaleRate : (dto.Pricing?.WholesaleRate ?? 0);
+        return new Product
+        {
+            Id            = dto.Product.Id,
+            Name          = dto.Product.Name,
+            Barcode       = dto.Product.Barcode,
+            HsnCode       = dto.Product.Hsn,
+            Unit          = string.IsNullOrEmpty(dto.Product.Unit) ? "Pcs" : dto.Product.Unit,
+            GstPercent    = gst,
+            IsActive      = dto.Product.IsActive,
+            Mrp           = mrp,
+            RetailRate    = retail,
+            WholesaleRate = wholesale,
+            TaxableRate   = gst > 0 && mrp > 0 ? Math.Round(mrp / (1 + gst / 100m), 2) : mrp,
+        };
+    }
+
+    public static object ToCreateRequest(Product p) => new
+    {
+        name          = p.Name,
+        barcode       = p.Barcode,
+        hsn           = p.HsnCode,
+        unit          = p.Unit,
+        gstPercent    = (double)p.GstPercent,
+        mrp           = (double)p.Mrp,
+        retailRate    = (double)p.RetailRate,
+        wholesaleRate = (double)p.WholesaleRate,
+    };
+
+    public static object ToUpdateRequest(Product p) => new
+    {
+        name          = p.Name,
+        barcode       = p.Barcode,
+        hsn           = p.HsnCode,
+        unit          = p.Unit,
+        gstPercent    = (double)p.GstPercent,
+        isActive      = p.IsActive,
+        mrp           = (double)p.Mrp,
+        retailRate    = (double)p.RetailRate,
+        wholesaleRate = (double)p.WholesaleRate,
+    };
+}

@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using POS.Client.Models;
@@ -19,7 +20,11 @@ public partial class PurchaseView : UserControl
         viewModel.FocusBarcodeRequested += () => Dispatcher.BeginInvoke(() => { BarcodeBox.Focus(); BarcodeBox.SelectAll(); });
         viewModel.FocusQtyRequested     += () => Dispatcher.BeginInvoke(() => { EntryQtyBox.Focus();  EntryQtyBox.SelectAll();  });
         viewModel.FocusRateRequested    += () => Dispatcher.BeginInvoke(() => { EntryRateBox.Focus(); EntryRateBox.SelectAll(); });
-        viewModel.PrintRequested        += data => Dispatcher.BeginInvoke(() => new PurchaseInvoicePrintWindow(data).Show());
+        viewModel.PrintRequested        += (data, auto) => Dispatcher.BeginInvoke(() =>
+        {
+            var win = new PurchaseInvoicePrintWindow(data, auto) { Owner = Application.Current.MainWindow };
+            win.Show();
+        });
 
         Loaded += async (_, _) =>
         {
@@ -31,7 +36,17 @@ public partial class PurchaseView : UserControl
     // ── Global shortcuts ──────────────────────────────────────────────
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        if (e.Key == Key.F2)
+        {
+            _ = _viewModel.SaveCommand.ExecuteAsync(null);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F3)
+        {
+            _ = _viewModel.SaveAndPrintCommand.ExecuteAsync(null);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
         {
             _ = _viewModel.ResetBillCommand.ExecuteAsync(null);
             e.Handled = true;
@@ -47,13 +62,34 @@ public partial class PurchaseView : UserControl
 
     // ── Party field Enter navigation ──────────────────────────────────
     // English Name → Marathi Name → Address → Mobile → GSTIN → Barcode
+    private void SupplierEnglishBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter || e.Key == Key.Return)
+        {
+            e.Handled = true;
+            if (_viewModel.IsSupplierDropdownOpen)
+            {
+                _viewModel.SelectFirstSupplierSuggestion();
+                FocusNext(SupplierMarathiBox);
+            }
+            else
+            {
+                FocusNext(SupplierMarathiBox);
+            }
+        }
+        else if (e.Key == Key.Escape && _viewModel.IsSupplierDropdownOpen)
+        {
+            _viewModel.IsSupplierDropdownOpen = false;
+            e.Handled = true;
+        }
+    }
+
     private void PartyField_EnterNext(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
         e.Handled = true;
 
-        if      (sender == SupplierEnglishBox) FocusNext(SupplierMarathiBox);
-        else if (sender == SupplierMarathiBox) FocusNext(SupplierAddressBox);
+        if      (sender == SupplierMarathiBox) FocusNext(SupplierAddressBox);
         else if (sender == SupplierAddressBox) FocusNext(SupplierMobileBox);
         else if (sender == SupplierMobileBox)  FocusNext(SupplierGstinBox);
         else if (sender == SupplierGstinBox)   BarcodeBox.Focus();
@@ -76,17 +112,17 @@ public partial class PurchaseView : UserControl
     }
 
     // ── Entry row keyboard navigation ─────────────────────────────────
-    // FreeQty → Qty → Rate → Add → back to Barcode
+    // Qty → MRP → Rate → Rate+GST → Dis% → DisRs → GST% → Retail → Wholesale → Margin → Add
 
-    private void EntryFreeQtyBox_KeyDown(object sender, KeyEventArgs e)
+    private void EntryQtyBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
-        EntryQtyBox.Focus();
-        EntryQtyBox.SelectAll();
+        EntryMrpBox.Focus();
+        EntryMrpBox.SelectAll();
         e.Handled = true;
     }
 
-    private void EntryQtyBox_KeyDown(object sender, KeyEventArgs e)
+    private void EntryMrpBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
         EntryRateBox.Focus();
@@ -97,25 +133,84 @@ public partial class PurchaseView : UserControl
     private void EntryRateBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
-        _viewModel.AddProductCommand.Execute(null);
+        EntryRateWithGstBox.Focus();
+        EntryRateWithGstBox.SelectAll();
         e.Handled = true;
     }
 
-    private void EntryField_AddOnEnter(object sender, KeyEventArgs e)
+    private void EntryRateWithGstBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        EntryDiscPercentBox.Focus();
+        EntryDiscPercentBox.SelectAll();
+        e.Handled = true;
+    }
+
+    private void EntryDiscPercentBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        EntryDiscAmountBox.Focus();
+        EntryDiscAmountBox.SelectAll();
+        e.Handled = true;
+    }
+
+    private void EntryDiscAmountBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        EntryGstPercentBox.Focus();
+        EntryGstPercentBox.SelectAll();
+        e.Handled = true;
+    }
+
+    private void EntryGstPercentBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        EntryRetailRateBox.Focus();
+        EntryRetailRateBox.SelectAll();
+        e.Handled = true;
+    }
+
+    private void EntryRetailRateBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        EntryWholesaleRateBox.Focus();
+        EntryWholesaleRateBox.SelectAll();
+        e.Handled = true;
+    }
+
+    private void EntryWholesaleRateBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        EntryMarginBox.Focus();
+        EntryMarginBox.SelectAll();
+        e.Handled = true;
+    }
+
+    private void EntryMarginBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
         _viewModel.AddProductCommand.Execute(null);
         e.Handled = true;
     }
 
-    // ── Search dropdown ───────────────────────────────────────────────
+    // ── Product search dropdown ───────────────────────────────────────
     private void SearchResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (sender is ListBox lb && lb.SelectedItem is Product product)
         {
             lb.SelectedItem = null;
             _viewModel.SelectSearchResultCommand.Execute(product);
-            BarcodeBox.Focus();
+        }
+    }
+
+    // ── Supplier search dropdown ──────────────────────────────────────
+    private void SupplierList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is ListBox lb && lb.SelectedItem is Supplier supplier)
+        {
+            lb.SelectedItem = null;
+            _viewModel.SelectSupplierCommand.Execute(supplier);
+            FocusNext(SupplierMarathiBox);
         }
     }
 

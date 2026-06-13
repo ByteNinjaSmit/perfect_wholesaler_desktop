@@ -15,49 +15,86 @@ public class ProductService : IProductService
         _http = factory.CreateClient("POS");
     }
 
-    public async Task<List<Product>> SearchAsync(string query)
-    {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<List<Product>>>($"products/search?q={Uri.EscapeDataString(query)}");
-        return resp?.Data ?? new List<Product>();
-    }
-
-    public async Task<Product?> GetByBarcodeAsync(string barcode)
-    {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<Product>>($"products/barcode/{Uri.EscapeDataString(barcode)}");
-        return resp?.Data;
-    }
-
-    public async Task<Product?> GetByIdAsync(int id)
-    {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<Product>>($"products/{id}");
-        return resp?.Data;
-    }
+    // ── Product Management (used by ProductViewModel) ──────────────────
 
     public async Task<PagedResponse<Product>> GetAllAsync(int page = 1, int pageSize = 50)
     {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<PagedResponse<Product>>>($"products?page={page}&pageSize={pageSize}");
-        return resp?.Data ?? new PagedResponse<Product>();
+        var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<BackendProductWithPricing>>(
+            $"products?page={page}&limit={pageSize}");
+        if (resp == null) return new PagedResponse<Product>();
+        return new PagedResponse<Product>
+        {
+            Items      = resp.Data.Select(ProductMapper.ToProduct).ToList(),
+            TotalCount = resp.Pagination.Total,
+            Page       = resp.Pagination.Page,
+            PageSize   = resp.Pagination.Limit,
+        };
+    }
+
+    public async Task<List<Product>> SearchAsync(string query)
+    {
+        var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<BackendProductWithPricing>>(
+            $"products?search={Uri.EscapeDataString(query)}&limit=100");
+        return resp?.Data?.Select(ProductMapper.ToProduct).ToList() ?? new List<Product>();
+    }
+
+    public async Task<Product?> GetByIdAsync(string id)
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<BackendProductWithPricing>>($"products/{id}");
+        return resp?.Data != null ? ProductMapper.ToProduct(resp.Data) : null;
     }
 
     public async Task<ApiResponse<Product>> CreateAsync(Product product)
     {
-        var resp = await _http.PostAsJsonAsync("products", product);
-        return await resp.Content.ReadFromJsonAsync<ApiResponse<Product>>() ?? new ApiResponse<Product> { Success = false };
+        var body    = ProductMapper.ToCreateRequest(product);
+        var httpResp = await _http.PostAsJsonAsync("products", body);
+        var result   = await httpResp.Content.ReadFromJsonAsync<ApiResponse<BackendProductWithPricing>>();
+        if (result == null) return new ApiResponse<Product> { Success = false, Message = "No response from server" };
+        return new ApiResponse<Product>
+        {
+            Success = result.Success,
+            Message = result.Message,
+            Data    = result.Data != null ? ProductMapper.ToProduct(result.Data) : null,
+        };
     }
 
     public async Task<ApiResponse<Product>> UpdateAsync(Product product)
     {
-        var resp = await _http.PutAsJsonAsync($"products/{product.Id}", product);
-        return await resp.Content.ReadFromJsonAsync<ApiResponse<Product>>() ?? new ApiResponse<Product> { Success = false };
+        var body     = ProductMapper.ToUpdateRequest(product);
+        var httpResp = await _http.PatchAsJsonAsync($"products/{product.Id}", body);
+        var result   = await httpResp.Content.ReadFromJsonAsync<ApiResponse<BackendProductWithPricing>>();
+        if (result == null) return new ApiResponse<Product> { Success = false, Message = "No response from server" };
+        return new ApiResponse<Product>
+        {
+            Success = result.Success,
+            Message = result.Message,
+            Data    = result.Data != null ? ProductMapper.ToProduct(result.Data) : null,
+        };
     }
 
-    public async Task<ApiResponse<bool>> DeleteAsync(int id)
+    public async Task<ApiResponse<bool>> DeleteAsync(string id)
     {
-        var resp = await _http.DeleteAsync($"products/{id}");
-        return await resp.Content.ReadFromJsonAsync<ApiResponse<bool>>() ?? new ApiResponse<bool> { Success = false };
+        // Backend has no DELETE; soft-delete via PATCH isActive=false
+        var httpResp = await _http.PatchAsJsonAsync($"products/{id}", new { isActive = false });
+        var result   = await httpResp.Content.ReadFromJsonAsync<ApiResponse<BackendProductWithPricing>>();
+        return new ApiResponse<bool>
+        {
+            Success = result?.Success ?? false,
+            Message = result?.Message ?? "Request failed",
+            Data    = result?.Success ?? false,
+        };
     }
 
-    // Store-scoped: exact barcode match via inventory endpoint
+    // ── Barcode lookup (no dedicated endpoint — search + client filter) ─
+
+    public async Task<Product?> GetByBarcodeAsync(string barcode)
+    {
+        var results = await SearchAsync(barcode);
+        return results.FirstOrDefault(p => p.Barcode == barcode);
+    }
+
+    // ── Store-scoped inventory lookups (used by Sales / Purchase) ──────
+
     public async Task<StoreProductLookup?> GetFromStoreByBarcodeAsync(string storeId, string barcode)
     {
         var resp = await _http.GetFromJsonAsync<ApiResponse<StoreProductLookup>>(
@@ -65,7 +102,6 @@ public class ProductService : IProductService
         return resp?.Data;
     }
 
-    // Batch pricing lookup — no storeId → WarehouseBatch, with storeId → StoreBatch
     public async Task<List<InventoryBatch>> GetProductBatchesAsync(string productId, string? storeId = null)
     {
         var url = $"inventory/product-batches?productId={Uri.EscapeDataString(productId)}";
@@ -75,7 +111,6 @@ public class ProductService : IProductService
         return resp?.Data ?? new List<InventoryBatch>();
     }
 
-    // Store-scoped: text/name search via inventory list endpoint
     public async Task<List<StoreProductLookup>> SearchInStoreAsync(string storeId, string query, int limit = 10)
     {
         var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<StoreInventorySearchItem>>(
@@ -94,12 +129,11 @@ public class ProductService : IProductService
                 GstPercent = item.ProductId.GstPercent,
             },
             AvailableQty = item.AvailableQty,
-            Pricing = item.Pricing,
+            Pricing      = item.Pricing,
         }).ToList();
     }
 }
 
-// Matches the enriched inventory item returned by GET /inventory/store/:storeId
 file class StoreInventorySearchItem
 {
     [System.Text.Json.Serialization.JsonPropertyName("productId")]

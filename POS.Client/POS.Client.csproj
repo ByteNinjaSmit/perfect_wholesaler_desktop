@@ -13,6 +13,7 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.0" />
+    <PackageReference Include="ZXing.Net.Bindings.Windows.Compatibility" Version="0.16.14" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -33,14 +34,14 @@
     <None Update="appsettings.Production.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <Resource Include="Resources\Images\perfectwholesalerlogo.png"/>
-    <Resource Include="Resources\Icons\app.ico"/>
+    <Resource Include="Resources\Images\perfectwholesalerlogo.png" />
+    <Resource Include="Resources\Icons\app.ico" />
   </ItemGroup>
 
   <!-- dotnet watch: ignore generated folders, only watch source files -->
   <ItemGroup>
-    <Watch Include="**\*.cs"          Exclude="bin\**;obj\**" />
-    <Watch Include="**\*.xaml"        Exclude="bin\**;obj\**" />
+    <Watch Include="**\*.cs" Exclude="bin\**;obj\**" />
+    <Watch Include="**\*.xaml" Exclude="bin\**;obj\**" />
     <Watch Include="appsettings*.json" />
   </ItemGroup>
 
