@@ -87,6 +87,33 @@ public partial class DashboardViewModel : BaseViewModel
     [RelayCommand]
     public void OpenUsers() => _navigationService.NavigateTo("Users");
 
+    // Single label: pick one product, then open the single-product print screen.
+    [RelayCommand]
+    public void OpenBarcodePrint()
+    {
+        var picker = new Views.Products.ProductPickerWindow(_productService)
+        {
+            Owner = System.Windows.Application.Current.MainWindow
+        };
+        if (picker.ShowDialog() == true && picker.SelectedProduct != null)
+        {
+            new Views.Products.BarcodePrintWindow(picker.SelectedProduct)
+            {
+                Owner = System.Windows.Application.Current.MainWindow
+            }.ShowDialog();
+        }
+    }
+
+    // Bulk labels: multi-product grid with per-row print quantity.
+    [RelayCommand]
+    public void OpenBulkBarcode()
+    {
+        new Views.Products.BulkBarcodeWindow(_productService)
+        {
+            Owner = System.Windows.Application.Current.MainWindow
+        }.ShowDialog();
+    }
+
     private void LoadMockData()
     {
         TodaySales = 15420.50m;

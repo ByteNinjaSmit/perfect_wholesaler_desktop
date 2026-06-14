@@ -47,6 +47,17 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("Settings");
 
     [RelayCommand]
+    public void OpenBarcode()
+    {
+        var productService = (IProductService)_serviceProvider.GetService(typeof(IProductService))!;
+        var window = new Views.Products.BulkBarcodeWindow(productService)
+        {
+            Owner = System.Windows.Application.Current.MainWindow
+        };
+        window.ShowDialog();
+    }
+
+    [RelayCommand]
     public void Logout()
     {
         _authService.Logout();

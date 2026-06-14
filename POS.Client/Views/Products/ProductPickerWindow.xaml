@@ -1,0 +1,68 @@
+<Window x:Class="POS.Client.Views.Products.ProductPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Select Product" Height="560" Width="720"
+        WindowStartupLocation="CenterOwner" Background="#F4F6F8">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#1C3A5C" Padding="15">
+            <TextBlock Text="🔍 Select Product to Print Barcode" Foreground="White" FontSize="18" FontWeight="Bold"/>
+        </Border>
+
+        <!-- Search -->
+        <Border Grid.Row="1" Background="White" BorderBrush="#D0D0D0" BorderThickness="0,0,0,1" Padding="12,10">
+            <TextBox x:Name="TxtSearch" Height="32" Padding="6,0"
+                     VerticalContentAlignment="Center" FontSize="13"
+                     TextChanged="TxtSearch_TextChanged"
+                     ToolTip="Search by product name or barcode"/>
+        </Border>
+
+        <!-- Product list -->
+        <DataGrid Grid.Row="2" x:Name="GridProducts" Margin="12"
+                  IsReadOnly="True" AutoGenerateColumns="False"
+                  CanUserAddRows="False" CanUserResizeRows="False"
+                  SelectionMode="Single" HeadersVisibility="Column"
+                  GridLinesVisibility="All"
+                  HorizontalGridLinesBrush="#E0E0E0" VerticalGridLinesBrush="#E0E0E0"
+                  Background="White" RowBackground="White" AlternatingRowBackground="#F4F9FF"
+                  BorderBrush="#D0D0D0" BorderThickness="1"
+                  FontSize="13" FontFamily="Segoe UI"
+                  MouseDoubleClick="GridProducts_MouseDoubleClick">
+            <DataGrid.ColumnHeaderStyle>
+                <Style TargetType="DataGridColumnHeader">
+                    <Setter Property="Background" Value="#D5E8F5"/>
+                    <Setter Property="Foreground" Value="#1A1A1A"/>
+                    <Setter Property="FontWeight" Value="Bold"/>
+                    <Setter Property="Height" Value="30"/>
+                    <Setter Property="Padding" Value="8,0"/>
+                    <Setter Property="BorderBrush" Value="#B0CDE0"/>
+                    <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                </Style>
+            </DataGrid.ColumnHeaderStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Name"    Binding="{Binding Name}"      Width="*"/>
+                <DataGridTextColumn Header="Barcode" Binding="{Binding Barcode}"   Width="160"/>
+                <DataGridTextColumn Header="Rate"    Binding="{Binding PriceText}" Width="90"/>
+                <DataGridTextColumn Header="Stock"   Binding="{Binding Stock}"     Width="70"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Footer -->
+        <Border Grid.Row="3" Background="#F4F6F8" BorderBrush="#D0D0D0" BorderThickness="0,1,0,0" Padding="15,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Width="100" Height="35" Margin="0,0,10,0"
+                        Background="White" BorderBrush="#CCC" Click="BtnCancel_Click"/>
+                <Button Content="Select" Width="120" Height="35"
+                        Background="#1C3A5C" Foreground="White" FontWeight="Bold" Click="BtnSelect_Click"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

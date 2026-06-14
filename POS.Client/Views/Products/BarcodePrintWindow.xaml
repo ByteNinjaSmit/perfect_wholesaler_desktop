@@ -79,12 +79,12 @@
                                            HorizontalAlignment="Center" TextAlignment="Center" Margin="0,0,0,5"/>
 
                                 <!-- Barcode Image -->
-                                <Image x:Name="ImgBarcode" Grid.Row="1" Stretch="Uniform" Margin="0,5"/>
+                                <Image x:Name="ImgBarcode" Grid.Row="1" Stretch="Uniform" MaxHeight="55" Margin="0,5"/>
 
                                 <!-- Product Info -->
-                                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
-                                    <TextBlock x:Name="TxtPreviewName" Text="Product Name" FontWeight="Bold" FontSize="17" MaxWidth="180" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock x:Name="TxtPreviewPrice" Text="₹0.00" FontWeight="Bold" FontSize="19" Margin="5,0,0,0"/>
+                                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,5,0,0">
+                                    <TextBlock x:Name="TxtPreviewName" Text="Product Name" FontWeight="Bold" FontSize="24" VerticalAlignment="Center" MaxWidth="170" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="TxtPreviewPrice" Text="₹0.00" FontWeight="Bold" FontSize="26" VerticalAlignment="Center" Margin="6,0,0,0"/>
                                 </StackPanel>
                             </Grid>
                         </Border>

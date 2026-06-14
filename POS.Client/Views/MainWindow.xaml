@@ -79,7 +79,8 @@
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Reports"
                         Command="{Binding NavigateToReportsCommand}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Firms"/>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Barcode"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Barcode"
+                        Command="{Binding OpenBarcodeCommand}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Settings"
                         Command="{Binding NavigateToSettingsCommand}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="SMS"/>

@@ -26,7 +26,9 @@ public class BackendProductDto
     [JsonPropertyName("hsn")]
     public string Hsn { get; set; } = string.Empty;
 
+    // Backend sends categoryId as a plain id string or a populated { _id, name } object.
     [JsonPropertyName("categoryId")]
+    [JsonConverter(typeof(POS.Client.Helpers.FlexibleStringConverter))]
     public string? CategoryId { get; set; }
 
     [JsonPropertyName("unit")]
