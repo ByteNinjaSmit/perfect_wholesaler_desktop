@@ -95,6 +95,7 @@ public partial class App : Application
         services.AddTransient<IInventoryService, InventoryService>();
         services.AddTransient<IStoreService, StoreService>();
         services.AddTransient<IPartyService, PartyService>();
+        services.AddTransient<ICashBankService, CashBankService>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();

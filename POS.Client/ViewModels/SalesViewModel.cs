@@ -937,9 +937,9 @@ public partial class SalesViewModel : BaseViewModel
             // Build one leg per non-zero tender. Server enum allows cash|credit|upi
             // only — UPI is the desktop's bank tender.
             if (paymentResult.CashAmount > 0)
-                paymentSplits.Add(new SalePaymentSplit { Method = "cash", Amount = paymentResult.CashAmount });
+                paymentSplits.Add(new SalePaymentSplit { Method = "cash", Amount = paymentResult.CashAmount, AccountId = paymentResult.CashAccountId });
             if (paymentResult.BankAmount > 0)
-                paymentSplits.Add(new SalePaymentSplit { Method = "upi", Amount = paymentResult.BankAmount });
+                paymentSplits.Add(new SalePaymentSplit { Method = "upi", Amount = paymentResult.BankAmount, AccountId = paymentResult.BankAccountId });
 
             // Primary method = first leg (mirrors server). Default cash when nothing paid.
             paymentMethod = paymentSplits.FirstOrDefault()?.Method ?? "cash";

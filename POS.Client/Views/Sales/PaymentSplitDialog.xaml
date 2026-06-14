@@ -102,34 +102,53 @@
             </Grid>
         </Border>
 
-        <!-- ── Payment rows: Cash + UPI only ──────────────────────── -->
+        <!-- ── Payment rows: Cash + UPI (with account selection) ──── -->
         <Grid Margin="28,20,28,0" HorizontalAlignment="Center">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="70"/>
                 <ColumnDefinition Width="140"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="46"/>
                 <RowDefinition Height="46"/>
             </Grid.RowDefinitions>
 
+            <!-- Column captions -->
+            <TextBlock Grid.Row="0" Grid.Column="1"
+                       Text="Amount" FontSize="11" Foreground="#90A4AE"
+                       HorizontalAlignment="Left" Margin="2,0,0,4"/>
+            <TextBlock Grid.Row="0" Grid.Column="3"
+                       Text="Deposit to account" FontSize="11" Foreground="#90A4AE"
+                       Margin="2,0,0,4"/>
+
             <!-- Cash row -->
-            <TextBlock Grid.Row="0" Grid.Column="0"
+            <TextBlock Grid.Row="1" Grid.Column="0"
                        Text="Cash" FontWeight="SemiBold" Style="{StaticResource LabelStyle}"/>
-            <TextBox Grid.Row="0" Grid.Column="1"
+            <TextBox Grid.Row="1" Grid.Column="1"
                      x:Name="CashAmountBox"
                      Style="{StaticResource AmountBoxStyle}"
                      TextChanged="Amount_TextChanged"
                      GotFocus="AmountBox_GotFocus"/>
+            <ComboBox Grid.Row="1" Grid.Column="3"
+                      x:Name="CashAccountCombo"
+                      Style="{StaticResource AccountComboStyle}"
+                      DisplayMemberPath="DisplayName"/>
 
             <!-- UPI row -->
-            <TextBlock Grid.Row="1" Grid.Column="0"
+            <TextBlock Grid.Row="2" Grid.Column="0"
                        Text="UPI" FontWeight="SemiBold" Style="{StaticResource LabelStyle}"/>
-            <TextBox Grid.Row="1" Grid.Column="1"
+            <TextBox Grid.Row="2" Grid.Column="1"
                      x:Name="BankAmountBox"
                      Style="{StaticResource AmountBoxStyle}"
                      TextChanged="Amount_TextChanged"
                      GotFocus="AmountBox_GotFocus"/>
+            <ComboBox Grid.Row="2" Grid.Column="3"
+                      x:Name="BankAccountCombo"
+                      Style="{StaticResource AccountComboStyle}"
+                      DisplayMemberPath="DisplayName"/>
         </Grid>
 
         <!-- ── Save button ─────────────────────────────────────────── -->

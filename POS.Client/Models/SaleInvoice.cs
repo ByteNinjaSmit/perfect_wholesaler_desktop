@@ -208,6 +208,14 @@ public class SalePaymentSplit
 
     [JsonPropertyName("amount")]
     public decimal Amount { get; set; }
+
+    /// <summary>
+    /// Cash &amp; Bank account this leg settles into. Omitted from the payload
+    /// when null — the server then auto-routes (cash → store drawer).
+    /// </summary>
+    [JsonPropertyName("accountId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccountId { get; set; }
 }
 
 public class SaleCustomerPayload

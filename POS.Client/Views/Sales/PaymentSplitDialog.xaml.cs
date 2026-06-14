@@ -1,15 +1,19 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using POS.Client.Models;
+using POS.Client.Services.Interfaces;
 
 namespace POS.Client.Views.Sales;
 
 public partial class PaymentSplitDialog : Window
 {
     private readonly decimal _grandTotal;
+    private readonly ICashBankService? _cashBankService;
+    private readonly string? _storeId;
     private bool _suppressUpdate;
 
     public PaymentSplitResult? Result { get; private set; }
@@ -25,10 +29,16 @@ public partial class PaymentSplitDialog : Window
         "rptSaleBill_Thermal.rpt",
     };
 
-    public PaymentSplitDialog(decimal grandTotal, bool triggerPrint = false)
+    public PaymentSplitDialog(
+        decimal grandTotal,
+        bool triggerPrint = false,
+        ICashBankService? cashBankService = null,
+        string? storeId = null)
     {
         InitializeComponent();
-        _grandTotal = grandTotal;
+        _grandTotal      = grandTotal;
+        _cashBankService = cashBankService;
+        _storeId         = storeId;
 
         PrintTemplateCombo.ItemsSource = PrintTemplates;
         PrintTemplateCombo.SelectedIndex = 0;
@@ -48,7 +58,34 @@ public partial class PaymentSplitDialog : Window
             BottomPad.Visibility    = Visibility.Collapsed;
         }
 
-        Loaded += (_, _) => { CashAmountBox.Focus(); CashAmountBox.SelectAll(); };
+        Loaded += async (_, _) =>
+        {
+            CashAmountBox.Focus();
+            CashAmountBox.SelectAll();
+            await LoadAccountsAsync();
+        };
+    }
+
+    /// <summary>
+    /// Populate the cash and UPI/bank account pickers from Cash &amp; Bank.
+    /// Non-fatal: if the service is unavailable the combos stay empty and the
+    /// sale posts with method-only splits (server auto-routes).
+    /// </summary>
+    private async Task LoadAccountsAsync()
+    {
+        if (_cashBankService == null) return;
+
+        var accounts = await _cashBankService.GetAccountsAsync(_storeId);
+        if (accounts.Count == 0) return;
+
+        var cashAccounts = accounts.Where(a => a.IsCash).ToList();
+        var bankAccounts = accounts.Where(a => !a.IsCash).ToList();
+
+        CashAccountCombo.ItemsSource = cashAccounts;
+        if (cashAccounts.Count > 0) CashAccountCombo.SelectedIndex = 0;
+
+        BankAccountCombo.ItemsSource = bankAccounts;
+        if (bankAccounts.Count > 0) BankAccountCombo.SelectedIndex = 0;
     }
 
     private void UpdateTotals()
@@ -87,12 +124,17 @@ public partial class PaymentSplitDialog : Window
         decimal bank  = Math.Max(0, ParseDecimal(BankAmountBox.Text));
         int printCount = int.TryParse(PrintCountBox.Text, out var p) ? Math.Max(1, p) : 1;
 
+        var cashAccount = CashAccountCombo.SelectedItem as Account;
+        var bankAccount = BankAccountCombo.SelectedItem as Account;
+
         Result = new PaymentSplitResult
         {
             CashAmount        = cash,
             BankAmount        = bank,
-            CashAccountName   = CashMethodName,
-            BankAccountName   = UpiMethodName,
+            CashAccountName   = cashAccount?.Name ?? CashMethodName,
+            BankAccountName   = bankAccount?.Name ?? UpiMethodName,
+            CashAccountId     = cashAccount?.Id,
+            BankAccountId     = bankAccount?.Id,
             PrintTemplateName = PrintTemplateNameBox.Text.Trim(),
             PrintCount        = printCount,
         };
