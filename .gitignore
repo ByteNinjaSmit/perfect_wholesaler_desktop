@@ -92,3 +92,6 @@ $RECYCLE.BIN/
 *.tmp
 *.temp
 ~$*
+
+# Build log artifact
+build_output.txt

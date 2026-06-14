@@ -195,17 +195,19 @@
                             <RowDefinition Height="8"/>
                             <RowDefinition Height="Auto"/>  <!-- 2  Name -->
                             <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>  <!-- 4  HSN+Unit -->
+                            <RowDefinition Height="Auto"/>  <!-- 4  Category -->
                             <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>  <!-- 6  GST+Active -->
+                            <RowDefinition Height="Auto"/>  <!-- 6  HSN+Unit -->
                             <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>  <!-- 8  MRP+PurchRate -->
+                            <RowDefinition Height="Auto"/>  <!-- 8  GST+Active -->
                             <RowDefinition Height="8"/>
-                            <RowDefinition Height="Auto"/>  <!-- 10 Retail+Wholesale -->
+                            <RowDefinition Height="Auto"/>  <!-- 10 MRP+Retail -->
+                            <RowDefinition Height="8"/>
+                            <RowDefinition Height="Auto"/>  <!-- 12 Wholesale+Credit -->
                             <RowDefinition Height="12"/>
-                            <RowDefinition Height="Auto"/>  <!-- 12 Error -->
+                            <RowDefinition Height="Auto"/>  <!-- 14 Error -->
                             <RowDefinition Height="12"/>
-                            <RowDefinition Height="Auto"/>  <!-- 14 Status -->
+                            <RowDefinition Height="Auto"/>  <!-- 16 Status -->
                         </Grid.RowDefinitions>
 
                         <!-- ROW: Barcode -->
@@ -237,8 +239,26 @@
                                        Style="{StaticResource ProdInput}" FontWeight="SemiBold"/>
                         </Grid>
 
-                        <!-- ROW: HSN + Unit -->
+                        <!-- ROW: Category -->
                         <Grid Grid.Row="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Category" Style="{StaticResource ProdLbl}"/>
+                            <ComboBox  Grid.Column="1" ItemsSource="{Binding Categories}"
+                                       SelectedItem="{Binding SelectedCategory}"
+                                       DisplayMemberPath="Name"
+                                       Style="{StaticResource ProdCombo}"/>
+                            <Button    Grid.Column="3" Content="➕ New" Style="{StaticResource ProdGenBtn}"
+                                       Command="{Binding AddCategoryCommand}"
+                                       ToolTip="Create a new category"/>
+                        </Grid>
+
+                        <!-- ROW: HSN + Unit -->
+                        <Grid Grid.Row="6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="100"/>
                                 <ColumnDefinition Width="*"/>
@@ -255,7 +275,7 @@
                         </Grid>
 
                         <!-- ROW: GST% + Active -->
-                        <Grid Grid.Row="6">
+                        <Grid Grid.Row="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="100"/>
                                 <ColumnDefinition Width="*"/>
@@ -272,7 +292,7 @@
                         </Grid>
 
                         <!-- ROW: MRP + Retail Rate -->
-                        <Grid Grid.Row="8">
+                        <Grid Grid.Row="10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="100"/>
                                 <ColumnDefinition Width="*"/>
@@ -289,7 +309,7 @@
                         </Grid>
 
                         <!-- ROW: Wholesale Rate + Credit Rate -->
-                        <Grid Grid.Row="10">
+                        <Grid Grid.Row="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="100"/>
                                 <ColumnDefinition Width="*"/>
@@ -306,7 +326,7 @@
                         </Grid>
 
                         <!-- Error message -->
-                        <Border Grid.Row="12"
+                        <Border Grid.Row="14"
                                 Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
                                 CornerRadius="3" Padding="8,5"
                                 Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
@@ -315,7 +335,7 @@
                         </Border>
 
                         <!-- Status message -->
-                        <Border Grid.Row="14"
+                        <Border Grid.Row="16"
                                 Background="#E8F5E9" BorderBrush="#A5D6A7" BorderThickness="1"
                                 CornerRadius="3" Padding="8,5"
                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">

@@ -19,7 +19,8 @@ public partial class ProductViewModel : BaseViewModel
     [ObservableProperty] private string  _productName  = string.Empty;
     [ObservableProperty] private string  _hsnCode      = string.Empty;
     [ObservableProperty] private string  _unit         = "Pcs";
-    [ObservableProperty] private decimal _gstPercent   = 12;
+    [ObservableProperty] private Category? _selectedCategory;
+    [ObservableProperty] private decimal _gstPercent   = 0;
     [ObservableProperty] private decimal _mrp;
     [ObservableProperty] private decimal _retailRate;
     [ObservableProperty] private decimal _wholesaleRate;
@@ -41,7 +42,8 @@ public partial class ProductViewModel : BaseViewModel
     public List<string>  Units    { get; } = new() { "Pcs", "Kg", "Ltr", "Box", "Dozen", "Ctn", "Pair", "Set", "Nos", "Mtr", "Gm" };
     public List<decimal> GstRates { get; } = new() { 0m, 3m, 5m, 12m, 18m, 28m };
 
-    public ObservableCollection<Product> Products { get; } = new();
+    public ObservableCollection<Product>  Products   { get; } = new();
+    public ObservableCollection<Category> Categories { get; } = new();
 
     public ProductViewModel(IProductService productService)
     {
@@ -55,8 +57,56 @@ public partial class ProductViewModel : BaseViewModel
     [RelayCommand]
     public async Task InitAsync()
     {
+        await LoadCategoriesAsync();
         await LoadProductsAsync();
         GenerateBarcode();
+    }
+
+    private async Task LoadCategoriesAsync()
+    {
+        try
+        {
+            var categories = await _productService.GetCategoriesAsync();
+            Categories.Clear();
+            foreach (var c in categories) Categories.Add(c);
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+    }
+
+    [RelayCommand]
+    public async Task AddCategoryAsync()
+    {
+        var dialog = new POS.Client.Views.Common.TextInputDialog(
+            "New Category", "Category name:")
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        var name = dialog.Value.Trim();
+        if (Categories.Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            SetError($"Category '{name}' already exists.");
+            return;
+        }
+
+        SetBusy(true, "Creating category…");
+        try
+        {
+            var result = await _productService.CreateCategoryAsync(name);
+            if (result.Success && result.Data != null)
+            {
+                Categories.Add(result.Data);
+                SelectedCategory = result.Data;
+                SetBusy(false, "Category created.");
+            }
+            else
+            {
+                SetError(result.Message.Length > 0 ? result.Message : "Category create failed.");
+            }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -141,7 +191,8 @@ public partial class ProductViewModel : BaseViewModel
         ProductName   = string.Empty;
         HsnCode       = string.Empty;
         Unit          = "Pcs";
-        GstPercent    = 12;
+        SelectedCategory = null;
+        GstPercent    = 0;
         Mrp           = 0;
         RetailRate    = 0;
         WholesaleRate = 0;
@@ -166,6 +217,7 @@ public partial class ProductViewModel : BaseViewModel
         ProductName   = product.Name;
         HsnCode       = product.HsnCode;
         Unit          = product.Unit.Length > 0 ? product.Unit : "Pcs";
+        SelectedCategory = Categories.FirstOrDefault(c => c.Id == product.CategoryId);
         GstPercent    = product.GstPercent;
         Mrp           = product.Mrp;
         RetailRate    = product.RetailRate;
@@ -303,6 +355,7 @@ public partial class ProductViewModel : BaseViewModel
         Barcode       = Barcode.Trim(),
         Name          = ProductName.Trim(),
         HsnCode       = HsnCode.Trim(),
+        CategoryId    = SelectedCategory?.Id ?? string.Empty,
         Unit          = Unit,
         GstPercent    = GstPercent,
         Mrp           = Mrp,

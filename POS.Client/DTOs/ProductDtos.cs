@@ -26,6 +26,9 @@ public class BackendProductDto
     [JsonPropertyName("hsn")]
     public string Hsn { get; set; } = string.Empty;
 
+    [JsonPropertyName("categoryId")]
+    public string? CategoryId { get; set; }
+
     [JsonPropertyName("unit")]
     public string Unit { get; set; } = string.Empty;
 
@@ -50,6 +53,15 @@ public class BackendProductDto
 
     [JsonPropertyName("localName")]
     public string LocalName { get; set; } = string.Empty;
+}
+
+public class BackendCategoryDto
+{
+    [JsonPropertyName("_id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
 }
 
 public class BackendPricingDto
@@ -85,6 +97,7 @@ public static class ProductMapper
             Name          = dto.Product.Name,
             Barcode       = dto.Product.Barcode,
             HsnCode       = dto.Product.Hsn,
+            CategoryId    = dto.Product.CategoryId ?? string.Empty,
             Unit          = string.IsNullOrEmpty(dto.Product.Unit) ? "Pcs" : dto.Product.Unit,
             GstPercent    = gst,
             IsActive      = dto.Product.IsActive,
@@ -100,6 +113,7 @@ public static class ProductMapper
         name          = p.Name,
         barcode       = p.Barcode,
         hsn           = p.HsnCode,
+        categoryId    = string.IsNullOrWhiteSpace(p.CategoryId) ? null : p.CategoryId,
         unit          = p.Unit,
         gstPercent    = (double)p.GstPercent,
         mrp           = (double)p.Mrp,
@@ -112,6 +126,7 @@ public static class ProductMapper
         name          = p.Name,
         barcode       = p.Barcode,
         hsn           = p.HsnCode,
+        categoryId    = string.IsNullOrWhiteSpace(p.CategoryId) ? null : p.CategoryId,
         unit          = p.Unit,
         gstPercent    = (double)p.GstPercent,
         isActive      = p.IsActive,

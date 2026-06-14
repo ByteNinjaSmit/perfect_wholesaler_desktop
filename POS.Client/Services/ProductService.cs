@@ -85,6 +85,28 @@ public class ProductService : IProductService
         };
     }
 
+    // ── Categories ─────────────────────────────────────────────────────
+
+    public async Task<List<Category>> GetCategoriesAsync()
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<List<BackendCategoryDto>>>("products/categories/list");
+        return resp?.Data?.Select(c => new Category { Id = c.Id, Name = c.Name }).ToList()
+               ?? new List<Category>();
+    }
+
+    public async Task<ApiResponse<Category>> CreateCategoryAsync(string name)
+    {
+        var httpResp = await _http.PostAsJsonAsync("products/categories", new { name });
+        var result   = await httpResp.Content.ReadFromJsonAsync<ApiResponse<BackendCategoryDto>>();
+        if (result == null) return new ApiResponse<Category> { Success = false, Message = "No response from server" };
+        return new ApiResponse<Category>
+        {
+            Success = result.Success,
+            Message = result.Message,
+            Data    = result.Data != null ? new Category { Id = result.Data.Id, Name = result.Data.Name } : null,
+        };
+    }
+
     // ── Barcode lookup (no dedicated endpoint — search + client filter) ─
 
     public async Task<Product?> GetByBarcodeAsync(string barcode)

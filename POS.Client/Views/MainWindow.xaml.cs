@@ -4,6 +4,7 @@ using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 using POS.Client.Views.Dashboard;
 using POS.Client.Views.Inventory;
+using POS.Client.Views.Parties;
 using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
@@ -42,6 +43,8 @@ public partial class MainWindow : Window
             "Inventory" => _serviceProvider.GetService(typeof(InventoryView)),
             "Products"  => _serviceProvider.GetService(typeof(ProductView)),
             "ItemList"  => _serviceProvider.GetService(typeof(ProductView)),
+            "Users"     => _serviceProvider.GetService(typeof(PartyView)),
+            "Parties"   => _serviceProvider.GetService(typeof(PartyView)),
             _ => _serviceProvider.GetService(typeof(DashboardView))
         };
     }
@@ -57,8 +60,12 @@ public partial class MainWindow : Window
             switch (e.Key)
             {
                 case Key.F2:
-                    // SalesView and PurchaseView handle F2 as Save via their own OnPreviewKeyDown
-                    if (MainContent.Content is not SalesView && MainContent.Content is not PurchaseView)
+                    // Views that handle F2 as Save via their own OnPreviewKeyDown must not be hijacked
+                    // by the global "new sale" shortcut (PreviewKeyDown tunnels parent-first).
+                    if (MainContent.Content is not SalesView
+                        && MainContent.Content is not PurchaseView
+                        && MainContent.Content is not ProductView
+                        && MainContent.Content is not PartyView)
                     {
                         _navigationService.NavigateTo("Sales");
                         e.Handled = true;

@@ -13,6 +13,10 @@ public interface IProductService
     Task<ApiResponse<Product>> UpdateAsync(Product product);
     Task<ApiResponse<bool>> DeleteAsync(string id);
 
+    // Category list for product form
+    Task<List<Category>> GetCategoriesAsync();
+    Task<ApiResponse<Category>> CreateCategoryAsync(string name);
+
     // Store-scoped inventory lookup for POS sale modal
     Task<StoreProductLookup?> GetFromStoreByBarcodeAsync(string storeId, string barcode);
     Task<List<StoreProductLookup>> SearchInStoreAsync(string storeId, string query, int limit = 10);

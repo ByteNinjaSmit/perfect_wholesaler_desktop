@@ -247,7 +247,8 @@
                     </Button>
 
                     <!-- Users (U) — Sky blue people -->
-                    <Button Style="{StaticResource SpeedLeftBtn}">
+                    <Button Style="{StaticResource SpeedLeftBtn}"
+                            Command="{Binding OpenUsersCommand}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="78"/>

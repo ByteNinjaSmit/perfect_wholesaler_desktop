@@ -7,6 +7,7 @@ public class Product
     public string Barcode { get; set; } = string.Empty;
     public string Unit { get; set; } = string.Empty;
     public string HsnCode { get; set; } = string.Empty;
+    public string CategoryId { get; set; } = string.Empty;
     public decimal Mrp { get; set; }
     public decimal RetailRate { get; set; }
     public decimal WholesaleRate { get; set; }

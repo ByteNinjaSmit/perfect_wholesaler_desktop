@@ -84,6 +84,9 @@ public partial class DashboardViewModel : BaseViewModel
     [RelayCommand]
     public void OpenStock() => _navigationService.NavigateTo("Inventory");
 
+    [RelayCommand]
+    public void OpenUsers() => _navigationService.NavigateTo("Users");
+
     private void LoadMockData()
     {
         TodaySales = 15420.50m;

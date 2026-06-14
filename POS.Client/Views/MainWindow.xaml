@@ -74,6 +74,8 @@
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dashboard"
                         Command="{Binding NavigateToDashboardCommand}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Menu"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Parties"
+                        Command="{Binding NavigateToPartiesCommand}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Reports"
                         Command="{Binding NavigateToReportsCommand}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Firms"/>
