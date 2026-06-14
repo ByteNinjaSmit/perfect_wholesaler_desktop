@@ -34,4 +34,41 @@ public class InventoryService : IInventoryService
         var resp = await _http.GetFromJsonAsync<ApiResponse<int>>($"inventory/stock/{productId}");
         return resp?.Data ?? 0;
     }
+
+    public async Task<PagedResponse<InventoryItem>> GetInventoryAsync(
+        string? storeId = null,
+        bool warehouse = false,
+        string? search = null,
+        string? stockFilter = null,
+        int page = 1,
+        int limit = 30)
+    {
+        var query = new List<string>
+        {
+            $"page={page}",
+            $"limit={limit}",
+        };
+
+        if (warehouse)
+            query.Add("warehouse=true");
+        else if (!string.IsNullOrWhiteSpace(storeId))
+            query.Add($"storeId={Uri.EscapeDataString(storeId)}");
+
+        if (!string.IsNullOrWhiteSpace(search))
+            query.Add($"search={Uri.EscapeDataString(search.Trim())}");
+
+        if (stockFilter is "low" or "out")
+            query.Add($"stockFilter={stockFilter}");
+
+        var url = $"inventory?{string.Join("&", query)}";
+        var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<InventoryItem>>(url);
+
+        return new PagedResponse<InventoryItem>
+        {
+            Items      = resp?.Data ?? new List<InventoryItem>(),
+            TotalCount = resp?.Pagination.Total ?? 0,
+            Page       = resp?.Pagination.Page ?? page,
+            PageSize   = resp?.Pagination.Limit ?? limit,
+        };
+    }
 }

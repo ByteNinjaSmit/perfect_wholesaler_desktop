@@ -61,7 +61,13 @@ public partial class SalesViewModel : BaseViewModel
     private decimal _currentAvailableQty = 0;
     private decimal _currentMrp          = 0;
     private bool    _isLiveSearching;
+
+    // Currently selected batch (null = server FIFO)
+    private string?  _currentBatchId     = null;
+    private decimal  _currentPurchaseRate = 0;
+    private decimal  _currentWholesaleRate = 0;
     private bool    _syncingLineDiscount;
+    private bool    _syncingReceived;
 
     // ── Footer ────────────────────────────────────────────────────
     [ObservableProperty] private decimal _receivedAmount;
@@ -93,13 +99,29 @@ public partial class SalesViewModel : BaseViewModel
     [ObservableProperty] private int     _todayBillCount;
     [ObservableProperty] private decimal _todayGrandTotal;
 
+    // ── Today's-Sales live filters (client-side, instant per keystroke) ──
+    [ObservableProperty] private string _filterBillNo = string.Empty;
+    [ObservableProperty] private string _filterAmount = string.Empty;
+    [ObservableProperty] private string _filterText   = string.Empty;
+    [ObservableProperty] private string _filterAny    = string.Empty;
+    [ObservableProperty] private bool   _showCreditOnly;
+
+    // Full unfiltered snapshot of today's bills; TodaySales is the filtered view.
+    private readonly List<SaleInvoice> _allTodaySales = new();
+
     public ObservableCollection<SaleInvoiceItem>    InvoiceItems         { get; } = new();
     public ObservableCollection<Customer>           CustomerSuggestions  { get; } = new();
     public ObservableCollection<StoreProductLookup> ProductSearchResults { get; } = new();
     public ObservableCollection<SaleInvoice>        TodaySales           { get; } = new();
     public List<string> BillTypes { get; } = new() { "Cash", "Credit", "UPI", "Estimate" };
 
+    [ObservableProperty] private SaleInvoice? _selectedTodaySale;
+
     private int? _selectedCustomerId;
+
+    // Set when a held draft is loaded for editing → re-save updates it in place
+    // (same bill no) instead of creating a new bill. Cleared on reset.
+    private string? _loadedDraftId;
 
     public SalesViewModel(
         IAuthService     authService,
@@ -150,20 +172,86 @@ public partial class SalesViewModel : BaseViewModel
         IsTodaySalesLoading = true;
         try
         {
-            var sales = await _salesService.GetTodayListAsync();
-            TodaySales.Clear();
-            foreach (var s in sales.OrderByDescending(s => s.BillDate))
-                TodaySales.Add(s);
-            TodayBillCount  = TodaySales.Count;
-            TodayGrandTotal = TodaySales.Sum(s => s.GrandTotal);
+            var sales = await _salesService.GetTodayListAsync(SelectedStore?.Id);
+            _allTodaySales.Clear();
+            _allTodaySales.AddRange(sales.OrderByDescending(s => s.BillDate));
+            // Header totals always reflect the full day, not the filtered view.
+            TodayBillCount  = _allTodaySales.Count;
+            TodayGrandTotal = _allTodaySales.Sum(s => s.GrandTotal);
+            ApplyTodayFilter();
         }
         catch { /* silently ignore — panel shows empty state */ }
         finally { IsTodaySalesLoading = false; }
     }
 
+    // ── Live filtering ────────────────────────────────────────────
+    partial void OnFilterBillNoChanged(string value) => ApplyTodayFilter();
+    partial void OnFilterAmountChanged(string value) => ApplyTodayFilter();
+    partial void OnFilterTextChanged(string value)   => ApplyTodayFilter();
+    partial void OnFilterAnyChanged(string value)    => ApplyTodayFilter();
+    partial void OnShowCreditOnlyChanged(bool value) => ApplyTodayFilter();
+
+    [RelayCommand]
+    public void ToggleCreditFilter() => ShowCreditOnly = !ShowCreditOnly;
+
+    [RelayCommand]
+    public void ClearTodayFilter()
+    {
+        FilterBillNo   = string.Empty;
+        FilterAmount   = string.Empty;
+        FilterText     = string.Empty;
+        FilterAny      = string.Empty;
+        ShowCreditOnly = false;
+        // setters trigger ApplyTodayFilter; ensure one final pass
+        ApplyTodayFilter();
+    }
+
+    private void ApplyTodayFilter()
+    {
+        IEnumerable<SaleInvoice> q = _allTodaySales;
+
+        const StringComparison ci = StringComparison.OrdinalIgnoreCase;
+
+        if (ShowCreditOnly)
+            q = q.Where(s => s.IsCredit
+                          || string.Equals(s.PaymentMethod, "credit", ci));
+
+        if (!string.IsNullOrWhiteSpace(FilterBillNo))
+            q = q.Where(s => (s.BillNo ?? string.Empty).Contains(FilterBillNo.Trim(), ci));
+
+        if (!string.IsNullOrWhiteSpace(FilterAmount))
+        {
+            var amt = FilterAmount.Trim();
+            q = q.Where(s => s.GrandTotal.ToString("0.##").Contains(amt)
+                          || s.GrandTotal.ToString("0").Contains(amt));
+        }
+
+        if (!string.IsNullOrWhiteSpace(FilterText))
+        {
+            var t = FilterText.Trim();
+            q = q.Where(s => (s.CustomerEnglishName ?? string.Empty).Contains(t, ci)
+                          || s.BillDate.ToString("dd/MM/yy hh:mm tt").Contains(t, ci));
+        }
+
+        if (!string.IsNullOrWhiteSpace(FilterAny))
+        {
+            var a = FilterAny.Trim();
+            q = q.Where(s => (s.DisplayLine ?? string.Empty).Contains(a, ci));
+        }
+
+        TodaySales.Clear();
+        foreach (var s in q) TodaySales.Add(s);
+    }
+
     partial void OnIsPastBillsPanelVisibleChanged(bool value)
     {
         if (value) _ = LoadTodaySalesAsync();
+    }
+
+    partial void OnSelectedStoreChanged(Store? value)
+    {
+        // Re-scope today's bills to the newly selected store.
+        if (value != null) _ = LoadTodaySalesAsync();
     }
 
     private async Task LoadStoresAsync()
@@ -247,9 +335,9 @@ public partial class SalesViewModel : BaseViewModel
                 return;
             }
 
-            // Single match — auto-add directly without pressing Add
+            // Single match — map then open batch selector
             MapLookupToEntryRow(lookup);
-            AddProduct();
+            RequestBatchSelect();
         }
         catch (Exception ex)
         {
@@ -268,6 +356,7 @@ public partial class SalesViewModel : BaseViewModel
         _currentProductUnit  = product.Unit;
         _currentAvailableQty = lookup.AvailableQty;
         _currentMrp          = pricing?.Mrp ?? 0;
+        _currentWholesaleRate = pricing?.WholesaleRate ?? 0;
 
         EntryGstPercent = product.GstPercent;
         EntryRateWithGst = IsWholesale
@@ -317,7 +406,7 @@ public partial class SalesViewModel : BaseViewModel
         _ = LiveSearchAsync(value);
     }
 
-    partial void OnIsFullSearchChanged(bool _)
+    partial void OnIsFullSearchChanged(bool value)
     {
         ProductSearchResults.Clear();
         IsSearchDropdownOpen = false;
@@ -346,9 +435,9 @@ public partial class SalesViewModel : BaseViewModel
     public void SelectSearchResult(StoreProductLookup lookup)
     {
         MapLookupToEntryRow(lookup);
-        AddProduct();
         ProductSearchResults.Clear();
         IsSearchDropdownOpen = false;
+        RequestBatchSelect();
     }
 
     partial void OnCustomerMobileChanged(string value)
@@ -368,7 +457,25 @@ public partial class SalesViewModel : BaseViewModel
 
     partial void OnReceivedAmountChanged(decimal value)
     {
-        ReturnAmount = Math.Max(0, value - GrandTotal);
+        if (_syncingReceived) return;
+
+        // Jama Rakkam cannot exceed the bill total, and cannot be negative.
+        if (value > GrandTotal)
+        {
+            _syncingReceived = true;
+            ReceivedAmount = GrandTotal;   // clamp to bill max; setter re-enters
+            _syncingReceived = false;
+            return;
+        }
+        if (value < 0)
+        {
+            _syncingReceived = true;
+            ReceivedAmount = 0;
+            _syncingReceived = false;
+            return;
+        }
+
+        ReturnAmount = Math.Max(0, GrandTotal - value);   // outstanding balance
     }
 
     partial void OnLineDiscountPercentChanged(decimal value)
@@ -397,6 +504,59 @@ public partial class SalesViewModel : BaseViewModel
     }
 
     // ═══════════════════════════════════════════════════════════════
+    // BATCH SELECTION
+    // ═══════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Fire the batch-select event. Code-behind shows the dialog and calls back.
+    /// Called after MapLookupToEntryRow() sets _currentProductId etc.
+    /// </summary>
+    private void RequestBatchSelect()
+    {
+        if (BatchSelectRequested == null)
+        {
+            // No subscriber (tests / non-UI context) — fall back to FIFO
+            AddProductFifo();
+            return;
+        }
+
+        string? storeId = IsWholesale ? null : SelectedStore?.Id;
+        BatchSelectRequested.Invoke(_currentProductId, _currentProductName, storeId, IsWholesale);
+    }
+
+    /// <summary>Called by code-behind when user picks a specific batch in the dialog.</summary>
+    public void AddProductWithBatch(InventoryBatch batch)
+    {
+        _currentBatchId      = batch.Id;
+        _currentPurchaseRate = batch.PurchaseRate;
+        // Keep product-master wholesale rate when the batch carries none.
+        _currentWholesaleRate = batch.WholesaleRate > 0 ? batch.WholesaleRate : _currentWholesaleRate;
+
+        // Selling rate always comes from the product/store pricing (set in
+        // MapLookupToEntryRow). Only fall back to the batch rate if pricing was
+        // missing AND the batch actually carries one — never clobber a valid
+        // product rate with a zero batch rate.
+        decimal batchRate = IsWholesale ? batch.WholesaleRate : batch.RetailRate;
+        if (EntryRateWithGst <= 0 && batchRate > 0)
+            EntryRateWithGst = batchRate;
+
+        // Clamp available qty to what the batch actually holds
+        _currentAvailableQty = batch.RemainingQty;
+        SelectedProductDisplay = $"{_currentProductName}  [{_currentProductUnit}]  Batch: {batch.BatchDateDisplay}  Avail: {batch.RemainingQty}";
+
+        AddProduct();
+    }
+
+    /// <summary>Called by code-behind when user presses F4/Esc (server FIFO).</summary>
+    public void AddProductFifo()
+    {
+        _currentBatchId       = null;
+        _currentPurchaseRate  = 0;
+        _currentWholesaleRate = 0;
+        AddProduct();
+    }
+
+    // ═══════════════════════════════════════════════════════════════
     // ADD PRODUCT TO GRID
     // ═══════════════════════════════════════════════════════════════
 
@@ -419,8 +579,10 @@ public partial class SalesViewModel : BaseViewModel
             return;
         }
 
-        // Merge into existing row if same product
-        var existing = InvoiceItems.FirstOrDefault(i => i.ProductId == _currentProductId);
+        // Merge into existing row only when same product AND same batch (or both FIFO)
+        var existing = InvoiceItems.FirstOrDefault(i =>
+            i.ProductId == _currentProductId &&
+            i.BatchId   == _currentBatchId);
 
         if (existing != null)
         {
@@ -447,18 +609,19 @@ public partial class SalesViewModel : BaseViewModel
     {
         decimal gstFactor = 1m + EntryGstPercent / 100m;
 
-        // User enters taxable (pre-GST) rate; Rate+GST is computed from it
-        decimal taxableRate    = EntryRateWithGst;
-        decimal rateWithGst    = Math.Round(taxableRate * gstFactor, 2);
+        // EntryRateWithGst is the GST-inclusive selling rate (retail/wholesale price).
+        // Taxable (pre-GST) base is derived by dividing out the GST factor.
+        decimal inclRate       = EntryRateWithGst;
+        decimal taxableRate    = gstFactor > 0 ? Math.Round(inclRate / gstFactor, 4) : inclRate;
 
-        // Discount on taxable base; effective rates after discount
-        decimal discAmtPerUnit = Math.Round(taxableRate * EntryDiscountPercent / 100m, 4);
-        decimal effTaxable     = taxableRate - discAmtPerUnit;
-        decimal effRateWithGst = Math.Round(effTaxable * gstFactor, 2);
+        // Discount is applied on the GST-inclusive rate; effective rates after discount
+        decimal discAmtPerUnit = Math.Round(inclRate * EntryDiscountPercent / 100m, 4);
+        decimal effRateWithGst = Math.Round(inclRate - discAmtPerUnit, 2);
+        decimal effTaxable     = gstFactor > 0 ? (inclRate - discAmtPerUnit) / gstFactor : (inclRate - discAmtPerUnit);
 
         decimal totalTaxable   = Math.Round(effTaxable * EntryQty, 2);
         decimal gstAmount      = Math.Round(totalTaxable * EntryGstPercent / 100m, 2);
-        decimal totalAmount    = Math.Round(totalTaxable + gstAmount, 2);
+        decimal totalAmount    = Math.Round((inclRate - discAmtPerUnit) * EntryQty, 2);
         decimal discAmt        = Math.Round(discAmtPerUnit * EntryQty, 2);
 
         // Disc% column = how much off MRP the customer pays (informational)
@@ -469,21 +632,25 @@ public partial class SalesViewModel : BaseViewModel
         {
             No                 = InvoiceItems.Count + 1,
             ProductId          = _currentProductId,
+            BatchId            = _currentBatchId,
+            PurchaseRate       = _currentPurchaseRate,
+            WholesaleRate      = _currentWholesaleRate,
             ProductName        = _currentProductName,
             Unit               = _currentProductUnit,
             Qty                = EntryQty,
             FreeQty            = EntryFreeQty,
             AvailableQty       = _currentAvailableQty,
             Mrp                = _currentMrp,
-            DiscountPercent    = EntryDiscountPercent,  // user's extra sale discount
-            DiscountAmount     = discAmt,               // extra discount amount
-            MrpDiscountPercent = mrpDiscPct,            // (MRP - Rate+GST) / MRP × 100
-            TaxableRate        = taxableRate,           // pre-GST rate entered by user
+            DiscountPercent    = EntryDiscountPercent,
+            DiscountAmount     = discAmt,
+            MrpDiscountPercent = mrpDiscPct,
+            MrpDiscountAmount  = Math.Round((_currentMrp - effRateWithGst) * EntryQty, 2),
+            TaxableRate        = taxableRate,
             GstPercent         = EntryGstPercent,
-            RateWithGst        = effRateWithGst,        // effective rate incl GST (after extra discount)
-            TotalTaxable       = totalTaxable,          // pre-GST base × qty
+            RateWithGst        = effRateWithGst,
+            TotalTaxable       = totalTaxable,
             TotalMrp           = Math.Round(_currentMrp * EntryQty, 2),
-            TotalAmount        = totalAmount,           // TotalTaxable + GST = Rate+GST × qty
+            TotalAmount        = totalAmount,
             GstAmount          = gstAmount,
             CgstAmount         = Math.Round(gstAmount / 2m, 2),
             SgstAmount         = Math.Round(gstAmount / 2m, 2),
@@ -494,19 +661,23 @@ public partial class SalesViewModel : BaseViewModel
     {
         item.Qty = newQty;
         decimal gstFactor      = 1m + item.GstPercent / 100m;
-        decimal discAmtPerUnit = Math.Round(item.TaxableRate * item.DiscountPercent / 100m, 4);
-        decimal effTaxable     = item.TaxableRate - discAmtPerUnit;
-        decimal effRateWithGst = Math.Round(effTaxable * gstFactor, 2);
+        // TaxableRate is the pre-GST base; reconstruct the GST-inclusive rate.
+        decimal inclRate       = Math.Round(item.TaxableRate * gstFactor, 4);
+        decimal discAmtPerUnit = Math.Round(inclRate * item.DiscountPercent / 100m, 4);
+        decimal effRateWithGst = Math.Round(inclRate - discAmtPerUnit, 2);
+        decimal effTaxable     = gstFactor > 0 ? (inclRate - discAmtPerUnit) / gstFactor : (inclRate - discAmtPerUnit);
 
         item.TotalTaxable       = Math.Round(effTaxable * newQty, 2);
         item.TotalMrp           = Math.Round(item.Mrp * newQty, 2);
         item.GstAmount          = Math.Round(item.TotalTaxable * item.GstPercent / 100m, 2);
         item.CgstAmount         = Math.Round(item.GstAmount / 2m, 2);
         item.SgstAmount         = Math.Round(item.GstAmount / 2m, 2);
-        item.TotalAmount        = Math.Round(item.TotalTaxable + item.GstAmount, 2);
+        item.TotalAmount        = Math.Round((inclRate - discAmtPerUnit) * newQty, 2);
         item.DiscountAmount     = Math.Round(discAmtPerUnit * newQty, 2);
+        item.RateWithGst        = effRateWithGst;
         item.MrpDiscountPercent = item.Mrp > 0
             ? Math.Round((item.Mrp - effRateWithGst) / item.Mrp * 100m, 2) : 0;
+        item.MrpDiscountAmount  = Math.Round((item.Mrp - effRateWithGst) * newQty, 2);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -535,6 +706,14 @@ public partial class SalesViewModel : BaseViewModel
     public event Action? FocusQtyRequested;
     public event Action? FocusRateRequested;
     public event Action<SalesPrintData>? PrintRequested;
+    public event Func<decimal, bool, PaymentSplitResult?>? ShowPaymentSplitDialog;
+
+    /// <summary>
+    /// Raised when a product has been resolved and a batch must be chosen.
+    /// Args: (productId, productName, storeId-or-null-for-wholesale, isWholesale)
+    /// Handler should call AddProductWithBatch(batch) or AddProductFifo().
+    /// </summary>
+    public event Action<string, string, string?, bool>? BatchSelectRequested;
 
     [RelayCommand]
     public void EditSelectedQty()
@@ -569,17 +748,23 @@ public partial class SalesViewModel : BaseViewModel
 
     private void LoadItemIntoEntry(SaleInvoiceItem item)
     {
-        _currentProductId    = item.ProductId;
-        _currentProductName  = item.ProductName;
-        _currentProductUnit  = item.Unit;
-        _currentAvailableQty = item.AvailableQty + item.Qty; // restore available qty
-        _currentMrp          = item.Mrp;
-        EntryGstPercent      = item.GstPercent;
-        EntryRateWithGst     = item.TaxableRate;
-        EntryDiscountPercent = item.DiscountPercent;  // restore extra sale discount
-        EntryDiscountAmount  = Math.Round(item.TaxableRate * item.DiscountPercent / 100m, 2);
-        EntryQty             = item.Qty;
-        EntryFreeQty         = item.FreeQty;
+        _currentProductId     = item.ProductId;
+        _currentBatchId       = item.BatchId;
+        _currentPurchaseRate  = item.PurchaseRate;
+        _currentWholesaleRate = item.WholesaleRate;
+        _currentProductName   = item.ProductName;
+        _currentProductUnit   = item.Unit;
+        _currentAvailableQty  = item.AvailableQty + item.Qty; // restore available qty
+        _currentMrp           = item.Mrp;
+        EntryGstPercent       = item.GstPercent;
+        // Restore the GST-inclusive rate: RateWithGst is post-discount, so add the
+        // per-unit discount back to recover the original entered rate.
+        decimal perUnitDisc   = item.Qty > 0 ? item.DiscountAmount / item.Qty : 0;
+        EntryRateWithGst      = Math.Round(item.RateWithGst + perUnitDisc, 2);
+        EntryDiscountPercent  = item.DiscountPercent;
+        EntryDiscountAmount   = Math.Round(EntryRateWithGst * item.DiscountPercent / 100m, 2);
+        EntryQty              = item.Qty;
+        EntryFreeQty          = item.FreeQty;
         SelectedProductDisplay = $"{item.ProductName}  [{item.Unit}]  Avail: {_currentAvailableQty}";
         SetStatus(string.Empty);
     }
@@ -613,7 +798,12 @@ public partial class SalesViewModel : BaseViewModel
         TotalDiscount = Math.Round(mrpDiscount + lineDiscAmt, 2);
         RoundOff      = roundOff;
         GrandTotal    = rounded;
-        ReturnAmount  = Math.Max(0, ReceivedAmount - GrandTotal);
+
+        // Jama Rakkam defaults to the full bill (its max); user may reduce manually.
+        _syncingReceived = true;
+        ReceivedAmount   = rounded;
+        _syncingReceived = false;
+        ReturnAmount     = 0;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -621,12 +811,29 @@ public partial class SalesViewModel : BaseViewModel
     // ═══════════════════════════════════════════════════════════════
 
     [RelayCommand]
-    public async Task SaveAndPrintAsync() => await SaveCoreAsync(triggerPrint: true);
+    public async Task SaveAndPrintAsync()
+    {
+        if (InvoiceItems.Count == 0) { MessageBox.Show("Add at least one product before saving.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        var result = ShowPaymentSplitDialog?.Invoke(GrandTotal, true);
+        if (result == null) return;
+        await SaveCoreAsync(triggerPrint: true, paymentResult: result);
+    }
 
     [RelayCommand]
-    public async Task SaveAsync() => await SaveCoreAsync();
+    public async Task SaveAsync()
+    {
+        if (InvoiceItems.Count == 0) { MessageBox.Show("Add at least one product before saving.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        var result = ShowPaymentSplitDialog?.Invoke(GrandTotal, false);
+        if (result == null) return;
+        await SaveCoreAsync(triggerPrint: false, paymentResult: result);
+    }
 
-    private async Task SaveCoreAsync(bool triggerPrint = false)
+    // Hold the current bill as a draft — NO inventory or money movement.
+    // It just parks the bill; viewing it later lets the user save it for real.
+    [RelayCommand]
+    public async Task HoldBillAsync() => await SaveCoreAsync(asDraft: true);
+
+    private async Task SaveCoreAsync(bool triggerPrint = false, bool asDraft = false, PaymentSplitResult? paymentResult = null)
     {
         if (InvoiceItems.Count == 0)
         {
@@ -641,21 +848,33 @@ public partial class SalesViewModel : BaseViewModel
             return;
         }
 
-        SetBusy(true, "Saving invoice…");
+        SetBusy(true, asDraft ? "Holding bill…" : "Saving invoice…");
         try
         {
-            var request = BuildCreateRequest();
-            var result  = await _salesService.CreateWithPayloadAsync(request);
+            var request = BuildCreateRequest(paymentResult);
+            request.Status = asDraft ? "draft" : "confirmed";
+
+            // Editing a loaded held draft → update in place (same bill no).
+            bool isEditingDraft = !string.IsNullOrEmpty(_loadedDraftId);
+            var result = isEditingDraft
+                ? await _salesService.UpdateWithPayloadAsync(_loadedDraftId!, request)
+                : await _salesService.CreateWithPayloadAsync(request);
 
             if (result.Success)
             {
                 var savedBillNo = result.Data?.BillNo ?? BillNo;
                 LastBillAmount  = GrandTotal;
 
-                // Snapshot print data before ResetBillAsync clears everything
-                SalesPrintData? printData = triggerPrint ? BuildPrintData(savedBillNo) : null;
+                // Draft = held bill: no print.
+                SalesPrintData? printData = (triggerPrint && !asDraft) ? BuildPrintData(savedBillNo, paymentResult) : null;
 
-                SetStatus($"Invoice saved. Bill No: {savedBillNo}");
+                SetStatus((isEditingDraft, asDraft) switch
+                {
+                    (true,  true)  => $"Held bill {savedBillNo} updated.",
+                    (true,  false) => $"Held bill {savedBillNo} confirmed & saved.",
+                    (false, true)  => $"Bill {savedBillNo} held (draft — no stock/payment posted).",
+                    (false, false) => $"Invoice saved. Bill No: {savedBillNo}",
+                });
                 await ResetBillAsync();
                 _ = LoadTodaySalesAsync();
 
@@ -674,35 +893,66 @@ public partial class SalesViewModel : BaseViewModel
         finally { SetBusy(false, string.Empty); }
     }
 
-    private SalesPrintData BuildPrintData(string billNo) => new SalesPrintData
+    private SalesPrintData BuildPrintData(string billNo, PaymentSplitResult? paymentResult = null)
     {
-        FirmName        = SelectedStore?.Name ?? "Perfect Wholesaler",
-        BillNo          = billNo,
-        BillDate        = BillDate,
-        BillType        = BillType,
-        CustomerName    = CustomerEnglishName,
-        CustomerAddress = CustomerAddress,
-        CustomerMobile  = CustomerMobile,
-        CustomerGstin   = CustomerGstin,
-        Items           = InvoiceItems.ToList(),
-        TaxableAmount   = TaxableAmount,
-        Cgst            = Cgst,
-        Sgst            = Sgst,
-        TotalDiscount   = TotalDiscount,
-        FreightCharges  = FreightCharges,
-        RoundOff        = RoundOff,
-        GrandTotal      = GrandTotal,
-        ReceivedAmount  = ReceivedAmount,
-        ReturnAmount    = ReturnAmount,
-        Narration       = Narration,
-    };
+        decimal paidTotal  = paymentResult != null ? paymentResult.CashAmount + paymentResult.BankAmount : ReceivedAmount;
+        decimal returnAmt  = Math.Max(0, GrandTotal - paidTotal);
+        return new SalesPrintData
+        {
+            FirmName        = SelectedStore?.Name ?? "Perfect Wholesaler",
+            BillNo          = billNo,
+            BillDate        = BillDate,
+            BillType        = BillType,
+            CustomerName    = CustomerEnglishName,
+            CustomerAddress = CustomerAddress,
+            CustomerMobile  = CustomerMobile,
+            CustomerGstin   = CustomerGstin,
+            Items           = InvoiceItems.ToList(),
+            TaxableAmount   = TaxableAmount,
+            Cgst            = Cgst,
+            Sgst            = Sgst,
+            TotalDiscount   = TotalDiscount,
+            FreightCharges  = FreightCharges,
+            RoundOff        = RoundOff,
+            GrandTotal      = GrandTotal,
+            ReceivedAmount  = paidTotal,
+            ReturnAmount    = returnAmt,
+            CashAmount      = paymentResult?.CashAmount ?? ReceivedAmount,
+            BankAmount      = paymentResult?.BankAmount ?? 0m,
+            Narration       = Narration,
+            PrintCount      = paymentResult?.PrintCount ?? 1,
+        };
+    }
 
-    private CreateSaleRequest BuildCreateRequest()
+    private CreateSaleRequest BuildCreateRequest(PaymentSplitResult? paymentResult = null)
     {
-        string paymentMethod = BillType.ToLower() switch { "credit" => "credit", "upi" => "upi", _ => "cash" };
+        decimal paidAmount;
+        string  paymentMethod;
+        var     paymentSplits = new List<SalePaymentSplit>();
 
-        decimal subTotal    = InvoiceItems.Sum(i => i.TotalAmount);
-        decimal lineDiscAmt = LineDiscountAmount;
+        if (paymentResult != null)
+        {
+            paidAmount = paymentResult.CashAmount + paymentResult.BankAmount;
+
+            // Build one leg per non-zero tender. Server enum allows cash|credit|upi
+            // only — UPI is the desktop's bank tender.
+            if (paymentResult.CashAmount > 0)
+                paymentSplits.Add(new SalePaymentSplit { Method = "cash", Amount = paymentResult.CashAmount });
+            if (paymentResult.BankAmount > 0)
+                paymentSplits.Add(new SalePaymentSplit { Method = "upi", Amount = paymentResult.BankAmount });
+
+            // Primary method = first leg (mirrors server). Default cash when nothing paid.
+            paymentMethod = paymentSplits.FirstOrDefault()?.Method ?? "cash";
+        }
+        else
+        {
+            paidAmount    = ReceivedAmount;
+            paymentMethod = BillType.ToLower() switch { "credit" => "credit", "upi" => "upi", _ => "cash" };
+        }
+
+        decimal returnAmount = Math.Max(0, GrandTotal - paidAmount);
+        decimal subTotal     = InvoiceItems.Sum(i => i.TotalAmount);
+        decimal lineDiscAmt  = LineDiscountAmount;
 
         return new CreateSaleRequest
         {
@@ -727,14 +977,20 @@ public partial class SalesViewModel : BaseViewModel
             IsWholesale         = IsWholesale,
             IsOnline            = false,
             PaymentMethod       = paymentMethod,
-            PaidAmount          = ReceivedAmount,
+            PaidAmount          = paidAmount,
+            PaymentSplits       = paymentSplits,
+            ReturnAmount        = returnAmount,
+            TotalMrp            = TotalMrp,
             Items = InvoiceItems.Select(item => new SaleItemPayload
             {
                 ProductId       = item.ProductId,
+                BatchId         = item.BatchId,          // null = server FIFO
                 Qty             = item.Qty,
                 FreeQty         = item.FreeQty,
                 Rate            = item.TaxableRate,
                 RetailRate      = item.RateWithGst,
+                WholesaleRate   = item.WholesaleRate,
+                PurchaseRate    = item.PurchaseRate,
                 Mrp             = item.Mrp,
                 ProductName     = item.ProductName,
                 Unit            = item.Unit,
@@ -774,6 +1030,7 @@ public partial class SalesViewModel : BaseViewModel
     public async Task ResetBillAsync()
     {
         InvoiceItems.Clear();
+        _loadedDraftId      = null;
         CustomerEnglishName = string.Empty;
         CustomerMarathiName = string.Empty;
         CustomerAddress     = string.Empty;
@@ -864,16 +1121,192 @@ public partial class SalesViewModel : BaseViewModel
     public void TogglePastBillsPanel() => IsPastBillsPanelVisible = !IsPastBillsPanelVisible;
 
     // ═══════════════════════════════════════════════════════════════
+    // LOAD SAVED BILL (eye button in Today's Sales panel)
+    // ═══════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task LoadSaleAsync(SaleInvoice? sale)
+    {
+        if (sale == null || string.IsNullOrEmpty(sale.Id)) return;
+
+        SetBusy(true, "Loading bill…");
+        try
+        {
+            var detail = await _salesService.GetDetailAsync(sale.Id);
+            if (detail == null) { SetError("Bill not found."); return; }
+
+            await ResetBillAsync();   // clear form first
+
+            // ── Header ──
+            CustomerEnglishName = detail.Customer?.Name    ?? string.Empty;
+            CustomerAddress     = detail.Customer?.Address ?? string.Empty;
+            CustomerMobile      = detail.Customer?.Mobile  ?? string.Empty;
+            CustomerGstin       = detail.Customer?.Gstin   ?? string.Empty;
+            CustomerMarathiName = detail.CustomerMarathiName;
+            CustomerAadhar      = detail.CustomerAadhar;
+            RefBillPerson       = detail.RefBillPerson;
+            RefBillNo           = detail.RefBillNo;
+            Narration           = detail.Narration;
+            IsWholesale         = detail.IsWholesale;
+            IsCredit            = detail.IsCredit;
+            BillDate            = detail.BillDate;
+            FreightCharges      = detail.FreightCharges;
+            BillType            = string.Equals(detail.BillType, "estimate", StringComparison.OrdinalIgnoreCase)
+                ? "Estimate"
+                : detail.PaymentMethod?.ToLowerInvariant() switch
+                {
+                    "credit" => "Credit",
+                    "upi"    => "UPI",
+                    _        => "Cash",
+                };
+
+            // ── Items ──
+            InvoiceItems.Clear();
+            foreach (var item in BuildItemsFromDetail(detail))
+                InvoiceItems.Add(item);
+
+            RecalculateTotals();
+
+            // Restore saved values that recalculation defaults override.
+            BillNo = detail.BillNo;
+            _syncingReceived = true;
+            ReceivedAmount = detail.PaidAmount;
+            _syncingReceived = false;
+            ReturnAmount = detail.ReturnAmount;
+
+            // Only held drafts are editable in place; confirmed bills load as a
+            // fresh copy (re-save creates a new bill).
+            _loadedDraftId = string.Equals(detail.Status, "draft", StringComparison.OrdinalIgnoreCase)
+                ? detail.Id : null;
+
+            SetStatus(_loadedDraftId != null
+                ? $"Editing held bill {detail.BillNo} — save/hold updates it."
+                : $"Viewing saved bill {detail.BillNo}");
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    // Reprint a saved bill (printer button in Today's Sales panel).
+    [RelayCommand]
+    public async Task ReprintSaleAsync(SaleInvoice? sale)
+    {
+        if (sale == null || string.IsNullOrEmpty(sale.Id)) return;
+
+        SetBusy(true, "Preparing print…");
+        try
+        {
+            var detail = await _salesService.GetDetailAsync(sale.Id);
+            if (detail == null) { SetError("Bill not found."); return; }
+            PrintRequested?.Invoke(BuildPrintDataFromDetail(detail));
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    // Cancel a saved bill (trash button in Today's Sales panel).
+    [RelayCommand]
+    public async Task DeleteSaleAsync(SaleInvoice? sale)
+    {
+        if (sale == null || string.IsNullOrEmpty(sale.Id)) return;
+
+        var confirm = MessageBox.Show(
+            $"Cancel bill {sale.BillNo}? This reverses stock and ledger entries and cannot be undone.",
+            "Cancel Sale", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        SetBusy(true, "Cancelling bill…");
+        try
+        {
+            var result = await _salesService.CancelAsync(sale.Id);
+            if (result.Success)
+            {
+                SetStatus($"Bill {sale.BillNo} cancelled.");
+                await LoadTodaySalesAsync();
+            }
+            else { SetError(result.Message); }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    private List<SaleInvoiceItem> BuildItemsFromDetail(SaleDetail detail)
+    {
+        var list = new List<SaleInvoiceItem>();
+        int no = 1;
+        foreach (var it in detail.Items)
+        {
+            decimal gstAmt = it.GstAmount;
+            list.Add(new SaleInvoiceItem
+            {
+                No                 = no++,
+                ProductId          = it.ProductId,
+                ProductName        = it.ProductName,
+                Unit               = it.Unit,
+                Qty                = it.Qty,
+                FreeQty            = it.FreeQty,
+                AvailableQty       = it.Qty,          // already sold; don't block display
+                Mrp                = it.Mrp,
+                DiscountPercent    = it.DiscountPercent,
+                DiscountAmount     = it.DiscountAmount,
+                TaxableRate        = it.Rate,
+                GstPercent         = it.GstPercent,
+                RateWithGst        = it.RetailRate,
+                TotalTaxable       = it.TaxableAmount,
+                TotalMrp           = Math.Round(it.Mrp * it.Qty, 2),
+                TotalAmount        = it.TotalAmount,
+                GstAmount          = gstAmt,
+                CgstAmount         = Math.Round(gstAmt / 2m, 2),
+                SgstAmount         = Math.Round(gstAmt / 2m, 2),
+                MrpDiscountPercent = it.Mrp > 0
+                    ? Math.Round((it.Mrp - it.RetailRate) / it.Mrp * 100m, 2) : 0,
+                MrpDiscountAmount  = Math.Round((it.Mrp - it.RetailRate) * it.Qty, 2),
+            });
+        }
+        return list;
+    }
+
+    private SalesPrintData BuildPrintDataFromDetail(SaleDetail detail)
+    {
+        var s = detail.Summary;
+        return new SalesPrintData
+        {
+            FirmName        = SelectedStore?.Name ?? "Perfect Wholesaler",
+            BillNo          = detail.BillNo,
+            BillDate        = detail.BillDate,
+            BillType        = detail.BillType,
+            CustomerName    = detail.Customer?.Name    ?? string.Empty,
+            CustomerAddress = detail.Customer?.Address ?? string.Empty,
+            CustomerMobile  = detail.Customer?.Mobile  ?? string.Empty,
+            CustomerGstin   = detail.Customer?.Gstin   ?? string.Empty,
+            Items           = BuildItemsFromDetail(detail),
+            TaxableAmount   = s?.TaxableAmount ?? 0,
+            Cgst            = s?.CgstAmount ?? 0,
+            Sgst            = s?.SgstAmount ?? 0,
+            TotalDiscount   = s?.TotalDiscountAmount ?? 0,
+            FreightCharges  = detail.FreightCharges,
+            RoundOff        = s?.RoundOff ?? 0,
+            GrandTotal      = s == null ? 0 : (s.GrandTotal > 0 ? s.GrandTotal : s.FinalAmount),
+            ReceivedAmount  = detail.PaidAmount,
+            ReturnAmount    = detail.ReturnAmount,
+            Narration       = detail.Narration,
+        };
+    }
+
+    // ═══════════════════════════════════════════════════════════════
     // HELPERS
     // ═══════════════════════════════════════════════════════════════
 
     private void ResetEntryFields()
     {
-        _currentProductId    = string.Empty;
-        _currentProductName  = string.Empty;
-        _currentProductUnit  = string.Empty;
-        _currentAvailableQty = 0;
-        _currentMrp          = 0;
+        _currentProductId     = string.Empty;
+        _currentBatchId       = null;
+        _currentPurchaseRate  = 0;
+        _currentWholesaleRate = 0;
+        _currentProductName   = string.Empty;
+        _currentProductUnit   = string.Empty;
+        _currentAvailableQty  = 0;
+        _currentMrp           = 0;
         SelectedProductDisplay = string.Empty;
         ProductSearch          = string.Empty;
         EntryQty               = 1;
@@ -885,4 +1318,24 @@ public partial class SalesViewModel : BaseViewModel
     }
 
     private void SetStatus(string msg) => StatusMessage = msg;
+
+    // ═══════════════════════════════════════════════════════════════
+    // SALE RETURN
+    // ═══════════════════════════════════════════════════════════════
+
+    /// <summary>Raised when user clicks Sale Return — passes the selected sale's id.</summary>
+    public event Action<string>? SaleReturnRequested;
+
+    [RelayCommand]
+    public void OpenSaleReturn()
+    {
+        if (SelectedTodaySale != null && !string.IsNullOrEmpty(SelectedTodaySale.Id))
+        {
+            SaleReturnRequested?.Invoke(SelectedTodaySale.Id);
+        }
+        else
+        {
+            SaleReturnRequested?.Invoke(string.Empty);
+        }
+    }
 }

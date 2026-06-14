@@ -7,6 +7,9 @@ using POS.Client.ViewModels;
 using POS.Client.Views;
 using POS.Client.Views.Auth;
 using POS.Client.Views.Dashboard;
+using POS.Client.Views.Inventory;
+using POS.Client.Views.Parties;
+using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
 
@@ -16,7 +19,7 @@ public partial class App : Application
 {
     private ServiceProvider _serviceProvider = null!;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
@@ -31,6 +34,17 @@ public partial class App : Application
         var services = new ServiceCollection();
         ConfigureServices(services, config);
         _serviceProvider = services.BuildServiceProvider();
+
+        // Try restoring persisted session — skips login if token is still valid
+        var authService = _serviceProvider.GetRequiredService<IAuthService>();
+        if (await authService.TryRestoreSessionAsync())
+        {
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+            Application.Current.MainWindow = mainWindow;
+            mainWindow.Show();
+            return;
+        }
 
         var loginWindow = _serviceProvider.GetRequiredService<LoginWindow>();
         var loggedIn = loginWindow.ShowDialog();
@@ -80,13 +94,18 @@ public partial class App : Application
         services.AddTransient<IPurchaseService, PurchaseService>();
         services.AddTransient<IInventoryService, InventoryService>();
         services.AddTransient<IStoreService, StoreService>();
+        services.AddTransient<IPartyService, PartyService>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();
         services.AddTransient<DashboardViewModel>();
         services.AddTransient<SalesViewModel>();
         services.AddTransient<PurchaseViewModel>();
+        services.AddTransient<ProductViewModel>();
+        services.AddTransient<InventoryViewModel>();
         services.AddTransient<LoginViewModel>();
+        services.AddTransient<SaleReturnViewModel>();
+        services.AddTransient<PartyViewModel>();
 
         // Views
         services.AddSingleton<MainWindow>();
@@ -94,6 +113,9 @@ public partial class App : Application
         services.AddTransient<DashboardView>();
         services.AddTransient<SalesView>();
         services.AddTransient<PurchaseView>();
+        services.AddTransient<ProductView>();
+        services.AddTransient<InventoryView>();
+        services.AddTransient<PartyView>();
 
         services.AddSingleton<IServiceProvider>(sp => sp);
     }

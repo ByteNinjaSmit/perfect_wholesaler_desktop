@@ -45,6 +45,7 @@ public class AuthService : IAuthService
 
             _token = loginResult.Data.AccessToken;
             _refreshToken = loginResult.Data.RefreshToken;
+            CredentialStore.Save(_token, _refreshToken, request.Email);
 
             // Step 2 — fetch user info from /auth/me/permissions
             // "POS" client auto-attaches the Bearer token via AuthenticatedHttpHandler
@@ -118,10 +119,61 @@ public class AuthService : IAuthService
 
             _token = result.Data.AccessToken;
             _refreshToken = result.Data.RefreshToken;
+            CredentialStore.Save(_token, _refreshToken, CurrentUser?.Email ?? "");
             return true;
         }
         catch
         {
+            return false;
+        }
+    }
+
+    public async Task<bool> TryRestoreSessionAsync()
+    {
+        var (accessToken, refreshToken, email) = CredentialStore.Load();
+        if (string.IsNullOrEmpty(accessToken)) return false;
+
+        _token = accessToken;
+        _refreshToken = refreshToken;
+
+        try
+        {
+            var meHttp = _factory.CreateClient("POS");
+            var meResponse = await meHttp.GetAsync("auth/me/permissions");
+
+            if (meResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                var refreshed = await RefreshTokenAsync();
+                if (!refreshed) return false;
+
+                meHttp = _factory.CreateClient("POS");
+                meResponse = await meHttp.GetAsync("auth/me/permissions");
+                if (!meResponse.IsSuccessStatusCode) { Logout(); return false; }
+            }
+            else if (!meResponse.IsSuccessStatusCode)
+            {
+                Logout();
+                return false;
+            }
+
+            var meResult = await meResponse.Content.ReadFromJsonAsync<ApiResponse<MeResponse>>();
+            if (meResult?.Data is null) { Logout(); return false; }
+
+            CurrentUser = new UserInfo
+            {
+                Email     = email,
+                FullName  = meResult.Data.Staff?.Name ?? email,
+                Role      = meResult.Data.RoleName,
+                FirmName  = "Perfect Wholesaler",
+                StoreId   = meResult.Data.Store?.Id ?? meResult.Data.Staff?.StoreId,
+                StoreName = meResult.Data.Store?.Name,
+            };
+            AuthStateChanged?.Invoke(this, CurrentUser);
+            return true;
+        }
+        catch
+        {
+            Logout();
             return false;
         }
     }
@@ -131,6 +183,7 @@ public class AuthService : IAuthService
         _token = null;
         _refreshToken = null;
         CurrentUser = null;
+        CredentialStore.Clear();
         AuthStateChanged?.Invoke(this, null);
     }
 }

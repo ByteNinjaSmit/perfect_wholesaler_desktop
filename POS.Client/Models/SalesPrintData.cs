@@ -1,11 +1,13 @@
+using POS.Client.Helpers;
+
 namespace POS.Client.Models;
 
 public class SalesPrintData
 {
     public string   FirmName      { get; set; } = "Perfect Wholesaler";
-    public string   FirmAddress   { get; set; } = string.Empty;
-    public string   FirmPhone     { get; set; } = string.Empty;
-    public string   FirmGstin     { get; set; } = string.Empty;
+    public string   FirmAddress   { get; set; } = "123, Main Market Road, Pune, Maharashtra 411001";
+    public string   FirmPhone     { get; set; } = "+91 98765 43210";
+    public string   FirmGstin     { get; set; } = "27AADCB2230M1Z4";
 
     public string   BillNo        { get; set; } = string.Empty;
     public DateTime BillDate      { get; set; } = DateTime.Now;
@@ -25,7 +27,12 @@ public class SalesPrintData
     public decimal FreightCharges { get; set; }
     public decimal RoundOff       { get; set; }
     public decimal GrandTotal     { get; set; }
-    public decimal ReceivedAmount { get; set; }
-    public decimal ReturnAmount   { get; set; }
-    public string  Narration      { get; set; } = string.Empty;
+    public decimal ReceivedAmount  { get; set; }
+    public decimal ReturnAmount    { get; set; }
+    public decimal CashAmount      { get; set; }
+    public decimal BankAmount      { get; set; }
+    public string  Narration       { get; set; } = string.Empty;
+    public int     PrintCount      { get; set; } = 1;
+
+    public string AmountInWords => AmountToWords.Convert(GrandTotal);
 }

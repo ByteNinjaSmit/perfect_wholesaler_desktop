@@ -6,6 +6,7 @@ public interface IAuthService
 {
     Task<AuthResponse> LoginAsync(LoginRequest request);
     Task<bool> RefreshTokenAsync();
+    Task<bool> TryRestoreSessionAsync();
     void Logout();
     bool IsAuthenticated { get; }
     string? Token { get; }

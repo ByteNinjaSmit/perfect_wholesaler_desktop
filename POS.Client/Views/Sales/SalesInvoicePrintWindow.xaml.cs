@@ -8,25 +8,41 @@ namespace POS.Client.Views.Sales;
 public partial class SalesInvoicePrintWindow : Window
 {
     private readonly SalesPrintData _data;
+    private readonly bool           _autoPrint;
 
-    public SalesInvoicePrintWindow(SalesPrintData data)
+    public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false)
     {
         InitializeComponent();
-        _data = data;
+        _data      = data;
+        _autoPrint = autoPrint;
         DataContext = data;
+
+        // Save + Print (F3): open the printer dialog automatically once laid out.
+        if (autoPrint)
+            Loaded += (_, _) => Dispatcher.BeginInvoke(
+                new Action(ShowPrintDialog),
+                System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
-    private void Print_Click(object sender, RoutedEventArgs e)
+    private void Print_Click(object sender, RoutedEventArgs e) => ShowPrintDialog();
+
+    private void ShowPrintDialog()
     {
         var dlg = new PrintDialog();
-        if (dlg.ShowDialog() != true) return;
+        if (dlg.ShowDialog() != true)
+        {
+            // User cancelled the printer dialog — close only on auto-print flow.
+            if (_autoPrint) Close();
+            return;
+        }
 
         try
         {
-            dlg.PrintTicket.PageMediaSize   = new PageMediaSize(PageMediaSizeName.ISOA5);
+            // 80mm wide thermal: 302 WPF units (80 mm at 96 DPI). Height = actual content.
+            dlg.PrintTicket.PageMediaSize   = new PageMediaSize(302, PrintRoot.ActualHeight);
             dlg.PrintTicket.PageOrientation = PageOrientation.Portrait;
         }
-        catch { /* printer may not support A5 ticket — proceed anyway */ }
+        catch { }
 
         dlg.PrintVisual(PrintRoot, $"Sale Invoice - {_data.BillNo}");
         Close();

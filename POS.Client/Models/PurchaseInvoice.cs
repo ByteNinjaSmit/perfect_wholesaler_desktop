@@ -1,11 +1,19 @@
+using System.Text.Json.Serialization;
+using POS.Client.Helpers;
+
 namespace POS.Client.Models;
 
 public class PurchaseInvoice
 {
-    public int Id { get; set; }
+    [JsonPropertyName("_id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("referenceNumber")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
     public string BillNo { get; set; } = string.Empty;
     public DateTime BillDate { get; set; } = DateTime.Now;
     public string StateType { get; set; } = "Within State";
+    public string Status { get; set; } = "confirmed";
 
     public int? SupplierId { get; set; }
     public string SupplierName { get; set; } = string.Empty;
@@ -29,4 +37,14 @@ public class PurchaseInvoice
     public string BillType { get; set; } = "Credit";
 
     public List<PurchaseInvoiceItem> Items { get; set; } = new();
+
+    [JsonIgnore]
+    public string DisplayLine
+    {
+        get
+        {
+            string namePart = !string.IsNullOrWhiteSpace(SupplierName) ? $" {SupplierName}" : string.Empty;
+            return $"(PUR)Bill No: {BillNo}{namePart} DT:. {BillDate:dd/MM/yy hh:mm tt} Rs.{GrandTotal:0.##}";
+        }
+    }
 }

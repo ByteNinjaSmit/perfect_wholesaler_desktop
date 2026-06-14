@@ -1,0 +1,96 @@
+using System.Text.Json.Serialization;
+using POS.Client.Helpers;
+
+namespace POS.Client.Models;
+
+/// <summary>
+/// Full sale returned by GET /sales/:id (header + line items). Shaped to the
+/// backend response so it can be loaded back into the entry form for viewing.
+/// </summary>
+public class SaleDetail
+{
+    [JsonPropertyName("_id")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("storeId")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string StoreId { get; set; } = string.Empty;
+
+    [JsonPropertyName("billNo")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string BillNo { get; set; } = string.Empty;
+
+    [JsonPropertyName("billDate")]
+    public DateTime BillDate { get; set; } = DateTime.Now;
+
+    [JsonPropertyName("billType")]
+    public string BillType { get; set; } = "invoice";
+
+    [JsonPropertyName("status")]
+    public string Status { get; set; } = "confirmed";
+
+    [JsonPropertyName("isWholesale")]
+    public bool IsWholesale { get; set; }
+
+    [JsonPropertyName("isCredit")]
+    public bool IsCredit { get; set; }
+
+    [JsonPropertyName("paymentMethod")]
+    public string PaymentMethod { get; set; } = "cash";
+
+    [JsonPropertyName("paidAmount")]
+    public decimal PaidAmount { get; set; }
+
+    [JsonPropertyName("returnAmount")]
+    public decimal ReturnAmount { get; set; }
+
+    [JsonPropertyName("freightCharges")]
+    public decimal FreightCharges { get; set; }
+
+    [JsonPropertyName("customerMarathiName")]
+    public string CustomerMarathiName { get; set; } = string.Empty;
+
+    [JsonPropertyName("customerAadhar")]
+    public string CustomerAadhar { get; set; } = string.Empty;
+
+    [JsonPropertyName("refBillPerson")]
+    public string RefBillPerson { get; set; } = string.Empty;
+
+    [JsonPropertyName("refBillNo")]
+    public string RefBillNo { get; set; } = string.Empty;
+
+    [JsonPropertyName("narration")]
+    public string Narration { get; set; } = string.Empty;
+
+    [JsonPropertyName("customer")]
+    public SaleCustomerNested? Customer { get; set; }
+
+    [JsonPropertyName("summary")]
+    public SaleSummaryNested? Summary { get; set; }
+
+    [JsonPropertyName("items")]
+    public List<SaleDetailItem> Items { get; set; } = new();
+}
+
+public class SaleDetailItem
+{
+    // productId may be a populated object { _id, name, ... } or a plain id string.
+    [JsonPropertyName("productId")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string ProductId { get; set; } = string.Empty;
+
+    [JsonPropertyName("productName")] public string  ProductName { get; set; } = string.Empty;
+    [JsonPropertyName("unit")]        public string  Unit        { get; set; } = string.Empty;
+    [JsonPropertyName("qty")]         public decimal Qty         { get; set; }
+    [JsonPropertyName("freeQty")]     public decimal FreeQty     { get; set; }
+    [JsonPropertyName("mrp")]         public decimal Mrp         { get; set; }
+    [JsonPropertyName("rate")]        public decimal Rate        { get; set; }   // pre-GST taxable rate
+    [JsonPropertyName("retailRate")]  public decimal RetailRate  { get; set; }   // rate incl GST
+    [JsonPropertyName("gstPercent")]  public decimal GstPercent  { get; set; }
+    [JsonPropertyName("discountPercent")] public decimal DiscountPercent { get; set; }
+    [JsonPropertyName("discountAmount")]  public decimal DiscountAmount  { get; set; }
+    [JsonPropertyName("taxableAmount")]   public decimal TaxableAmount   { get; set; }
+    [JsonPropertyName("gstAmount")]       public decimal GstAmount       { get; set; }
+    [JsonPropertyName("totalAmount")]     public decimal TotalAmount     { get; set; }
+}

@@ -7,10 +7,16 @@ public interface ISalesService
 {
     Task<ApiResponse<SaleInvoice>> CreateAsync(SaleInvoice invoice);
     Task<ApiResponse<SaleInvoice>> CreateWithPayloadAsync(CreateSaleRequest request);
+    Task<ApiResponse<SaleInvoice>> UpdateWithPayloadAsync(string id, CreateSaleRequest request);
     Task<SaleInvoice?> GetByIdAsync(int id);
+    Task<SaleDetail?> GetDetailAsync(string id);
+    Task<ApiResponse<SaleInvoice>> CancelAsync(string id);
     Task<SaleInvoice?> GetByBillNoAsync(string billNo);
     Task<PagedResponse<SaleInvoice>> GetAllAsync(DateTime? from = null, DateTime? to = null, int page = 1, int pageSize = 50);
     Task<ApiResponse<SaleInvoice>> UpdateAsync(SaleInvoice invoice);
     Task<string> GetNextBillNoAsync();
-    Task<List<SaleInvoice>> GetTodayListAsync();
+    Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null);
+    Task<SaleForReturn?> GetSaleForReturnAsync(string saleId);
+    Task<List<SaleForReturn>> GetEligibleSalesAsync(string search, int limit = 15);
+    Task<ApiResponse<object>> CreateSaleReturnAsync(CreateSaleReturnRequest request);
 }

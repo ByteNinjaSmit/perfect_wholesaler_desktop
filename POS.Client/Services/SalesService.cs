@@ -31,10 +31,30 @@ public class SalesService : ISalesService
                ?? new ApiResponse<SaleInvoice> { Success = false };
     }
 
+    public async Task<ApiResponse<SaleInvoice>> UpdateWithPayloadAsync(string id, CreateSaleRequest request)
+    {
+        var resp = await _http.PutAsJsonAsync($"sales/{Uri.EscapeDataString(id)}", request);
+        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>()
+               ?? new ApiResponse<SaleInvoice> { Success = false };
+    }
+
     public async Task<SaleInvoice?> GetByIdAsync(int id)
     {
         var resp = await _http.GetFromJsonAsync<ApiResponse<SaleInvoice>>($"sales/{id}");
         return resp?.Data;
+    }
+
+    public async Task<SaleDetail?> GetDetailAsync(string id)
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<SaleDetail>>($"sales/{Uri.EscapeDataString(id)}");
+        return resp?.Data;
+    }
+
+    public async Task<ApiResponse<SaleInvoice>> CancelAsync(string id)
+    {
+        var resp = await _http.PostAsync($"sales/{Uri.EscapeDataString(id)}/cancel", null);
+        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>()
+               ?? new ApiResponse<SaleInvoice> { Success = false };
     }
 
     public async Task<SaleInvoice?> GetByBillNoAsync(string billNo)
@@ -65,11 +85,36 @@ public class SalesService : ISalesService
         return resp?.Data ?? string.Empty;
     }
 
-    public async Task<List<SaleInvoice>> GetTodayListAsync()
+    public async Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null)
     {
         var today = DateTime.Today;
-        var url   = $"sales?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}&pageSize=200";
+        var url   = $"sales?dateFrom={today:yyyy-MM-dd}&dateTo={today:yyyy-MM-dd}&limit=200";
+        if (!string.IsNullOrEmpty(storeId))
+            url += $"&storeId={Uri.EscapeDataString(storeId)}";
         var resp  = await _http.GetFromJsonAsync<PaginatedApiResponse<SaleInvoice>>(url);
         return resp?.Data ?? [];
+    }
+
+    public async Task<SaleForReturn?> GetSaleForReturnAsync(string saleId)
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<SaleForReturn>>(
+            $"returns/sales/from-sale/{Uri.EscapeDataString(saleId)}");
+        return resp?.Data;
+    }
+
+    public async Task<List<SaleForReturn>> GetEligibleSalesAsync(string search, int limit = 15)
+    {
+        var url  = $"returns/sales/eligible?limit={limit}";
+        if (!string.IsNullOrWhiteSpace(search))
+            url += $"&search={Uri.EscapeDataString(search)}";
+        var resp = await _http.GetFromJsonAsync<ApiResponse<List<SaleForReturn>>>(url);
+        return resp?.Data ?? new List<SaleForReturn>();
+    }
+
+    public async Task<ApiResponse<object>> CreateSaleReturnAsync(CreateSaleReturnRequest request)
+    {
+        var resp = await _http.PostAsJsonAsync("returns/sales", request);
+        return await resp.Content.ReadFromJsonAsync<ApiResponse<object>>()
+               ?? new ApiResponse<object> { Success = false };
     }
 }

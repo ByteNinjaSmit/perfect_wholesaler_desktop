@@ -175,7 +175,8 @@
                     </Button>
 
                     <!-- Item List (I) — Coral clipboard -->
-                    <Button Style="{StaticResource SpeedLeftBtn}">
+                    <Button Style="{StaticResource SpeedLeftBtn}"
+                            Command="{Binding OpenItemListCommand}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="78"/>
@@ -246,7 +247,8 @@
                     </Button>
 
                     <!-- Users (U) — Sky blue people -->
-                    <Button Style="{StaticResource SpeedLeftBtn}">
+                    <Button Style="{StaticResource SpeedLeftBtn}"
+                            Command="{Binding OpenUsersCommand}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="78"/>
@@ -395,7 +397,7 @@
                         </Border>
 
                         <DataGrid Grid.Row="1"
-                                  ItemsSource="{Binding StockItems}"
+                                  ItemsSource="{Binding Products}"
                                   IsReadOnly="True" AutoGenerateColumns="False"
                                   GridLinesVisibility="All"
                                   HorizontalGridLinesBrush="#E0E0E0"
@@ -421,10 +423,13 @@
                                 </Style>
                             </DataGrid.ColumnHeaderStyle>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="ID"    Binding="{Binding Id}"    Width="80"/>
-                                <DataGridTextColumn Header="Name"  Binding="{Binding Name}"  Width="*"/>
-                                <DataGridTextColumn Header="Batch" Binding="{Binding Batch}" Width="150"/>
-                                <DataGridTemplateColumn Header="Stock" Width="90">
+                                <DataGridTextColumn Header="ID"       Binding="{Binding Id}"       Width="70"/>
+                                <DataGridTextColumn Header="Name"     Binding="{Binding Name}"     Width="*"/>
+                                <DataGridTextColumn Header="Barcode"  Binding="{Binding Barcode}"  Width="130"/>
+                                <DataGridTextColumn Header="Unit"     Binding="{Binding Unit}"     Width="70"/>
+                                <DataGridTextColumn Header="MRP"      Binding="{Binding Mrp, StringFormat='{}{0:0.##}'}"        Width="80"/>
+                                <DataGridTextColumn Header="Rate"     Binding="{Binding RetailRate, StringFormat='{}{0:0.##}'}" Width="80"/>
+                                <DataGridTemplateColumn Header="Stock" Width="80">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Stock}"
@@ -435,7 +440,7 @@
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="#1A1A1A"/>
                                                         <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsNegative}" Value="True">
+                                                            <DataTrigger Binding="{Binding IsNegativeStock}" Value="True">
                                                                 <Setter Property="Foreground" Value="Red"/>
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding Stock}" Value="0">

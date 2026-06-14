@@ -1,20 +1,45 @@
 using System.Text.Json.Serialization;
+using POS.Client.Helpers;
 
 namespace POS.Client.Models;
 
 public class SaleInvoice
 {
+    [JsonPropertyName("_id")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
     public string Id { get; set; } = string.Empty;
+
+    [JsonConverter(typeof(FlexibleStringConverter))]
     public string StoreId { get; set; } = string.Empty;
+
+    [JsonConverter(typeof(FlexibleStringConverter))]
     public string BillNo { get; set; } = string.Empty;
     public DateTime BillDate { get; set; } = DateTime.Now;
     public string BillType { get; set; } = "invoice";
+
+    [JsonPropertyName("status")]
+    public string Status { get; set; } = "confirmed";   // draft | confirmed | cancelled
     public DateTime? DueDate { get; set; }
     public bool IsWholesale { get; set; }
     public bool IsCredit { get; set; }
     public bool IsOnline { get; set; }
 
-    // Customer info
+    // Customer info — server nests under "customer": { name, mobile, address, gstin }.
+    // Write-only JSON setter fills the flat display props below; props stay settable
+    // so WPF (Run.Text binds TwoWay by default) does not throw on a read-only target.
+    [JsonPropertyName("customer")]
+    public SaleCustomerNested? CustomerObj
+    {
+        set
+        {
+            if (value == null) return;
+            CustomerEnglishName = value.Name;
+            CustomerAddress     = value.Address;
+            CustomerMobile      = value.Mobile;
+            CustomerGstin       = value.Gstin;
+        }
+    }
+
     public string CustomerEnglishName { get; set; } = string.Empty;
     public string CustomerMarathiName { get; set; } = string.Empty;
     public string CustomerAddress { get; set; } = string.Empty;
@@ -40,12 +65,67 @@ public class SaleInvoice
     public decimal RoundOff { get; set; }
     public decimal GrandTotal { get; set; }
 
+    // Server nests money totals under "summary"; fill flat GrandTotal for display.
+    [JsonPropertyName("summary")]
+    public SaleSummaryNested? SummaryObj
+    {
+        set
+        {
+            if (value == null) return;
+            GrandTotal = value.GrandTotal > 0 ? value.GrandTotal : value.FinalAmount;
+            TaxableAmount = value.TaxableAmount;
+            RoundOff      = value.RoundOff;
+        }
+    }
+
     // Payment
     public string PaymentMethod { get; set; } = "cash";
     public decimal ReceivedAmount { get; set; }
     public decimal ReturnAmount { get; set; }
 
     public List<SaleInvoiceItem> Items { get; set; } = new();
+
+    // Compact single-line label for the Today's-Sales panel, e.g.
+    //   (SALE)Bill No: 3 DT:. 14/04/26 02:27 PM Rs.280
+    //   ([E] SALE)Bill No: 1 ani DT:. 14/04/26 02:27 PM Rs.2000
+    [JsonIgnore]
+    public string DisplayLine
+    {
+        get
+        {
+            string type = string.Equals(BillType, "estimate", StringComparison.OrdinalIgnoreCase)
+                ? "[E] SALE" : "SALE";
+            string name = CustomerEnglishName;
+            bool hasName = !string.IsNullOrWhiteSpace(name)
+                           && !name.Equals("Walk-in", StringComparison.OrdinalIgnoreCase)
+                           && !name.Equals("Walk-in Customer", StringComparison.OrdinalIgnoreCase);
+            string namePart = hasName ? $" {name}" : string.Empty;
+            return $"({type})Bill No: {BillNo}{namePart} DT:. {BillDate:dd/MM/yy hh:mm tt} Rs.{GrandTotal:0.##}";
+        }
+    }
+}
+
+// Nested shapes returned by the backend on GET /sales (read-only display).
+public class SaleCustomerNested
+{
+    [JsonPropertyName("name")]    public string Name    { get; set; } = string.Empty;
+    [JsonPropertyName("mobile")]  public string Mobile  { get; set; } = string.Empty;
+    [JsonPropertyName("address")] public string Address { get; set; } = string.Empty;
+    [JsonPropertyName("gstin")]   public string Gstin   { get; set; } = string.Empty;
+}
+
+public class SaleSummaryNested
+{
+    [JsonPropertyName("grandTotal")]            public decimal GrandTotal            { get; set; }
+    [JsonPropertyName("finalAmount")]           public decimal FinalAmount           { get; set; }
+    [JsonPropertyName("taxableAmount")]         public decimal TaxableAmount         { get; set; }
+    [JsonPropertyName("roundOff")]              public decimal RoundOff              { get; set; }
+    [JsonPropertyName("cgstAmount")]            public decimal CgstAmount            { get; set; }
+    [JsonPropertyName("sgstAmount")]            public decimal SgstAmount            { get; set; }
+    [JsonPropertyName("cessAmount")]            public decimal CessAmount            { get; set; }
+    [JsonPropertyName("totalDiscountAmount")]   public decimal TotalDiscountAmount   { get; set; }
+    [JsonPropertyName("overallDiscountPercent")]public decimal OverallDiscountPercent{ get; set; }
+    [JsonPropertyName("overallDiscountAmount")] public decimal OverallDiscountAmount { get; set; }
 }
 
 // Shape sent to POST /sales
@@ -99,11 +179,35 @@ public class CreateSaleRequest
     [JsonPropertyName("paidAmount")]
     public decimal PaidAmount { get; set; }
 
+    // Hybrid-payment legs (cash/upi). Server records each leg; primary method
+    // = first leg. Empty = single-tender (falls back to PaymentMethod/PaidAmount).
+    [JsonPropertyName("paymentSplits")]
+    public List<SalePaymentSplit> PaymentSplits { get; set; } = new();
+
+    [JsonPropertyName("returnAmount")]
+    public decimal ReturnAmount { get; set; }
+
+    [JsonPropertyName("totalMrp")]
+    public decimal TotalMrp { get; set; }
+
     [JsonPropertyName("items")]
     public List<SaleItemPayload> Items { get; set; } = new();
 
     [JsonPropertyName("summary")]
     public SaleSummaryPayload Summary { get; set; } = new();
+
+    [JsonPropertyName("status")]
+    public string Status { get; set; } = "confirmed";   // "draft" = held bill
+}
+
+// One settled payment leg. method must match server enum: cash | credit | upi.
+public class SalePaymentSplit
+{
+    [JsonPropertyName("method")]
+    public string Method { get; set; } = "cash";
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
 }
 
 public class SaleCustomerPayload
@@ -126,6 +230,9 @@ public class SaleItemPayload
     [JsonPropertyName("productId")]
     public string ProductId { get; set; } = string.Empty;
 
+    [JsonPropertyName("batchId")]
+    public string? BatchId { get; set; }  // null = server-side FIFO
+
     [JsonPropertyName("qty")]
     public decimal Qty { get; set; }
 
@@ -137,6 +244,12 @@ public class SaleItemPayload
 
     [JsonPropertyName("retailRate")]
     public decimal RetailRate { get; set; }
+
+    [JsonPropertyName("wholesaleRate")]
+    public decimal WholesaleRate { get; set; }
+
+    [JsonPropertyName("purchaseRate")]
+    public decimal PurchaseRate { get; set; }
 
     [JsonPropertyName("mrp")]
     public decimal Mrp { get; set; }
