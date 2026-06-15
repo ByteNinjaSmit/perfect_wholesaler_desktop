@@ -212,8 +212,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     {
         try
         {
-            await Task.Delay(180, ct);
-            var results = await _salesService.GetEligibleSalesListAsync(query, null, 20);
+            await Task.Delay(70, ct);
+            var results = await _salesService.GetEligibleSalesListAsync(query, null, 15);
             if (ct.IsCancellationRequested) return;
             SearchResults.Clear();
             foreach (var r in results) SearchResults.Add(r);
@@ -373,7 +373,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     {
         try
         {
-            await Task.Delay(180, ct);
+            await Task.Delay(90, ct);
             var results = await _productService.SearchAsync(query);
             if (ct.IsCancellationRequested) return;
             ExchangeSearchResults.Clear();

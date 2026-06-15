@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using POS.Client.Helpers;
 
 namespace POS.Client.Models;
 
@@ -7,7 +8,9 @@ public class SaleForReturn
     [JsonPropertyName("_id")]
     public string Id { get; set; } = string.Empty;
 
+    // Server emits billNo as a number → accept number or string.
     [JsonPropertyName("billNo")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
     public string BillNo { get; set; } = string.Empty;
 
     [JsonPropertyName("billDate")]

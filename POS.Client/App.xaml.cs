@@ -27,10 +27,14 @@ public partial class App : Application
         // Prevent WPF auto-shutdown when LoginWindow closes (no open windows momentarily)
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
-        var config = new ConfigurationBuilder()
+        var configBuilder = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: false)
-            .Build();
+            .AddJsonFile("appsettings.json", optional: false);
+#if !DEBUG
+        // Release builds overlay production settings (points at live backend)
+        configBuilder.AddJsonFile("appsettings.Production.json", optional: true);
+#endif
+        var config = configBuilder.Build();
 
         var services = new ServiceCollection();
         ConfigureServices(services, config);
