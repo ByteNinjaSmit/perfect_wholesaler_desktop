@@ -151,8 +151,15 @@ public partial class PaymentSplitDialog : Window
             Close();
             e.Handled = true;
         }
-        else if (e.Key == Key.Enter && e.Source is not TextBox)
+        else if (e.Key == Key.Enter)
         {
+            // Enter saves from anywhere in the dialog, including the amount
+            // text boxes (commit their pending edit before reading values).
+            if (e.OriginalSource is TextBox tb)
+            {
+                var binding = tb.GetBindingExpression(TextBox.TextProperty);
+                binding?.UpdateSource();
+            }
             Save_Click(this, new RoutedEventArgs());
             e.Handled = true;
         }

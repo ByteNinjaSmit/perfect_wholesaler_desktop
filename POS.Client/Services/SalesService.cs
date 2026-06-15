@@ -34,16 +34,61 @@ public class SalesService : ISalesService
     // Preferred — sends CreateSaleRequest (backend-shaped payload).
     public async Task<ApiResponse<SaleInvoice>> CreateWithPayloadAsync(CreateSaleRequest request)
     {
-        var resp = await _http.PostAsJsonAsync("sales", request);
-        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>()
-               ?? new ApiResponse<SaleInvoice> { Success = false };
+        var resp = await _http.PostAsJsonAsync("sales", request, WriteOpts);
+        return await ReadSaleResponseAsync(resp);
     }
 
     public async Task<ApiResponse<SaleInvoice>> UpdateWithPayloadAsync(string id, CreateSaleRequest request)
     {
-        var resp = await _http.PutAsJsonAsync($"sales/{Uri.EscapeDataString(id)}", request);
-        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>()
-               ?? new ApiResponse<SaleInvoice> { Success = false };
+        var resp = await _http.PutAsJsonAsync($"sales/{Uri.EscapeDataString(id)}", request, WriteOpts);
+        return await ReadSaleResponseAsync(resp);
+    }
+
+    // Parses the sale response. On failure, unwraps the server's validation
+    // payload ({ message, details: [{ field, message }] }) so the caller can
+    // show the exact offending field instead of a bare "Validation failed".
+    private static async Task<ApiResponse<SaleInvoice>> ReadSaleResponseAsync(HttpResponseMessage resp)
+    {
+        if (!resp.IsSuccessStatusCode)
+        {
+            var raw = await resp.Content.ReadAsStringAsync();
+            string message = $"Server returned {(int)resp.StatusCode}.";
+            try
+            {
+                var err = JsonSerializer.Deserialize<ApiErrorBody>(raw);
+                if (err != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(err.Message)) message = err.Message!;
+                    if (err.Details is { Count: > 0 })
+                    {
+                        var fields = string.Join("; ", err.Details.Select(d =>
+                            string.IsNullOrWhiteSpace(d.Field)
+                                ? d.Message
+                                : $"{d.Field}: {d.Message}"));
+                        message = $"{message} — {fields}";
+                    }
+                }
+            }
+            catch { /* non-JSON body */ }
+            return new ApiResponse<SaleInvoice> { Success = false, Message = message, StatusCode = (int)resp.StatusCode };
+        }
+
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>();
+        if (parsed != null) { parsed.Success = true; return parsed; }
+        return new ApiResponse<SaleInvoice> { Success = true, StatusCode = (int)resp.StatusCode };
+    }
+
+    // Minimal shape of the server's error envelope (errorHandler.middleware).
+    private sealed class ApiErrorBody
+    {
+        [JsonPropertyName("message")] public string? Message { get; set; }
+        [JsonPropertyName("details")] public List<FieldError>? Details { get; set; }
+    }
+
+    private sealed class FieldError
+    {
+        [JsonPropertyName("field")]   public string? Field   { get; set; }
+        [JsonPropertyName("message")] public string? Message { get; set; }
     }
 
     public async Task<SaleInvoice?> GetByIdAsync(int id)
