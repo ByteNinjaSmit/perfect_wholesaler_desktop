@@ -474,7 +474,8 @@
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Bulk Barcode"
                             Command="{Binding OpenBulkBarcodeCommand}"/>
                     <Button Style="{StaticResource GreenBorderBtn}" Content="SMS"/>
-                    <Button Style="{StaticResource GreenBorderBtn}" Content="Sale Return"/>
+                    <Button Style="{StaticResource GreenBorderBtn}" Content="Sale Return"
+                            Command="{Binding OpenSaleReturnCommand}"/>
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Purchase Return"
                             Command="{Binding OpenPurchaseReturnCommand}"/>
                 </StackPanel>

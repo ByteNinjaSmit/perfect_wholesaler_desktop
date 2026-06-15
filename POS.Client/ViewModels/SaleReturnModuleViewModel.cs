@@ -1,0 +1,861 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using POS.Client.Models;
+using POS.Client.Services.Interfaces;
+
+namespace POS.Client.ViewModels;
+
+// ── Returned line (inventory IN, refund value) ───────────────────────────────
+public partial class SaleReturnLine : ObservableObject
+{
+    public int     No           { get; set; }
+    public string  ProductId    { get; set; } = string.Empty;
+    public string  ProductName  { get; set; } = string.Empty;
+    public string  Unit         { get; set; } = string.Empty;
+    public decimal SoldQty      { get; set; }
+    public decimal ReturnedQty  { get; set; }
+    public decimal RemainingQty { get; set; }
+    public decimal PerUnitTotal { get; set; }   // GST-inclusive per-unit value
+    public decimal Rate         { get; set; }   // pre-GST selling rate
+    public decimal GstPercent   { get; set; }
+    public decimal Mrp          { get; set; }
+
+    [ObservableProperty] private decimal _returnQty;
+    [ObservableProperty] private decimal _returnAmount;
+
+    public event Action? Changed;
+
+    partial void OnReturnQtyChanged(decimal value)
+    {
+        if (value < 0)            { ReturnQty = 0;            return; }
+        if (value > RemainingQty) { ReturnQty = RemainingQty; return; }
+        ReturnAmount = Math.Round(PerUnitTotal * ReturnQty, 2);
+        Changed?.Invoke();
+    }
+}
+
+// ── Exchange line (inventory OUT, new sale value) ────────────────────────────
+public partial class SaleReturnExchangeLine : ObservableObject
+{
+    public int    No          { get; set; }
+    public string ProductId   { get; set; } = string.Empty;
+    public string ProductName { get; set; } = string.Empty;
+    public string Unit        { get; set; } = string.Empty;
+    public decimal AvailableQty { get; set; }
+    public decimal Mrp         { get; set; }
+
+    [ObservableProperty] private decimal _qty = 1;
+    [ObservableProperty] private decimal _rate;            // pre-GST selling rate
+    [ObservableProperty] private decimal _retailRate;
+    [ObservableProperty] private decimal _gstPercent;
+    [ObservableProperty] private decimal _discountPercent;
+    [ObservableProperty] private decimal _amount;          // GST-incl line total
+
+    public event Action? Changed;
+
+    partial void OnQtyChanged(decimal v)             => Recalc();
+    partial void OnRateChanged(decimal v)            => Recalc();
+    partial void OnGstPercentChanged(decimal v)      => Recalc();
+    partial void OnDiscountPercentChanged(decimal v) => Recalc();
+
+    private void Recalc()
+    {
+        decimal eff = Rate * (1m - DiscountPercent / 100m);
+        Amount = Math.Round(eff * (1m + GstPercent / 100m) * Qty, 2);
+        Changed?.Invoke();
+    }
+}
+
+// ── SaleReturnModuleViewModel ─────────────────────────────────────────────────
+public partial class SaleReturnModuleViewModel : BaseViewModel
+{
+    private readonly ISalesService   _salesService;
+    private readonly IProductService _productService;
+
+    // ── Live clock ────────────────────────────────────────────────────────────
+    [ObservableProperty] private string _currentDateTime = DateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
+
+    // ── Sale reference search ───────────────────────────────────────────────────
+    [ObservableProperty] private string _searchQuery = string.Empty;
+    [ObservableProperty] private bool   _isSearchDropdownOpen;
+    [ObservableProperty] private bool   _isSearching;
+    public ObservableCollection<EligibleSale> SearchResults { get; } = new();
+
+    // ── Loaded sale header ──────────────────────────────────────────────────────
+    [ObservableProperty] private bool    _isSaleLoaded;
+    [ObservableProperty] private string  _originalSaleId   = string.Empty;
+    [ObservableProperty] private string  _originalBillNo   = string.Empty;
+    [ObservableProperty] private string  _originalBillDate = string.Empty;
+    [ObservableProperty] private string  _customerName     = string.Empty;
+    [ObservableProperty] private string  _customerMobile   = string.Empty;
+    [ObservableProperty] private string  _customerGstin    = string.Empty;
+    [ObservableProperty] private string  _customerAddress  = string.Empty;
+    [ObservableProperty] private decimal _originalTotal;
+    [ObservableProperty] private string  _saleType = string.Empty;
+    private bool _hasCustomer;
+
+    // ── Mode + config ───────────────────────────────────────────────────────────
+    [ObservableProperty] private string   _mode             = "refund";   // refund | exchange
+    [ObservableProperty] private bool      _isExchangeMode;
+    [ObservableProperty] private string    _returnType       = "invoice";
+    [ObservableProperty] private DateTime  _returnDate       = DateTime.Now;
+    [ObservableProperty] private string    _reason           = string.Empty;
+    [ObservableProperty] private string    _reasonCode       = "other";
+    [ObservableProperty] private string    _damageDisposition = "restock";
+    [ObservableProperty] private string    _referenceNumber  = string.Empty;
+
+    // ── Settlement ──────────────────────────────────────────────────────────────
+    [ObservableProperty] private string  _settlementType  = "cash";
+    [ObservableProperty] private string  _refundMode      = "cash";
+    [ObservableProperty] private string  _settlementNotes = string.Empty;
+
+    // ── Overall discounts ───────────────────────────────────────────────────────
+    [ObservableProperty] private decimal _overallDiscountPercent;
+    [ObservableProperty] private decimal _overallDiscountAmount;
+    [ObservableProperty] private decimal _exOverallDiscountPercent;
+    [ObservableProperty] private decimal _exOverallDiscountAmount;
+    private bool _syncDisc, _syncExDisc;
+
+    // ── Computed totals ─────────────────────────────────────────────────────────
+    [ObservableProperty] private decimal _returnTotalQty;
+    [ObservableProperty] private decimal _returnTaxable;
+    [ObservableProperty] private decimal _returnGst;
+    [ObservableProperty] private decimal _returnFinal;
+    [ObservableProperty] private decimal _exchangeTotalQty;
+    [ObservableProperty] private decimal _exchangeFinal;
+    [ObservableProperty] private decimal _priceDifference;
+
+    // ── Derived engine state (read-only display) ───────────────────────────────
+    [ObservableProperty] private string  _computedReturnMode = "refund";
+    [ObservableProperty] private string  _computedDirection  = "refund_to_customer";
+    [ObservableProperty] private decimal _settlementAmount;
+    [ObservableProperty] private string  _settlementSummary  = string.Empty;
+
+    // ── Exchange product search ─────────────────────────────────────────────────
+    [ObservableProperty] private string _exchangeSearch = string.Empty;
+    [ObservableProperty] private bool   _isExchangeDropdownOpen;
+    public ObservableCollection<Product> ExchangeSearchResults { get; } = new();
+
+    // ── Grids ───────────────────────────────────────────────────────────────────
+    public ObservableCollection<SaleReturnLine>         ReturnLines   { get; } = new();
+    public ObservableCollection<SaleReturnExchangeLine> ExchangeLines { get; } = new();
+    [ObservableProperty] private SaleReturnLine?         _selectedLine;
+    [ObservableProperty] private SaleReturnExchangeLine? _selectedExchangeLine;
+
+    // ── Right panel ─────────────────────────────────────────────────────────────
+    [ObservableProperty] private bool    _isPastReturnsPanelVisible = true;
+    [ObservableProperty] private bool    _isTodayLoading;
+    [ObservableProperty] private int     _todayCount;
+    [ObservableProperty] private decimal _todayTotal;
+    [ObservableProperty] private string  _filterRef    = string.Empty;
+    [ObservableProperty] private string  _filterText   = string.Empty;
+    private readonly List<SaleReturnListItem> _allToday = new();
+    public ObservableCollection<SaleReturnListItem> TodayReturns { get; } = new();
+
+    // ── Option lists ────────────────────────────────────────────────────────────
+    public List<string> ReturnTypes        { get; } = ["invoice", "estimate"];
+    public List<string> ReasonCodes         { get; } = ["damaged", "size_issue", "manufacturing_defect", "wrong_product", "other"];
+    public List<string> DamageDispositions  { get; } = ["restock", "damage_stock", "supplier_return"];
+    public List<string> SettlementTypes     { get; } = ["cash", "bank", "wallet", "adjust_next", "none"];
+    public List<string> RefundModes         { get; } = ["cash", "upi", "card", "netbanking", "bank"];
+
+    private bool _isLoading;
+    private CancellationTokenSource? _saleSearchCts;
+    private CancellationTokenSource? _exchangeSearchCts;
+
+    // ── Events for view layer ───────────────────────────────────────────────────
+    public event Action? FocusSearchRequested;
+    public event Action<SaleReturnPrintData, bool>? PrintRequested;
+    public event Action<SaleReturnDetail>? ViewReturnRequested;
+
+    public SaleReturnModuleViewModel(ISalesService salesService, IProductService productService)
+    {
+        _salesService   = salesService;
+        _productService = productService;
+
+        var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        clock.Tick += (_, _) =>
+        {
+            CurrentDateTime = DateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
+            ReturnDate = DateTime.Now;
+        };
+        clock.Start();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════════════════════════════════════════
+    [RelayCommand]
+    public async Task InitAsync()
+    {
+        ResetForm();
+        IsPastReturnsPanelVisible = true;
+        await LoadTodayAsync();
+        FocusSearchRequested?.Invoke();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // SALE SEARCH
+    // ═══════════════════════════════════════════════════════════════════════════
+    partial void OnSearchQueryChanged(string value)
+    {
+        _saleSearchCts?.Cancel();
+        if (value.Trim().Length < 1) { SearchResults.Clear(); IsSearchDropdownOpen = false; return; }
+        _saleSearchCts = new CancellationTokenSource();
+        _ = LiveSaleSearchAsync(value.Trim(), _saleSearchCts.Token);
+    }
+
+    private async Task LiveSaleSearchAsync(string query, CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(180, ct);
+            var results = await _salesService.GetEligibleSalesListAsync(query, null, 20);
+            if (ct.IsCancellationRequested) return;
+            SearchResults.Clear();
+            foreach (var r in results) SearchResults.Add(r);
+            IsSearchDropdownOpen = SearchResults.Count > 0;
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+    }
+
+    [RelayCommand]
+    public async Task SearchAsync()
+    {
+        IsSearching = true;
+        try
+        {
+            var results = await _salesService.GetEligibleSalesListAsync(SearchQuery.Trim(), null, 20);
+            SearchResults.Clear();
+            foreach (var r in results) SearchResults.Add(r);
+            IsSearchDropdownOpen = SearchResults.Count > 0;
+            if (SearchResults.Count == 0) StatusMessage = "No returnable bills found.";
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { IsSearching = false; }
+    }
+
+    [RelayCommand]
+    public async Task SelectSaleAsync(EligibleSale? sale)
+    {
+        if (sale == null || string.IsNullOrEmpty(sale.Id)) return;
+        IsSearchDropdownOpen = false;
+        SearchResults.Clear();
+        SearchQuery = string.Empty;
+        await LoadSaleAsync(sale.Id);
+    }
+
+    [RelayCommand]
+    public async Task LoadSaleAsync(string saleId)
+    {
+        if (string.IsNullOrEmpty(saleId)) return;
+        SetBusy(true, "Loading sale…");
+        try
+        {
+            var sale = await _salesService.GetSaleForReturnAsync(saleId);
+            if (sale == null) { SetError("Sale not found."); return; }
+            if (string.Equals(sale.Status, "cancelled", StringComparison.OrdinalIgnoreCase))
+            { SetError("This sale is cancelled and cannot be returned."); return; }
+
+            ResetForm();
+
+            OriginalSaleId   = sale.Id;
+            OriginalBillNo   = sale.BillNo;
+            OriginalBillDate = sale.BillDate.ToLocalTime().ToString("dd/MM/yyyy");
+            CustomerName     = sale.Customer?.Name    ?? "Walk-in";
+            CustomerMobile   = sale.Customer?.Mobile  ?? string.Empty;
+            CustomerGstin    = sale.Customer?.Gstin   ?? string.Empty;
+            CustomerAddress  = sale.Customer?.Address ?? string.Empty;
+            OriginalTotal    = sale.GrandTotal;
+            _hasCustomer     = !string.IsNullOrWhiteSpace(CustomerMobile) &&
+                               !string.Equals(CustomerName, "Walk-in", StringComparison.OrdinalIgnoreCase);
+            IsSaleLoaded     = true;
+
+            _isLoading = true;
+            int no = 1;
+            foreach (var it in sale.Items)
+            {
+                if (it.RemainingQty <= 0) continue;
+                var perUnit = it.Qty > 0 ? Math.Round(it.TotalAmount / it.Qty, 4) : 0;
+                var row = new SaleReturnLine
+                {
+                    No           = no++,
+                    ProductId    = it.ProductInfo?.Id   ?? string.Empty,
+                    ProductName  = it.ProductInfo?.Name ?? string.Empty,
+                    Unit         = it.ProductInfo?.Unit ?? string.Empty,
+                    SoldQty      = it.Qty,
+                    ReturnedQty  = it.ReturnedQty,
+                    RemainingQty = it.RemainingQty,
+                    PerUnitTotal = perUnit,
+                    Rate         = it.Rate,
+                    GstPercent   = it.GstPercent,
+                    Mrp          = it.Mrp,
+                };
+                row.Changed += RecalculateAll;
+                ReturnLines.Add(row);
+            }
+            _isLoading = false;
+
+            if (ReturnLines.Count == 0)
+            {
+                SetError("All items in this bill have already been returned.");
+                IsSaleLoaded = false;
+                return;
+            }
+
+            RecalculateAll();
+            StatusMessage = $"Loaded bill #{OriginalBillNo}. Enter return quantities.";
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { if (IsBusy) SetBusy(false, string.Empty); }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // MODE
+    // ═══════════════════════════════════════════════════════════════════════════
+    partial void OnModeChanged(string value)
+    {
+        IsExchangeMode = value == "exchange";
+        RecalculateAll();
+    }
+
+    [RelayCommand]
+    public void SetRefundMode() => Mode = "refund";
+
+    [RelayCommand]
+    public void SetExchangeMode() => Mode = "exchange";
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // RETURN LINES
+    // ═══════════════════════════════════════════════════════════════════════════
+    [RelayCommand]
+    public void SelectAll()
+    {
+        foreach (var l in ReturnLines) l.ReturnQty = l.RemainingQty;
+        RecalculateAll();
+    }
+
+    [RelayCommand]
+    public void ClearAll()
+    {
+        foreach (var l in ReturnLines) l.ReturnQty = 0;
+        RecalculateAll();
+    }
+
+    [RelayCommand]
+    public void RemoveLine(SaleReturnLine? line)
+    {
+        if (line == null) return;
+        ReturnLines.Remove(line);
+        int n = 1; foreach (var l in ReturnLines) l.No = n++;
+        RecalculateAll();
+    }
+
+    [RelayCommand]
+    public void RemoveSelectedLine() { if (SelectedLine != null) RemoveLine(SelectedLine); }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // EXCHANGE LINES
+    // ═══════════════════════════════════════════════════════════════════════════
+    partial void OnExchangeSearchChanged(string value)
+    {
+        _exchangeSearchCts?.Cancel();
+        if (value.Trim().Length < 2) { ExchangeSearchResults.Clear(); IsExchangeDropdownOpen = false; return; }
+        _exchangeSearchCts = new CancellationTokenSource();
+        _ = LiveExchangeSearchAsync(value.Trim(), _exchangeSearchCts.Token);
+    }
+
+    private async Task LiveExchangeSearchAsync(string query, CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(180, ct);
+            var results = await _productService.SearchAsync(query);
+            if (ct.IsCancellationRequested) return;
+            ExchangeSearchResults.Clear();
+            foreach (var r in results) ExchangeSearchResults.Add(r);
+            IsExchangeDropdownOpen = ExchangeSearchResults.Count > 0;
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+    }
+
+    [RelayCommand]
+    public void AddExchangeProduct(Product? product)
+    {
+        if (product == null) return;
+        IsExchangeDropdownOpen = false;
+        ExchangeSearchResults.Clear();
+        ExchangeSearch = string.Empty;
+
+        var existing = ExchangeLines.FirstOrDefault(l => l.ProductId == product.Id.ToString());
+        if (existing != null) { existing.Qty += 1; RecalculateAll(); return; }
+
+        decimal rate = IsWholesaleRate(product) ? product.WholesaleRate : product.RetailRate;
+        var line = new SaleReturnExchangeLine
+        {
+            No           = ExchangeLines.Count + 1,
+            ProductId    = product.Id.ToString(),
+            ProductName  = product.Name,
+            Unit         = product.Unit,
+            AvailableQty = product.Stock,
+            Mrp          = product.Mrp,
+            GstPercent   = product.GstPercent,
+            RetailRate   = product.RetailRate,
+        };
+        line.Rate = rate > 0 ? rate : product.TaxableRate;   // triggers Recalc
+        line.Changed += RecalculateAll;
+        ExchangeLines.Add(line);
+        RecalculateAll();
+    }
+
+    private bool IsWholesaleRate(Product _) => string.Equals(SaleType, "Wholesale", StringComparison.OrdinalIgnoreCase);
+
+    [RelayCommand]
+    public void RemoveExchangeLine(SaleReturnExchangeLine? line)
+    {
+        if (line == null) return;
+        ExchangeLines.Remove(line);
+        int n = 1; foreach (var l in ExchangeLines) l.No = n++;
+        RecalculateAll();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // OVERALL DISCOUNT SYNC
+    // ═══════════════════════════════════════════════════════════════════════════
+    partial void OnOverallDiscountPercentChanged(decimal v)
+    {
+        if (_syncDisc || _isLoading) return;
+        _syncDisc = true;
+        decimal sub = ReturnLines.Sum(l => l.ReturnAmount);
+        OverallDiscountAmount = sub > 0 ? Math.Round(sub * v / 100m, 2) : 0;
+        _syncDisc = false;
+        RecalculateAll();
+    }
+
+    partial void OnOverallDiscountAmountChanged(decimal v)
+    {
+        if (_syncDisc || _isLoading) return;
+        _syncDisc = true;
+        decimal sub = ReturnLines.Sum(l => l.ReturnAmount);
+        OverallDiscountPercent = sub > 0 ? Math.Round(v / sub * 100m, 2) : 0;
+        _syncDisc = false;
+        RecalculateAll();
+    }
+
+    partial void OnExOverallDiscountPercentChanged(decimal v)
+    {
+        if (_syncExDisc || _isLoading) return;
+        _syncExDisc = true;
+        decimal sub = ExchangeLines.Sum(l => l.Amount);
+        ExOverallDiscountAmount = sub > 0 ? Math.Round(sub * v / 100m, 2) : 0;
+        _syncExDisc = false;
+        RecalculateAll();
+    }
+
+    partial void OnExOverallDiscountAmountChanged(decimal v)
+    {
+        if (_syncExDisc || _isLoading) return;
+        _syncExDisc = true;
+        decimal sub = ExchangeLines.Sum(l => l.Amount);
+        ExOverallDiscountPercent = sub > 0 ? Math.Round(v / sub * 100m, 2) : 0;
+        _syncExDisc = false;
+        RecalculateAll();
+    }
+
+    partial void OnSettlementTypeChanged(string value) => UpdateSettlementSummary();
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // TOTALS + ENGINE DERIVATION
+    // ═══════════════════════════════════════════════════════════════════════════
+    private void RecalculateAll()
+    {
+        if (_isLoading) return;
+
+        // Refund side
+        decimal rQty = 0, rSub = 0, rTax = 0, rGst = 0;
+        foreach (var l in ReturnLines)
+        {
+            if (l.ReturnQty <= 0) continue;
+            decimal lineTotal = Math.Round(l.PerUnitTotal * l.ReturnQty, 2);
+            decimal lineTax   = l.GstPercent > 0 ? Math.Round(lineTotal / (1m + l.GstPercent / 100m), 2) : lineTotal;
+            rQty += l.ReturnQty; rSub += lineTotal; rTax += lineTax; rGst += lineTotal - lineTax;
+        }
+        decimal rNet   = rSub - OverallDiscountAmount;
+        decimal rFinal = Math.Round(rNet);
+        ReturnTotalQty = rQty;
+        ReturnTaxable  = Math.Round(rTax, 2);
+        ReturnGst      = Math.Round(rGst, 2);
+        ReturnFinal    = rFinal;
+
+        // Exchange side
+        decimal eQty = 0, eSub = 0;
+        foreach (var l in ExchangeLines) { eQty += l.Qty; eSub += l.Amount; }
+        decimal eFinal = Math.Round(eSub - ExOverallDiscountAmount);
+        ExchangeTotalQty = eQty;
+        ExchangeFinal    = IsExchangeMode ? eFinal : 0;
+
+        PriceDifference = IsExchangeMode ? Math.Round(ExchangeFinal - ReturnFinal, 2) : 0;
+
+        DeriveEngine();
+    }
+
+    private void DeriveEngine()
+    {
+        if (!IsExchangeMode)
+        {
+            ComputedReturnMode = "refund";
+            ComputedDirection  = "refund_to_customer";
+            SettlementAmount   = ReturnFinal;
+        }
+        else if (Math.Abs(PriceDifference) <= 0.5m)
+        {
+            ComputedReturnMode = "exchange";
+            ComputedDirection  = "none";
+            SettlementAmount   = 0;
+        }
+        else if (PriceDifference > 0)
+        {
+            ComputedReturnMode = "exchange_with_diff";
+            ComputedDirection  = "collect_from_customer";
+            SettlementAmount   = Math.Abs(PriceDifference);
+        }
+        else
+        {
+            ComputedReturnMode = "exchange_with_diff";
+            ComputedDirection  = "refund_to_customer";
+            SettlementAmount   = Math.Abs(PriceDifference);
+        }
+        UpdateSettlementSummary();
+    }
+
+    private void UpdateSettlementSummary()
+    {
+        SettlementSummary = ComputedDirection switch
+        {
+            "collect_from_customer" => $"Collect from customer: Rs. {SettlementAmount:N2}  ({SettlementType})",
+            "refund_to_customer"    => $"Refund to customer: Rs. {SettlementAmount:N2}  ({SettlementType})",
+            _                       => "Even exchange — no settlement",
+        };
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // SAVE
+    // ═══════════════════════════════════════════════════════════════════════════
+    [RelayCommand] public async Task SaveAsync()         => await SaveCoreAsync(false);
+    [RelayCommand] public async Task SaveAndPrintAsync() => await SaveCoreAsync(true);
+
+    private async Task SaveCoreAsync(bool triggerPrint)
+    {
+        var err = Validate();
+        if (err != null) { MessageBox.Show(err, "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+
+        var confirm = MessageBox.Show(
+            $"Create sale return ({ComputedReturnMode.Replace('_', ' ')}) for bill #{OriginalBillNo}?\n" +
+            $"Return value: Rs. {ReturnFinal:N2}\n" +
+            (IsExchangeMode ? $"Exchange value: Rs. {ExchangeFinal:N2}\n{SettlementSummary}" : SettlementSummary),
+            "Confirm Sale Return", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        SetBusy(true, "Saving sale return…");
+        try
+        {
+            var request = BuildPayload();
+            var result  = await _salesService.CreateSaleReturnAsync(request);
+            if (result.Success)
+            {
+                var savedRef = result.Data?.ReferenceNumber ?? "Saved";
+                SaleReturnPrintData? printData = triggerPrint ? BuildPrintData(savedRef) : null;
+                StatusMessage = $"Sale return {savedRef} created.";
+                ResetForm();
+                await LoadTodayAsync();
+                if (printData != null) PrintRequested?.Invoke(printData, true);
+            }
+            else { SetError(result.Message ?? "Sale return failed."); }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    private string? Validate()
+    {
+        if (!IsSaleLoaded || string.IsNullOrEmpty(OriginalSaleId)) return "Search and load a sale bill first.";
+        if (ReturnLines.All(l => l.ReturnQty <= 0)) return "Enter return quantity for at least one item.";
+        if (IsExchangeMode)
+        {
+            if (ExchangeLines.Count == 0) return "Add at least one exchange product.";
+            if (ExchangeLines.Any(l => l.Qty <= 0)) return "Exchange items must have qty > 0.";
+            if (ExchangeLines.Any(l => l.Qty > l.AvailableQty)) return "Exchange item exceeds available stock.";
+        }
+        if (ComputedDirection != "none")
+        {
+            if (SettlementType == "wallet" && !_hasCustomer) return "Wallet settlement needs a linked customer.";
+            if (SettlementType == "adjust_next" && !_hasCustomer) return "Adjust-next settlement needs a linked customer.";
+        }
+        return null;
+    }
+
+    private CreateSaleReturnRequest BuildPayload()
+    {
+        var items = ReturnLines.Where(l => l.ReturnQty > 0)
+            .Select(l => new SaleReturnItemRequest { ProductId = l.ProductId, Qty = l.ReturnQty }).ToList();
+
+        var req = new CreateSaleReturnRequest
+        {
+            OriginalSaleId  = OriginalSaleId,
+            ReturnMode      = ComputedReturnMode,
+            ReturnType      = ReturnType,
+            Items           = items,
+            ReferenceNumber = string.IsNullOrWhiteSpace(ReferenceNumber) ? null : ReferenceNumber.Trim(),
+            ReturnDate      = ReturnDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+            Reason          = string.IsNullOrWhiteSpace(Reason) ? null : Reason.Trim(),
+            ReasonCode      = string.IsNullOrWhiteSpace(ReasonCode) ? null : ReasonCode,
+            DamageDisposition = string.IsNullOrWhiteSpace(DamageDisposition) ? null : DamageDisposition,
+            OverallDiscountPercent = OverallDiscountPercent,
+            OverallDiscountAmount  = OverallDiscountAmount,
+            Status          = "completed",
+        };
+
+        if (IsExchangeMode)
+        {
+            req.ExchangeItems = ExchangeLines.Select(l => new SaleReturnExchangeItemRequest
+            {
+                ProductId       = l.ProductId,
+                Qty             = l.Qty,
+                Rate            = l.Rate,
+                RetailRate      = l.RetailRate,
+                GstPercent      = l.GstPercent,
+                DiscountPercent = l.DiscountPercent,
+            }).ToList();
+            req.ExchangeOverallDiscountPercent = ExOverallDiscountPercent;
+            req.ExchangeOverallDiscountAmount  = ExOverallDiscountAmount;
+        }
+
+        if (ComputedDirection != "none" && SettlementAmount > 0)
+        {
+            req.Settlement = new SaleReturnSettlementRequest
+            {
+                Type      = SettlementType,
+                Direction = ComputedDirection,
+                Amount    = SettlementAmount,
+                RefundMode = (SettlementType == "cash" || SettlementType == "bank") ? RefundMode : null,
+                Notes     = string.IsNullOrWhiteSpace(SettlementNotes) ? null : SettlementNotes.Trim(),
+            };
+        }
+        else
+        {
+            req.Settlement = new SaleReturnSettlementRequest { Type = "none", Direction = "none", Amount = 0 };
+        }
+
+        return req;
+    }
+
+    private SaleReturnPrintData BuildPrintData(string returnNo) => new()
+    {
+        FirmName       = "Perfect Wholesaler",
+        ReturnNo       = returnNo,
+        ReturnDate     = ReturnDate,
+        OriginalBillNo = OriginalBillNo,
+        ReturnMode     = ComputedReturnMode,
+        ReasonCode     = ReasonCode,
+        Reason         = Reason,
+        CustomerName   = CustomerName,
+        CustomerMobile = CustomerMobile,
+        CustomerGstin  = CustomerGstin,
+        SettlementType = SettlementType,
+        SettlementDirection = ComputedDirection,
+        ReturnTotal     = ReturnFinal,
+        ExchangeTotal   = ExchangeFinal,
+        PriceDifference = PriceDifference,
+        SettlementAmount = SettlementAmount,
+        TotalQty        = ReturnTotalQty,
+        Items = ReturnLines.Where(l => l.ReturnQty > 0).Select((l, i) => new SaleReturnPrintRow
+        {
+            No = i + 1, ProductName = l.ProductName, Qty = l.ReturnQty, Rate = l.PerUnitTotal, Amount = l.ReturnAmount,
+        }).ToList(),
+        ExchangeItems = IsExchangeMode
+            ? ExchangeLines.Select((l, i) => new SaleReturnPrintRow
+              { No = i + 1, ProductName = l.ProductName, Qty = l.Qty, Rate = l.Rate, Amount = l.Amount }).ToList()
+            : new List<SaleReturnPrintRow>(),
+    };
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // RESET
+    // ═══════════════════════════════════════════════════════════════════════════
+    [RelayCommand]
+    public void Reset() => ResetForm();
+
+    private void ResetForm()
+    {
+        _isLoading = true;
+        ReturnLines.Clear();
+        ExchangeLines.Clear();
+        SearchResults.Clear();
+        ExchangeSearchResults.Clear();
+        IsSearchDropdownOpen = false;
+        IsExchangeDropdownOpen = false;
+        SearchQuery   = string.Empty;
+        ExchangeSearch = string.Empty;
+
+        IsSaleLoaded     = false;
+        OriginalSaleId   = string.Empty;
+        OriginalBillNo   = string.Empty;
+        OriginalBillDate = string.Empty;
+        CustomerName     = string.Empty;
+        CustomerMobile   = string.Empty;
+        CustomerGstin    = string.Empty;
+        CustomerAddress  = string.Empty;
+        OriginalTotal    = 0;
+        SaleType         = string.Empty;
+        _hasCustomer     = false;
+
+        Mode             = "refund";
+        IsExchangeMode   = false;
+        ReturnType       = "invoice";
+        ReturnDate       = DateTime.Now;
+        Reason           = string.Empty;
+        ReasonCode       = "other";
+        DamageDisposition = "restock";
+        ReferenceNumber  = string.Empty;
+        SettlementType   = "cash";
+        RefundMode       = "cash";
+        SettlementNotes  = string.Empty;
+        OverallDiscountPercent = 0; OverallDiscountAmount = 0;
+        ExOverallDiscountPercent = 0; ExOverallDiscountAmount = 0;
+
+        ReturnTotalQty = 0; ReturnTaxable = 0; ReturnGst = 0; ReturnFinal = 0;
+        ExchangeTotalQty = 0; ExchangeFinal = 0; PriceDifference = 0;
+        ComputedReturnMode = "refund"; ComputedDirection = "refund_to_customer";
+        SettlementAmount = 0; SettlementSummary = string.Empty;
+        _isLoading = false;
+        ClearError();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // RIGHT PANEL
+    // ═══════════════════════════════════════════════════════════════════════════
+    partial void OnIsPastReturnsPanelVisibleChanged(bool value) { if (value) _ = LoadTodayAsync(); }
+    partial void OnFilterRefChanged(string v)  => ApplyTodayFilter();
+    partial void OnFilterTextChanged(string v) => ApplyTodayFilter();
+
+    [RelayCommand] public void TogglePastReturnsPanel() => IsPastReturnsPanelVisible = !IsPastReturnsPanelVisible;
+    [RelayCommand] public async Task RefreshTodayAsync() => await LoadTodayAsync();
+
+    [RelayCommand]
+    public void ClearTodayFilter() { FilterRef = string.Empty; FilterText = string.Empty; ApplyTodayFilter(); }
+
+    private async Task LoadTodayAsync()
+    {
+        IsTodayLoading = true;
+        try
+        {
+            var today  = DateTime.Today;
+            var result = await _salesService.GetSaleReturnsAsync(today, today, 1, 200);
+            _allToday.Clear();
+            _allToday.AddRange(result.Items.OrderByDescending(r => r.ReturnDate));
+            TodayCount = _allToday.Count;
+            TodayTotal = _allToday.Where(r => !string.Equals(r.Status, "cancelled", StringComparison.OrdinalIgnoreCase))
+                                  .Sum(r => r.GrandTotal);
+            ApplyTodayFilter();
+        }
+        catch { }
+        finally { IsTodayLoading = false; }
+    }
+
+    private void ApplyTodayFilter()
+    {
+        const StringComparison ci = StringComparison.OrdinalIgnoreCase;
+        IEnumerable<SaleReturnListItem> q = _allToday;
+        if (!string.IsNullOrWhiteSpace(FilterRef))
+            q = q.Where(r => r.ReferenceNumber.Contains(FilterRef.Trim(), ci) || r.BillNo.ToString().Contains(FilterRef.Trim()));
+        if (!string.IsNullOrWhiteSpace(FilterText))
+            q = q.Where(r => r.CustomerName.Contains(FilterText.Trim(), ci) || r.ReturnDate.ToString("dd/MM/yy").Contains(FilterText.Trim(), ci));
+        TodayReturns.Clear();
+        foreach (var r in q) TodayReturns.Add(r);
+    }
+
+    // ── View (read-only modal) ──────────────────────────────────────────────────
+    [RelayCommand]
+    public async Task ViewReturnAsync(SaleReturnListItem? row)
+    {
+        if (row == null || string.IsNullOrEmpty(row.Id)) return;
+        SetBusy(true, "Loading return…");
+        try
+        {
+            var detail = await _salesService.GetSaleReturnByIdAsync(row.Id);
+            if (detail == null) { SetError("Return not found."); return; }
+            ViewReturnRequested?.Invoke(detail);
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    [RelayCommand]
+    public async Task ReprintReturnAsync(SaleReturnListItem? row)
+    {
+        if (row == null || string.IsNullOrEmpty(row.Id)) return;
+        SetBusy(true, "Loading return for print…");
+        try
+        {
+            var detail = await _salesService.GetSaleReturnByIdAsync(row.Id);
+            if (detail == null) { SetError("Return not found."); return; }
+            PrintRequested?.Invoke(BuildPrintFromDetail(detail), false);
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    private static SaleReturnPrintData BuildPrintFromDetail(SaleReturnDetail d) => new()
+    {
+        FirmName       = "Perfect Wholesaler",
+        ReturnNo       = d.ReferenceNumber,
+        ReturnDate     = d.ReturnDate.ToLocalTime(),
+        OriginalBillNo = d.BillNo > 0 ? d.BillNo.ToString() : (d.OriginalSale?.BillNo.ToString() ?? string.Empty),
+        ReturnMode     = d.ReturnMode,
+        ReasonCode     = d.ReasonCode,
+        Reason         = d.Reason,
+        CustomerName   = d.Customer?.Name   ?? "Walk-in",
+        CustomerMobile = d.Customer?.Mobile ?? string.Empty,
+        CustomerGstin  = d.Customer?.Gstin  ?? string.Empty,
+        SettlementType = d.Settlement.Type,
+        SettlementDirection = d.Settlement.Direction,
+        ReturnTotal     = d.Summary.GrandTotal > 0 ? d.Summary.GrandTotal : d.Summary.FinalAmount,
+        ExchangeTotal   = d.ExchangeSummary.FinalAmount,
+        PriceDifference = d.PriceDifference,
+        SettlementAmount = d.Settlement.Amount,
+        TotalQty        = d.TotalQty,
+        Items = d.Items.Select((it, i) => new SaleReturnPrintRow
+        { No = i + 1, ProductName = $"Item {i + 1}", Qty = it.Qty, Rate = it.Rate, Amount = it.TotalAmount }).ToList(),
+        ExchangeItems = d.ExchangeItems.Select((it, i) => new SaleReturnPrintRow
+        { No = i + 1, ProductName = $"Item {i + 1}", Qty = it.Qty, Rate = it.Rate, Amount = it.TotalAmount }).ToList(),
+    };
+
+    [RelayCommand]
+    public async Task CancelReturnAsync(SaleReturnListItem? row)
+    {
+        if (row == null || string.IsNullOrEmpty(row.Id)) return;
+        if (string.Equals(row.Status, "cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show("This return is already cancelled.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var confirm = MessageBox.Show(
+            $"Cancel sale return {row.ReferenceNumber}?\nStock + ledger effects are reversed. This cannot be undone.",
+            "Confirm Cancel", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        SetBusy(true, "Cancelling return…");
+        try
+        {
+            var result = await _salesService.CancelSaleReturnAsync(row.Id);
+            if (result.Success) { StatusMessage = $"Return {row.ReferenceNumber} cancelled."; await LoadTodayAsync(); }
+            else SetError(result.Message ?? "Cancel failed.");
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+}

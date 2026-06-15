@@ -86,19 +86,24 @@ public class SaleReturnProductInfo
     public string Unit { get; set; } = string.Empty;
 }
 
+// POST /returns/sales — full payload (createSaleReturnSchema).
+// Null optional props are dropped at serialization (Zod rejects null).
 public class CreateSaleReturnRequest
 {
     [JsonPropertyName("originalSaleId")]
     public string OriginalSaleId { get; set; } = string.Empty;
 
     [JsonPropertyName("returnMode")]
-    public string ReturnMode { get; set; } = "refund";
+    public string ReturnMode { get; set; } = "refund";   // refund | exchange | exchange_with_diff
 
     [JsonPropertyName("returnType")]
-    public string ReturnType { get; set; } = "invoice";
+    public string ReturnType { get; set; } = "invoice";  // invoice | estimate
 
     [JsonPropertyName("items")]
     public List<SaleReturnItemRequest> Items { get; set; } = new();
+
+    [JsonPropertyName("exchangeItems")]
+    public List<SaleReturnExchangeItemRequest>? ExchangeItems { get; set; }
 
     [JsonPropertyName("settlement")]
     public SaleReturnSettlementRequest Settlement { get; set; } = new();
@@ -107,13 +112,31 @@ public class CreateSaleReturnRequest
     public string? Reason { get; set; }
 
     [JsonPropertyName("reasonCode")]
-    public string? ReasonCode { get; set; }
+    public string? ReasonCode { get; set; }   // damaged|size_issue|manufacturing_defect|wrong_product|other
+
+    [JsonPropertyName("damageDisposition")]
+    public string? DamageDisposition { get; set; }   // restock|damage_stock|supplier_return
 
     [JsonPropertyName("referenceNumber")]
     public string? ReferenceNumber { get; set; }
 
     [JsonPropertyName("returnDate")]
     public string? ReturnDate { get; set; }
+
+    [JsonPropertyName("overallDiscountPercent")]
+    public decimal OverallDiscountPercent { get; set; }
+
+    [JsonPropertyName("overallDiscountAmount")]
+    public decimal OverallDiscountAmount { get; set; }
+
+    [JsonPropertyName("exchangeOverallDiscountPercent")]
+    public decimal ExchangeOverallDiscountPercent { get; set; }
+
+    [JsonPropertyName("exchangeOverallDiscountAmount")]
+    public decimal ExchangeOverallDiscountAmount { get; set; }
+
+    [JsonPropertyName("status")]
+    public string Status { get; set; } = "completed";
 }
 
 public class SaleReturnItemRequest
@@ -125,14 +148,135 @@ public class SaleReturnItemRequest
     public decimal Qty { get; set; }
 }
 
+// Exchange item — fully specified (selling rate/gst/disc may differ from master).
+public class SaleReturnExchangeItemRequest
+{
+    [JsonPropertyName("productId")]      public string ProductId { get; set; } = string.Empty;
+    [JsonPropertyName("qty")]            public decimal Qty { get; set; }
+    [JsonPropertyName("rate")]           public decimal Rate { get; set; }
+    [JsonPropertyName("retailRate")]     public decimal RetailRate { get; set; }
+    [JsonPropertyName("gstPercent")]     public decimal GstPercent { get; set; }
+    [JsonPropertyName("discountPercent")] public decimal DiscountPercent { get; set; }
+}
+
 public class SaleReturnSettlementRequest
 {
-    [JsonPropertyName("type")]
-    public string Type { get; set; } = "cash";
+    [JsonPropertyName("type")]       public string Type      { get; set; } = "cash";
+    [JsonPropertyName("direction")]  public string Direction { get; set; } = "refund_to_customer";
+    [JsonPropertyName("amount")]     public decimal Amount   { get; set; }
+    [JsonPropertyName("refundMode")] public string? RefundMode { get; set; }
+    [JsonPropertyName("notes")]      public string? Notes    { get; set; }
+}
 
-    [JsonPropertyName("direction")]
-    public string Direction { get; set; } = "refund_to_customer";
+// ════════════════════════════════════════════════════════════════════════════
+//  READ — eligible sale (returns/sales/eligible) — dropdown only, no items
+// ════════════════════════════════════════════════════════════════════════════
+public class EligibleSale
+{
+    [JsonPropertyName("_id")]        public string Id        { get; set; } = string.Empty;
+    [JsonPropertyName("billNo")]     public int BillNo       { get; set; }
+    [JsonPropertyName("billDate")]   public DateTime BillDate { get; set; }
+    [JsonPropertyName("billType")]   public string BillType  { get; set; } = string.Empty;
+    [JsonPropertyName("totalQty")]   public decimal TotalQty { get; set; }
+    [JsonPropertyName("isWholesale")] public bool IsWholesale { get; set; }
+    [JsonPropertyName("isOnline")]   public bool IsOnline    { get; set; }
+    [JsonPropertyName("customer")]   public SaleCustomerNested? Customer { get; set; }
+    [JsonPropertyName("summary")]    public SaleSummaryNested? Summary { get; set; }
 
-    [JsonPropertyName("amount")]
-    public decimal Amount { get; set; }
+    [JsonIgnore] public decimal GrandTotal => Summary == null ? 0 : (Summary.GrandTotal > 0 ? Summary.GrandTotal : Summary.FinalAmount);
+    [JsonIgnore] public string CustomerName => Customer?.Name ?? "Walk-in";
+    [JsonIgnore] public string SaleType => IsOnline ? "Online" : (IsWholesale ? "Wholesale" : "Retail");
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  READ — right-panel list row (returns/sales)
+// ════════════════════════════════════════════════════════════════════════════
+public class SaleReturnSettlementInfo
+{
+    [JsonPropertyName("type")]      public string Type      { get; set; } = string.Empty;
+    [JsonPropertyName("direction")] public string Direction { get; set; } = string.Empty;
+    [JsonPropertyName("amount")]    public decimal Amount   { get; set; }
+    [JsonPropertyName("refundMode")] public string RefundMode { get; set; } = string.Empty;
+    [JsonPropertyName("notes")]     public string Notes     { get; set; } = string.Empty;
+}
+
+public class SaleReturnListItem
+{
+    [JsonPropertyName("_id")]            public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("referenceNumber")] public string ReferenceNumber { get; set; } = string.Empty;
+    [JsonPropertyName("billNo")]        public int BillNo            { get; set; }
+    [JsonPropertyName("returnDate")]    public DateTime ReturnDate    { get; set; }
+    [JsonPropertyName("returnMode")]    public string ReturnMode     { get; set; } = "refund";
+    [JsonPropertyName("status")]        public string Status         { get; set; } = string.Empty;
+    [JsonPropertyName("totalQty")]      public decimal TotalQty      { get; set; }
+    [JsonPropertyName("priceDifference")] public decimal PriceDifference { get; set; }
+    [JsonPropertyName("summary")]       public SaleSummaryNested Summary { get; set; } = new();
+    [JsonPropertyName("settlement")]    public SaleReturnSettlementInfo Settlement { get; set; } = new();
+    [JsonPropertyName("customer")]      public SaleCustomerNested? Customer { get; set; }
+    [JsonPropertyName("originalSaleId")] public OriginalSaleRef? OriginalSale { get; set; }
+
+    [JsonIgnore] public decimal GrandTotal => Summary.GrandTotal > 0 ? Summary.GrandTotal : Summary.FinalAmount;
+    [JsonIgnore] public string CustomerName => Customer?.Name ?? "Walk-in";
+
+    [JsonIgnore]
+    public string DisplayLine
+    {
+        get
+        {
+            string namePart = !string.IsNullOrWhiteSpace(CustomerName) ? $" {CustomerName}" : string.Empty;
+            return $"(SRN){ReferenceNumber}{namePart} DT:. {ReturnDate:dd/MM/yy} Rs.{GrandTotal:0.##}";
+        }
+    }
+}
+
+public class OriginalSaleRef
+{
+    [JsonPropertyName("_id")]             public string Id              { get; set; } = string.Empty;
+    [JsonPropertyName("referenceNumber")] public string ReferenceNumber { get; set; } = string.Empty;
+    [JsonPropertyName("billNo")]          public int BillNo             { get; set; }
+    [JsonPropertyName("billDate")]        public DateTime BillDate      { get; set; }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  READ — full detail (returns/sales/:id) — read-only view modal
+// ════════════════════════════════════════════════════════════════════════════
+public class SaleReturnDetail
+{
+    [JsonPropertyName("_id")]            public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("referenceNumber")] public string ReferenceNumber { get; set; } = string.Empty;
+    [JsonPropertyName("billNo")]        public int BillNo            { get; set; }
+    [JsonPropertyName("returnDate")]    public DateTime ReturnDate    { get; set; }
+    [JsonPropertyName("returnType")]    public string ReturnType     { get; set; } = "invoice";
+    [JsonPropertyName("returnMode")]    public string ReturnMode     { get; set; } = "refund";
+    [JsonPropertyName("reason")]        public string Reason         { get; set; } = string.Empty;
+    [JsonPropertyName("reasonCode")]    public string ReasonCode     { get; set; } = string.Empty;
+    [JsonPropertyName("damageDisposition")] public string DamageDisposition { get; set; } = string.Empty;
+    [JsonPropertyName("status")]        public string Status         { get; set; } = string.Empty;
+    [JsonPropertyName("totalQty")]      public decimal TotalQty      { get; set; }
+    [JsonPropertyName("exchangeTotalQty")] public decimal ExchangeTotalQty { get; set; }
+    [JsonPropertyName("priceDifference")] public decimal PriceDifference { get; set; }
+    [JsonPropertyName("summary")]       public SaleSummaryNested Summary { get; set; } = new();
+    [JsonPropertyName("exchangeSummary")] public SaleSummaryNested ExchangeSummary { get; set; } = new();
+    [JsonPropertyName("settlement")]    public SaleReturnSettlementInfo Settlement { get; set; } = new();
+    [JsonPropertyName("customer")]      public SaleCustomerNested? Customer { get; set; }
+    [JsonPropertyName("originalSaleId")] public OriginalSaleRef? OriginalSale { get; set; }
+    [JsonPropertyName("items")]         public List<SaleReturnDetailItem> Items { get; set; } = new();
+    [JsonPropertyName("exchangeItems")] public List<SaleReturnDetailItem> ExchangeItems { get; set; } = new();
+
+    [JsonIgnore] public bool HasExchange => ExchangeItems.Count > 0;
+}
+
+public class SaleReturnDetailItem
+{
+    // Sale-return items do NOT populate productId — fall back to id / qty / amounts.
+    [JsonPropertyName("productId")]      public string ProductId { get; set; } = string.Empty;
+    [JsonPropertyName("qty")]            public decimal Qty            { get; set; }
+    [JsonPropertyName("rate")]           public decimal Rate           { get; set; }
+    [JsonPropertyName("retailRate")]     public decimal RetailRate     { get; set; }
+    [JsonPropertyName("mrp")]            public decimal Mrp            { get; set; }
+    [JsonPropertyName("gstPercent")]     public decimal GstPercent     { get; set; }
+    [JsonPropertyName("discountPercent")] public decimal DiscountPercent { get; set; }
+    [JsonPropertyName("taxableAmount")]  public decimal TaxableAmount  { get; set; }
+    [JsonPropertyName("gstAmount")]      public decimal GstAmount      { get; set; }
+    [JsonPropertyName("totalAmount")]    public decimal TotalAmount    { get; set; }
 }

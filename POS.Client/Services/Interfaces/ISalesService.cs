@@ -18,5 +18,11 @@ public interface ISalesService
     Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null);
     Task<SaleForReturn?> GetSaleForReturnAsync(string saleId);
     Task<List<SaleForReturn>> GetEligibleSalesAsync(string search, int limit = 15);
-    Task<ApiResponse<object>> CreateSaleReturnAsync(CreateSaleReturnRequest request);
+    Task<ApiResponse<SaleReturnDetail>> CreateSaleReturnAsync(CreateSaleReturnRequest request);
+
+    // ── Sale Return module (list / detail / cancel / eligible-list) ──
+    Task<List<EligibleSale>> GetEligibleSalesListAsync(string? search, string? saleType = null, int limit = 20);
+    Task<PagedResponse<SaleReturnListItem>> GetSaleReturnsAsync(DateTime? from = null, DateTime? to = null, int page = 1, int pageSize = 50);
+    Task<SaleReturnDetail?> GetSaleReturnByIdAsync(string id);
+    Task<ApiResponse<object>> CancelSaleReturnAsync(string id);
 }

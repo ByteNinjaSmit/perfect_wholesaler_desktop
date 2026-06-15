@@ -1,5 +1,7 @@
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
@@ -9,6 +11,12 @@ namespace POS.Client.Services;
 public class SalesService : ISalesService
 {
     private readonly HttpClient _http;
+
+    // Drop null optional props so blank fields arrive as `undefined` (Zod rejects null).
+    private static readonly JsonSerializerOptions WriteOpts = new()
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
 
     public SalesService(IHttpClientFactory factory)
     {
@@ -111,10 +119,78 @@ public class SalesService : ISalesService
         return resp?.Data ?? new List<SaleForReturn>();
     }
 
-    public async Task<ApiResponse<object>> CreateSaleReturnAsync(CreateSaleReturnRequest request)
+    public async Task<ApiResponse<SaleReturnDetail>> CreateSaleReturnAsync(CreateSaleReturnRequest request)
     {
-        var resp = await _http.PostAsJsonAsync("returns/sales", request);
-        return await resp.Content.ReadFromJsonAsync<ApiResponse<object>>()
-               ?? new ApiResponse<object> { Success = false };
+        var resp = await _http.PostAsJsonAsync("returns/sales", request, WriteOpts);
+        if (!resp.IsSuccessStatusCode)
+        {
+            var raw = await resp.Content.ReadAsStringAsync();
+            string message = $"Server returned {(int)resp.StatusCode}.";
+            try
+            {
+                var err = JsonSerializer.Deserialize<ApiResponse<object>>(raw);
+                if (!string.IsNullOrWhiteSpace(err?.Message)) message = err!.Message;
+            }
+            catch { /* non-JSON body */ }
+            return new ApiResponse<SaleReturnDetail> { Success = false, Message = message, StatusCode = (int)resp.StatusCode };
+        }
+        try
+        {
+            var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<SaleReturnDetail>>();
+            if (parsed != null) { parsed.Success = true; return parsed; }
+        }
+        catch { /* 201 saved — parse best-effort */ }
+        return new ApiResponse<SaleReturnDetail> { Success = true, StatusCode = (int)resp.StatusCode };
+    }
+
+    public async Task<List<EligibleSale>> GetEligibleSalesListAsync(string? search, string? saleType = null, int limit = 20)
+    {
+        var url = $"returns/sales/eligible?limit={limit}";
+        if (!string.IsNullOrWhiteSpace(search))   url += $"&search={Uri.EscapeDataString(search.Trim())}";
+        if (!string.IsNullOrWhiteSpace(saleType)) url += $"&saleType={Uri.EscapeDataString(saleType)}";
+        var resp = await _http.GetFromJsonAsync<ApiResponse<List<EligibleSale>>>(url);
+        return resp?.Data ?? new List<EligibleSale>();
+    }
+
+    public async Task<PagedResponse<SaleReturnListItem>> GetSaleReturnsAsync(DateTime? from = null, DateTime? to = null, int page = 1, int pageSize = 50)
+    {
+        var url = $"returns/sales?page={page}&limit={pageSize}";
+        if (from.HasValue) url += $"&startDate={from.Value:yyyy-MM-dd}T00:00:00.000";
+        if (to.HasValue)   url += $"&endDate={to.Value:yyyy-MM-dd}T23:59:59.999";
+        var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<SaleReturnListItem>>(url);
+        return new PagedResponse<SaleReturnListItem>
+        {
+            Items      = resp?.Data ?? new List<SaleReturnListItem>(),
+            TotalCount = resp?.Pagination?.Total ?? (resp?.Data?.Count ?? 0),
+            Page       = resp?.Pagination?.Page  ?? page,
+            PageSize   = resp?.Pagination?.Limit ?? pageSize,
+        };
+    }
+
+    public async Task<SaleReturnDetail?> GetSaleReturnByIdAsync(string id)
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<SaleReturnDetail>>(
+            $"returns/sales/{Uri.EscapeDataString(id)}");
+        return resp?.Data;
+    }
+
+    public async Task<ApiResponse<object>> CancelSaleReturnAsync(string id)
+    {
+        var resp = await _http.PostAsync($"returns/sales/{Uri.EscapeDataString(id)}/cancel", null);
+        if (!resp.IsSuccessStatusCode)
+        {
+            var raw = await resp.Content.ReadAsStringAsync();
+            string message = $"Server returned {(int)resp.StatusCode}.";
+            try
+            {
+                var err = JsonSerializer.Deserialize<ApiResponse<object>>(raw);
+                if (!string.IsNullOrWhiteSpace(err?.Message)) message = err!.Message;
+            }
+            catch { /* non-JSON body */ }
+            return new ApiResponse<object> { Success = false, Message = message, StatusCode = (int)resp.StatusCode };
+        }
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<object>>();
+        if (parsed != null) { parsed.Success = true; return parsed; }
+        return new ApiResponse<object> { Success = true, StatusCode = (int)resp.StatusCode };
     }
 }

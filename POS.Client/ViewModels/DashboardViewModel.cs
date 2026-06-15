@@ -93,6 +93,9 @@ public partial class DashboardViewModel : BaseViewModel
     [RelayCommand]
     public void OpenPurchaseReturn() => _navigationService.NavigateTo("PurchaseReturn");
 
+    [RelayCommand]
+    public void OpenSaleReturn() => _navigationService.NavigateTo("SaleReturn");
+
     // Single label: pick one product, then open the single-product print screen.
     [RelayCommand]
     public void OpenBarcodePrint()
