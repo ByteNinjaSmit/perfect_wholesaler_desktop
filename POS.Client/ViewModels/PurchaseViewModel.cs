@@ -15,6 +15,7 @@ public partial class PurchaseViewModel : BaseViewModel
     private readonly IPurchaseService _purchaseService;
     private readonly IAuthService     _authService;
     private readonly IStoreService    _storeService;
+    private readonly INavigationService _navigationService;
 
     // ── Purchase routing (replaces Within/Outside State dropdown) ─
     // GST split: "Within State"→SGST, "Outside State"→IGST
@@ -128,12 +129,14 @@ public partial class PurchaseViewModel : BaseViewModel
     public event Action<PurchasePrintData, bool>? PrintRequested;
 
     public PurchaseViewModel(IProductService productService, IPurchaseService purchaseService,
-                             IAuthService authService, IStoreService storeService)
+                             IAuthService authService, IStoreService storeService,
+                             INavigationService navigationService)
     {
         _productService  = productService;
         _purchaseService = purchaseService;
         _authService     = authService;
         _storeService    = storeService;
+        _navigationService = navigationService;
 
         var user = authService.CurrentUser;
         IsSuperAdmin        = string.Equals(user?.Role, "super_admin", StringComparison.OrdinalIgnoreCase);
@@ -824,6 +827,9 @@ public partial class PurchaseViewModel : BaseViewModel
         IsSupplierDropdownOpen  = false;
         _suppressSupplierSearch = false;
     }
+
+    [RelayCommand]
+    public void OpenPurchaseReturn() => _navigationService.NavigateTo("PurchaseReturn");
 
     [RelayCommand]
     public void ToggleBillType()

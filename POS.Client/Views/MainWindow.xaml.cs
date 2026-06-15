@@ -41,6 +41,7 @@ public partial class MainWindow : Window
             "Dashboard" => _serviceProvider.GetService(typeof(DashboardView)),
             "Sales"     => _serviceProvider.GetService(typeof(SalesView)),
             "Purchase"  => _serviceProvider.GetService(typeof(PurchaseView)),
+            "PurchaseReturn" => _serviceProvider.GetService(typeof(PurchaseReturnView)),
             "Inventory" => _serviceProvider.GetService(typeof(InventoryView)),
             "TransferStock" => _serviceProvider.GetService(typeof(TransferStockView)),
             "Products"  => _serviceProvider.GetService(typeof(ProductView)),
@@ -66,6 +67,7 @@ public partial class MainWindow : Window
                     // by the global "new sale" shortcut (PreviewKeyDown tunnels parent-first).
                     if (MainContent.Content is not SalesView
                         && MainContent.Content is not PurchaseView
+                        && MainContent.Content is not PurchaseReturnView
                         && MainContent.Content is not ProductView
                         && MainContent.Content is not PartyView
                         && MainContent.Content is not TransferStockView)

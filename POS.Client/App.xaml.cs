@@ -93,6 +93,7 @@ public partial class App : Application
         services.AddTransient<ICustomerService, CustomerService>();
         services.AddTransient<ISalesService, SalesService>();
         services.AddTransient<IPurchaseService, PurchaseService>();
+        services.AddTransient<IPurchaseReturnService, PurchaseReturnService>();
         services.AddTransient<IInventoryService, InventoryService>();
         services.AddTransient<IStoreService, StoreService>();
         services.AddTransient<IPartyService, PartyService>();
@@ -104,6 +105,7 @@ public partial class App : Application
         services.AddTransient<DashboardViewModel>();
         services.AddTransient<SalesViewModel>();
         services.AddTransient<PurchaseViewModel>();
+        services.AddTransient<PurchaseReturnViewModel>();
         services.AddTransient<ProductViewModel>();
         services.AddTransient<InventoryViewModel>();
         services.AddTransient<LoginViewModel>();
@@ -117,6 +119,7 @@ public partial class App : Application
         services.AddTransient<DashboardView>();
         services.AddTransient<SalesView>();
         services.AddTransient<PurchaseView>();
+        services.AddTransient<PurchaseReturnView>();
         services.AddTransient<ProductView>();
         services.AddTransient<InventoryView>();
         services.AddTransient<PartyView>();
