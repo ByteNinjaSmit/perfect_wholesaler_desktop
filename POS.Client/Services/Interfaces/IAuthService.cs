@@ -12,4 +12,5 @@ public interface IAuthService
     string? Token { get; }
     UserInfo? CurrentUser { get; }
     event EventHandler<UserInfo?> AuthStateChanged;
+    event EventHandler SessionExpired;
 }

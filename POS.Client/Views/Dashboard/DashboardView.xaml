@@ -317,29 +317,6 @@
                         </Grid>
                     </Button>
 
-                    <!-- About us (W) — Lavender info -->
-                    <Button Style="{StaticResource SpeedLeftBtn}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="78"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Background="#EAE0F8"
-                                    Margin="7,6" CornerRadius="5">
-                                <TextBlock Text="💼" FontSize="30"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Grid.Column="1"
-                                       Text="About us (W)"
-                                       FontSize="22" FontWeight="Bold"
-                                       FontFamily="Segoe UI"
-                                       Foreground="#1A3055"
-                                       VerticalAlignment="Center"
-                                       Margin="2,0,0,0"/>
-                        </Grid>
-                    </Button>
-
                 </StackPanel>
             </Border>
 
@@ -393,11 +370,19 @@
                                         Command="{Binding LoadCommand}"/>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource ExcelBtn}"
                                         Content="Export To Excel" Margin="0,4,4,4"/>
+                                <TextBlock DockPanel.Dock="Left" Text="Store:" Margin="8,0,6,0"
+                                           VerticalAlignment="Center" FontFamily="Segoe UI"
+                                           FontSize="13" FontWeight="SemiBold" Foreground="#333333"/>
+                                <ComboBox DockPanel.Dock="Left" Width="200" VerticalAlignment="Center"
+                                          ItemsSource="{Binding Stores}"
+                                          SelectedItem="{Binding SelectedStore}"
+                                          DisplayMemberPath="Name"
+                                          IsEnabled="{Binding StoreComboEnabled}"/>
                             </DockPanel>
                         </Border>
 
                         <DataGrid Grid.Row="1"
-                                  ItemsSource="{Binding Products}"
+                                  ItemsSource="{Binding StockRows}"
                                   IsReadOnly="True" AutoGenerateColumns="False"
                                   GridLinesVisibility="All"
                                   HorizontalGridLinesBrush="#E0E0E0"
@@ -423,16 +408,13 @@
                                 </Style>
                             </DataGrid.ColumnHeaderStyle>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="ID"       Binding="{Binding Id}"       Width="70"/>
-                                <DataGridTextColumn Header="Name"     Binding="{Binding Name}"     Width="*"/>
-                                <DataGridTextColumn Header="Barcode"  Binding="{Binding Barcode}"  Width="130"/>
-                                <DataGridTextColumn Header="Unit"     Binding="{Binding Unit}"     Width="70"/>
-                                <DataGridTextColumn Header="MRP"      Binding="{Binding Mrp, StringFormat='{}{0:0.##}'}"        Width="80"/>
-                                <DataGridTextColumn Header="Rate"     Binding="{Binding RetailRate, StringFormat='{}{0:0.##}'}" Width="80"/>
-                                <DataGridTemplateColumn Header="Stock" Width="80">
+                                <DataGridTextColumn Header="Name"  Binding="{Binding ProductName}" Width="*"/>
+                                <DataGridTextColumn Header="Unit"  Binding="{Binding Unit}"        Width="90"/>
+                                <DataGridTextColumn Header="Rate"  Binding="{Binding RetailRate, StringFormat='{}{0:0.##}'}" Width="100"/>
+                                <DataGridTemplateColumn Header="Stock" Width="100">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Stock}"
+                                            <TextBlock Text="{Binding AvailableQty, StringFormat='{}{0:0.##}'}"
                                                        HorizontalAlignment="Center"
                                                        FontWeight="SemiBold"
                                                        VerticalAlignment="Center">
@@ -440,10 +422,10 @@
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="#1A1A1A"/>
                                                         <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsNegativeStock}" Value="True">
+                                                            <DataTrigger Binding="{Binding IsOutOfStock}" Value="True">
                                                                 <Setter Property="Foreground" Value="Red"/>
                                                             </DataTrigger>
-                                                            <DataTrigger Binding="{Binding Stock}" Value="0">
+                                                            <DataTrigger Binding="{Binding IsLowStock}" Value="True">
                                                                 <Setter Property="Foreground" Value="DarkOrange"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>

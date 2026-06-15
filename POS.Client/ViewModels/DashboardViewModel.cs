@@ -8,7 +8,10 @@ namespace POS.Client.ViewModels;
 
 public partial class DashboardViewModel : BaseViewModel
 {
+    private readonly IDashboardService _dashboardService;
     private readonly IInventoryService _inventoryService;
+    private readonly IStoreService _storeService;
+    private readonly IAuthService _authService;
     private readonly INavigationService _navigationService;
     private readonly IProductService _productService;
 
@@ -21,17 +24,38 @@ public partial class DashboardViewModel : BaseViewModel
     [ObservableProperty] private string _currentDate = DateTime.Now.ToString("dd MMMM yyyy");
     [ObservableProperty] private string _currentTime = DateTime.Now.ToString("hh:mm tt");
 
-    public ObservableCollection<Product> Products { get; } = new();
+    // Store scope for the inventory grid. Super admins pick a store; everyone
+    // else is locked to their own store (combo disabled, backend enforces scope).
+    [ObservableProperty] private ObservableCollection<Store> _stores = new();
+    [ObservableProperty] private Store? _selectedStore;
+    [ObservableProperty] private bool _storeComboEnabled;
+
+    public ObservableCollection<InventoryItem> StockRows { get; } = new();
     public ObservableCollection<StockItem> StockItems { get; } = new();
     public ObservableCollection<RecentSale> RecentSales { get; } = new();
 
-    public DashboardViewModel(IInventoryService inventoryService, INavigationService navigationService, IProductService productService)
+    public DashboardViewModel(
+        IDashboardService dashboardService,
+        IInventoryService inventoryService,
+        IStoreService storeService,
+        IAuthService authService,
+        INavigationService navigationService,
+        IProductService productService)
     {
+        _dashboardService = dashboardService;
         _inventoryService = inventoryService;
+        _storeService = storeService;
+        _authService = authService;
         _navigationService = navigationService;
         _productService = productService;
 
         StartClock();
+    }
+
+    // Reload the inventory grid whenever the super admin switches store.
+    partial void OnSelectedStoreChanged(Store? value)
+    {
+        if (value != null) _ = LoadStockRowsAsync();
     }
 
     [RelayCommand]
@@ -40,7 +64,9 @@ public partial class DashboardViewModel : BaseViewModel
         SetBusy(true, "Loading dashboard...");
         try
         {
-            var stats = await _inventoryService.GetDashboardStatsAsync();
+            await EnsureStoresLoadedAsync();
+
+            var stats = await _dashboardService.GetStatsAsync();
             TodaySales = stats.TodaySales;
             TodayPurchase = stats.TodayPurchase;
             TotalProducts = stats.TotalProducts;
@@ -54,9 +80,7 @@ public partial class DashboardViewModel : BaseViewModel
             RecentSales.Clear();
             foreach (var sale in stats.RecentSales) RecentSales.Add(sale);
 
-            var productPage = await _productService.GetAllAsync(page: 1, pageSize: 500);
-            Products.Clear();
-            foreach (var p in productPage.Items) Products.Add(p);
+            await LoadStockRowsAsync();
         }
         catch (Exception ex)
         {
@@ -66,6 +90,58 @@ public partial class DashboardViewModel : BaseViewModel
         finally
         {
             SetBusy(false);
+        }
+    }
+
+    // Builds the store list once. Super admin → all stores (selectable);
+    // store-scoped user → only their own store (combo disabled).
+    private async Task EnsureStoresLoadedAsync()
+    {
+        if (Stores.Count > 0) return;
+
+        var user = _authService.CurrentUser;
+        if (user == null) return;
+
+        bool isSuperAdmin = string.Equals(user.Role, "super_admin", StringComparison.OrdinalIgnoreCase);
+
+        if (isSuperAdmin)
+        {
+            var allStores = await _storeService.GetAllAsync();
+            Stores = new ObservableCollection<Store>(allStores);
+            StoreComboEnabled = true;
+            SelectedStore = Stores.FirstOrDefault(); // triggers first stock load
+        }
+        else
+        {
+            var store = new Store
+            {
+                Id       = user.StoreId ?? string.Empty,
+                Name     = user.StoreName ?? user.FirmName,
+                IsActive = true,
+            };
+            Stores = new ObservableCollection<Store> { store };
+            StoreComboEnabled = false;
+            SelectedStore = store;
+        }
+    }
+
+    // Loads the store-scoped inventory shown in the center grid.
+    // Super admin → the selected store; scoped user → null (backend uses own scope).
+    private async Task LoadStockRowsAsync()
+    {
+        try
+        {
+            string? storeId = StoreComboEnabled ? SelectedStore?.Id : null;
+
+            var page = await _inventoryService.GetInventoryAsync(
+                storeId: storeId, page: 1, limit: 500);
+
+            StockRows.Clear();
+            foreach (var item in page.Items) StockRows.Add(item);
+        }
+        catch (Exception ex)
+        {
+            SetError($"Failed to load stock: {ex.Message}");
         }
     }
 

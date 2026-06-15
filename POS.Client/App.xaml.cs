@@ -19,6 +19,7 @@ namespace POS.Client;
 public partial class App : Application
 {
     private ServiceProvider _serviceProvider = null!;
+    private bool _handlingSessionExpiry;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -44,6 +45,7 @@ public partial class App : Application
         var authService = _serviceProvider.GetRequiredService<IAuthService>();
         if (await authService.TryRestoreSessionAsync())
         {
+            WireSessionExpiry(authService);
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
             Application.Current.MainWindow = mainWindow;
@@ -56,6 +58,7 @@ public partial class App : Application
 
         if (loggedIn == true)
         {
+            WireSessionExpiry(authService);
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
             Application.Current.MainWindow = mainWindow;
@@ -65,6 +68,30 @@ public partial class App : Application
         {
             Shutdown();
         }
+    }
+
+    // When the session can no longer be refreshed mid-use, tell the user and
+    // route them back to login instead of leaving silently-failing screens open.
+    private void WireSessionExpiry(IAuthService authService)
+    {
+        authService.SessionExpired += (_, _) =>
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (_handlingSessionExpiry) return;
+                _handlingSessionExpiry = true;
+                try
+                {
+                    DialogService.Warning(
+                        "Your session has expired. Please sign in again.",
+                        "Session Expired");
+
+                    var mainVm = _serviceProvider.GetService<MainViewModel>();
+                    mainVm?.ForceReLogin();
+                }
+                finally { _handlingSessionExpiry = false; }
+            });
+        };
     }
 
     private static void ConfigureServices(IServiceCollection services, IConfiguration config)
@@ -99,6 +126,7 @@ public partial class App : Application
         services.AddTransient<IPurchaseService, PurchaseService>();
         services.AddTransient<IPurchaseReturnService, PurchaseReturnService>();
         services.AddTransient<IInventoryService, InventoryService>();
+        services.AddTransient<IDashboardService, DashboardService>();
         services.AddTransient<IStoreService, StoreService>();
         services.AddTransient<IPartyService, PartyService>();
         services.AddTransient<ICashBankService, CashBankService>();

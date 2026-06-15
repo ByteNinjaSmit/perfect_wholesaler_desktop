@@ -23,12 +23,6 @@ public class InventoryService : IInventoryService
         return resp?.Data ?? new List<StockItem>();
     }
 
-    public async Task<DashboardStats> GetDashboardStatsAsync()
-    {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<DashboardStats>>("dashboard/stats");
-        return resp?.Data ?? new DashboardStats();
-    }
-
     public async Task<int> GetStockByProductIdAsync(int productId)
     {
         var resp = await _http.GetFromJsonAsync<ApiResponse<int>>($"inventory/stock/{productId}");

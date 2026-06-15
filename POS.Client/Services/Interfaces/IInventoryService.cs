@@ -6,7 +6,6 @@ namespace POS.Client.Services.Interfaces;
 public interface IInventoryService
 {
     Task<List<StockItem>> GetStockAsync(string? search = null);
-    Task<DashboardStats> GetDashboardStatsAsync();
     Task<int> GetStockByProductIdAsync(int productId);
 
     // Unified, role-aware inventory list (GET /inventory).
