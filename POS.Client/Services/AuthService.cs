@@ -9,6 +9,7 @@ namespace POS.Client.Services;
 public class AuthService : IAuthService
 {
     private readonly IHttpClientFactory _factory;
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private string? _token;
     private string? _refreshToken;
 
@@ -16,6 +17,11 @@ public class AuthService : IAuthService
     public string? Token => _token;
     public UserInfo? CurrentUser { get; private set; }
     public event EventHandler<UserInfo?>? AuthStateChanged;
+
+    // Raised when an active session can no longer be refreshed (refresh token
+    // rejected/expired). The UI listens to this to force the user back to login
+    // instead of leaving them clicking buttons that silently 401.
+    public event EventHandler? SessionExpired;
 
     public AuthService(IHttpClientFactory factory)
     {
@@ -102,30 +108,85 @@ public class AuthService : IAuthService
 
     public async Task<bool> RefreshTokenAsync()
     {
-        if (string.IsNullOrEmpty(_refreshToken)) return false;
+        if (string.IsNullOrEmpty(_refreshToken))
+        {
+            FailSession();
+            return false;
+        }
 
+        // Single-flight: many requests can 401 at once (parallel screen loads).
+        // Only the first refreshes; the rest piggy-back on the new token.
+        var tokenBeforeWait = _token;
+        await _refreshLock.WaitAsync();
         try
         {
-            var http = _factory.CreateClient("POSAuth");
-            var body = new RefreshRequest { RefreshToken = _refreshToken };
-            var response = await http.PostAsJsonAsync("auth/refresh", body);
-            var result = await response.Content.ReadFromJsonAsync<ApiResponse<TokenPair>>();
+            // Another caller already refreshed while we waited on the lock.
+            if (!string.IsNullOrEmpty(_token) && !string.Equals(_token, tokenBeforeWait, StringComparison.Ordinal))
+                return true;
 
-            if (result?.Data is null || string.IsNullOrEmpty(result.Data.AccessToken))
+            var http = _factory.CreateClient("POSAuth");
+            var body = new RefreshRequest { RefreshToken = _refreshToken! };
+
+            HttpResponseMessage response;
+            try
             {
-                Logout();
+                response = await http.PostAsJsonAsync("auth/refresh", body);
+            }
+            catch (HttpRequestException)
+            {
+                // Network blip — keep the session; let the caller surface a
+                // connection error rather than logging the user out.
+                return false;
+            }
+            catch (TaskCanceledException)
+            {
                 return false;
             }
 
-            _token = result.Data.AccessToken;
-            _refreshToken = result.Data.RefreshToken;
+            if (!response.IsSuccessStatusCode)
+            {
+                // Refresh token itself was rejected → session is truly dead.
+                FailSession();
+                return false;
+            }
+
+            TokenPair? tokens;
+            try
+            {
+                tokens = (await response.Content.ReadFromJsonAsync<ApiResponse<TokenPair>>())?.Data;
+            }
+            catch
+            {
+                FailSession();
+                return false;
+            }
+
+            if (tokens is null || string.IsNullOrEmpty(tokens.AccessToken))
+            {
+                FailSession();
+                return false;
+            }
+
+            _token = tokens.AccessToken;
+            _refreshToken = tokens.RefreshToken;
             CredentialStore.Save(_token, _refreshToken, CurrentUser?.Email ?? "");
             return true;
         }
-        catch
+        finally
         {
-            return false;
+            _refreshLock.Release();
         }
+    }
+
+    // Clears the session and notifies listeners. SessionExpired only fires if a
+    // user was actually signed in, so a failed silent restore at startup (no
+    // user yet) doesn't pop a spurious "session expired" dialog.
+    private void FailSession()
+    {
+        bool wasSignedIn = CurrentUser != null;
+        Logout();
+        if (wasSignedIn)
+            SessionExpired?.Invoke(this, EventArgs.Empty);
     }
 
     public async Task<bool> TryRestoreSessionAsync()

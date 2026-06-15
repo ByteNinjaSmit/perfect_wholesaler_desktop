@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using POS.Client.Services;
 
 namespace POS.Client.ViewModels;
 
@@ -23,12 +24,17 @@ public abstract partial class BaseViewModel : ObservableObject
         if (!busy) HasError = false;
     }
 
+    // Sets the inline error banner AND raises a popup, so the user always sees
+    // why an action (e.g. saving) failed even on views that don't bind HasError.
     protected void SetError(string message)
     {
+        ErrorMessage = string.IsNullOrWhiteSpace(message)
+            ? "An unexpected error occurred. Please try again."
+            : message;
         HasError = true;
-        ErrorMessage = message;
         IsBusy = false;
         StatusMessage = string.Empty;
+        DialogService.Error(ErrorMessage);
     }
 
     protected void ClearError()

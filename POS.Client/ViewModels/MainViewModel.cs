@@ -59,6 +59,10 @@ public partial class MainViewModel : BaseViewModel
         window.ShowDialog();
     }
 
+    // Called when the session expires mid-use — same path as a manual logout,
+    // but invoked by the auth layer rather than the user clicking "Logout".
+    public void ForceReLogin() => Logout();
+
     [RelayCommand]
     public void Logout()
     {
