@@ -8,6 +8,7 @@ using POS.Client.Views.Parties;
 using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
+using POS.Client.Views.Transfers;
 
 namespace POS.Client.Views;
 
@@ -41,6 +42,7 @@ public partial class MainWindow : Window
             "Sales"     => _serviceProvider.GetService(typeof(SalesView)),
             "Purchase"  => _serviceProvider.GetService(typeof(PurchaseView)),
             "Inventory" => _serviceProvider.GetService(typeof(InventoryView)),
+            "TransferStock" => _serviceProvider.GetService(typeof(TransferStockView)),
             "Products"  => _serviceProvider.GetService(typeof(ProductView)),
             "ItemList"  => _serviceProvider.GetService(typeof(ProductView)),
             "Users"     => _serviceProvider.GetService(typeof(PartyView)),
@@ -65,7 +67,8 @@ public partial class MainWindow : Window
                     if (MainContent.Content is not SalesView
                         && MainContent.Content is not PurchaseView
                         && MainContent.Content is not ProductView
-                        && MainContent.Content is not PartyView)
+                        && MainContent.Content is not PartyView
+                        && MainContent.Content is not TransferStockView)
                     {
                         _navigationService.NavigateTo("Sales");
                         e.Handled = true;

@@ -467,7 +467,8 @@
                     BorderBrush="#BBBBBB"
                     BorderThickness="0,1,1,1">
                 <StackPanel VerticalAlignment="Top" Margin="0,10,0,0">
-                    <Button Style="{StaticResource GreenBorderBtn}" Content="Save Backup"/>
+                    <Button Style="{StaticResource GreenBorderBtn}" Content="Transfer Stock"
+                            Command="{Binding OpenTransferStockCommand}"/>
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Barcode Print"
                             Command="{Binding OpenBarcodePrintCommand}"/>
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Bulk Barcode"

@@ -12,6 +12,7 @@ using POS.Client.Views.Parties;
 using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
+using POS.Client.Views.Transfers;
 
 namespace POS.Client;
 
@@ -96,6 +97,7 @@ public partial class App : Application
         services.AddTransient<IStoreService, StoreService>();
         services.AddTransient<IPartyService, PartyService>();
         services.AddTransient<ICashBankService, CashBankService>();
+        services.AddTransient<ITransferService, TransferService>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();
@@ -107,6 +109,7 @@ public partial class App : Application
         services.AddTransient<LoginViewModel>();
         services.AddTransient<SaleReturnViewModel>();
         services.AddTransient<PartyViewModel>();
+        services.AddTransient<TransferStockViewModel>();
 
         // Views
         services.AddSingleton<MainWindow>();
@@ -117,6 +120,7 @@ public partial class App : Application
         services.AddTransient<ProductView>();
         services.AddTransient<InventoryView>();
         services.AddTransient<PartyView>();
+        services.AddTransient<TransferStockView>();
 
         services.AddSingleton<IServiceProvider>(sp => sp);
     }

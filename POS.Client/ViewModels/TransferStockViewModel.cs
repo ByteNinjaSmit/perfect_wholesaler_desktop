@@ -1,0 +1,507 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using POS.Client.Models;
+using POS.Client.Services.Interfaces;
+
+namespace POS.Client.ViewModels;
+
+// Stock Transfer screen — moves stock from the central warehouse into a store.
+//   Source : central warehouse (resolved once at init)
+//   Target : a store the user selects
+//   Flow   : create → dispatch → complete (or cancel), driven from the history grid.
+public partial class TransferStockViewModel : BaseViewModel
+{
+    private readonly ITransferService _transferService;
+    private readonly IInventoryService _inventoryService;
+    private readonly IStoreService _storeService;
+
+    private const int HistoryPageSize = 30;
+    private const int ProductSearchLimit = 40;
+    private bool _initialized;
+
+    // Debounce: fire the live search shortly after the last keystroke, not on every char.
+    private readonly System.Windows.Threading.DispatcherTimer _searchDebounce;
+    private int _searchToken;
+
+    // ── Source / target ────────────────────────────────────────────────
+    [ObservableProperty] private Warehouse? _warehouse;
+    [ObservableProperty] private string _warehouseName = "Warehouse (Central)";
+    [ObservableProperty] private Store? _selectedStore;
+
+    // ── Product search (warehouse stock) ───────────────────────────────
+    [ObservableProperty] private string _productSearch = string.Empty;
+    [ObservableProperty] private InventoryItem? _selectedSearchResult;
+    [ObservableProperty] private bool _isSearchEmpty;
+
+    // ── Cart ───────────────────────────────────────────────────────────
+    [ObservableProperty] private string _notes = string.Empty;
+    [ObservableProperty] private decimal _totalQty;
+    [ObservableProperty] private decimal _totalAmount;
+    [ObservableProperty] private bool _isCartEmpty = true;
+
+    // ── History ────────────────────────────────────────────────────────
+    [ObservableProperty] private TransferStatusFilter? _selectedStatusFilter;
+    [ObservableProperty] private int _currentPage = 1;
+    [ObservableProperty] private int _totalPages = 1;
+    [ObservableProperty] private int _totalCount;
+    [ObservableProperty] private bool _hasNextPage;
+    [ObservableProperty] private bool _hasPrevPage;
+    [ObservableProperty] private bool _isHistoryEmpty;
+
+    public ObservableCollection<Store> Stores { get; } = new();
+    public ObservableCollection<InventoryItem> SearchResults { get; } = new();
+    public ObservableCollection<TransferCartLine> Cart { get; } = new();
+    public ObservableCollection<TransferListItem> Transfers { get; } = new();
+
+    public List<TransferStatusFilter> StatusFilters { get; } = new()
+    {
+        new("All", null),
+        new("Created", "created"),
+        new("Dispatched", "dispatched"),
+        new("Completed", "completed"),
+        new("Cancelled", "cancelled"),
+    };
+
+    public TransferStockViewModel(
+        ITransferService transferService,
+        IInventoryService inventoryService,
+        IStoreService storeService)
+    {
+        _transferService = transferService;
+        _inventoryService = inventoryService;
+        _storeService = storeService;
+        _selectedStatusFilter = StatusFilters[0];
+
+        Cart.CollectionChanged += (_, _) => RecalculateTotals();
+
+        _searchDebounce = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(180),
+        };
+        _searchDebounce.Tick += async (_, _) =>
+        {
+            _searchDebounce.Stop();
+            await SearchProductsAsync();
+        };
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task InitAsync()
+    {
+        if (_initialized) { await LoadHistoryAsync(); return; }
+
+        SetBusy(true, "Loading…");
+        try
+        {
+            Warehouse = await _transferService.GetWarehouseAsync();
+            if (Warehouse != null && !string.IsNullOrWhiteSpace(Warehouse.Name))
+                WarehouseName = Warehouse.Name;
+
+            Stores.Clear();
+            foreach (var store in await _storeService.GetAllAsync())
+                Stores.Add(store);
+            if (Stores.Count > 0 && SelectedStore == null)
+                SelectedStore = Stores[0];
+
+            _initialized = true;
+        }
+        catch (Exception ex)
+        {
+            SetError($"Failed to load transfer data: {ex.Message}");
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+
+        // Preload warehouse stock so the grid isn't empty on open.
+        await SearchProductsAsync();
+        await LoadHistoryAsync();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // PRODUCT SEARCH (warehouse stock)
+    // ═══════════════════════════════════════════════════════════════════
+
+    // Restart the debounce on every keystroke → live search without hammering the API.
+    partial void OnProductSearchChanged(string value)
+    {
+        if (!_initialized) return;
+        _searchDebounce.Stop();
+        _searchDebounce.Start();
+    }
+
+    // No busy overlay here: live search must stay flicker-free. Stale responses are
+    // dropped via a monotonic token so the latest keystroke always wins.
+    [RelayCommand]
+    public async Task SearchProductsAsync()
+    {
+        _searchDebounce.Stop();
+        var token = ++_searchToken;
+        try
+        {
+            var result = await _inventoryService.GetInventoryAsync(
+                warehouse: true,
+                search: ProductSearch,
+                page: 1,
+                limit: ProductSearchLimit);
+
+            if (token != _searchToken) return; // a newer search already ran
+
+            SearchResults.Clear();
+            foreach (var item in result.Items)
+                SearchResults.Add(item);
+
+            IsSearchEmpty = SearchResults.Count == 0;
+        }
+        catch (Exception ex)
+        {
+            if (token == _searchToken) SetError($"Search failed: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    public void AddToCart(InventoryItem? item)
+    {
+        item ??= SelectedSearchResult;
+        if (item?.Product == null) return;
+
+        // Already in cart → bump qty (respecting available stock).
+        var existing = Cart.FirstOrDefault(c => c.ProductId == item.Product.Id);
+        if (existing != null)
+        {
+            if (existing.Qty < existing.AvailableQty) existing.Qty += 1;
+            return;
+        }
+
+        if (item.AvailableQty <= 0)
+        {
+            SetError($"\"{item.ProductName}\" has no available stock in the warehouse.");
+            return;
+        }
+
+        var line = new TransferCartLine
+        {
+            ProductId      = item.Product.Id,
+            ProductName    = item.ProductName,
+            Barcode        = item.Barcode,
+            Unit           = item.Unit,
+            AvailableQty   = item.AvailableQty,
+            Qty            = 1,
+            PurchaseRate   = item.Pricing?.PurchaseRate ?? 0m,
+            Mrp            = item.Mrp,
+            RetailRate     = item.RetailRate,
+            WholesaleRate  = item.WholesaleRate,
+            DiscountPercent = item.Pricing?.DiscountPercent ?? 0m,
+            GstPercent     = item.Product.GstPercent,
+        };
+        line.PropertyChanged += OnCartLineChanged;
+        Cart.Add(line);
+    }
+
+    [RelayCommand]
+    public void RemoveFromCart(TransferCartLine? line)
+    {
+        if (line == null) return;
+        line.PropertyChanged -= OnCartLineChanged;
+        Cart.Remove(line);
+    }
+
+    [RelayCommand]
+    public void ClearCart()
+    {
+        foreach (var line in Cart) line.PropertyChanged -= OnCartLineChanged;
+        Cart.Clear();
+        Notes = string.Empty;
+    }
+
+    private void OnCartLineChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TransferCartLine.Qty))
+            RecalculateTotals();
+    }
+
+    private void RecalculateTotals()
+    {
+        TotalQty    = Cart.Sum(c => c.Qty);
+        TotalAmount = Cart.Sum(c => c.Amount);
+        IsCartEmpty = Cart.Count == 0;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // SAVE
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task SaveTransferAsync()
+    {
+        ClearError();
+
+        if (Warehouse == null || string.IsNullOrEmpty(Warehouse.Id))
+        {
+            SetError("No warehouse configured — cannot create a transfer.");
+            return;
+        }
+        if (SelectedStore == null)
+        {
+            SetError("Select a destination store.");
+            return;
+        }
+        if (Cart.Count == 0)
+        {
+            SetError("Add at least one product to the transfer.");
+            return;
+        }
+
+        var invalid = Cart.FirstOrDefault(c => c.Qty <= 0 || c.Qty > c.AvailableQty);
+        if (invalid != null)
+        {
+            SetError($"\"{invalid.ProductName}\": quantity must be between 1 and {invalid.AvailableQty:0.##}.");
+            return;
+        }
+
+        var request = new CreateTransferRequest
+        {
+            WarehouseId = Warehouse.Id,
+            StoreId     = SelectedStore.Id,
+            Notes       = Notes,
+            Items       = Cart.Select(c => new TransferItemRequest
+            {
+                ProductId       = c.ProductId,
+                Qty             = c.Qty,
+                PurchaseRate    = c.PurchaseRate,
+                Mrp             = c.Mrp,
+                RetailRate      = c.RetailRate,
+                WholesaleRate   = c.WholesaleRate,
+                DiscountPercent = c.DiscountPercent,
+                GstPercent      = c.GstPercent,
+            }).ToList(),
+        };
+
+        SetBusy(true, "Saving transfer…");
+        try
+        {
+            // Create reserves warehouse stock; dispatch + complete then move the stock
+            // into the store in one shot so the saved transfer lands as "completed".
+            var created = await _transferService.CreateTransferAsync(request);
+            if (string.IsNullOrEmpty(created.Id))
+                throw new InvalidOperationException("Server did not return a transfer id.");
+
+            SetBusy(true, "Dispatching…");
+            await _transferService.DispatchTransferAsync(created.Id);
+
+            SetBusy(true, "Completing…");
+            await _transferService.CompleteTransferAsync(created.Id);
+
+            ResetForm();
+            CurrentPage = 1;
+            await LoadHistoryAsync();
+
+            MessageBox.Show(
+                $"Transfer {created.DisplayRef} completed. Stock moved from {WarehouseName} to {SelectedStore.Name}.",
+                "Transfer Completed", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            // The transfer may already exist (created/dispatched) — refresh so the user
+            // can finish it from the history list.
+            await LoadHistoryAsync();
+            SetError($"Failed to complete transfer: {ex.Message}");
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    private void ResetForm()
+    {
+        ClearCart();                 // clears cart lines + notes
+        SearchResults.Clear();
+        IsSearchEmpty = false;
+        ProductSearch = string.Empty;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // HISTORY + WORKFLOW ACTIONS
+    // ═══════════════════════════════════════════════════════════════════
+
+    partial void OnSelectedStatusFilterChanged(TransferStatusFilter? value)
+    {
+        if (!_initialized) return;
+        CurrentPage = 1;
+        _ = LoadHistoryAsync();
+    }
+
+    [RelayCommand]
+    public Task RefreshHistoryAsync() => LoadHistoryAsync();
+
+    // Eye icon → fetch full transfer and open the read-only viewer.
+    [RelayCommand]
+    public async Task ViewTransferAsync(TransferListItem? t)
+    {
+        if (t == null) return;
+
+        SetBusy(true, "Loading transfer…");
+        try
+        {
+            var detail = await _transferService.GetTransferByIdAsync(t.Id);
+            if (detail == null)
+            {
+                SetError("Transfer not found.");
+                return;
+            }
+
+            var window = new Views.Transfers.TransferDetailWindow(detail)
+            {
+                Owner = System.Windows.Application.Current.MainWindow,
+            };
+            window.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            SetError($"Failed to load transfer: {ex.Message}");
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    [RelayCommand]
+    public async Task NextPageAsync()
+    {
+        if (!HasNextPage) return;
+        CurrentPage++;
+        await LoadHistoryAsync();
+    }
+
+    [RelayCommand]
+    public async Task PrevPageAsync()
+    {
+        if (!HasPrevPage) return;
+        CurrentPage--;
+        await LoadHistoryAsync();
+    }
+
+    [RelayCommand]
+    public Task DispatchAsync(TransferListItem? t) =>
+        RunWorkflowAsync(t, "dispatch", id => _transferService.DispatchTransferAsync(id), confirm: false);
+
+    [RelayCommand]
+    public Task CompleteAsync(TransferListItem? t) =>
+        RunWorkflowAsync(t, "complete", id => _transferService.CompleteTransferAsync(id), confirm: true,
+            confirmText: "Complete this transfer? Warehouse stock will be deducted and added to the store.");
+
+    [RelayCommand]
+    public Task CancelAsync(TransferListItem? t) =>
+        RunWorkflowAsync(t, "cancel", id => _transferService.CancelTransferAsync(id), confirm: true,
+            confirmText: "Cancel this transfer? Reserved warehouse stock will be released.");
+
+    private async Task RunWorkflowAsync(
+        TransferListItem? t,
+        string verb,
+        Func<string, Task> action,
+        bool confirm,
+        string? confirmText = null)
+    {
+        if (t == null) return;
+
+        if (confirm)
+        {
+            var ok = MessageBox.Show(
+                confirmText ?? $"Are you sure you want to {verb} this transfer?",
+                "Confirm", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (ok != MessageBoxResult.Yes) return;
+        }
+
+        SetBusy(true, $"Processing {verb}…");
+        try
+        {
+            await action(t.Id);
+            await LoadHistoryAsync();
+        }
+        catch (Exception ex)
+        {
+            SetError($"Failed to {verb} transfer: {ex.Message}");
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    private async Task LoadHistoryAsync()
+    {
+        SetBusy(true, "Loading transfers…");
+        try
+        {
+            var result = await _transferService.GetTransfersAsync(
+                status: SelectedStatusFilter?.Value,
+                page: CurrentPage,
+                limit: HistoryPageSize);
+
+            Transfers.Clear();
+            foreach (var t in result.Items) Transfers.Add(t);
+
+            TotalCount     = result.TotalCount;
+            TotalPages     = Math.Max(1, result.TotalPages);
+            HasNextPage    = CurrentPage < TotalPages;
+            HasPrevPage    = CurrentPage > 1;
+            IsHistoryEmpty = Transfers.Count == 0;
+        }
+        catch (Exception ex)
+        {
+            SetError($"Failed to load transfers: {ex.Message}");
+            IsHistoryEmpty = Transfers.Count == 0;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+}
+
+// One editable line in the new-transfer cart.
+public partial class TransferCartLine : ObservableObject
+{
+    public string ProductId { get; set; } = string.Empty;
+    public string ProductName { get; set; } = string.Empty;
+    public string Barcode { get; set; } = string.Empty;
+    public string Unit { get; set; } = string.Empty;
+    public decimal AvailableQty { get; set; }
+    public decimal PurchaseRate { get; set; }
+    public decimal Mrp { get; set; }
+    public decimal RetailRate { get; set; }
+    public decimal WholesaleRate { get; set; }
+    public decimal DiscountPercent { get; set; }
+    public decimal GstPercent { get; set; }
+
+    [ObservableProperty] private decimal _qty = 1;
+
+    public decimal Amount => Qty * PurchaseRate;
+
+    partial void OnQtyChanged(decimal value) => OnPropertyChanged(nameof(Amount));
+}
+
+// History status filter shown in the header combo.
+public class TransferStatusFilter
+{
+    public string Label { get; }
+    public string? Value { get; }
+
+    public TransferStatusFilter(string label, string? value)
+    {
+        Label = label;
+        Value = value;
+    }
+
+    public override string ToString() => Label;
+}
