@@ -56,10 +56,10 @@ public partial class SaleReturnExchangeLine : ObservableObject
 
     public event Action? Changed;
 
-    partial void OnQtyChanged(decimal v)             => Recalc();
-    partial void OnRateChanged(decimal v)            => Recalc();
-    partial void OnGstPercentChanged(decimal v)      => Recalc();
-    partial void OnDiscountPercentChanged(decimal v) => Recalc();
+    partial void OnQtyChanged(decimal value)             => Recalc();
+    partial void OnRateChanged(decimal value)            => Recalc();
+    partial void OnGstPercentChanged(decimal value)      => Recalc();
+    partial void OnDiscountPercentChanged(decimal value) => Recalc();
 
     private void Recalc()
     {
@@ -427,42 +427,42 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     // ═══════════════════════════════════════════════════════════════════════════
     // OVERALL DISCOUNT SYNC
     // ═══════════════════════════════════════════════════════════════════════════
-    partial void OnOverallDiscountPercentChanged(decimal v)
+    partial void OnOverallDiscountPercentChanged(decimal value)
     {
         if (_syncDisc || _isLoading) return;
         _syncDisc = true;
         decimal sub = ReturnLines.Sum(l => l.ReturnAmount);
-        OverallDiscountAmount = sub > 0 ? Math.Round(sub * v / 100m, 2) : 0;
+        OverallDiscountAmount = sub > 0 ? Math.Round(sub * value / 100m, 2) : 0;
         _syncDisc = false;
         RecalculateAll();
     }
 
-    partial void OnOverallDiscountAmountChanged(decimal v)
+    partial void OnOverallDiscountAmountChanged(decimal value)
     {
         if (_syncDisc || _isLoading) return;
         _syncDisc = true;
         decimal sub = ReturnLines.Sum(l => l.ReturnAmount);
-        OverallDiscountPercent = sub > 0 ? Math.Round(v / sub * 100m, 2) : 0;
+        OverallDiscountPercent = sub > 0 ? Math.Round(value / sub * 100m, 2) : 0;
         _syncDisc = false;
         RecalculateAll();
     }
 
-    partial void OnExOverallDiscountPercentChanged(decimal v)
+    partial void OnExOverallDiscountPercentChanged(decimal value)
     {
         if (_syncExDisc || _isLoading) return;
         _syncExDisc = true;
         decimal sub = ExchangeLines.Sum(l => l.Amount);
-        ExOverallDiscountAmount = sub > 0 ? Math.Round(sub * v / 100m, 2) : 0;
+        ExOverallDiscountAmount = sub > 0 ? Math.Round(sub * value / 100m, 2) : 0;
         _syncExDisc = false;
         RecalculateAll();
     }
 
-    partial void OnExOverallDiscountAmountChanged(decimal v)
+    partial void OnExOverallDiscountAmountChanged(decimal value)
     {
         if (_syncExDisc || _isLoading) return;
         _syncExDisc = true;
         decimal sub = ExchangeLines.Sum(l => l.Amount);
-        ExOverallDiscountPercent = sub > 0 ? Math.Round(v / sub * 100m, 2) : 0;
+        ExOverallDiscountPercent = sub > 0 ? Math.Round(value / sub * 100m, 2) : 0;
         _syncExDisc = false;
         RecalculateAll();
     }
@@ -739,8 +739,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     // RIGHT PANEL
     // ═══════════════════════════════════════════════════════════════════════════
     partial void OnIsPastReturnsPanelVisibleChanged(bool value) { if (value) _ = LoadTodayAsync(); }
-    partial void OnFilterRefChanged(string v)  => ApplyTodayFilter();
-    partial void OnFilterTextChanged(string v) => ApplyTodayFilter();
+    partial void OnFilterRefChanged(string value)  => ApplyTodayFilter();
+    partial void OnFilterTextChanged(string value) => ApplyTodayFilter();
 
     [RelayCommand] public void TogglePastReturnsPanel() => IsPastReturnsPanelVisible = !IsPastReturnsPanelVisible;
     [RelayCommand] public async Task RefreshTodayAsync() => await LoadTodayAsync();

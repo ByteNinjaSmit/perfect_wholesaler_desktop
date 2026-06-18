@@ -119,6 +119,7 @@ public partial class App : Application
 
         // Services
         services.AddSingleton<IAuthService, AuthService>();
+        services.AddSingleton<IPermissionService, PermissionService>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddTransient<IProductService, ProductService>();
         services.AddTransient<ICustomerService, CustomerService>();

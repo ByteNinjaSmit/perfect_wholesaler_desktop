@@ -152,7 +152,8 @@
 
                     <!-- New Bill (N) — Orange bag -->
                     <Button Style="{StaticResource SpeedLeftBtn}"
-                            Command="{Binding NewBillCommand}">
+                            Command="{Binding NewBillCommand}"
+                            Visibility="{Binding CanSales, Converter={StaticResource BoolToVisibilityConverter}}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="78"/>
@@ -176,7 +177,8 @@
 
                     <!-- Item List (I) — Coral clipboard -->
                     <Button Style="{StaticResource SpeedLeftBtn}"
-                            Command="{Binding OpenItemListCommand}">
+                            Command="{Binding OpenItemListCommand}"
+                            Visibility="{Binding CanProducts, Converter={StaticResource BoolToVisibilityConverter}}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="78"/>
@@ -200,7 +202,8 @@
 
                     <!-- Stock (S) — Amber abacus -->
                     <Button Style="{StaticResource SpeedLeftBtn}"
-                            Command="{Binding OpenStockCommand}">
+                            Command="{Binding OpenStockCommand}"
+                            Visibility="{Binding CanInventory, Converter={StaticResource BoolToVisibilityConverter}}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="78"/>
@@ -224,7 +227,8 @@
 
                     <!-- Purchase (P) — Yellow cart -->
                     <Button Style="{StaticResource SpeedLeftBtn}"
-                            Command="{Binding OpenPurchaseCommand}">
+                            Command="{Binding OpenPurchaseCommand}"
+                            Visibility="{Binding CanPurchase, Converter={StaticResource BoolToVisibilityConverter}}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="78"/>
@@ -248,7 +252,8 @@
 
                     <!-- Users (U) — Sky blue people -->
                     <Button Style="{StaticResource SpeedLeftBtn}"
-                            Command="{Binding OpenUsersCommand}">
+                            Command="{Binding OpenUsersCommand}"
+                            Visibility="{Binding CanParties, Converter={StaticResource BoolToVisibilityConverter}}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="78"/>
@@ -271,7 +276,8 @@
                     </Button>
 
                     <!-- Payments (A) — Slate card -->
-                    <Button Style="{StaticResource SpeedLeftBtn}">
+                    <Button Style="{StaticResource SpeedLeftBtn}"
+                            Visibility="{Binding CanPayments, Converter={StaticResource BoolToVisibilityConverter}}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="78"/>
@@ -295,7 +301,8 @@
 
                     <!-- Reports (R) — Soft green chart -->
                     <Button Style="{StaticResource SpeedLeftBtn}"
-                            Command="{Binding OpenReportsCommand}">
+                            Command="{Binding OpenReportsCommand}"
+                            Visibility="{Binding CanReports, Converter={StaticResource BoolToVisibilityConverter}}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="78"/>
@@ -450,16 +457,20 @@
                     BorderThickness="0,1,1,1">
                 <StackPanel VerticalAlignment="Top" Margin="0,10,0,0">
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Transfer Stock"
-                            Command="{Binding OpenTransferStockCommand}"/>
+                            Command="{Binding OpenTransferStockCommand}"
+                            Visibility="{Binding CanTransfers, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Barcode Print"
-                            Command="{Binding OpenBarcodePrintCommand}"/>
+                            Command="{Binding OpenBarcodePrintCommand}"
+                            Visibility="{Binding CanProducts, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Bulk Barcode"
-                            Command="{Binding OpenBulkBarcodeCommand}"/>
-                    <Button Style="{StaticResource GreenBorderBtn}" Content="SMS"/>
+                            Command="{Binding OpenBulkBarcodeCommand}"
+                            Visibility="{Binding CanProducts, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Sale Return"
-                            Command="{Binding OpenSaleReturnCommand}"/>
+                            Command="{Binding OpenSaleReturnCommand}"
+                            Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Purchase Return"
-                            Command="{Binding OpenPurchaseReturnCommand}"/>
+                            Command="{Binding OpenPurchaseReturnCommand}"
+                            Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 </StackPanel>
             </Border>
 

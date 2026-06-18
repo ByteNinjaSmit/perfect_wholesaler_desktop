@@ -40,6 +40,28 @@ public class MeResponse
 
     [JsonPropertyName("staff")]
     public MeStaff? Staff { get; set; }
+
+    [JsonPropertyName("permissions")]
+    public List<ModulePermission> Permissions { get; set; } = new();
+}
+
+// One row of the role permission matrix (module + CRUD flags)
+public class ModulePermission
+{
+    [JsonPropertyName("module")]
+    public string Module { get; set; } = string.Empty;
+
+    [JsonPropertyName("create")]
+    public bool Create { get; set; }
+
+    [JsonPropertyName("read")]
+    public bool Read { get; set; }
+
+    [JsonPropertyName("update")]
+    public bool Update { get; set; }
+
+    [JsonPropertyName("delete")]
+    public bool Delete { get; set; }
 }
 
 public class MeStore
@@ -75,6 +97,9 @@ public class UserInfo
     public string FirmName { get; set; } = string.Empty;
     public string? StoreId { get; set; }
     public string? StoreName { get; set; }
+
+    // RBAC permission matrix for this user's role (module → CRUD flags).
+    public List<ModulePermission> Permissions { get; set; } = new();
 }
 
 // Desktop-internal result returned by IAuthService.LoginAsync

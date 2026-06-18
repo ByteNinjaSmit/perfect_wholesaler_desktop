@@ -72,6 +72,7 @@ public class AuthService : IAuthService
                         FirmName    = "Perfect Wholesaler",
                         StoreId     = meResult.Data.Store?.Id ?? meResult.Data.Staff?.StoreId,
                         StoreName   = meResult.Data.Store?.Name,
+                        Permissions = meResult.Data.Permissions,
                     };
                 }
             }
@@ -222,12 +223,13 @@ public class AuthService : IAuthService
 
             CurrentUser = new UserInfo
             {
-                Email     = email,
-                FullName  = meResult.Data.Staff?.Name ?? email,
-                Role      = meResult.Data.RoleName,
-                FirmName  = "Perfect Wholesaler",
-                StoreId   = meResult.Data.Store?.Id ?? meResult.Data.Staff?.StoreId,
-                StoreName = meResult.Data.Store?.Name,
+                Email       = email,
+                FullName    = meResult.Data.Staff?.Name ?? email,
+                Role        = meResult.Data.RoleName,
+                FirmName    = "Perfect Wholesaler",
+                StoreId     = meResult.Data.Store?.Id ?? meResult.Data.Staff?.StoreId,
+                StoreName   = meResult.Data.Store?.Name,
+                Permissions = meResult.Data.Permissions,
             };
             AuthStateChanged?.Invoke(this, CurrentUser);
             return true;

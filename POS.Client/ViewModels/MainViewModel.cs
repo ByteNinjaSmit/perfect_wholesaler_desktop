@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.Services.Interfaces;
 using POS.Client.Views.Auth;
 
@@ -9,6 +10,7 @@ public partial class MainViewModel : BaseViewModel
 {
     private readonly INavigationService _navigationService;
     private readonly IAuthService _authService;
+    private readonly IPermissionService _permissions;
     private readonly IServiceProvider _serviceProvider;
 
     [ObservableProperty] private string _currentView = "Dashboard";
@@ -17,12 +19,25 @@ public partial class MainViewModel : BaseViewModel
     [ObservableProperty] private string _currentTime = DateTime.Now.ToString("hh:mm tt");
     [ObservableProperty] private string _currentDate = DateTime.Now.ToString("dd-MMM-yyyy");
 
-    public MainViewModel(INavigationService navigationService, IAuthService authService, IServiceProvider serviceProvider)
+    // ── Top-menu module access (bound to button Visibility) ─────────────────────
+    public bool CanParties  => _permissions.HasModule(AppModules.Parties);
+    public bool CanBarcode   => _permissions.HasModule(AppModules.Products);
+    public bool CanReports  => _permissions.HasModule(AppModules.Sales);
+    public bool CanSettings => _permissions.IsSuperAdmin
+                               || _permissions.HasModule(AppModules.Stores)
+                               || _permissions.HasModule(AppModules.Business);
+
+    public MainViewModel(INavigationService navigationService, IAuthService authService,
+        IPermissionService permissions, IServiceProvider serviceProvider)
     {
         _navigationService = navigationService;
         _authService = authService;
+        _permissions = permissions;
         _serviceProvider = serviceProvider;
         _navigationService.NavigationChanged += (_, view) => CurrentView = view;
+
+        // Re-evaluate menu access whenever the signed-in user changes (login / re-login).
+        _authService.AuthStateChanged += (_, _) => RefreshAccess();
 
         if (authService.CurrentUser != null)
             CurrentUser = authService.CurrentUser.FullName.Length > 0
@@ -36,6 +51,15 @@ public partial class MainViewModel : BaseViewModel
             CurrentDate = DateTime.Now.ToString("dd-MMM-yyyy");
         };
         timer.Start();
+    }
+
+    // Tells the bound menu to re-query every Can* property after auth changes.
+    private void RefreshAccess()
+    {
+        OnPropertyChanged(nameof(CanParties));
+        OnPropertyChanged(nameof(CanBarcode));
+        OnPropertyChanged(nameof(CanReports));
+        OnPropertyChanged(nameof(CanSettings));
     }
 
     [RelayCommand] public void NavigateToDashboard() => _navigationService.NavigateTo("Dashboard");

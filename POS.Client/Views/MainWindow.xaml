@@ -75,14 +75,18 @@
                         Command="{Binding NavigateToDashboardCommand}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Menu"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Parties"
-                        Command="{Binding NavigateToPartiesCommand}"/>
+                        Command="{Binding NavigateToPartiesCommand}"
+                        Visibility="{Binding CanParties, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Reports"
-                        Command="{Binding NavigateToReportsCommand}"/>
+                        Command="{Binding NavigateToReportsCommand}"
+                        Visibility="{Binding CanReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Firms"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Barcode"
-                        Command="{Binding OpenBarcodeCommand}"/>
+                        Command="{Binding OpenBarcodeCommand}"
+                        Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Settings"
-                        Command="{Binding NavigateToSettingsCommand}"/>
+                        Command="{Binding NavigateToSettingsCommand}"
+                        Visibility="{Binding CanSettings, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="SMS"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Logout"
                         Command="{Binding LogoutCommand}"/>

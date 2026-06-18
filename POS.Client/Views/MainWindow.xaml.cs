@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
+using POS.Client.Constants;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 using POS.Client.Views.Dashboard;
@@ -15,14 +17,35 @@ namespace POS.Client.Views;
 public partial class MainWindow : Window
 {
     private readonly INavigationService _navigationService;
+    private readonly IPermissionService _permissions;
     private readonly IServiceProvider _serviceProvider;
     private readonly MainViewModel _viewModel;
 
-    public MainWindow(MainViewModel viewModel, INavigationService navigationService, IServiceProvider serviceProvider)
+    // Maps a navigation target to the RBAC module that gates it.
+    // Targets absent from this map are unrestricted (e.g. Dashboard).
+    private static readonly IReadOnlyDictionary<string, string> ViewModuleMap =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Sales"]          = AppModules.Sales,
+            ["Purchase"]       = AppModules.Purchases,
+            ["PurchaseReturn"] = AppModules.Returns,
+            ["SaleReturn"]     = AppModules.Returns,
+            ["Inventory"]      = AppModules.Inventory,
+            ["TransferStock"]  = AppModules.Transfers,
+            ["Products"]       = AppModules.Products,
+            ["ItemList"]       = AppModules.Products,
+            ["Users"]          = AppModules.Parties,
+            ["Parties"]        = AppModules.Parties,
+            ["Reports"]        = AppModules.Sales,
+        };
+
+    public MainWindow(MainViewModel viewModel, INavigationService navigationService,
+        IPermissionService permissions, IServiceProvider serviceProvider)
     {
         InitializeComponent();
         _viewModel = viewModel;
         _navigationService = navigationService;
+        _permissions = permissions;
         _serviceProvider = serviceProvider;
         DataContext = viewModel;
 
@@ -34,8 +57,25 @@ public partial class MainWindow : Window
 
     private void OnNavigationChanged(object? sender, string viewName) => NavigateTo(viewName);
 
+    // Central RBAC gate: block navigation to any module the user can't read.
+    private bool IsNavigationAllowed(string viewName)
+    {
+        if (!ViewModuleMap.TryGetValue(viewName, out var module)) return true;
+        return _permissions.HasModule(module);
+    }
+
     private void NavigateTo(string viewName)
     {
+        if (!IsNavigationAllowed(viewName))
+        {
+            DialogService.Warning(
+                "You don't have permission to access this module.",
+                "Access Denied");
+            if (MainContent.Content is null)
+                MainContent.Content = _serviceProvider.GetService(typeof(DashboardView));
+            return;
+        }
+
         MainContent.Content = viewName switch
         {
             "Dashboard" => _serviceProvider.GetService(typeof(DashboardView)),

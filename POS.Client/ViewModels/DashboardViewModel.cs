@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -12,8 +13,20 @@ public partial class DashboardViewModel : BaseViewModel
     private readonly IInventoryService _inventoryService;
     private readonly IStoreService _storeService;
     private readonly IAuthService _authService;
+    private readonly IPermissionService _permissions;
     private readonly INavigationService _navigationService;
     private readonly IProductService _productService;
+
+    // ── Tile / quick-action access (bound to button Visibility) ─────────────────
+    public bool CanSales          => _permissions.HasModule(AppModules.Sales);
+    public bool CanProducts       => _permissions.HasModule(AppModules.Products);
+    public bool CanInventory      => _permissions.HasModule(AppModules.Inventory);
+    public bool CanPurchase       => _permissions.HasModule(AppModules.Purchases);
+    public bool CanParties        => _permissions.HasModule(AppModules.Parties);
+    public bool CanPayments       => _permissions.HasModule(AppModules.Payments);
+    public bool CanReports        => _permissions.HasModule(AppModules.Sales);
+    public bool CanTransfers      => _permissions.HasModule(AppModules.Transfers);
+    public bool CanReturns        => _permissions.HasModule(AppModules.Returns);
 
     [ObservableProperty] private decimal _todaySales;
     [ObservableProperty] private decimal _todayPurchase;
@@ -39,6 +52,7 @@ public partial class DashboardViewModel : BaseViewModel
         IInventoryService inventoryService,
         IStoreService storeService,
         IAuthService authService,
+        IPermissionService permissions,
         INavigationService navigationService,
         IProductService productService)
     {
@@ -46,6 +60,7 @@ public partial class DashboardViewModel : BaseViewModel
         _inventoryService = inventoryService;
         _storeService = storeService;
         _authService = authService;
+        _permissions = permissions;
         _navigationService = navigationService;
         _productService = productService;
 
@@ -102,9 +117,7 @@ public partial class DashboardViewModel : BaseViewModel
         var user = _authService.CurrentUser;
         if (user == null) return;
 
-        bool isSuperAdmin = string.Equals(user.Role, "super_admin", StringComparison.OrdinalIgnoreCase);
-
-        if (isSuperAdmin)
+        if (_permissions.IsSuperAdmin)
         {
             var allStores = await _storeService.GetAllAsync();
             Stores = new ObservableCollection<Store>(allStores);
