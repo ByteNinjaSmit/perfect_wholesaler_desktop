@@ -1,0 +1,98 @@
+<Window x:Class="POS.Client.Views.Common.QuickAddProductWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        SizeToContent="Height"
+        Width="460"
+        Background="#EAF2E8"
+        FontFamily="Segoe UI"
+        Title="Quick Add Product">
+
+    <Window.Resources>
+        <Style x:Key="QLbl" TargetType="TextBlock">
+            <Setter Property="FontSize"   Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#1A1A1A"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin"     Value="0,0,8,0"/>
+        </Style>
+        <Style x:Key="QInput" TargetType="TextBox">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Height"   Value="30"/>
+            <Setter Property="Padding"  Value="6,2"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#8A8A8A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="0,3"/>
+        </Style>
+    </Window.Resources>
+
+    <Border Padding="16" Background="#EAF2E8">
+        <StackPanel>
+            <TextBlock Text="Quick Add Product"
+                       FontSize="17" FontWeight="Bold" Foreground="#163E59" Margin="0,0,0,10"/>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="130"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Name (full width) -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Name *" Style="{StaticResource QLbl}"/>
+                <TextBox   Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="4" x:Name="NameBox" Style="{StaticResource QInput}"/>
+
+                <!-- Barcode + Unit -->
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Barcode" Style="{StaticResource QLbl}"/>
+                <TextBox   Grid.Row="1" Grid.Column="1" x:Name="BarcodeBox" Style="{StaticResource QInput}"/>
+                <TextBlock Grid.Row="1" Grid.Column="3" Text="Unit" Style="{StaticResource QLbl}"/>
+                <TextBox   Grid.Row="1" Grid.Column="4" x:Name="UnitBox" Text="Pcs" Style="{StaticResource QInput}"/>
+
+                <!-- Category + GST -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Category" Style="{StaticResource QLbl}"/>
+                <ComboBox  Grid.Row="2" Grid.Column="1" x:Name="CategoryCombo" Height="30" Margin="0,3"
+                           DisplayMemberPath="Name" FontSize="14" VerticalContentAlignment="Center"/>
+                <TextBlock Grid.Row="2" Grid.Column="3" Text="GST %" Style="{StaticResource QLbl}"/>
+                <TextBox   Grid.Row="2" Grid.Column="4" x:Name="GstBox" Text="0" Style="{StaticResource QInput}" TextAlignment="Right"/>
+
+                <!-- MRP + Retail -->
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="MRP" Style="{StaticResource QLbl}"/>
+                <TextBox   Grid.Row="3" Grid.Column="1" x:Name="MrpBox" Text="0" Style="{StaticResource QInput}" TextAlignment="Right"/>
+                <TextBlock Grid.Row="3" Grid.Column="3" Text="Retail" Style="{StaticResource QLbl}"/>
+                <TextBox   Grid.Row="3" Grid.Column="4" x:Name="RetailBox" Text="0" Style="{StaticResource QInput}" TextAlignment="Right"/>
+
+                <!-- Wholesale + HSN -->
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Wholesale" Style="{StaticResource QLbl}"/>
+                <TextBox   Grid.Row="4" Grid.Column="1" x:Name="WholesaleBox" Text="0" Style="{StaticResource QInput}" TextAlignment="Right"/>
+                <TextBlock Grid.Row="4" Grid.Column="3" Text="HSN" Style="{StaticResource QLbl}"/>
+                <TextBox   Grid.Row="4" Grid.Column="4" x:Name="HsnBox" Style="{StaticResource QInput}"/>
+            </Grid>
+
+            <TextBlock x:Name="ErrorText" Foreground="#C62828" FontSize="13" FontWeight="SemiBold"
+                       TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button x:Name="SaveButton" Content="Save Product" Width="130" Height="34"
+                        Background="#2E7D32" Foreground="White" BorderBrush="#1B5E20"
+                        FontWeight="Bold" Cursor="Hand" IsDefault="True"
+                        Click="SaveButton_Click" Margin="0,0,10,0"/>
+                <Button x:Name="CancelButton" Content="Cancel" Width="90" Height="34"
+                        Background="#C8C8FF" Foreground="#000066" BorderBrush="#A0A0D0"
+                        FontWeight="Bold" Cursor="Hand" IsCancel="True"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

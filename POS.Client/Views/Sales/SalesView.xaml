@@ -390,7 +390,7 @@
                 <!-- ROW 0: Labels -->
                 <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Text="Scan Barcode/Enter Item" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
                 <CheckBox  Grid.Row="0" Grid.Column="4" Content="Full&#x0a;Search" IsChecked="{Binding IsFullSearch}" Style="{StaticResource CheckBoxStyle}" FontSize="13" VerticalAlignment="Center"/>
-                <Button    Grid.Row="0" Grid.Column="6" Style="{StaticResource SaleAddNewBtnStyle}" Content="Add New" Height="26" FontSize="14"/>
+                <Button    Grid.Row="0" Grid.Column="6" Style="{StaticResource SaleAddNewBtnStyle}" Content="Add New" Height="26" FontSize="14" Click="AddNewProduct_Click"/>
                 <TextBlock Grid.Row="0" Grid.Column="8" Text="Free&#x0a;Qty" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
                 <TextBlock Grid.Row="0" Grid.Column="10" Text="Qty" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
                 <TextBlock Grid.Row="0" Grid.Column="12" Text="Rate With GST" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>

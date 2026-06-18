@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using POS.Client.Models;
+using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 
 namespace POS.Client.Views.Purchase;
@@ -10,11 +11,13 @@ namespace POS.Client.Views.Purchase;
 public partial class PurchaseView : UserControl
 {
     private readonly PurchaseViewModel _viewModel;
+    private readonly IProductService _productService;
 
-    public PurchaseView(PurchaseViewModel viewModel)
+    public PurchaseView(PurchaseViewModel viewModel, IProductService productService)
     {
         InitializeComponent();
         _viewModel = viewModel;
+        _productService = productService;
         DataContext = viewModel;
 
         viewModel.FocusBarcodeRequested += () => Dispatcher.BeginInvoke(() => { BarcodeBox.Focus(); BarcodeBox.SelectAll(); });
@@ -99,6 +102,20 @@ public partial class PurchaseView : UserControl
     {
         box.Focus();
         box.SelectAll();
+    }
+
+    // ── Add New product (quick-create modal) ───────────────────────────
+    // Purchase is where stock is added, so load the new item into the entry row.
+    private async void AddNewProduct_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Views.Common.QuickAddProductWindow(_productService) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true && dialog.CreatedProduct != null)
+        {
+            var p = dialog.CreatedProduct;
+            _viewModel.ProductSearch = string.IsNullOrWhiteSpace(p.Barcode) ? p.Name : p.Barcode;
+            try { await _viewModel.SearchProductCommand.ExecuteAsync(null); } catch { }
+        }
+        BarcodeBox.Focus();
     }
 
     // ── Barcode box ───────────────────────────────────────────────────

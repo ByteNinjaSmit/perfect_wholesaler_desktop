@@ -64,6 +64,7 @@ public partial class MainViewModel : BaseViewModel
 
     [RelayCommand] public void NavigateToDashboard() => _navigationService.NavigateTo("Dashboard");
     [RelayCommand] public void NavigateToSales() => _navigationService.NavigateTo("Sales");
+    [RelayCommand] public void NavigateToFranchiseSale() => _navigationService.NavigateTo("FranchiseSale");
     [RelayCommand] public void NavigateToPurchase() => _navigationService.NavigateTo("Purchase");
     [RelayCommand] public void NavigateToPurchaseReturn() => _navigationService.NavigateTo("PurchaseReturn");
     [RelayCommand] public void NavigateToSaleReturn() => _navigationService.NavigateTo("SaleReturn");

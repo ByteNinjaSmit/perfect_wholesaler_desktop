@@ -168,6 +168,19 @@ public partial class SalesView : UserControl
         e.Handled = !e.Text.All(char.IsDigit);
     }
 
+    // ── Add New product (quick-create modal) ───────────────────────────
+    private void AddNewProduct_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Views.Common.QuickAddProductWindow(_productService) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true && dialog.CreatedProduct != null)
+        {
+            MessageBox.Show(
+                $"Product \"{dialog.CreatedProduct.Name}\" created. Add store stock (Purchase / Transfer) before selling it.",
+                "Product Created", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        BarcodeBox.Focus();
+    }
+
     // ── Edit Qty / Rate links ─────────────────────────────────────────
     private void EditQtyLink_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {

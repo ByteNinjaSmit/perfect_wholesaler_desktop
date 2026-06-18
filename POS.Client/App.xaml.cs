@@ -7,6 +7,7 @@ using POS.Client.ViewModels;
 using POS.Client.Views;
 using POS.Client.Views.Auth;
 using POS.Client.Views.Dashboard;
+using POS.Client.Views.FranchiseSales;
 using POS.Client.Views.Inventory;
 using POS.Client.Views.Parties;
 using POS.Client.Views.Products;
@@ -124,6 +125,7 @@ public partial class App : Application
         services.AddTransient<IProductService, ProductService>();
         services.AddTransient<ICustomerService, CustomerService>();
         services.AddTransient<ISalesService, SalesService>();
+        services.AddTransient<IFranchiseSalesService, FranchiseSalesService>();
         services.AddTransient<IPurchaseService, PurchaseService>();
         services.AddTransient<IPurchaseReturnService, PurchaseReturnService>();
         services.AddTransient<IInventoryService, InventoryService>();
@@ -137,6 +139,7 @@ public partial class App : Application
         services.AddSingleton<MainViewModel>();
         services.AddTransient<DashboardViewModel>();
         services.AddTransient<SalesViewModel>();
+        services.AddTransient<FranchiseSalesViewModel>();
         services.AddTransient<PurchaseViewModel>();
         services.AddTransient<PurchaseReturnViewModel>();
         services.AddTransient<SaleReturnModuleViewModel>();
@@ -152,6 +155,7 @@ public partial class App : Application
         services.AddTransient<LoginWindow>();
         services.AddTransient<DashboardView>();
         services.AddTransient<SalesView>();
+        services.AddTransient<FranchiseSalesView>();
         services.AddTransient<PurchaseView>();
         services.AddTransient<PurchaseReturnView>();
         services.AddTransient<SaleReturnView>();

@@ -1,0 +1,109 @@
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using POS.Client.DTOs;
+using POS.Client.Models;
+using POS.Client.Services.Interfaces;
+
+namespace POS.Client.Services;
+
+public class FranchiseSalesService : IFranchiseSalesService
+{
+    private readonly HttpClient _http;
+
+    // Drop null optional props so blank fields arrive as `undefined` (Zod rejects null).
+    private static readonly JsonSerializerOptions WriteOpts = new()
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    public FranchiseSalesService(IHttpClientFactory factory)
+    {
+        _http = factory.CreateClient("POS");
+    }
+
+    // Source warehouse (central) — same endpoint the Transfer screen uses.
+    public async Task<Warehouse?> GetWarehouseAsync()
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<Warehouse>>("warehouse");
+        return resp?.Data;
+    }
+
+    public async Task<ApiResponse<FranchiseSaleCreateResult>> CreateWithPayloadAsync(CreateFranchiseSaleRequest request)
+    {
+        var resp = await _http.PostAsJsonAsync("franchise-sales", request, WriteOpts);
+        return await ReadResponseAsync(resp);
+    }
+
+    public async Task<SaleDetail?> GetDetailAsync(string id)
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<SaleDetail>>($"franchise-sales/{Uri.EscapeDataString(id)}");
+        return resp?.Data;
+    }
+
+    public async Task<ApiResponse<FranchiseSaleCreateResult>> CancelAsync(string id)
+    {
+        var resp = await _http.PostAsync($"franchise-sales/{Uri.EscapeDataString(id)}/cancel", null);
+        return await ReadResponseAsync(resp);
+    }
+
+    public async Task<string> GetNextBillNoAsync()
+    {
+        var resp = await _http.GetFromJsonAsync<ApiResponse<string>>("franchise-sales/next-billno");
+        return resp?.Data ?? string.Empty;
+    }
+
+    public async Task<List<FranchiseSaleListItem>> GetTodayListAsync(string? storeId = null)
+    {
+        var today = DateTime.Today;
+        var url = $"franchise-sales?dateFrom={today:yyyy-MM-dd}&dateTo={today:yyyy-MM-dd}&limit=200";
+        if (!string.IsNullOrEmpty(storeId))
+            url += $"&storeId={Uri.EscapeDataString(storeId)}";
+        var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<FranchiseSaleListItem>>(url);
+        return resp?.Data ?? [];
+    }
+
+    // Parses the response, unwrapping the server's validation payload on failure so
+    // the caller can show the exact offending field instead of a bare error.
+    private static async Task<ApiResponse<FranchiseSaleCreateResult>> ReadResponseAsync(HttpResponseMessage resp)
+    {
+        if (!resp.IsSuccessStatusCode)
+        {
+            var raw = await resp.Content.ReadAsStringAsync();
+            string message = $"Server returned {(int)resp.StatusCode}.";
+            try
+            {
+                var err = JsonSerializer.Deserialize<ApiErrorBody>(raw);
+                if (err != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(err.Message)) message = err.Message!;
+                    if (err.Details is { Count: > 0 })
+                    {
+                        var fields = string.Join("; ", err.Details.Select(d =>
+                            string.IsNullOrWhiteSpace(d.Field) ? d.Message : $"{d.Field}: {d.Message}"));
+                        message = $"{message} — {fields}";
+                    }
+                }
+            }
+            catch { /* non-JSON body */ }
+            return new ApiResponse<FranchiseSaleCreateResult> { Success = false, Message = message, StatusCode = (int)resp.StatusCode };
+        }
+
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<FranchiseSaleCreateResult>>();
+        if (parsed != null) { parsed.Success = true; return parsed; }
+        return new ApiResponse<FranchiseSaleCreateResult> { Success = true, StatusCode = (int)resp.StatusCode };
+    }
+
+    private sealed class ApiErrorBody
+    {
+        [JsonPropertyName("message")] public string? Message { get; set; }
+        [JsonPropertyName("details")] public List<FieldError>? Details { get; set; }
+    }
+
+    private sealed class FieldError
+    {
+        [JsonPropertyName("field")]   public string? Field   { get; set; }
+        [JsonPropertyName("message")] public string? Message { get; set; }
+    }
+}

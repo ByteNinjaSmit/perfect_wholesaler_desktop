@@ -74,6 +74,9 @@
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dashboard"
                         Command="{Binding NavigateToDashboardCommand}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Menu"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Franchise Sale"
+                        Command="{Binding NavigateToFranchiseSaleCommand}"
+                        Visibility="{Binding CanReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Parties"
                         Command="{Binding NavigateToPartiesCommand}"
                         Visibility="{Binding CanParties, Converter={StaticResource BoolToVisibilityConverter}}"/>

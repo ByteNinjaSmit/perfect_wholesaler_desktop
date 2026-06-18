@@ -18,30 +18,49 @@
 
         <!-- Row highlight for selected batch -->
         <Style x:Key="BatchRowStyle" TargetType="DataGridRow">
-            <Setter Property="Height" Value="34"/>
+            <Setter Property="Height" Value="36"/>
             <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="White"/>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#C5CAE9"/>
-                    <Setter Property="Foreground" Value="#1A237E"/>
+                    <Setter Property="Background" Value="#D6E4FF"/>
                 </Trigger>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#E8EAF6"/>
+                    <Setter Property="Background" Value="#EEF3FF"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
 
+        <!-- Cell: clear the default (system-blue) selection brush so the row's own
+             light highlight shows and every column's text stays readable. -->
+        <Style x:Key="BatchCellStyle" TargetType="DataGridCell">
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Background="Transparent" BorderBrush="Transparent"
+                                BorderThickness="0" SnapsToDevicePixels="True">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="ColHeaderStyle" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#E8EAF6"/>
-            <Setter Property="Foreground" Value="#3949AB"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Background" Value="#303F9B"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Height" Value="30"/>
+            <Setter Property="Height" Value="34"/>
             <Setter Property="Padding" Value="8,0"/>
-            <Setter Property="BorderBrush" Value="#C5CAE9"/>
-            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="BorderBrush" Value="#5C6BC0"/>
+            <Setter Property="BorderThickness" Value="0,0,1,0"/>
         </Style>
 
         <Style x:Key="FooterBtnBase" TargetType="Button">
@@ -101,20 +120,20 @@
                                Foreground="White" FontSize="16" FontWeight="SemiBold"/>
                 </StackPanel>
 
-                <!-- Keyboard hint chips -->
+                <!-- Keyboard hint chips — yellow with dark text for visibility -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal"
                             VerticalAlignment="Center">
-                    <Border Background="#FFFFFF22" CornerRadius="4" Padding="8,3" Margin="0,0,10,0">
-                        <TextBlock Text="↑↓  Navigate" Foreground="White" FontSize="11"/>
+                    <Border Background="#FFD600" CornerRadius="4" Padding="9,4" Margin="0,0,10,0">
+                        <TextBlock Text="↑↓  Navigate" Foreground="#1A1A1A" FontSize="11" FontWeight="SemiBold"/>
                     </Border>
-                    <Border Background="#FFFFFF22" CornerRadius="4" Padding="8,3" Margin="0,0,10,0">
-                        <TextBlock Text="Enter  Select" Foreground="White" FontSize="11"/>
+                    <Border Background="#FFD600" CornerRadius="4" Padding="9,4" Margin="0,0,10,0">
+                        <TextBlock Text="Enter  Select" Foreground="#1A1A1A" FontSize="11" FontWeight="SemiBold"/>
                     </Border>
-                    <Border Background="#FFFFFF22" CornerRadius="4" Padding="8,3">
-                        <TextBlock Text="F4  Auto FIFO" Foreground="White" FontSize="11"/>
+                    <Border Background="#FFD600" CornerRadius="4" Padding="9,4" Margin="0,0,10,0">
+                        <TextBlock Text="F4  Auto FIFO" Foreground="#1A1A1A" FontSize="11" FontWeight="SemiBold"/>
                     </Border>
-                    <Border Background="#FFFFFF22" CornerRadius="4" Padding="8,3">
-                        <TextBlock Text="Esc  Close" Foreground="White" FontSize="11"/>
+                    <Border Background="#FFD600" CornerRadius="4" Padding="9,4">
+                        <TextBlock Text="Esc  Close" Foreground="#1A1A1A" FontSize="11" FontWeight="SemiBold"/>
                     </Border>
                 </StackPanel>
             </Grid>
@@ -152,7 +171,9 @@
                   SelectionMode="Single"
                   SelectionUnit="FullRow"
                   RowStyle="{StaticResource BatchRowStyle}"
+                  CellStyle="{StaticResource BatchCellStyle}"
                   ColumnHeaderStyle="{StaticResource ColHeaderStyle}"
+                  RowHeaderWidth="0"
                   GridLinesVisibility="Horizontal"
                   HorizontalGridLinesBrush="#E0E0E0"
                   BorderThickness="0"
@@ -169,7 +190,8 @@
                         <Style TargetType="TextBlock">
                             <Setter Property="HorizontalAlignment" Value="Center"/>
                             <Setter Property="VerticalAlignment" Value="Center"/>
-                            <Setter Property="Foreground" Value="#9E9E9E"/>
+                            <Setter Property="Foreground" Value="#1A1A1A"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
                             <Setter Property="FontSize" Value="12"/>
                         </Style>
                     </DataGridTextColumn.ElementStyle>
@@ -183,6 +205,7 @@
                             <Setter Property="VerticalAlignment" Value="Center"/>
                             <Setter Property="Padding" Value="8,0"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="Foreground" Value="#1A1A1A"/>
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
@@ -194,7 +217,8 @@
                         <Style TargetType="TextBlock">
                             <Setter Property="VerticalAlignment" Value="Center"/>
                             <Setter Property="HorizontalAlignment" Value="Center"/>
-                            <Setter Property="Foreground" Value="#546E7A"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="Foreground" Value="#1A1A1A"/>
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
@@ -207,7 +231,7 @@
                             <Setter Property="VerticalAlignment" Value="Center"/>
                             <Setter Property="HorizontalAlignment" Value="Center"/>
                             <Setter Property="FontWeight" Value="Bold"/>
-                            <Setter Property="Foreground" Value="#1565C0"/>
+                            <Setter Property="Foreground" Value="#1A1A1A"/>
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
@@ -220,7 +244,7 @@
                             <Setter Property="VerticalAlignment" Value="Center"/>
                             <Setter Property="HorizontalAlignment" Value="Right"/>
                             <Setter Property="Padding" Value="0,0,8,0"/>
-                            <Setter Property="Foreground" Value="#424242"/>
+                            <Setter Property="Foreground" Value="#1A1A1A"/>
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
@@ -234,6 +258,7 @@
                             <Setter Property="VerticalAlignment" Value="Center"/>
                             <Setter Property="HorizontalAlignment" Value="Right"/>
                             <Setter Property="Padding" Value="0,0,8,0"/>
+                            <Setter Property="Foreground" Value="#1A1A1A"/>
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
@@ -247,6 +272,7 @@
                             <Setter Property="VerticalAlignment" Value="Center"/>
                             <Setter Property="HorizontalAlignment" Value="Right"/>
                             <Setter Property="Padding" Value="0,0,8,0"/>
+                            <Setter Property="Foreground" Value="#1A1A1A"/>
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
@@ -259,7 +285,8 @@
                             <Setter Property="VerticalAlignment" Value="Center"/>
                             <Setter Property="HorizontalAlignment" Value="Right"/>
                             <Setter Property="Padding" Value="0,0,12,0"/>
-                            <Setter Property="Foreground" Value="#78909C"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="Foreground" Value="#1A1A1A"/>
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>

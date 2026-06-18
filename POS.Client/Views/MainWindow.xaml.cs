@@ -5,6 +5,7 @@ using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 using POS.Client.Views.Dashboard;
+using POS.Client.Views.FranchiseSales;
 using POS.Client.Views.Inventory;
 using POS.Client.Views.Parties;
 using POS.Client.Views.Products;
@@ -27,6 +28,7 @@ public partial class MainWindow : Window
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["Sales"]          = AppModules.Sales,
+            ["FranchiseSale"]  = AppModules.Sales,
             ["Purchase"]       = AppModules.Purchases,
             ["PurchaseReturn"] = AppModules.Returns,
             ["SaleReturn"]     = AppModules.Returns,
@@ -80,6 +82,7 @@ public partial class MainWindow : Window
         {
             "Dashboard" => _serviceProvider.GetService(typeof(DashboardView)),
             "Sales"     => _serviceProvider.GetService(typeof(SalesView)),
+            "FranchiseSale" => _serviceProvider.GetService(typeof(FranchiseSalesView)),
             "Purchase"  => _serviceProvider.GetService(typeof(PurchaseView)),
             "PurchaseReturn" => _serviceProvider.GetService(typeof(PurchaseReturnView)),
             "SaleReturn" => _serviceProvider.GetService(typeof(SaleReturnView)),
@@ -107,6 +110,7 @@ public partial class MainWindow : Window
                     // Views that handle F2 as Save via their own OnPreviewKeyDown must not be hijacked
                     // by the global "new sale" shortcut (PreviewKeyDown tunnels parent-first).
                     if (MainContent.Content is not SalesView
+                        && MainContent.Content is not FranchiseSalesView
                         && MainContent.Content is not PurchaseView
                         && MainContent.Content is not PurchaseReturnView
                         && MainContent.Content is not SaleReturnView

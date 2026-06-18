@@ -162,6 +162,9 @@ public partial class DashboardViewModel : BaseViewModel
     public void NewBill() => _navigationService.NavigateTo("Sales");
 
     [RelayCommand]
+    public void OpenFranchiseSale() => _navigationService.NavigateTo("FranchiseSale");
+
+    [RelayCommand]
     public void OpenItemList() => _navigationService.NavigateTo("ItemList");
 
     [RelayCommand]
