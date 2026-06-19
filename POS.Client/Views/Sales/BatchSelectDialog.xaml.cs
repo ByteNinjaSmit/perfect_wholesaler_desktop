@@ -13,9 +13,11 @@ namespace POS.Client.Views.Sales;
 /// </summary>
 public partial class BatchSelectDialog : Window
 {
-    // null  = user chose FIFO (Esc / F4)
-    // non-null = user picked a specific batch
+    // non-null            = user picked a specific batch (Enter / Select / double-click)
+    // null + UseFifo true  = user chose Auto-FIFO (F4)
+    // null + UseFifo false = user cancelled (Esc / window close) — caller must add nothing
     public InventoryBatch? SelectedBatch { get; private set; }
+    public bool            UseFifo       { get; private set; }
 
     private readonly bool _isWholesale;
     private readonly List<BatchRow> _rows;
@@ -58,6 +60,10 @@ public partial class BatchSelectDialog : Window
             BatchCountText.Text = $"{_rows.Count} batch{(_rows.Count != 1 ? "es" : "")} available";
         }
 
+        // Window-level shortcuts so Enter / F4 / Esc work regardless of which control
+        // currently holds focus (PreviewKeyDown tunnels from the window down first).
+        PreviewKeyDown += Window_PreviewKeyDown;
+
         Loaded += (_, _) =>
         {
             BatchGrid.Focus();
@@ -66,8 +72,8 @@ public partial class BatchSelectDialog : Window
         };
     }
 
-    // ── Keyboard: DataGrid KeyDown ──────────────────────────────────────
-    private void BatchGrid_KeyDown(object sender, KeyEventArgs e)
+    // ── Keyboard: Window-level shortcuts ────────────────────────────────
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         switch (e.Key)
         {
@@ -82,7 +88,7 @@ public partial class BatchSelectDialog : Window
                 break;
 
             case Key.Escape:
-                ChooseFifo();
+                Cancel();
                 e.Handled = true;
                 break;
         }
@@ -118,6 +124,15 @@ public partial class BatchSelectDialog : Window
     private void ChooseFifo()
     {
         SelectedBatch = null;   // server will FIFO
+        UseFifo       = true;
+        DialogResult  = true;
+    }
+
+    // Esc / window close — user backed out. Nothing is added to the bill.
+    private void Cancel()
+    {
+        SelectedBatch = null;
+        UseFifo       = false;
         DialogResult  = false;
     }
 

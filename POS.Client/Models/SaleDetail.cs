@@ -87,6 +87,7 @@ public class SaleDetailItem
     [JsonPropertyName("mrp")]         public decimal Mrp         { get; set; }
     [JsonPropertyName("rate")]        public decimal Rate        { get; set; }   // pre-GST taxable rate
     [JsonPropertyName("retailRate")]  public decimal RetailRate  { get; set; }   // rate incl GST
+    [JsonPropertyName("wholesaleRate")] public decimal WholesaleRate { get; set; } // wholesale rate
     [JsonPropertyName("gstPercent")]  public decimal GstPercent  { get; set; }
     [JsonPropertyName("discountPercent")] public decimal DiscountPercent { get; set; }
     [JsonPropertyName("discountAmount")]  public decimal DiscountAmount  { get; set; }

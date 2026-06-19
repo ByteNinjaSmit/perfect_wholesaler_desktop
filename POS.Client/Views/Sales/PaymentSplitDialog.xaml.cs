@@ -105,7 +105,29 @@ public partial class PaymentSplitDialog : Window
         }
     }
 
-    private void Amount_TextChanged(object sender, TextChangedEventArgs e) => UpdateTotals();
+    private void Amount_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        // Validation: the received amount can never exceed the bill total. Cap the box
+        // being edited at (grandTotal − the other tender) so cash + bank ≤ grandTotal.
+        if (!_suppressUpdate && sender is TextBox tb)
+        {
+            decimal typed = ParseDecimal(tb.Text);
+            decimal other = ReferenceEquals(tb, CashAmountBox)
+                ? ParseDecimal(BankAmountBox?.Text)
+                : ParseDecimal(CashAmountBox?.Text);
+            decimal maxAllowed = Math.Max(0m, _grandTotal - other);
+
+            if (typed > maxAllowed)
+            {
+                _suppressUpdate = true;
+                tb.Text = maxAllowed.ToString("F2");
+                tb.CaretIndex = tb.Text.Length;
+                _suppressUpdate = false;
+            }
+        }
+
+        UpdateTotals();
+    }
 
     private void AmountBox_GotFocus(object sender, RoutedEventArgs e)
     {

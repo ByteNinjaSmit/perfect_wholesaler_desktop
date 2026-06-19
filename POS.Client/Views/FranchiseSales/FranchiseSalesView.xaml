@@ -302,7 +302,7 @@
                     <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Text="Scan Barcode/Enter Item (Warehouse Stock)" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
                     <CheckBox  Grid.Row="0" Grid.Column="4" Content="Full&#x0a;Search" IsChecked="{Binding IsFullSearch}" Style="{StaticResource CheckBoxStyle}" FontSize="13" VerticalAlignment="Center"/>
                     <Button    Grid.Row="0" Grid.Column="6" Style="{StaticResource SaleAddNewBtnStyle}" Content="Add New" Height="26" FontSize="14" Click="AddNewProduct_Click"/>
-                    <TextBlock Grid.Row="0" Grid.Column="8" Text="Free&#x0a;Qty" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
+                    <TextBlock Grid.Row="0" Grid.Column="8" Text="MRP" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
                     <TextBlock Grid.Row="0" Grid.Column="10" Text="Qty" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
                     <TextBlock Grid.Row="0" Grid.Column="12" Text="Rate" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
                     <TextBlock Grid.Row="0" Grid.Column="14" Text="Dis (%)" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" TextAlignment="Center"/>
@@ -373,22 +373,36 @@
                         </Border>
                     </Popup>
 
-                    <TextBox Grid.Row="1" Grid.Column="8"  x:Name="EntryFreeQtyBox" Text="{Binding EntryFreeQty}"         Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0" KeyDown="EntryFreeQtyBox_KeyDown"/>
+                    <TextBox Grid.Row="1" Grid.Column="8"  x:Name="EntryMrpBox" Text="{Binding EntryMrp}"         Style="{StaticResource SaleInput}" Height="24" TextAlignment="Right" Margin="0,3,0,0" KeyDown="EntryMrpBox_KeyDown"/>
                     <TextBox Grid.Row="1" Grid.Column="10" x:Name="EntryQtyBox"      Text="{Binding EntryQty}"             Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0" KeyDown="EntryQtyBox_KeyDown"/>
                     <TextBox Grid.Row="1" Grid.Column="12" x:Name="EntryRateBox"     Text="{Binding EntryRateWithGst}"     Style="{StaticResource SaleInput}" Height="24" TextAlignment="Right"  Margin="0,3,0,0" KeyDown="EntryRateBox_KeyDown"/>
                     <TextBox Grid.Row="1" Grid.Column="14" x:Name="EntryDiscPercentBox" Text="{Binding EntryDiscountPercent}" Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0" KeyDown="EntryField_AddOnEnter"/>
                     <TextBox Grid.Row="1" Grid.Column="16" x:Name="EntryDiscAmountBox"  Text="{Binding EntryDiscountAmount}"  Style="{StaticResource SaleInput}" Height="24" TextAlignment="Right"  Margin="0,3,0,0" KeyDown="EntryField_AddOnEnter"/>
                     <TextBox Grid.Row="1" Grid.Column="18" x:Name="EntryGstPercentBox"  Text="{Binding EntryGstPercent}"      Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0" KeyDown="EntryField_AddOnEnter"/>
 
-                    <TextBlock Grid.Row="2" Grid.Column="10" Text="-" FontSize="14" HorizontalAlignment="Center" Margin="0,2,0,0"/>
-                    <TextBlock Grid.Row="2" Grid.Column="12" x:Name="EditQtyLink"
-                               Text="Edit Qty(*)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="13"
-                               TextDecorations="Underline" HorizontalAlignment="Center" Cursor="Hand" Margin="0,2,0,0"
-                               MouseLeftButtonUp="EditQtyLink_MouseLeftButtonUp"/>
-                    <TextBlock Grid.Row="2" Grid.Column="14" Grid.ColumnSpan="3" x:Name="EditRateLink"
-                               Text="Edit Rate(+)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="13"
-                               TextDecorations="Underline" HorizontalAlignment="Left" Cursor="Hand" Margin="4,2,0,0"
-                               MouseLeftButtonUp="EditRateLink_MouseLeftButtonUp"/>
+                    <!-- ROW 2: Selected product tag + Edit links (Purchase-invoice style) -->
+                    <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="21" Margin="0,4,0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="#D8EDD4" BorderBrush="#AAB7A4" BorderThickness="1" Padding="8,3" MinWidth="180">
+                            <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="#0B6B1E" VerticalAlignment="Center">
+                                <Run Text="Selected: "/>
+                                <Run Text="{Binding SelectedProductDisplay, FallbackValue='— none —'}" FontWeight="Bold"/>
+                            </TextBlock>
+                        </Border>
+                        <TextBlock Grid.Column="1" x:Name="EditQtyLink"
+                                   Text="Edit Qty(*)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="13"
+                                   TextDecorations="Underline" VerticalAlignment="Center" Cursor="Hand" Margin="14,0,8,0"
+                                   MouseLeftButtonUp="EditQtyLink_MouseLeftButtonUp"/>
+                        <TextBlock Grid.Column="2" x:Name="EditRateLink"
+                                   Text="Edit Rate(+)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="13"
+                                   TextDecorations="Underline" VerticalAlignment="Center" Cursor="Hand" Margin="8,0"
+                                   MouseLeftButtonUp="EditRateLink_MouseLeftButtonUp"/>
+                    </Grid>
 
                     <StackPanel Grid.Row="0" Grid.RowSpan="3" Grid.Column="20" VerticalAlignment="Center">
                         <Button Command="{Binding AddProductCommand}" Background="#689F38" Foreground="White" BorderThickness="0" Width="24" Height="24" Margin="0,0,0,4" Cursor="Hand" ToolTip="Add Item">
@@ -407,10 +421,11 @@
             <!-- ══════════════════════════════════════════════════════════ -->
             <!-- ROW 3 — Invoice Grid                                      -->
             <!-- ══════════════════════════════════════════════════════════ -->
-            <DataGrid Grid.Row="3"
+            <DataGrid Grid.Row="3" x:Name="InvoiceGrid"
                       ItemsSource="{Binding InvoiceItems}"
                       SelectedItem="{Binding SelectedInvoiceItem, Mode=TwoWay}"
-                      IsReadOnly="True" AutoGenerateColumns="False"
+                      IsReadOnly="False" AutoGenerateColumns="False"
+                      CellEditEnding="InvoiceGrid_CellEditEnding"
                       GridLinesVisibility="All"
                       HorizontalGridLinesBrush="#E0E0E0"
                       VerticalGridLinesBrush="#E0E0E0"
@@ -458,16 +473,16 @@
                     </Style>
                 </DataGrid.ColumnHeaderStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="No" Binding="{Binding No}" Width="40">
+                    <DataGridTextColumn Header="No" Binding="{Binding No}" Width="40" IsReadOnly="True">
                         <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="Name" Binding="{Binding ProductName}" Width="*" MinWidth="150">
+                    <DataGridTextColumn Header="Name" Binding="{Binding ProductName}" Width="*" MinWidth="150" IsReadOnly="True">
                         <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="4,0"/></Style></DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
                     <DataGridTextColumn Header="Qty" Binding="{Binding Qty}" Width="52">
                         <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="52">
+                    <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="52" IsReadOnly="True">
                         <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
                     <DataGridTextColumn Header="MRP" Binding="{Binding Mrp, StringFormat=N2}" Width="80">

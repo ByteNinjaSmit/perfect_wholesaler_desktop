@@ -49,7 +49,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     [ObservableProperty] private string  _productSearch         = string.Empty;
     [ObservableProperty] private bool    _isFullSearch;
     [ObservableProperty] private decimal _entryQty              = 1;
-    [ObservableProperty] private decimal _entryFreeQty;
+    [ObservableProperty] private decimal _entryMrp;
     [ObservableProperty] private decimal _entryRateWithGst;
     [ObservableProperty] private decimal _entryDiscountPercent;
     [ObservableProperty] private decimal _entryDiscountAmount;
@@ -312,13 +312,14 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         _currentWholesaleRate = lookup.WholesaleRate;
 
         EntryGstPercent  = product.GstPercent;
-        // Franchise sale is billed at the wholesale rate (fall back to retail when missing).
-        EntryRateWithGst = lookup.WholesaleRate > 0 ? lookup.WholesaleRate : lookup.RetailRate;
+        // Franchise sale is ALWAYS billed at the wholesale rate — strict, no retail fallback.
+        // A 0 wholesale rate is mapped as-is; the user edits the entry rate manually.
+        EntryRateWithGst = lookup.WholesaleRate;
 
         EntryDiscountPercent = 0;
         EntryDiscountAmount  = 0;
         EntryQty    = 1;
-        EntryFreeQty = 0;
+        EntryMrp = _currentMrp;
 
         SelectedProductDisplay = $"{product.Name}  [{product.Unit}]  Avail: {lookup.AvailableQty}";
         SetStatus(string.Empty);
@@ -443,11 +444,21 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     {
         _currentBatchId      = batch.Id;
         _currentPurchaseRate = batch.PurchaseRate;
-        if (batch.WholesaleRate > 0) _currentWholesaleRate = batch.WholesaleRate;
-        if (batch.RetailRate > 0)    _currentRetailRate    = batch.RetailRate;
 
-        if (EntryRateWithGst <= 0 && batch.WholesaleRate > 0)
-            EntryRateWithGst = batch.WholesaleRate;
+        // Master (product-level) values resolved in MapLookupToEntryRow — used as the
+        // fallback when a warehouse batch carries no price/MRP of its own.
+        decimal masterWholesale = _currentWholesaleRate;
+        decimal masterMrp       = _currentMrp;
+
+        // Map the SELECTED batch — prefer its own values, fall back to the product master.
+        // Rate: ALWAYS wholesale (batch → master), NEVER retail. If both are 0 the rate stays
+        // 0 and the user edits the entry rate manually.
+        _currentWholesaleRate = batch.WholesaleRate > 0 ? batch.WholesaleRate : masterWholesale;
+        _currentRetailRate    = batch.RetailRate    > 0 ? batch.RetailRate    : _currentRetailRate;
+        _currentMrp           = batch.Mrp           > 0 ? batch.Mrp           : masterMrp;
+
+        EntryRateWithGst = _currentWholesaleRate;
+        EntryMrp         = _currentMrp;
 
         _currentAvailableQty = batch.RemainingQty;
         SelectedProductDisplay = $"{_currentProductName}  [{_currentProductUnit}]  Batch: {batch.BatchDateDisplay}  Avail: {batch.RemainingQty}";
@@ -528,24 +539,23 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             ProductId          = _currentProductId,
             BatchId            = _currentBatchId,
             PurchaseRate       = _currentPurchaseRate,
-            // In the franchise context WholesaleRate carries the product retail rate so it can
-            // be sent as the store's customer-facing rate; the SELL rate is RateWithGst.
-            WholesaleRate      = _currentRetailRate,
+            // In the franchise context, we now map WholesaleRate directly to the wholesale rate.
+            WholesaleRate      = _currentWholesaleRate,
             ProductName        = _currentProductName,
             Unit               = _currentProductUnit,
             Qty                = EntryQty,
-            FreeQty            = EntryFreeQty,
+            FreeQty            = 0,
             AvailableQty       = _currentAvailableQty,
-            Mrp                = _currentMrp,
+            Mrp                = EntryMrp,
             DiscountPercent    = EntryDiscountPercent,
             DiscountAmount     = discAmt,
-            MrpDiscountPercent = mrpDiscPct,
-            MrpDiscountAmount  = Math.Round((_currentMrp - effRateWithGst) * EntryQty, 2),
+            MrpDiscountPercent = EntryMrp > 0 ? Math.Round((EntryMrp - effRateWithGst) / EntryMrp * 100m, 2) : 0,
+            MrpDiscountAmount  = Math.Round((EntryMrp - effRateWithGst) * EntryQty, 2),
             TaxableRate        = taxableRate,
             GstPercent         = EntryGstPercent,
             RateWithGst        = effRateWithGst,
             TotalTaxable       = totalTaxable,
-            TotalMrp           = Math.Round(_currentMrp * EntryQty, 2),
+            TotalMrp           = Math.Round(EntryMrp * EntryQty, 2),
             TotalAmount        = totalAmount,
             GstAmount          = gstAmount,
             CgstAmount         = Math.Round(gstAmount / 2m, 2),
@@ -595,7 +605,10 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     public event Action? FocusBarcodeRequested;
     public event Action? FocusQtyRequested;
     public event Action? FocusRateRequested;
-    public event Action<SalesPrintData>? PrintRequested;
+    /// <summary>Raised after a confirmed sale so the view can offer Sale (warehouse) + Purchase (store) prints.</summary>
+    public event Action<SalesPrintData, PurchasePrintData>? PrintOptionsRequested;
+    /// <summary>Raised when a confirmed/estimate bill must open read-only (draft bills load into the form instead).</summary>
+    public event Action<SaleDetail, string, string>? ViewSaleRequested;
     public event Func<decimal, bool, PaymentSplitResult?>? ShowPaymentSplitDialog;
 
     /// <summary>Raised when a product is resolved and a batch must be chosen (warehouse batches).</summary>
@@ -637,7 +650,8 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         _currentProductId     = item.ProductId;
         _currentBatchId       = item.BatchId;
         _currentPurchaseRate  = item.PurchaseRate;
-        _currentRetailRate    = item.WholesaleRate;   // see BuildNewItem note
+        _currentRetailRate    = item.WholesaleRate;
+        _currentWholesaleRate = item.WholesaleRate;
         _currentProductName   = item.ProductName;
         _currentProductUnit   = item.Unit;
         _currentAvailableQty  = item.AvailableQty + item.Qty;
@@ -648,7 +662,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         EntryDiscountPercent  = item.DiscountPercent;
         EntryDiscountAmount   = Math.Round(EntryRateWithGst * item.DiscountPercent / 100m, 2);
         EntryQty              = item.Qty;
-        EntryFreeQty          = item.FreeQty;
+        EntryMrp              = item.Mrp;
         SelectedProductDisplay = $"{item.ProductName}  [{item.Unit}]  Avail: {_currentAvailableQty}";
         SetStatus(string.Empty);
     }
@@ -685,6 +699,77 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         ReceivedAmount   = rounded;
         _syncingReceived = false;
         ReturnAmount     = 0;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // INLINE GRID EDIT — recompute a single row from the edited cell,
+    // then roll the change up into the bill totals. The net GST-inclusive
+    // wholesale rate (RateWithGst) is treated as the authoritative price.
+    // ═══════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Re-derive one invoice row after a grid cell was edited. <paramref name="columnHeader"/>
+    /// tells which field drove the change so dependent fields are back-solved correctly.
+    /// </summary>
+    public void RecalcEditedRow(SaleInvoiceItem item, string columnHeader)
+    {
+        if (item == null) return;
+
+        if (item.Qty <= 0) item.Qty = 1;
+        if (item.GstPercent < 0) item.GstPercent = 0;
+        if (item.Mrp < 0) item.Mrp = 0;
+
+        switch (columnHeader)
+        {
+            // Total Amount drives the per-unit net rate.
+            case "Total Amount":
+                if (item.TotalAmount < 0) item.TotalAmount = 0;
+                item.RateWithGst = item.Qty > 0 ? Math.Round(item.TotalAmount / item.Qty, 2) : 0;
+                break;
+
+            // Discount (rupees vs MRP, whole line) drives the per-unit net rate.
+            case "Discount":
+                if (item.MrpDiscountAmount < 0) item.MrpDiscountAmount = 0;
+                decimal discPerUnit = item.Qty > 0 ? item.MrpDiscountAmount / item.Qty : 0;
+                item.RateWithGst = Math.Round(Math.Max(0, item.Mrp - discPerUnit), 2);
+                break;
+
+            // Qty / MRP / Rate / GST% — keep RateWithGst, recompute everything below.
+            default:
+                if (item.RateWithGst < 0) item.RateWithGst = 0;
+                break;
+        }
+
+        NormalizeRow(item);
+        RecalculateTotals();
+    }
+
+    /// <summary>Recompute every derived field of a row from (Qty, Mrp, RateWithGst, GstPercent).</summary>
+    private static void NormalizeRow(SaleInvoiceItem item)
+    {
+        decimal qty       = item.Qty;
+        decimal net       = item.RateWithGst;                 // per-unit, GST-inclusive, after discount
+        decimal gstFactor = 1m + item.GstPercent / 100m;
+
+        decimal taxableRate  = gstFactor > 0 ? Math.Round(net / gstFactor, 4) : net;
+        decimal totalTaxable = Math.Round(taxableRate * qty, 2);
+        decimal gstAmount    = Math.Round(totalTaxable * item.GstPercent / 100m, 2);
+        decimal totalAmount  = Math.Round(net * qty, 2);
+        decimal mrpDiscAmt   = Math.Round(Math.Max(0, item.Mrp - net) * qty, 2);
+
+        item.TaxableRate        = taxableRate;
+        item.TotalTaxable       = totalTaxable;
+        item.GstAmount          = gstAmount;
+        item.CgstAmount         = Math.Round(gstAmount / 2m, 2);
+        item.SgstAmount         = Math.Round(gstAmount / 2m, 2);
+        item.TotalAmount        = totalAmount;
+        item.TotalMrp           = Math.Round(item.Mrp * qty, 2);
+        item.MrpDiscountAmount  = mrpDiscAmt;
+        item.MrpDiscountPercent = item.Mrp > 0 ? Math.Round((item.Mrp - net) / item.Mrp * 100m, 2) : 0;
+        // Payload discount mirrors the MRP saving so the store's purchase doc stays consistent.
+        // Clamp ≥0 — server rejects negative discount % (when the rate is edited above MRP).
+        item.DiscountAmount     = mrpDiscAmt;
+        item.DiscountPercent    = Math.Max(0, item.MrpDiscountPercent);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -743,7 +828,9 @@ public partial class FranchiseSalesViewModel : BaseViewModel
                 var savedBillNo = result.Data?.BillNo ?? BillNo;
                 LastBillAmount  = GrandTotal;
 
-                SalesPrintData? printData = (triggerPrint && !asDraft) ? BuildPrintData(savedBillNo, paymentResult) : null;
+                // Build both prints BEFORE the bill is reset (they snapshot the live grid).
+                SalesPrintData?    salePrint     = (triggerPrint && !asDraft) ? BuildPrintData(savedBillNo, paymentResult) : null;
+                PurchasePrintData? purchasePrint = (triggerPrint && !asDraft) ? BuildPurchasePrintData(savedBillNo) : null;
 
                 SetStatus(asDraft
                     ? $"Bill {savedBillNo} held (draft — no stock/payment posted)."
@@ -752,8 +839,8 @@ public partial class FranchiseSalesViewModel : BaseViewModel
                 await ResetBillAsync();
                 _ = LoadTodaySalesAsync();
 
-                if (printData != null)
-                    PrintRequested?.Invoke(printData);
+                if (salePrint != null && purchasePrint != null)
+                    PrintOptionsRequested?.Invoke(salePrint, purchasePrint);
             }
             else
             {
@@ -795,6 +882,90 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             BankAmount      = paymentResult?.BankAmount ?? 0m,
             Narration       = Narration,
             PrintCount      = paymentResult?.PrintCount ?? 1,
+        };
+    }
+
+    // The store's PURCHASE document: warehouse = supplier, store = buyer firm. Built from the
+    // live grid. Rate billed (RateWithGst) becomes the store's purchase cost per unit.
+    private PurchasePrintData BuildPurchasePrintData(string billNo)
+    {
+        return new PurchasePrintData
+        {
+            FirmName      = SelectedStore?.Name ?? "Store",
+            BillNo        = billNo,
+            BillDate      = BillDate,
+            BillType      = "Purchase (Franchise)",
+            SupplierName  = WarehouseName,
+            RefBillPerson = RefBillPerson,
+            RefBillNo     = RefBillNo,
+            Items = InvoiceItems.Select(i => new PurchaseInvoiceItem
+            {
+                No              = i.No,
+                ProductId       = i.ProductId,
+                ProductName     = i.ProductName,
+                Unit            = i.Unit,
+                Qty             = i.Qty,
+                FreeQty         = i.FreeQty,
+                Mrp             = i.Mrp,
+                GstPercent      = i.GstPercent,
+                DiscountPercent = i.DiscountPercent,
+                DiscountAmount  = i.DiscountAmount,
+                TaxableRate     = i.TaxableRate,
+                RateWithGst     = i.RateWithGst,   // store's per-unit purchase cost (GST incl)
+                WholesaleRate   = i.WholesaleRate,
+                TotalTaxable    = i.TotalTaxable,
+                TotalAmount     = i.TotalAmount,
+            }).ToList(),
+            TaxableAmount  = TaxableAmount,
+            Sgst           = Cgst + Sgst,
+            TotalDiscount  = TotalDiscount,
+            FreightCharges = FreightCharges,
+            RoundOff       = RoundOff,
+            GrandTotal     = GrandTotal,
+            TotalQty       = TotalQty,
+        };
+    }
+
+    // Store PURCHASE document rebuilt from a saved bill (for reprint).
+    private PurchasePrintData BuildPurchasePrintDataFromDetail(SaleDetail detail)
+    {
+        var s     = detail.Summary;
+        var store = Stores.FirstOrDefault(x => x.Id == detail.StoreId);
+        var items = BuildItemsFromDetail(detail);
+        return new PurchasePrintData
+        {
+            FirmName      = store?.Name ?? "Store",
+            BillNo        = detail.BillNo,
+            BillDate      = detail.BillDate,
+            BillType      = "Purchase (Franchise)",
+            SupplierName  = WarehouseName,
+            RefBillPerson = detail.RefBillPerson,
+            RefBillNo     = detail.RefBillNo,
+            Items = items.Select(i => new PurchaseInvoiceItem
+            {
+                No              = i.No,
+                ProductId       = i.ProductId,
+                ProductName     = i.ProductName,
+                Unit            = i.Unit,
+                Qty             = i.Qty,
+                FreeQty         = i.FreeQty,
+                Mrp             = i.Mrp,
+                GstPercent      = i.GstPercent,
+                DiscountPercent = i.DiscountPercent,
+                DiscountAmount  = i.DiscountAmount,
+                TaxableRate     = i.TaxableRate,
+                RateWithGst     = i.RateWithGst,
+                WholesaleRate   = i.WholesaleRate,
+                TotalTaxable    = i.TotalTaxable,
+                TotalAmount     = i.TotalAmount,
+            }).ToList(),
+            TaxableAmount  = s?.TaxableAmount ?? 0,
+            Sgst           = (s?.CgstAmount ?? 0) + (s?.SgstAmount ?? 0),
+            TotalDiscount  = s?.TotalDiscountAmount ?? 0,
+            FreightCharges = detail.FreightCharges,
+            RoundOff       = s?.RoundOff ?? 0,
+            GrandTotal     = s == null ? 0 : (s.GrandTotal > 0 ? s.GrandTotal : s.FinalAmount),
+            TotalQty       = items.Sum(i => i.Qty),
         };
     }
 
@@ -942,6 +1113,18 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             var detail = await _franchiseService.GetDetailAsync(sale.Id);
             if (detail == null) { SetError("Bill not found."); return; }
 
+            // Only HELD (draft) bills load back into the editable invoice. A confirmed/
+            // estimate bill is already posted — it opens in a read-only viewer instead.
+            bool isDraft = string.Equals(detail.Status, "draft", StringComparison.OrdinalIgnoreCase);
+            if (!isDraft)
+            {
+                var storeName = Stores.FirstOrDefault(s => s.Id == detail.StoreId)?.Name
+                                ?? sale.FranchiseName ?? string.Empty;
+                ViewSaleRequested?.Invoke(detail, WarehouseName, storeName);
+                SetStatus($"Viewing saved bill {detail.BillNo} (read only).");
+                return;
+            }
+
             await ResetBillAsync();
 
             RefBillPerson = detail.RefBillPerson;
@@ -991,7 +1174,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         {
             var detail = await _franchiseService.GetDetailAsync(sale.Id);
             if (detail == null) { SetError("Bill not found."); return; }
-            PrintRequested?.Invoke(BuildPrintDataFromDetail(detail));
+            PrintOptionsRequested?.Invoke(BuildPrintDataFromDetail(detail), BuildPurchasePrintDataFromDetail(detail));
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
@@ -1043,15 +1226,15 @@ public partial class FranchiseSalesViewModel : BaseViewModel
                 DiscountAmount     = it.DiscountAmount,
                 TaxableRate        = it.Rate,
                 GstPercent         = it.GstPercent,
-                RateWithGst        = it.RetailRate,
+                RateWithGst        = it.WholesaleRate > 0 ? it.WholesaleRate : it.RetailRate,
                 TotalTaxable       = it.TaxableAmount,
                 TotalMrp           = Math.Round(it.Mrp * it.Qty, 2),
                 TotalAmount        = it.TotalAmount,
                 GstAmount          = gstAmt,
                 CgstAmount         = Math.Round(gstAmt / 2m, 2),
                 SgstAmount         = Math.Round(gstAmt / 2m, 2),
-                MrpDiscountPercent = it.Mrp > 0 ? Math.Round((it.Mrp - it.RetailRate) / it.Mrp * 100m, 2) : 0,
-                MrpDiscountAmount  = Math.Round((it.Mrp - it.RetailRate) * it.Qty, 2),
+                MrpDiscountPercent = it.Mrp > 0 ? Math.Round((it.Mrp - (it.WholesaleRate > 0 ? it.WholesaleRate : it.RetailRate)) / it.Mrp * 100m, 2) : 0,
+                MrpDiscountAmount  = Math.Round((it.Mrp - (it.WholesaleRate > 0 ? it.WholesaleRate : it.RetailRate)) * it.Qty, 2),
             });
         }
         return list;
@@ -1103,7 +1286,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         SelectedProductDisplay = string.Empty;
         ProductSearch          = string.Empty;
         EntryQty               = 1;
-        EntryFreeQty           = 0;
+        EntryMrp               = 0;
         EntryRateWithGst       = 0;
         EntryDiscountPercent   = 0;
         EntryDiscountAmount    = 0;

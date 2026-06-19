@@ -179,7 +179,6 @@
                   BorderThickness="0"
                   Margin="0"
                   MouseDoubleClick="BatchGrid_MouseDoubleClick"
-                  KeyDown="BatchGrid_KeyDown"
                   LoadingRow="BatchGrid_LoadingRow">
 
             <DataGrid.Columns>

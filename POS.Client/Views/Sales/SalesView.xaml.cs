@@ -232,12 +232,13 @@ public partial class SalesView : UserControl
             Owner = Window.GetWindow(this),
         };
 
-        bool picked = dialog.ShowDialog() == true;
+        bool ok = dialog.ShowDialog() == true;
 
-        if (picked && dialog.SelectedBatch != null)
+        if (ok && dialog.SelectedBatch != null)
             _viewModel.AddProductWithBatch(dialog.SelectedBatch);
-        else
+        else if (ok && dialog.UseFifo)
             _viewModel.AddProductFifo();
+        // Esc / close (ok == false) → cancelled: add nothing.
 
         BarcodeBox.Focus();
         BarcodeBox.SelectAll();

@@ -1,11 +1,13 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 using POS.Client.Views.Common;
+using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
 
 namespace POS.Client.Views.FranchiseSales;
@@ -15,6 +17,12 @@ public partial class FranchiseSalesView : UserControl
     private readonly FranchiseSalesViewModel _viewModel;
     private readonly IProductService         _productService;
     private readonly IServiceProvider        _serviceProvider;
+
+    // Count of child windows (modal dialogs + modeless print previews) currently open.
+    // While any are open the main screen ignores shortcuts / entry keys so the user
+    // can't drive the background window "behind" an open dialog and crash the flow.
+    private int _openChildWindows;
+    private bool AnyChildOpen => _openChildWindows > 0;
 
     public FranchiseSalesView(FranchiseSalesViewModel viewModel, IProductService productService, IServiceProvider serviceProvider)
     {
@@ -27,22 +35,26 @@ public partial class FranchiseSalesView : UserControl
         viewModel.FocusBarcodeRequested += () => Dispatcher.BeginInvoke(() => { BarcodeBox.Focus(); BarcodeBox.SelectAll(); });
         viewModel.FocusQtyRequested     += () => Dispatcher.BeginInvoke(() => { EntryQtyBox.Focus();  EntryQtyBox.SelectAll();  });
         viewModel.FocusRateRequested    += () => Dispatcher.BeginInvoke(() => { EntryRateBox.Focus(); EntryRateBox.SelectAll(); });
-        viewModel.PrintRequested += data => Dispatcher.BeginInvoke(() =>
+        // After save / reprint: let the user pick Sale (warehouse) and/or Purchase (store) copies.
+        viewModel.PrintOptionsRequested += (sale, purchase) => Dispatcher.BeginInvoke(() =>
         {
-            int copies = Math.Max(1, data.PrintCount);
-            for (int i = 0; i < copies; i++)
-                new SalesInvoicePrintWindow(data, autoPrint: true).Show();
+            var dialog = new FranchisePrintChoiceWindow();
+            if (ShowOwnedDialog(dialog) != true) return;
+
+            if (dialog.PrintSale)     RunSalePrint(sale);
+            if (dialog.PrintPurchase) ShowOwnedPreview(new PurchaseInvoicePrintWindow(purchase, autoPrint: true));
         });
+
+        // Confirmed/estimate bills open read-only; only held drafts load into the form.
+        viewModel.ViewSaleRequested += (detail, warehouseName, storeName) => Dispatcher.BeginInvoke(() =>
+            ShowOwnedDialog(new FranchiseSaleViewWindow(detail, warehouseName, storeName)));
 
         viewModel.ShowPaymentSplitDialog += (grandTotal, triggerPrint) =>
         {
             var cashBankService = _serviceProvider.GetService<ICashBankService>();
             // Franchise sale settles into the central (warehouse) account — no store scope.
-            var dialog = new PaymentSplitDialog(grandTotal, triggerPrint, cashBankService, null)
-            {
-                Owner = Window.GetWindow(this),
-            };
-            return dialog.ShowDialog() == true ? dialog.Result : null;
+            var dialog = new PaymentSplitDialog(grandTotal, triggerPrint, cashBankService, null);
+            return ShowOwnedDialog(dialog) == true ? dialog.Result : null;
         };
 
         viewModel.BatchSelectRequested += OnBatchSelectRequested;
@@ -57,6 +69,10 @@ public partial class FranchiseSalesView : UserControl
     // ESC = reset   F2 = save   F3 = save + print   F4 = hold   Alt+D = line discount
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        // A dialog/preview is open — swallow main-screen shortcuts so the user can't
+        // drive the background window "behind" the open window.
+        if (AnyChildOpen) { e.Handled = true; return; }
+
         if (e.Key == Key.Escape)
         {
             _ = _viewModel.ResetBillCommand.ExecuteAsync(null);
@@ -88,6 +104,7 @@ public partial class FranchiseSalesView : UserControl
 
     private async void BarcodeBox_KeyDown(object sender, KeyEventArgs e)
     {
+        if (AnyChildOpen) { e.Handled = true; return; }
         if (e.Key == Key.Enter || e.Key == Key.Return)
         {
             await _viewModel.SearchProductCommand.ExecuteAsync(null);
@@ -95,7 +112,7 @@ public partial class FranchiseSalesView : UserControl
         }
     }
 
-    private void EntryFreeQtyBox_KeyDown(object sender, KeyEventArgs e)
+    private void EntryMrpBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
         EntryQtyBox.Focus();
@@ -113,16 +130,29 @@ public partial class FranchiseSalesView : UserControl
 
     private void EntryRateBox_KeyDown(object sender, KeyEventArgs e)
     {
+        if (AnyChildOpen) { e.Handled = true; return; }
         if (e.Key != Key.Enter) return;
+        CommitTextBox(sender);   // push the just-typed value before reading it
         _viewModel.AddProductCommand.Execute(null);
         e.Handled = true;
     }
 
     private void EntryField_AddOnEnter(object sender, KeyEventArgs e)
     {
+        if (AnyChildOpen) { e.Handled = true; return; }
         if (e.Key != Key.Enter) return;
+        CommitTextBox(sender);   // push the just-typed value before reading it
         _viewModel.AddProductCommand.Execute(null);
         e.Handled = true;
+    }
+
+    // Entry TextBoxes bind with the default LostFocus trigger, so a value typed and
+    // confirmed with Enter (no focus change) never reaches the ViewModel. Force the
+    // binding to commit before the command reads it.
+    private static void CommitTextBox(object sender)
+    {
+        if (sender is TextBox tb)
+            tb.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
     }
 
     private void SearchResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -139,14 +169,86 @@ public partial class FranchiseSalesView : UserControl
     // warehouse stock (via Purchase/Transfer) before they can be sold.
     private void AddNewProduct_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new QuickAddProductWindow(_productService) { Owner = Window.GetWindow(this) };
-        if (dialog.ShowDialog() == true && dialog.CreatedProduct != null)
+        if (AnyChildOpen) return;
+        var dialog = new QuickAddProductWindow(_productService);
+        if (ShowOwnedDialog(dialog) == true && dialog.CreatedProduct != null)
         {
             MessageBox.Show(
                 $"Product \"{dialog.CreatedProduct.Name}\" created. Add warehouse stock (Purchase / Transfer) before selling it.",
                 "Product Created", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         BarcodeBox.Focus();
+    }
+
+    private void RunSalePrint(SalesPrintData data)
+    {
+        int copies = Math.Max(1, data.PrintCount);
+        for (int i = 0; i < copies; i++)
+            ShowOwnedPreview(new SalesInvoicePrintWindow(data, autoPrint: true));
+    }
+
+    // ── Safe window helpers ──────────────────────────────────────────────
+    // Resolve a live owner so the child stays on top, track the open count so the
+    // background screen ignores input, and swallow any window error into a message
+    // instead of crashing the app.
+
+    private Window? OwnerWindow()
+    {
+        var w = Window.GetWindow(this);
+        return (w != null && w.IsLoaded) ? w : null;
+    }
+
+    /// <summary>Show a modal dialog owned by this screen; returns its DialogResult.</summary>
+    private bool? ShowOwnedDialog(Window dialog)
+    {
+        var owner = OwnerWindow();
+        if (owner != null) dialog.Owner = owner;
+        _openChildWindows++;
+        try
+        {
+            return dialog.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not open window: {ex.Message}", "Error",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return null;
+        }
+        finally
+        {
+            _openChildWindows--;
+        }
+    }
+
+    /// <summary>Show a modeless preview owned by this screen; the count drops when it closes.</summary>
+    private void ShowOwnedPreview(Window preview)
+    {
+        var owner = OwnerWindow();
+        if (owner != null) preview.Owner = owner;
+        _openChildWindows++;
+        preview.Closed += (_, _) => { if (_openChildWindows > 0) _openChildWindows--; };
+        try
+        {
+            preview.Show();
+        }
+        catch (Exception ex)
+        {
+            if (_openChildWindows > 0) _openChildWindows--;
+            MessageBox.Show($"Could not open print preview: {ex.Message}", "Error",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    // A grid cell was edited — recompute that row once the new value has committed to the source.
+    private void InvoiceGrid_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (e.EditAction != DataGridEditAction.Commit) return;
+        if (e.Row?.Item is not SaleInvoiceItem item) return;
+
+        string header = e.Column?.Header?.ToString() ?? string.Empty;
+        // Defer: the edited TextBox value commits to the bound property after this event returns.
+        Dispatcher.BeginInvoke(new Action(() => _viewModel.RecalcEditedRow(item, header)),
+                               DispatcherPriority.Background);
     }
 
     private void EditQtyLink_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -184,16 +286,14 @@ public partial class FranchiseSalesView : UserControl
             return;
         }
 
-        var dialog = new BatchSelectDialog(productName, batches, isWholesale)
-        {
-            Owner = Window.GetWindow(this),
-        };
+        var dialog = new BatchSelectDialog(productName, batches, isWholesale);
 
-        bool picked = dialog.ShowDialog() == true;
-        if (picked && dialog.SelectedBatch != null)
+        bool ok = ShowOwnedDialog(dialog) == true;
+        if (ok && dialog.SelectedBatch != null)
             _viewModel.AddProductWithBatch(dialog.SelectedBatch);
-        else
+        else if (ok && dialog.UseFifo)
             _viewModel.AddProductFifo();
+        // Esc / close (ok == false) → cancelled: add nothing.
 
         BarcodeBox.Focus();
         BarcodeBox.SelectAll();
