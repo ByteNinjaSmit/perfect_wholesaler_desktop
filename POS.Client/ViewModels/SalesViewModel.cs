@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -60,7 +61,11 @@ public partial class SalesViewModel : BaseViewModel
     private string  _currentProductUnit  = string.Empty;
     private decimal _currentAvailableQty = 0;
     private decimal _currentMrp          = 0;
-    private bool    _isLiveSearching;
+
+    // Live-search debounce + cancellation — collapses a burst of keystrokes into
+    // a single request and cancels superseded ones in flight.
+    private readonly DispatcherTimer     _searchDebounce;
+    private CancellationTokenSource?     _searchCts;
 
     // Currently selected batch (null = server FIFO)
     private string?  _currentBatchId     = null;
@@ -68,6 +73,11 @@ public partial class SalesViewModel : BaseViewModel
     private decimal  _currentWholesaleRate = 0;
     private bool    _syncingLineDiscount;
     private bool    _syncingReceived;
+
+    // Batch prefetch — warmed while the user is still searching so the batch
+    // dialog opens instantly on Enter instead of waiting on a fresh round-trip.
+    private string?                       _batchPrefetchKey;
+    private Task<List<InventoryBatch>>?   _batchPrefetchTask;
 
     // ── Footer ────────────────────────────────────────────────────
     [ObservableProperty] private decimal _receivedAmount;
@@ -139,6 +149,16 @@ public partial class SalesViewModel : BaseViewModel
         var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clockTimer.Tick += (_, _) => BillDate = DateTime.Now;
         clockTimer.Start();
+
+        // 180 ms after the last keystroke fires one search — scanner/typing bursts
+        // no longer spray a request per character.
+        _searchDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        _searchDebounce.Tick += (_, _) =>
+        {
+            _searchDebounce.Stop();
+            var q = ProductSearch?.Trim() ?? string.Empty;
+            if (q.Length >= 2) _ = LiveSearchAsync(q);
+        };
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -359,8 +379,9 @@ public partial class SalesViewModel : BaseViewModel
         _currentWholesaleRate = pricing?.WholesaleRate ?? 0;
 
         EntryGstPercent = product.GstPercent;
+        // Public sale → retail rate. Wholesale toggle → wholesale rate. No fallback.
         EntryRateWithGst = IsWholesale
-            ? (pricing?.WholesaleRate ?? pricing?.RetailRate ?? 0)
+            ? (pricing?.WholesaleRate ?? 0)
             : (pricing?.RetailRate ?? 0);
 
         // Rate entered by user IS the taxable selling price — no pre-applied discount
@@ -397,13 +418,16 @@ public partial class SalesViewModel : BaseViewModel
 
     partial void OnProductSearchChanged(string value)
     {
-        if (value.Length < 2)
+        _searchDebounce.Stop();
+        if ((value?.Trim().Length ?? 0) < 2)
         {
+            _searchCts?.Cancel();
             ProductSearchResults.Clear();
             IsSearchDropdownOpen = false;
             return;
         }
-        _ = LiveSearchAsync(value);
+        // Restart the debounce — only the final keystroke in a burst hits the API.
+        _searchDebounce.Start();
     }
 
     partial void OnIsFullSearchChanged(bool value)
@@ -414,21 +438,54 @@ public partial class SalesViewModel : BaseViewModel
 
     private async Task LiveSearchAsync(string query)
     {
-        if (_isLiveSearching) return;
         if (string.IsNullOrEmpty(SelectedStore?.Id)) return;
-        _isLiveSearching = true;
+
+        // Cancel any in-flight search — its result is already stale.
+        _searchCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+
         try
         {
-            var results = await _productService.SearchInStoreAsync(SelectedStore.Id, query, 10);
+            var results = await _productService.SearchInStoreAsync(SelectedStore.Id, query, 10, cts.Token);
+            if (cts.IsCancellationRequested) return;
             if (ProductSearch?.Trim() == query.Trim())
             {
                 ProductSearchResults.Clear();
                 foreach (var r in results) ProductSearchResults.Add(r);
                 IsSearchDropdownOpen = ProductSearchResults.Count > 0;
+
+                // Warm the batch list for the top hit (the one Enter selects) so
+                // the batch dialog opens without an extra round-trip.
+                var topId = ProductSearchResults.FirstOrDefault()?.Product?.Id;
+                if (!string.IsNullOrEmpty(topId)) PrefetchBatches(topId);
             }
         }
+        catch (OperationCanceledException) { /* superseded by a newer keystroke */ }
         catch { }
-        finally { _isLiveSearching = false; }
+    }
+
+    /// <summary>Kick off a background batch fetch and cache the in-flight task.</summary>
+    private void PrefetchBatches(string productId)
+    {
+        string? storeId = IsWholesale ? null : SelectedStore?.Id;
+        string  key     = $"{productId}|{storeId}";
+        if (_batchPrefetchKey == key && _batchPrefetchTask != null) return; // already warming
+        _batchPrefetchKey  = key;
+        _batchPrefetchTask = _productService.GetProductBatchesAsync(productId, storeId);
+    }
+
+    /// <summary>
+    /// Batches for a product — reuses the prefetch warmed during search when it
+    /// matches, otherwise fetches fresh. Called by the view before showing the
+    /// batch dialog so it opens instantly.
+    /// </summary>
+    public Task<List<InventoryBatch>> FetchBatchesAsync(string productId, string? storeId)
+    {
+        string key = $"{productId}|{storeId}";
+        if (_batchPrefetchKey == key && _batchPrefetchTask != null)
+            return _batchPrefetchTask;
+        return _productService.GetProductBatchesAsync(productId, storeId);
     }
 
     [RelayCommand]
@@ -527,18 +584,15 @@ public partial class SalesViewModel : BaseViewModel
     /// <summary>Called by code-behind when user picks a specific batch in the dialog.</summary>
     public void AddProductWithBatch(InventoryBatch batch)
     {
-        _currentBatchId      = batch.Id;
-        _currentPurchaseRate = batch.PurchaseRate;
-        // Keep product-master wholesale rate when the batch carries none.
-        _currentWholesaleRate = batch.WholesaleRate > 0 ? batch.WholesaleRate : _currentWholesaleRate;
+        _currentBatchId       = batch.Id;
+        _currentPurchaseRate  = batch.PurchaseRate;
+        _currentWholesaleRate = batch.WholesaleRate;
 
-        // Selling rate always comes from the product/store pricing (set in
-        // MapLookupToEntryRow). Only fall back to the batch rate if pricing was
-        // missing AND the batch actually carries one — never clobber a valid
-        // product rate with a zero batch rate.
-        decimal batchRate = IsWholesale ? batch.WholesaleRate : batch.RetailRate;
-        if (EntryRateWithGst <= 0 && batchRate > 0)
-            EntryRateWithGst = batchRate;
+        // Selected batch is the source of truth — load its values directly, no
+        // fallback. MRP and selling rate are whatever the chosen batch carries.
+        // Public sale → retail rate. Wholesale toggle → wholesale rate.
+        _currentMrp      = batch.Mrp;
+        EntryRateWithGst = IsWholesale ? batch.WholesaleRate : batch.RetailRate;
 
         // Clamp available qty to what the batch actually holds
         _currentAvailableQty = batch.RemainingQty;

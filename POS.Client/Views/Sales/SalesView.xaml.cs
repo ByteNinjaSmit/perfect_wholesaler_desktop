@@ -121,9 +121,19 @@ public partial class SalesView : UserControl
     // ── Entry row — keyboard navigation ──────────────────────────────
     // FreeQty → Qty → Rate → Add → focus back to Barcode
 
+    // Push the focused box's typed value into the ViewModel before acting on Enter.
+    // Entry boxes use the default LostFocus trigger, so Enter (no focus change)
+    // would otherwise leave EntryQty / EntryRateWithGst on their old values.
+    private static void CommitText(object sender)
+    {
+        if (sender is TextBox tb)
+            tb.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+    }
+
     private void EntryFreeQtyBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
+        CommitText(sender);
         EntryQtyBox.Focus();
         EntryQtyBox.SelectAll();
         e.Handled = true;
@@ -132,6 +142,7 @@ public partial class SalesView : UserControl
     private void EntryQtyBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
+        CommitText(sender);
         EntryRateBox.Focus();
         EntryRateBox.SelectAll();
         e.Handled = true;
@@ -140,6 +151,7 @@ public partial class SalesView : UserControl
     private void EntryRateBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
+        CommitText(sender);
         _viewModel.AddProductCommand.Execute(null);
         e.Handled = true;
     }
@@ -147,6 +159,7 @@ public partial class SalesView : UserControl
     private void EntryField_AddOnEnter(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
+        CommitText(sender);
         _viewModel.AddProductCommand.Execute(null);
         e.Handled = true;
     }
@@ -181,6 +194,13 @@ public partial class SalesView : UserControl
         BarcodeBox.Focus();
     }
 
+    // ── Double-click a grid row → pull it into the entry row for editing ──
+    private void InvoiceGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_viewModel.SelectedInvoiceItem != null)
+            _viewModel.EditSelectedQtyCommand.Execute(null);
+    }
+
     // ── Edit Qty / Rate links ─────────────────────────────────────────
     private void EditQtyLink_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
@@ -201,7 +221,8 @@ public partial class SalesView : UserControl
         List<InventoryBatch> batches;
         try
         {
-            batches = await _productService.GetProductBatchesAsync(productId, storeId);
+            // Reuses the batch list prefetched during search → dialog opens instantly.
+            batches = await _viewModel.FetchBatchesAsync(productId, storeId);
         }
         catch
         {

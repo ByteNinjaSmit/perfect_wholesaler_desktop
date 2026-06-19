@@ -1,5 +1,6 @@
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Threading;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
@@ -133,10 +134,10 @@ public class ProductService : IProductService
         return resp?.Data ?? new List<InventoryBatch>();
     }
 
-    public async Task<List<StoreProductLookup>> SearchInStoreAsync(string storeId, string query, int limit = 10)
+    public async Task<List<StoreProductLookup>> SearchInStoreAsync(string storeId, string query, int limit = 10, CancellationToken ct = default)
     {
         var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<StoreInventorySearchItem>>(
-            $"inventory/store/{Uri.EscapeDataString(storeId)}?search={Uri.EscapeDataString(query)}&limit={limit}");
+            $"inventory/store/{Uri.EscapeDataString(storeId)}?search={Uri.EscapeDataString(query)}&limit={limit}", ct);
 
         if (resp?.Data == null) return new List<StoreProductLookup>();
 

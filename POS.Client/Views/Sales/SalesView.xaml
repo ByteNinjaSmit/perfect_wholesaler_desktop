@@ -475,6 +475,11 @@
                 <TextBox Grid.Row="1" Grid.Column="18" x:Name="EntryGstPercentBox"  Text="{Binding EntryGstPercent}"      Style="{StaticResource SaleInput}" Height="24" TextAlignment="Center" Margin="0,3,0,0" KeyDown="EntryField_AddOnEnter"/>
 
                 <!-- ROW 2: Links and Indicators -->
+                <!-- Shows the product currently loaded in the entry row (scan OR edit). -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="7" x:Name="SelectedProductDisplayText"
+                           Text="{Binding SelectedProductDisplay}"
+                           Foreground="#411A42" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="2,2,0,0"/>
                 <TextBlock Grid.Row="2" Grid.Column="10" Text="-" FontSize="14" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                 <TextBlock Grid.Row="2" Grid.Column="12" x:Name="EditQtyLink"
                            Text="Edit Qty(*)" Foreground="#1565C0" FontFamily="Segoe UI" FontSize="13"
@@ -526,7 +531,8 @@
                   HeadersVisibility="Column"
                   HorizontalScrollBarVisibility="Auto"
                   FontFamily="Segoe UI" FontSize="17"
-                  RowHeight="34">
+                  RowHeight="34"
+                  MouseDoubleClick="InvoiceGrid_MouseDoubleClick">
             <DataGrid.InputBindings>
                 <KeyBinding Key="Multiply" Command="{Binding EditSelectedQtyCommand}"/>
                 <KeyBinding Key="Add"      Command="{Binding EditSelectedRateCommand}"/>
