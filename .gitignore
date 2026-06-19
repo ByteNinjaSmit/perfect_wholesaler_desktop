@@ -52,6 +52,7 @@ artifacts/
 installer/publish/
 installer/*.zip
 installer/*.msi
+installer/*-Setup/
 
 
 # =============================================================================
