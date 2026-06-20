@@ -12,6 +12,7 @@ using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
 using POS.Client.Views.Settings;
+using POS.Client.Views.Staff;
 using POS.Client.Views.Transfers;
 
 namespace POS.Client.Views;
@@ -47,6 +48,12 @@ public partial class MainWindow : Window
             ["UserManagement"]   = AppModules.Users,
             ["Roles"]            = AppModules.Roles,
             ["FinancialYears"]   = AppModules.Business,
+            // Staff Management module screens (module-scoped — managers allowed)
+            ["StaffList"]        = AppModules.Staff,
+            ["StaffAttendance"]  = AppModules.StaffAttendance,
+            ["StaffSalary"]      = AppModules.StaffSalary,
+            ["StaffIncentive"]   = AppModules.StaffIncentive,
+            ["CashAdvances"]     = AppModules.CashAdvances,
         };
 
     public MainWindow(MainViewModel viewModel, INavigationService navigationService,
@@ -115,6 +122,11 @@ public partial class MainWindow : Window
             "UserManagement"   => _serviceProvider.GetService(typeof(UserSettingsView)),
             "Roles"            => _serviceProvider.GetService(typeof(RoleSettingsView)),
             "FinancialYears"   => _serviceProvider.GetService(typeof(FinancialYearView)),
+            "StaffList"        => _serviceProvider.GetService(typeof(StaffListView)),
+            "StaffAttendance"  => _serviceProvider.GetService(typeof(StaffAttendanceView)),
+            "StaffSalary"      => _serviceProvider.GetService(typeof(StaffSalaryView)),
+            "StaffIncentive"   => _serviceProvider.GetService(typeof(StaffIncentiveView)),
+            "CashAdvances"     => _serviceProvider.GetService(typeof(CashAdvanceView)),
             _ => _serviceProvider.GetService(typeof(DashboardView))
         };
     }

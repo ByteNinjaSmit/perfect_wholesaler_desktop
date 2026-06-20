@@ -1,0 +1,294 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
+using POS.Client.DTOs;
+using POS.Client.Models;
+using POS.Client.Services.Interfaces;
+
+namespace POS.Client.ViewModels;
+
+public partial class StaffListViewModel : BaseViewModel
+{
+    private readonly IStaffService _staffService;
+    private readonly IStoreService _storeService;
+    private readonly IPermissionService _permissions;
+
+    private const int PageSize = 30;
+
+    // ── Form ────────────────────────────────────────────────────────
+    [ObservableProperty] private string _editingId = string.Empty;
+    [ObservableProperty] private bool _isEditing;
+    [ObservableProperty] private string _name = string.Empty;
+    [ObservableProperty] private string _staffCode = string.Empty;
+    [ObservableProperty] private string _mobile = string.Empty;
+    [ObservableProperty] private string _email = string.Empty;
+    [ObservableProperty] private StaffEnums.Option? _selectedRole;
+    [ObservableProperty] private Store? _selectedStore;
+    [ObservableProperty] private StaffEnums.Option? _selectedFrequency;
+    [ObservableProperty] private StaffEnums.Option? _selectedStatus;
+    [ObservableProperty] private decimal _salaryAmount;
+    [ObservableProperty] private decimal _dailyRate;
+    [ObservableProperty] private bool _overtimeAllowed;
+    [ObservableProperty] private decimal _overtimeRate;
+    [ObservableProperty] private bool _incentiveEligible = true;
+    [ObservableProperty] private DateTime? _joiningDate = DateTime.Today;
+    [ObservableProperty] private string _bankName = string.Empty;
+    [ObservableProperty] private string _bankAccount = string.Empty;
+    [ObservableProperty] private string _ifsc = string.Empty;
+    [ObservableProperty] private string _upiVpa = string.Empty;
+    [ObservableProperty] private string _panNumber = string.Empty;
+    [ObservableProperty] private string _address = string.Empty;
+    [ObservableProperty] private string _emergencyContact = string.Empty;
+    [ObservableProperty] private string _notes = string.Empty;
+
+    // ── List / search / pagination ──────────────────────────────────
+    [ObservableProperty] private string _searchQuery = string.Empty;
+    [ObservableProperty] private StaffEnums.Option? _filterRole;
+    [ObservableProperty] private StaffEnums.Option? _filterStatus;
+    [ObservableProperty] private int _currentPage = 1;
+    [ObservableProperty] private int _totalPages = 1;
+    [ObservableProperty] private int _totalCount;
+    [ObservableProperty] private bool _hasNextPage;
+    [ObservableProperty] private bool _hasPrevPage;
+
+    public ObservableCollection<Staff> Staff { get; } = new();
+    public ObservableCollection<Store> Stores { get; } = new();
+    public IReadOnlyList<StaffEnums.Option> RoleOptions => StaffEnums.RoleOptions;
+    public IReadOnlyList<StaffEnums.Option> StatusOptions => StaffEnums.StatusOptions;
+    public IReadOnlyList<StaffEnums.Option> FrequencyOptions => StaffEnums.SalaryFrequencyOptions;
+    // Filter dropdowns prepend an "All" sentinel (null Value).
+    public ObservableCollection<StaffEnums.Option> RoleFilters { get; } = new();
+    public ObservableCollection<StaffEnums.Option> StatusFilters { get; } = new();
+
+    public bool CanCreate => _permissions.CanCreate(AppModules.Staff);
+    public bool CanUpdate => _permissions.CanUpdate(AppModules.Staff);
+
+    public StaffListViewModel(IStaffService staffService, IStoreService storeService, IPermissionService permissions)
+    {
+        _staffService = staffService;
+        _storeService = storeService;
+        _permissions = permissions;
+
+        RoleFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Roles" });
+        foreach (var r in StaffEnums.RoleOptions) RoleFilters.Add(r);
+        StatusFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Status" });
+        foreach (var s in StaffEnums.StatusOptions) StatusFilters.Add(s);
+
+        _selectedRole = StaffEnums.RoleOptions.FirstOrDefault(o => o.Value == "salesman");
+        _selectedFrequency = StaffEnums.SalaryFrequencyOptions.FirstOrDefault();
+        _selectedStatus = StaffEnums.StatusOptions.FirstOrDefault();
+        _filterRole = RoleFilters.FirstOrDefault();
+        _filterStatus = StatusFilters.FirstOrDefault();
+    }
+
+    [RelayCommand]
+    public async Task InitAsync()
+    {
+        await LoadStoresAsync();
+        await LoadStaffAsync();
+    }
+
+    private async Task LoadStoresAsync()
+    {
+        try
+        {
+            var stores = await _storeService.GetAllAsync();
+            Stores.Clear();
+            Stores.Add(new Store { Id = string.Empty, Name = "— Central (no store) —" });
+            foreach (var s in stores) Stores.Add(s);
+            SelectedStore ??= Stores.FirstOrDefault();
+        }
+        catch { /* store list optional */ }
+    }
+
+    [RelayCommand]
+    public async Task SaveAsync()
+    {
+        if (IsEditing ? !CanUpdate : !CanCreate)
+        {
+            SetError("You don't have permission to save staff.");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Name) || Name.Trim().Length < 1)
+        {
+            SetError("Staff name is required.");
+            return;
+        }
+        if (SelectedRole == null)
+        {
+            SetError("Please select a role.");
+            return;
+        }
+        if (!string.IsNullOrWhiteSpace(Email) && !Email.Contains('@'))
+        {
+            SetError("Enter a valid email or leave it blank.");
+            return;
+        }
+
+        var freq = SelectedFrequency?.Value ?? "monthly";
+        var request = new StaffSaveRequest
+        {
+            Name = Name.Trim(),
+            Role = SelectedRole.Value,
+            StaffCode = string.IsNullOrWhiteSpace(StaffCode) ? null : StaffCode.Trim(),
+            Mobile = NullIfBlank(Mobile),
+            Email = NullIfBlank(Email),
+            StoreId = string.IsNullOrWhiteSpace(SelectedStore?.Id) ? null : SelectedStore!.Id,
+            SalaryFrequency = freq,
+            SalaryAmount = SalaryAmount,
+            DailyRate = DailyRate,
+            OvertimeAllowed = OvertimeAllowed,
+            OvertimeRate = OvertimeRate,
+            IncentiveEligible = IncentiveEligible,
+            JoiningDate = JoiningDate?.ToString("yyyy-MM-dd"),
+            BankName = NullIfBlank(BankName),
+            BankAccount = NullIfBlank(BankAccount),
+            Ifsc = NullIfBlank(Ifsc),
+            UpiVpa = NullIfBlank(UpiVpa),
+            PanNumber = NullIfBlank(PanNumber),
+            Address = NullIfBlank(Address),
+            EmergencyContact = NullIfBlank(EmergencyContact),
+            Notes = NullIfBlank(Notes),
+        };
+
+        SetBusy(true, IsEditing ? "Updating staff…" : "Creating staff…");
+        try
+        {
+            ApiResponse<Staff> result;
+            if (IsEditing && !string.IsNullOrEmpty(EditingId))
+            {
+                request.Status = SelectedStatus?.Value ?? "active";
+                result = await _staffService.UpdateAsync(EditingId, request);
+            }
+            else
+            {
+                result = await _staffService.CreateAsync(request);
+            }
+
+            if (result.Success)
+            {
+                SetBusy(false, IsEditing ? "Staff updated." : "Staff created.");
+                ClearForm();
+                await LoadStaffAsync();
+            }
+            else SetError(result.Message.Length > 0 ? result.Message : "Save failed.");
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, StatusMessage); }
+    }
+
+    [RelayCommand]
+    public void EditStaff(Staff? staff)
+    {
+        if (staff == null) return;
+        EditingId = staff.Id;
+        IsEditing = true;
+        Name = staff.Name;
+        StaffCode = staff.StaffCode;
+        Mobile = staff.Mobile;
+        Email = staff.Email;
+        SelectedRole = RoleOptions.FirstOrDefault(o => o.Value == staff.Role) ?? RoleOptions.First();
+        SelectedFrequency = FrequencyOptions.FirstOrDefault(o => o.Value == staff.SalaryFrequency) ?? FrequencyOptions.First();
+        SelectedStatus = StatusOptions.FirstOrDefault(o => o.Value == staff.Status) ?? StatusOptions.First();
+        SelectedStore = staff.StoreRef != null && staff.StoreRef.HasValue
+            ? Stores.FirstOrDefault(s => s.Id == staff.StoreRef.Id) ?? Stores.FirstOrDefault()
+            : Stores.FirstOrDefault(s => s.Id == string.Empty);
+        SalaryAmount = staff.SalaryAmount;
+        DailyRate = staff.DailyRate;
+        OvertimeAllowed = staff.OvertimeAllowed;
+        OvertimeRate = staff.OvertimeRate;
+        IncentiveEligible = staff.IncentiveEligible;
+        JoiningDate = DateTime.TryParse(staff.JoiningDate, out var jd) ? jd : null;
+        BankName = staff.BankName;
+        BankAccount = staff.BankAccount;
+        Ifsc = staff.Ifsc;
+        UpiVpa = staff.UpiVpa;
+        PanNumber = staff.PanNumber;
+        Address = staff.Address;
+        EmergencyContact = staff.EmergencyContact;
+        Notes = staff.Notes;
+        SetBusy(false, $"Editing: {staff.Name}");
+    }
+
+    [RelayCommand]
+    public void ClearForm()
+    {
+        EditingId = string.Empty;
+        IsEditing = false;
+        Name = string.Empty;
+        StaffCode = string.Empty;
+        Mobile = string.Empty;
+        Email = string.Empty;
+        SelectedRole = RoleOptions.FirstOrDefault(o => o.Value == "salesman");
+        SelectedFrequency = FrequencyOptions.FirstOrDefault();
+        SelectedStatus = StatusOptions.FirstOrDefault();
+        SelectedStore = Stores.FirstOrDefault(s => s.Id == string.Empty);
+        SalaryAmount = 0;
+        DailyRate = 0;
+        OvertimeAllowed = false;
+        OvertimeRate = 0;
+        IncentiveEligible = true;
+        JoiningDate = DateTime.Today;
+        BankName = string.Empty;
+        BankAccount = string.Empty;
+        Ifsc = string.Empty;
+        UpiVpa = string.Empty;
+        PanNumber = string.Empty;
+        Address = string.Empty;
+        EmergencyContact = string.Empty;
+        Notes = string.Empty;
+        ClearError();
+    }
+
+    [RelayCommand] public async Task SearchAsync() { CurrentPage = 1; await LoadStaffAsync(); }
+
+    [RelayCommand]
+    public async Task ClearSearchAsync()
+    {
+        SearchQuery = string.Empty;
+        FilterRole = RoleFilters.FirstOrDefault();
+        FilterStatus = StatusFilters.FirstOrDefault();
+        CurrentPage = 1;
+        await LoadStaffAsync();
+    }
+
+    [RelayCommand]
+    public async Task NextPageAsync()
+    {
+        if (!HasNextPage) return;
+        CurrentPage++;
+        await LoadStaffAsync();
+    }
+
+    [RelayCommand]
+    public async Task PrevPageAsync()
+    {
+        if (!HasPrevPage) return;
+        CurrentPage--;
+        await LoadStaffAsync();
+    }
+
+    private async Task LoadStaffAsync()
+    {
+        SetBusy(true, "Loading staff…");
+        try
+        {
+            var paged = await _staffService.GetPagedAsync(
+                CurrentPage, PageSize,
+                search: NullIfBlank(SearchQuery),
+                role: NullIfBlank(FilterRole?.Value),
+                status: NullIfBlank(FilterStatus?.Value));
+            Staff.Clear();
+            foreach (var s in paged.Items) Staff.Add(s);
+            TotalCount = paged.TotalCount;
+            TotalPages = Math.Max(1, paged.TotalPages);
+            HasNextPage = CurrentPage < TotalPages;
+            HasPrevPage = CurrentPage > 1;
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+}

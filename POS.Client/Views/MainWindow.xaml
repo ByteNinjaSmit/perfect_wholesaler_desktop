@@ -218,6 +218,28 @@
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Parties"
                         Command="{Binding NavigateToPartiesCommand}"
                         Visibility="{Binding CanParties, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <Menu Style="{StaticResource SpeedNavMenuStyle}"
+                      Visibility="{Binding CanStaffManagement, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <MenuItem Header="Staff Management" Style="{StaticResource SpeedTopMenuItemStyle}">
+                        <MenuItem Header="👥  Staff List" FontWeight="Normal"
+                                  Command="{Binding NavigateToStaffListCommand}"
+                                  Visibility="{Binding CanStaffList, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🕒  Attendance" FontWeight="Normal"
+                                  Command="{Binding NavigateToStaffAttendanceCommand}"
+                                  Visibility="{Binding CanStaffAttendance, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="💵  Salary &amp; Payroll" FontWeight="Normal"
+                                  Command="{Binding NavigateToStaffSalaryCommand}"
+                                  Visibility="{Binding CanStaffSalary, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🎯  Incentives" FontWeight="Normal"
+                                  Command="{Binding NavigateToStaffIncentiveCommand}"
+                                  Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="💸  Cash Advances" FontWeight="Normal"
+                                  Command="{Binding NavigateToCashAdvancesCommand}"
+                                  Visibility="{Binding CanCashAdvances, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    </MenuItem>
+                </Menu>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Reports"
                         Command="{Binding NavigateToReportsCommand}"
                         Visibility="{Binding CanReports, Converter={StaticResource BoolToVisibilityConverter}}"/>

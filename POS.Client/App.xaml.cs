@@ -14,6 +14,7 @@ using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
 using POS.Client.Views.Settings;
+using POS.Client.Views.Staff;
 using POS.Client.Views.Transfers;
 
 namespace POS.Client;
@@ -144,6 +145,9 @@ public partial class App : Application
         services.AddTransient<IUserService, UserService>();
         services.AddTransient<IRoleService, RoleService>();
         services.AddTransient<IFinancialYearService, FinancialYearService>();
+        services.AddTransient<IStaffService, StaffService>();
+        services.AddTransient<IStaffIncentiveService, StaffIncentiveService>();
+        services.AddTransient<ICashAdvanceService, CashAdvanceService>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();
@@ -165,6 +169,11 @@ public partial class App : Application
         services.AddTransient<UserSettingsViewModel>();
         services.AddTransient<RoleSettingsViewModel>();
         services.AddTransient<FinancialYearViewModel>();
+        services.AddTransient<StaffListViewModel>();
+        services.AddTransient<StaffAttendanceViewModel>();
+        services.AddTransient<StaffSalaryViewModel>();
+        services.AddTransient<StaffIncentiveViewModel>();
+        services.AddTransient<CashAdvanceViewModel>();
 
         // Views
         services.AddSingleton<MainWindow>();
@@ -185,6 +194,11 @@ public partial class App : Application
         services.AddTransient<UserSettingsView>();
         services.AddTransient<RoleSettingsView>();
         services.AddTransient<FinancialYearView>();
+        services.AddTransient<StaffListView>();
+        services.AddTransient<StaffAttendanceView>();
+        services.AddTransient<StaffSalaryView>();
+        services.AddTransient<StaffIncentiveView>();
+        services.AddTransient<CashAdvanceView>();
 
         services.AddSingleton<IServiceProvider>(sp => sp);
     }

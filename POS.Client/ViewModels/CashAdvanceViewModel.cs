@@ -1,0 +1,299 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
+using POS.Client.DTOs;
+using POS.Client.Models;
+using POS.Client.Services;
+using POS.Client.Services.Interfaces;
+
+namespace POS.Client.ViewModels;
+
+public partial class CashAdvanceViewModel : BaseViewModel
+{
+    private readonly ICashAdvanceService _advanceService;
+    private readonly IStaffService _staffService;
+    private readonly IPartyService _partyService;
+    private readonly IPermissionService _permissions;
+
+    private const int PageSize = 30;
+
+    /// <summary>Counterparty pick-list item (staff or party).</summary>
+    public sealed class Counterparty
+    {
+        public string Id { get; init; } = string.Empty;
+        public string Name { get; init; } = string.Empty;
+        public override string ToString() => Name;
+    }
+
+    // ── Create form ─────────────────────────────────────────────────
+    [ObservableProperty] private StaffEnums.Option? _counterpartyType;
+    [ObservableProperty] private Counterparty? _selectedCounterparty;
+    [ObservableProperty] private decimal _amount;
+    [ObservableProperty] private StaffEnums.Option? _paymentMode;
+    [ObservableProperty] private DateTime _issueDate = DateTime.Today;
+    [ObservableProperty] private DateTime? _dueDate;
+    [ObservableProperty] private string _reason = string.Empty;
+    [ObservableProperty] private string _notes = string.Empty;
+
+    // ── Repay panel (selected row) ──────────────────────────────────
+    [ObservableProperty] private CashAdvance? _selectedAdvance;
+    [ObservableProperty] private decimal _repayAmount;
+    [ObservableProperty] private StaffEnums.Option? _repayMode;
+    [ObservableProperty] private string _repayNote = string.Empty;
+
+    // ── Stats ───────────────────────────────────────────────────────
+    [ObservableProperty] private decimal _totalGiven;
+    [ObservableProperty] private decimal _totalReturned;
+    [ObservableProperty] private decimal _totalPending;
+    [ObservableProperty] private int _openCount;
+
+    // ── List / filter / pagination ──────────────────────────────────
+    [ObservableProperty] private StaffEnums.Option? _filterStatus;
+    [ObservableProperty] private StaffEnums.Option? _filterType;
+    [ObservableProperty] private int _currentPage = 1;
+    [ObservableProperty] private int _totalPages = 1;
+    [ObservableProperty] private int _totalCount;
+    [ObservableProperty] private bool _hasNextPage;
+    [ObservableProperty] private bool _hasPrevPage;
+
+    public ObservableCollection<CashAdvance> Advances { get; } = new();
+    public ObservableCollection<Counterparty> Counterparties { get; } = new();
+    public IReadOnlyList<StaffEnums.Option> CounterpartyTypeOptions => StaffEnums.CounterpartyTypeOptions;
+    public IReadOnlyList<StaffEnums.Option> PayModeOptions => StaffEnums.PayModeOptions;
+    public ObservableCollection<StaffEnums.Option> StatusFilters { get; } = new();
+    public ObservableCollection<StaffEnums.Option> TypeFilters { get; } = new();
+
+    public bool CanCreate => _permissions.CanCreate(AppModules.CashAdvances);
+    public bool CanUpdate => _permissions.CanUpdate(AppModules.CashAdvances);
+    public bool HasSelection => SelectedAdvance != null;
+
+    public CashAdvanceViewModel(ICashAdvanceService advanceService, IStaffService staffService,
+        IPartyService partyService, IPermissionService permissions)
+    {
+        _advanceService = advanceService;
+        _staffService = staffService;
+        _partyService = partyService;
+        _permissions = permissions;
+
+        _counterpartyType = StaffEnums.CounterpartyTypeOptions.FirstOrDefault();
+        _paymentMode = StaffEnums.PayModeOptions.FirstOrDefault();
+        _repayMode = StaffEnums.PayModeOptions.FirstOrDefault();
+
+        StatusFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Status" });
+        foreach (var s in StaffEnums.AdvanceStatusOptions) StatusFilters.Add(s);
+        _filterStatus = StatusFilters.FirstOrDefault();
+
+        TypeFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Types" });
+        foreach (var t in StaffEnums.CounterpartyTypeOptions) TypeFilters.Add(t);
+        _filterType = TypeFilters.FirstOrDefault();
+    }
+
+    partial void OnSelectedAdvanceChanged(CashAdvance? value)
+    {
+        OnPropertyChanged(nameof(HasSelection));
+        if (value != null)
+        {
+            RepayAmount = value.AmountPending;
+            RepayNote = string.Empty;
+        }
+    }
+
+    partial void OnCounterpartyTypeChanged(StaffEnums.Option? value) => _ = LoadCounterpartiesAsync();
+
+    [RelayCommand]
+    public async Task InitAsync()
+    {
+        await LoadCounterpartiesAsync();
+        await LoadStatsAsync();
+        await LoadAdvancesAsync();
+    }
+
+    private async Task LoadCounterpartiesAsync()
+    {
+        Counterparties.Clear();
+        SelectedCounterparty = null;
+        try
+        {
+            if (CounterpartyType?.Value == "party")
+            {
+                var paged = await _partyService.GetAllAsync(1, 200);
+                foreach (var p in paged.Items)
+                    Counterparties.Add(new Counterparty { Id = p.Id, Name = string.IsNullOrEmpty(p.Mobile) ? p.Name : $"{p.Name} ({p.Mobile})" });
+            }
+            else
+            {
+                var paged = await _staffService.GetPagedAsync(1, 200, status: "active");
+                foreach (var s in paged.Items)
+                    Counterparties.Add(new Counterparty { Id = s.Id, Name = s.StaffCode.Length > 0 ? $"{s.Name} ({s.StaffCode})" : s.Name });
+            }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+    }
+
+    private async Task LoadStatsAsync()
+    {
+        try
+        {
+            var stats = await _advanceService.GetStatsAsync();
+            if (stats != null)
+            {
+                TotalGiven = stats.TotalGiven;
+                TotalReturned = stats.TotalReturned;
+                TotalPending = stats.TotalPending;
+                OpenCount = stats.OpenCount + stats.PartialCount;
+            }
+        }
+        catch { /* stats optional */ }
+    }
+
+    [RelayCommand]
+    public async Task CreateAsync()
+    {
+        if (!CanCreate) { SetError("You don't have permission to issue advances."); return; }
+        if (SelectedCounterparty == null || string.IsNullOrEmpty(SelectedCounterparty.Id))
+        {
+            SetError("Please select a staff member or party.");
+            return;
+        }
+        if (Amount <= 0) { SetError("Advance amount must be greater than zero."); return; }
+
+        var request = new CreateAdvanceRequest
+        {
+            CounterpartyType = CounterpartyType?.Value ?? "staff",
+            CounterpartyId = SelectedCounterparty.Id,
+            CounterpartyName = SelectedCounterparty.Name,
+            Amount = Amount,
+            PaymentMode = PaymentMode?.Value ?? "cash",
+            IssueDate = IssueDate.ToString("yyyy-MM-dd"),
+            DueDate = DueDate?.ToString("yyyy-MM-dd"),
+            Reason = string.IsNullOrWhiteSpace(Reason) ? null : Reason.Trim(),
+            Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
+        };
+
+        SetBusy(true, "Issuing advance…");
+        try
+        {
+            var result = await _advanceService.CreateAsync(request);
+            if (result.Success)
+            {
+                SetBusy(false, "Advance issued.");
+                ClearForm();
+                await LoadStatsAsync();
+                await LoadAdvancesAsync();
+            }
+            else SetError(result.Message.Length > 0 ? result.Message : "Failed to issue advance.");
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, StatusMessage); }
+    }
+
+    [RelayCommand]
+    public async Task RepayAsync()
+    {
+        if (SelectedAdvance == null) { SetError("Select an advance to record repayment."); return; }
+        if (!CanUpdate) { SetError("You don't have permission to record repayments."); return; }
+        if (!SelectedAdvance.CanRepay) { SetError("This advance is already settled or cancelled."); return; }
+        if (RepayAmount <= 0 || RepayAmount > SelectedAdvance.AmountPending + 0.01m)
+        {
+            SetError($"Repayment must be between 0 and the pending amount (₹{SelectedAdvance.AmountPending:N2}).");
+            return;
+        }
+
+        var request = new RepayAdvanceRequest
+        {
+            Amount = RepayAmount,
+            PaymentMode = RepayMode?.Value ?? "cash",
+            Note = string.IsNullOrWhiteSpace(RepayNote) ? null : RepayNote.Trim(),
+        };
+
+        SetBusy(true, "Recording repayment…");
+        try
+        {
+            var result = await _advanceService.RepayAsync(SelectedAdvance.Id, request);
+            if (result.Success)
+            {
+                SetBusy(false, "Repayment recorded.");
+                SelectedAdvance = null;
+                await LoadStatsAsync();
+                await LoadAdvancesAsync();
+            }
+            else SetError(result.Message.Length > 0 ? result.Message : "Repayment failed.");
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, StatusMessage); }
+    }
+
+    [RelayCommand]
+    public async Task CancelAdvanceAsync(CashAdvance? advance)
+    {
+        advance ??= SelectedAdvance;
+        if (advance == null) return;
+        if (!CanUpdate) { SetError("You don't have permission to cancel advances."); return; }
+        if (!advance.CanCancel) { SetError("This advance cannot be cancelled."); return; }
+        if (!DialogService.Confirm(
+                $"Cancel advance of ₹{advance.Amount:N2} for {advance.CounterpartyName}?",
+                "Cancel Advance"))
+            return;
+
+        SetBusy(true, "Cancelling…");
+        try
+        {
+            var result = await _advanceService.CancelAsync(advance.Id);
+            if (result.Success) { SetBusy(false, "Advance cancelled."); await LoadStatsAsync(); await LoadAdvancesAsync(); }
+            else SetError(result.Message.Length > 0 ? result.Message : "Cancel failed.");
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, StatusMessage); }
+    }
+
+    [RelayCommand]
+    public void ClearForm()
+    {
+        Amount = 0;
+        IssueDate = DateTime.Today;
+        DueDate = null;
+        Reason = string.Empty;
+        Notes = string.Empty;
+        SelectedCounterparty = null;
+        ClearError();
+    }
+
+    [RelayCommand] public async Task SearchAsync() { CurrentPage = 1; await LoadAdvancesAsync(); }
+
+    [RelayCommand]
+    public async Task NextPageAsync()
+    {
+        if (!HasNextPage) return;
+        CurrentPage++;
+        await LoadAdvancesAsync();
+    }
+
+    [RelayCommand]
+    public async Task PrevPageAsync()
+    {
+        if (!HasPrevPage) return;
+        CurrentPage--;
+        await LoadAdvancesAsync();
+    }
+
+    private async Task LoadAdvancesAsync()
+    {
+        SetBusy(true, "Loading advances…");
+        try
+        {
+            var paged = await _advanceService.GetPagedAsync(
+                CurrentPage, PageSize,
+                status: string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus!.Value,
+                counterpartyType: string.IsNullOrEmpty(FilterType?.Value) ? null : FilterType!.Value);
+            Advances.Clear();
+            foreach (var a in paged.Items) Advances.Add(a);
+            TotalCount = paged.TotalCount;
+            TotalPages = Math.Max(1, paged.TotalPages);
+            HasNextPage = CurrentPage < TotalPages;
+            HasPrevPage = CurrentPage > 1;
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+}
