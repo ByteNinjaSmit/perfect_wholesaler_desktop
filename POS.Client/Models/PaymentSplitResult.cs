@@ -4,6 +4,8 @@ public class PaymentSplitResult
 {
     public decimal CashAmount        { get; set; }
     public decimal BankAmount        { get; set; }
+    /// <summary>Unpaid portion carried on the customer's account (credit sale).</summary>
+    public decimal CreditAmount      { get; set; }
     public string  CashAccountName   { get; set; } = "Cash in Hand";
     public string  BankAccountName   { get; set; } = "Saving Bank Account";
     /// <summary>Selected cash account id (null → server uses store cash drawer).</summary>

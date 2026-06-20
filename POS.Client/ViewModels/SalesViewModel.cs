@@ -994,6 +994,9 @@ public partial class SalesViewModel : BaseViewModel
                 paymentSplits.Add(new SalePaymentSplit { Method = "cash", Amount = paymentResult.CashAmount, AccountId = paymentResult.CashAccountId });
             if (paymentResult.BankAmount > 0)
                 paymentSplits.Add(new SalePaymentSplit { Method = "upi", Amount = paymentResult.BankAmount, AccountId = paymentResult.BankAccountId });
+            // Unpaid balance carried on the customer's account (no Cash & Bank leg).
+            if (paymentResult.CreditAmount > 0)
+                paymentSplits.Add(new SalePaymentSplit { Method = "credit", Amount = paymentResult.CreditAmount });
 
             // Primary method = first leg (mirrors server). Default cash when nothing paid.
             paymentMethod = paymentSplits.FirstOrDefault()?.Method ?? "cash";
@@ -1021,7 +1024,7 @@ public partial class SalesViewModel : BaseViewModel
             CustomerMarathiName = CustomerMarathiName,
             CustomerAadhar      = CustomerAadhar,
             DueDate             = DueDate?.ToString("yyyy-MM-dd"),
-            IsCredit            = IsCredit || BillType == "Credit",
+            IsCredit            = IsCredit || BillType == "Credit" || (paymentResult?.CreditAmount ?? 0m) > 0,
             RefBillPerson       = RefBillPerson,
             RefBillNo           = RefBillNo,
             Narration           = Narration,

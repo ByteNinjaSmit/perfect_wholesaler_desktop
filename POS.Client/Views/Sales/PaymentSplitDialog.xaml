@@ -114,6 +114,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="46"/>
                 <RowDefinition Height="46"/>
+                <RowDefinition Height="46"/>
             </Grid.RowDefinitions>
 
             <!-- Column captions -->
@@ -149,6 +150,18 @@
                       x:Name="BankAccountCombo"
                       Style="{StaticResource AccountComboStyle}"
                       DisplayMemberPath="DisplayName"/>
+
+            <!-- Credit row (unpaid balance carried on customer account) -->
+            <TextBlock Grid.Row="3" Grid.Column="0"
+                       Text="Credit" FontWeight="SemiBold" Style="{StaticResource LabelStyle}"/>
+            <TextBox Grid.Row="3" Grid.Column="1"
+                     x:Name="CreditAmountBox"
+                     Style="{StaticResource AmountBoxStyle}"
+                     TextChanged="Amount_TextChanged"
+                     GotFocus="AmountBox_GotFocus"/>
+            <TextBlock Grid.Row="3" Grid.Column="3"
+                       Text="On customer account" FontSize="11" Foreground="#90A4AE"
+                       VerticalAlignment="Center"/>
         </Grid>
 
         <!-- ── Save button ─────────────────────────────────────────── -->

@@ -982,6 +982,9 @@ public partial class FranchiseSalesViewModel : BaseViewModel
                 paymentSplits.Add(new SalePaymentSplit { Method = "cash", Amount = paymentResult.CashAmount, AccountId = paymentResult.CashAccountId });
             if (paymentResult.BankAmount > 0)
                 paymentSplits.Add(new SalePaymentSplit { Method = "upi", Amount = paymentResult.BankAmount, AccountId = paymentResult.BankAccountId });
+            // Unpaid balance carried on the store's account (no Cash & Bank leg).
+            if (paymentResult.CreditAmount > 0)
+                paymentSplits.Add(new SalePaymentSplit { Method = "credit", Amount = paymentResult.CreditAmount });
             paymentMethod = paymentSplits.FirstOrDefault()?.Method ?? "cash";
         }
         else
@@ -999,7 +1002,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             WarehouseId    = _warehouseId,
             StoreId        = SelectedStore?.Id ?? string.Empty,
             DueDate        = DueDate?.ToString("yyyy-MM-dd"),
-            IsCredit       = IsCredit || BillType == "Credit",
+            IsCredit       = IsCredit || BillType == "Credit" || (paymentResult?.CreditAmount ?? 0m) > 0,
             Narration      = Narration,
             FreightCharges = FreightCharges,
             BillDate       = BillDate.ToString("yyyy-MM-ddTHH:mm:ss"),

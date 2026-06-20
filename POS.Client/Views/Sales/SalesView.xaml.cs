@@ -36,7 +36,8 @@ public partial class SalesView : UserControl
         viewModel.ShowPaymentSplitDialog += (grandTotal, triggerPrint) =>
         {
             var cashBankService = _serviceProvider.GetService<ICashBankService>();
-            var dialog = new PaymentSplitDialog(grandTotal, triggerPrint, cashBankService, viewModel.SelectedStore?.Id)
+            var dialog = new PaymentSplitDialog(grandTotal, triggerPrint, cashBankService, viewModel.SelectedStore?.Id,
+                defaultToCredit: viewModel.BillType == "Credit")
             {
                 Owner = Window.GetWindow(this),
             };

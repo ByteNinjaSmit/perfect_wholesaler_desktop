@@ -14,6 +14,7 @@ public partial class PaymentSplitDialog : Window
     private readonly decimal _grandTotal;
     private readonly ICashBankService? _cashBankService;
     private readonly string? _storeId;
+    private readonly bool _defaultToCredit;
     private bool _suppressUpdate;
 
     public PaymentSplitResult? Result { get; private set; }
@@ -33,19 +34,24 @@ public partial class PaymentSplitDialog : Window
         decimal grandTotal,
         bool triggerPrint = false,
         ICashBankService? cashBankService = null,
-        string? storeId = null)
+        string? storeId = null,
+        bool defaultToCredit = false)
     {
         InitializeComponent();
         _grandTotal      = grandTotal;
         _cashBankService = cashBankService;
         _storeId         = storeId;
+        _defaultToCredit = defaultToCredit;
 
         PrintTemplateCombo.ItemsSource = PrintTemplates;
         PrintTemplateCombo.SelectedIndex = 0;
 
+        // Credit bill type → the full amount stays unpaid (on customer account);
+        // otherwise the bill is treated as fully received in cash by default.
         _suppressUpdate = true;
-        CashAmountBox.Text        = grandTotal.ToString("F2");
+        CashAmountBox.Text        = (defaultToCredit ? 0m : grandTotal).ToString("F2");
         BankAmountBox.Text        = "0.00";
+        CreditAmountBox.Text      = (defaultToCredit ? grandTotal : 0m).ToString("F2");
         PrintCountBox.Text        = "1";
         PrintTemplateNameBox.Text = PrintTemplates[0].Replace(".rpt", string.Empty);
         _suppressUpdate = false;
@@ -60,8 +66,9 @@ public partial class PaymentSplitDialog : Window
 
         Loaded += async (_, _) =>
         {
-            CashAmountBox.Focus();
-            CashAmountBox.SelectAll();
+            var focusBox = _defaultToCredit ? CreditAmountBox : CashAmountBox;
+            focusBox.Focus();
+            focusBox.SelectAll();
             await LoadAccountsAsync();
         };
     }
@@ -94,8 +101,9 @@ public partial class PaymentSplitDialog : Window
 
         decimal cash    = ParseDecimal(CashAmountBox?.Text);
         decimal bank    = ParseDecimal(BankAmountBox?.Text);
+        decimal credit  = ParseDecimal(CreditAmountBox?.Text);
         decimal receive = cash + bank;
-        decimal pending = _grandTotal - receive;
+        decimal pending = _grandTotal - receive - credit;
 
         if (TotalPaymentText != null) TotalPaymentText.Text = _grandTotal.ToString("F2");
         if (TotalReceiveText != null) TotalReceiveText.Text = receive.ToString("F2");
@@ -107,15 +115,13 @@ public partial class PaymentSplitDialog : Window
 
     private void Amount_TextChanged(object sender, TextChangedEventArgs e)
     {
-        // Validation: the received amount can never exceed the bill total. Cap the box
-        // being edited at (grandTotal − the other tender) so cash + bank ≤ grandTotal.
+        // Validation: cash + UPI + credit can never exceed the bill total. Cap the box
+        // being edited at (grandTotal − the sum of the other two tenders).
         if (!_suppressUpdate && sender is TextBox tb)
         {
-            decimal typed = ParseDecimal(tb.Text);
-            decimal other = ReferenceEquals(tb, CashAmountBox)
-                ? ParseDecimal(BankAmountBox?.Text)
-                : ParseDecimal(CashAmountBox?.Text);
-            decimal maxAllowed = Math.Max(0m, _grandTotal - other);
+            decimal typed      = ParseDecimal(tb.Text);
+            decimal otherTwo   = SumExcept(tb);
+            decimal maxAllowed = Math.Max(0m, _grandTotal - otherTwo);
 
             if (typed > maxAllowed)
             {
@@ -124,9 +130,32 @@ public partial class PaymentSplitDialog : Window
                 tb.CaretIndex = tb.Text.Length;
                 _suppressUpdate = false;
             }
+
+            // Editing a paid tender (cash/UPI) pushes the unpaid remainder onto Credit,
+            // so the customer's outstanding balance stays consistent automatically.
+            if (!ReferenceEquals(tb, CreditAmountBox))
+            {
+                decimal cash   = ParseDecimal(CashAmountBox?.Text);
+                decimal bank   = ParseDecimal(BankAmountBox?.Text);
+                decimal credit = Math.Max(0m, _grandTotal - cash - bank);
+
+                _suppressUpdate = true;
+                CreditAmountBox.Text = credit.ToString("F2");
+                _suppressUpdate = false;
+            }
         }
 
         UpdateTotals();
+    }
+
+    /// <summary>Sum of the two tender boxes other than the one being edited.</summary>
+    private decimal SumExcept(TextBox edited)
+    {
+        decimal sum = 0m;
+        if (!ReferenceEquals(edited, CashAmountBox))   sum += ParseDecimal(CashAmountBox?.Text);
+        if (!ReferenceEquals(edited, BankAmountBox))   sum += ParseDecimal(BankAmountBox?.Text);
+        if (!ReferenceEquals(edited, CreditAmountBox)) sum += ParseDecimal(CreditAmountBox?.Text);
+        return sum;
     }
 
     private void AmountBox_GotFocus(object sender, RoutedEventArgs e)
@@ -142,8 +171,9 @@ public partial class PaymentSplitDialog : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        decimal cash  = Math.Max(0, ParseDecimal(CashAmountBox.Text));
-        decimal bank  = Math.Max(0, ParseDecimal(BankAmountBox.Text));
+        decimal cash   = Math.Max(0, ParseDecimal(CashAmountBox.Text));
+        decimal bank   = Math.Max(0, ParseDecimal(BankAmountBox.Text));
+        decimal credit = Math.Max(0, ParseDecimal(CreditAmountBox.Text));
         int printCount = int.TryParse(PrintCountBox.Text, out var p) ? Math.Max(1, p) : 1;
 
         var cashAccount = CashAccountCombo.SelectedItem as Account;
@@ -153,6 +183,7 @@ public partial class PaymentSplitDialog : Window
         {
             CashAmount        = cash,
             BankAmount        = bank,
+            CreditAmount      = credit,
             CashAccountName   = cashAccount?.Name ?? CashMethodName,
             BankAccountName   = bankAccount?.Name ?? UpiMethodName,
             CashAccountId     = cashAccount?.Id,
