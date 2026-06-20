@@ -23,6 +23,17 @@ public partial class MainViewModel : BaseViewModel
     public bool CanParties  => _permissions.HasModule(AppModules.Parties);
     public bool CanBarcode   => _permissions.HasModule(AppModules.Products);
     public bool CanReports  => _permissions.HasModule(AppModules.Sales);
+
+    // ── "Menu" dropdown sub-item access (transaction screens) ────────────────────
+    public bool CanSale      => _permissions.HasModule(AppModules.Sales);
+    public bool CanPurchase  => _permissions.HasModule(AppModules.Purchases);
+    public bool CanReturns   => _permissions.HasModule(AppModules.Returns);
+    public bool CanFranchise => _permissions.HasModule(AppModules.Sales);
+    public bool CanItems     => _permissions.HasModule(AppModules.Products);
+    public bool CanStock     => _permissions.HasModule(AppModules.Inventory);
+    // The "Menu" button shows if any of its children are accessible.
+    public bool CanMenu => CanSale || CanPurchase || CanReturns
+                           || CanFranchise || CanItems || CanStock;
     // Settings is super-admin only — the whole menu + every sub-screen.
     public bool CanSettings => _permissions.IsSuperAdmin;
 
@@ -66,6 +77,13 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanParties));
         OnPropertyChanged(nameof(CanBarcode));
         OnPropertyChanged(nameof(CanReports));
+        OnPropertyChanged(nameof(CanMenu));
+        OnPropertyChanged(nameof(CanSale));
+        OnPropertyChanged(nameof(CanPurchase));
+        OnPropertyChanged(nameof(CanReturns));
+        OnPropertyChanged(nameof(CanFranchise));
+        OnPropertyChanged(nameof(CanItems));
+        OnPropertyChanged(nameof(CanStock));
         OnPropertyChanged(nameof(CanSettings));
         OnPropertyChanged(nameof(CanBusiness));
         OnPropertyChanged(nameof(CanWarehouse));
@@ -82,6 +100,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToPurchaseReturn() => _navigationService.NavigateTo("PurchaseReturn");
     [RelayCommand] public void NavigateToSaleReturn() => _navigationService.NavigateTo("SaleReturn");
     [RelayCommand] public void NavigateToInventory() => _navigationService.NavigateTo("Inventory");
+    [RelayCommand] public void NavigateToItemList() => _navigationService.NavigateTo("ItemList");
     [RelayCommand] public void NavigateToParties() => _navigationService.NavigateTo("Parties");
     [RelayCommand] public void NavigateToReports() => _navigationService.NavigateTo("Reports");
     [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("BusinessSettings");
