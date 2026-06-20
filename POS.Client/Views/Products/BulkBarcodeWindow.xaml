@@ -1,11 +1,12 @@
 <Window x:Class="POS.Client.Views.Products.BulkBarcodeWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Barcode Printing" Height="640" Width="900"
+        Title="Barcode Printing" Height="680" Width="960"
         WindowStartupLocation="CenterOwner" Background="#F4F6F8">
 
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -17,7 +18,7 @@
             <TextBlock Text="🖨 Barcode Printing" Foreground="White" FontSize="18" FontWeight="Bold"/>
         </Border>
 
-        <!-- Toolbar: search + label size -->
+        <!-- Primary Toolbar: search + label size -->
         <Border Grid.Row="1" Background="White" BorderBrush="#D0D0D0" BorderThickness="0,0,0,1" Padding="12,10">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -38,8 +39,35 @@
             </Grid>
         </Border>
 
-        <!-- Product grid with editable print quantity -->
-        <DataGrid Grid.Row="2" x:Name="GridProducts" Margin="12"
+        <!-- Secondary Toolbar: location scope (super_admin) + print name -->
+        <Border Grid.Row="2" Background="#FAFBFC" BorderBrush="#D0D0D0" BorderThickness="0,0,0,1" Padding="12,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" x:Name="LblLocation" Text="Location:"
+                           VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555" FontSize="13"
+                           Visibility="Collapsed"/>
+                <ComboBox Grid.Column="1" x:Name="CmbLocation" Width="230" Height="30"
+                          VerticalContentAlignment="Center" Visibility="Collapsed"
+                          DisplayMemberPath="Name"
+                          SelectionChanged="CmbLocation_SelectionChanged"/>
+
+                <TextBlock Grid.Column="3" x:Name="LblPrintName" Text="Print Name:"
+                           VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555" FontSize="13"/>
+                <ComboBox Grid.Column="4" x:Name="CmbPrintName" Width="230" Height="30"
+                          VerticalContentAlignment="Center"
+                          SelectionChanged="CmbPrintName_SelectionChanged"/>
+            </Grid>
+        </Border>
+
+        <!-- Inventory grid with editable print quantity -->
+        <DataGrid Grid.Row="3" x:Name="GridProducts" Margin="12"
                   IsReadOnly="False" AutoGenerateColumns="False"
                   CanUserAddRows="False" CanUserResizeRows="False"
                   SelectionMode="Single" HeadersVisibility="Column"
@@ -60,10 +88,10 @@
                 </Style>
             </DataGrid.ColumnHeaderStyle>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Name"    Binding="{Binding Name}"      Width="*"   IsReadOnly="True"/>
-                <DataGridTextColumn Header="Barcode" Binding="{Binding Barcode}"   Width="150" IsReadOnly="True"/>
-                <DataGridTextColumn Header="Rate"    Binding="{Binding PriceText}" Width="90"  IsReadOnly="True"/>
-                <DataGridTextColumn Header="Stock"   Binding="{Binding Stock}"     Width="70"  IsReadOnly="True"/>
+                <DataGridTextColumn Header="Name"      Binding="{Binding Name}"      Width="*"   IsReadOnly="True"/>
+                <DataGridTextColumn Header="Barcode"   Binding="{Binding Barcode}"   Width="150" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Rate"      Binding="{Binding PriceText}" Width="90"  IsReadOnly="True"/>
+                <DataGridTextColumn Header="Stock"     Binding="{Binding Stock}"     Width="70"  IsReadOnly="True"/>
                 <DataGridTextColumn Header="Print Qty"
                                     Binding="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}"
                                     Width="100">
@@ -84,7 +112,7 @@
         </DataGrid>
 
         <!-- Footer -->
-        <Border Grid.Row="3" Background="#F4F6F8" BorderBrush="#D0D0D0" BorderThickness="0,1,0,0" Padding="15,10">
+        <Border Grid.Row="4" Background="#F4F6F8" BorderBrush="#D0D0D0" BorderThickness="0,1,0,0" Padding="15,10">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>

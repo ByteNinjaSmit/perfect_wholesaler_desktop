@@ -76,8 +76,9 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand]
     public void OpenBarcode()
     {
-        var productService = (IProductService)_serviceProvider.GetService(typeof(IProductService))!;
-        var window = new Views.Products.BulkBarcodeWindow(productService)
+        var inventoryService = (IInventoryService)_serviceProvider.GetService(typeof(IInventoryService))!;
+        var storeService = (IStoreService)_serviceProvider.GetService(typeof(IStoreService))!;
+        var window = new Views.Products.BulkBarcodeWindow(inventoryService, _authService.CurrentUser, storeService)
         {
             Owner = System.Windows.Application.Current.MainWindow
         };

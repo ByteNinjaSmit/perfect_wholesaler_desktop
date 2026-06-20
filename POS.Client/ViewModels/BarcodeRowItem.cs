@@ -5,31 +5,42 @@ using POS.Client.Models;
 namespace POS.Client.ViewModels;
 
 /// <summary>
-/// One editable row in the bulk barcode screen: a product plus how many labels to print for it.
-/// Read-only display values are projected from the wrapped <see cref="Product"/>.
+/// One editable row in the bulk barcode screen. Constructed from either a Product
+/// (product-master fallback) or an InventoryItem (scope-aware, preferred).
 /// </summary>
 public partial class BarcodeRowItem : ObservableObject
 {
-    public Product Product { get; }
-
     [ObservableProperty] private int _quantity;
 
-    public BarcodeRowItem(Product product) => Product = product;
+    public Product? Product  { get; }
+    public string   Name     { get; }
+    public string   Barcode  { get; }
+    public int      Stock    { get; }
+    public decimal  Price    { get; }
+    public string   PriceText => Price > 0 ? $"₹{Price:0.00}" : "";
 
-    public string Name => Product.Name;
-    public string Barcode => Product.Barcode;
-    public int Stock => Product.Stock;
+    public BarcodeRowItem(Product product)
+    {
+        Product = product;
+        Name    = product.Name;
+        Barcode = product.Barcode;
+        Stock   = product.Stock;
+        Price   = product.RetailRate > 0 ? product.RetailRate : product.Mrp;
+    }
 
-    /// <summary>Retail rate when present, otherwise MRP — same precedence as the single-label screen.</summary>
-    public decimal Price => Product.RetailRate > 0 ? Product.RetailRate : Product.Mrp;
-    public string PriceText => Price > 0 ? $"₹{Price:0.00}" : "";
+    public BarcodeRowItem(InventoryItem item)
+    {
+        Name    = item.ProductName;
+        Barcode = item.Barcode;
+        Stock   = (int)item.AvailableQty;
+        Price   = item.RetailRate > 0 ? item.RetailRate : item.Mrp;
+    }
 
-    /// <summary>Maps this row to the flat DTO consumed by <see cref="BarcodeLabelPrinter"/>.</summary>
     public BarcodeLabelItem ToLabelItem() => new()
     {
-        Name = Name,
-        Barcode = Barcode,
+        Name      = Name,
+        Barcode   = Barcode,
         PriceText = PriceText,
-        Quantity = Quantity
+        Quantity  = Quantity
     };
 }

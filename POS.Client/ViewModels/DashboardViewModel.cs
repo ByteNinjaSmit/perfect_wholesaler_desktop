@@ -198,7 +198,7 @@ public partial class DashboardViewModel : BaseViewModel
         };
         if (picker.ShowDialog() == true && picker.SelectedProduct != null)
         {
-            new Views.Products.BarcodePrintWindow(picker.SelectedProduct)
+            new Views.Products.BarcodePrintWindow(picker.SelectedProduct, _authService.CurrentUser, _storeService)
             {
                 Owner = System.Windows.Application.Current.MainWindow
             }.ShowDialog();
@@ -209,7 +209,7 @@ public partial class DashboardViewModel : BaseViewModel
     [RelayCommand]
     public void OpenBulkBarcode()
     {
-        new Views.Products.BulkBarcodeWindow(_productService)
+        new Views.Products.BulkBarcodeWindow(_inventoryService, _authService.CurrentUser, _storeService)
         {
             Owner = System.Windows.Application.Current.MainWindow
         }.ShowDialog();

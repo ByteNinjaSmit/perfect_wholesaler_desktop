@@ -11,6 +11,8 @@ namespace POS.Client.ViewModels;
 public partial class ProductViewModel : BaseViewModel
 {
     private readonly IProductService _productService;
+    private readonly IAuthService _authService;
+    private readonly IStoreService _storeService;
     private static readonly Random _rng = new();
 
     // ── Form fields ───────────────────────────────────────────────────
@@ -45,9 +47,11 @@ public partial class ProductViewModel : BaseViewModel
     public ObservableCollection<Product>  Products   { get; } = new();
     public ObservableCollection<Category> Categories { get; } = new();
 
-    public ProductViewModel(IProductService productService)
+    public ProductViewModel(IProductService productService, IAuthService authService, IStoreService storeService)
     {
         _productService = productService;
+        _authService = authService;
+        _storeService = storeService;
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -236,7 +240,7 @@ public partial class ProductViewModel : BaseViewModel
     public void PrintBarcode(Product? product)
     {
         if (product == null) return;
-        var printWindow = new POS.Client.Views.Products.BarcodePrintWindow(product);
+        var printWindow = new POS.Client.Views.Products.BarcodePrintWindow(product, _authService.CurrentUser, _storeService);
         printWindow.ShowDialog();
     }
 
