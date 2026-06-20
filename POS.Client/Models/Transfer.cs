@@ -11,6 +11,13 @@ public class Warehouse
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    // Populated on the warehouse settings screen; ignored by transfer callers.
+    [JsonPropertyName("address")]
+    public EntityAddress Address { get; set; } = new();
+
+    [JsonPropertyName("contact")]
+    public EntityContact Contact { get; set; } = new();
+
     [JsonPropertyName("isActive")]
     public bool IsActive { get; set; } = true;
 }

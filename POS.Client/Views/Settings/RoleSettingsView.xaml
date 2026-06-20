@@ -1,0 +1,219 @@
+<UserControl x:Class="POS.Client.Views.Settings.RoleSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Background="{DynamicResource SetPanelBg}">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="3*"/>
+            <ColumnDefinition Width="2*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT: Role + permission matrix -->
+        <Border Grid.Column="0" Background="{StaticResource SetFormBg}"
+                BorderBrush="{StaticResource SetBorder}" BorderThickness="0,0,2,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource SetSectionHdr}">
+                    <TextBlock>
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource SetSectionTitle}">
+                                <Setter Property="Text" Value="➕  New Role"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                        <Setter Property="Text" Value="✏️  Edit Role"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Border>
+
+                <Grid Grid.Row="1" Margin="12,10,12,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="8"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Role Name*" Style="{StaticResource SetLbl}"/>
+                    <TextBox   Grid.Row="0" Grid.Column="1" Style="{StaticResource SetInput}"
+                               Text="{Binding RoleName, UpdateSourceTrigger=PropertyChanged}"
+                               IsEnabled="{Binding IsSystemRole, Converter={StaticResource InverseBooleanConverter}}"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Template" Style="{StaticResource SetLbl}"/>
+                    <ComboBox  Grid.Row="2" Grid.Column="1" Style="{StaticResource SetCombo}"
+                               ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
+                               DisplayMemberPath="Name"
+                               IsEnabled="{Binding IsSystemRole, Converter={StaticResource InverseBooleanConverter}}"
+                               ToolTip="Pick a predefined role to pre-fill permissions, then tweak as needed."/>
+                </Grid>
+
+                <DataGrid Grid.Row="2" Margin="12,4,12,4"
+                          ItemsSource="{Binding PermissionRows}" AutoGenerateColumns="False"
+                          CanUserAddRows="False" CanUserDeleteRows="False"
+                          IsEnabled="{Binding IsSystemRole, Converter={StaticResource InverseBooleanConverter}}"
+                          HeadersVisibility="Column" GridLinesVisibility="All" HorizontalGridLinesBrush="#D0D8D0"
+                          VerticalGridLinesBrush="#D0D8D0" Background="White" RowBackground="White"
+                          AlternatingRowBackground="#F5F8F5" BorderThickness="1" BorderBrush="{StaticResource SetBorder}"
+                          ColumnHeaderHeight="32" RowHeight="30" FontFamily="Segoe UI" FontSize="13"
+                          ColumnHeaderStyle="{StaticResource SetGridColHeader}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Module" Width="*" Binding="{Binding ModuleLabel}" IsReadOnly="True">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="Padding" Value="6,0"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridCheckBoxColumn Header="Create" Width="70" Binding="{Binding Create, UpdateSourceTrigger=PropertyChanged}"/>
+                        <DataGridCheckBoxColumn Header="Read"   Width="70" Binding="{Binding Read, UpdateSourceTrigger=PropertyChanged}"/>
+                        <DataGridCheckBoxColumn Header="Update" Width="70" Binding="{Binding Update, UpdateSourceTrigger=PropertyChanged}"/>
+                        <DataGridCheckBoxColumn Header="Delete" Width="70" Binding="{Binding Delete, UpdateSourceTrigger=PropertyChanged}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <StackPanel Grid.Row="3" Margin="12,2,12,2">
+                    <Border Background="#FFF3E0" BorderBrush="#FFB74D" BorderThickness="1" CornerRadius="3" Padding="8,5"
+                            Visibility="{Binding IsSystemRole, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="⚠ System role — read-only. It cannot be modified or deleted."
+                                   Foreground="#E65100" FontFamily="Segoe UI" FontSize="13" TextWrapping="Wrap"/>
+                    </Border>
+                    <Border Margin="0,6,0,0" Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
+                            CornerRadius="3" Padding="8,5"
+                            Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828"
+                                   FontFamily="Segoe UI" FontSize="14" TextWrapping="Wrap"/>
+                    </Border>
+                    <Border Margin="0,6,0,0" Background="#E8F5E9" BorderBrush="#A5D6A7" BorderThickness="1"
+                            CornerRadius="3" Padding="8,5"
+                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding StatusMessage}" Foreground="#2E7D32"
+                                   FontFamily="Segoe UI" FontSize="14"/>
+                    </Border>
+                </StackPanel>
+
+                <Border Grid.Row="4" Background="{StaticResource SetFooterBg}"
+                        BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,10">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button Style="{StaticResource SetSaveBtn}" Command="{Binding SaveCommand}"
+                                IsEnabled="{Binding CanSaveCurrent}" Margin="0,0,12,0">
+                            <TextBlock>
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="💾  Save Role  (F2)"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                                <Setter Property="Text" Value="✔  Update Role  (F2)"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Button>
+                        <Button Content="✖  Clear / New" Style="{StaticResource SetClearBtn}" Command="{Binding ClearFormCommand}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- RIGHT: Roles list -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="{StaticResource SetTitleBg}" Padding="12,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="🛡  Roles" Style="{StaticResource SetSectionTitle}"/>
+                    <Button Grid.Column="1" Content="⟳ Refresh" Style="{StaticResource SetGenBtn}"
+                            Background="#388E3C" BorderBrush="#2E7D32" Command="{Binding InitCommand}"/>
+                </Grid>
+            </Border>
+
+            <DataGrid Grid.Row="1" ItemsSource="{Binding Roles}" AutoGenerateColumns="False" IsReadOnly="True"
+                      SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#D0D8D0"
+                      Background="White" RowBackground="White" AlternatingRowBackground="#F5F8F5"
+                      BorderThickness="0" ColumnHeaderHeight="34" RowHeight="32"
+                      FontFamily="Segoe UI" FontSize="14"
+                      ColumnHeaderStyle="{StaticResource SetGridColHeader}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Role" Width="*" Binding="{Binding Name}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="Padding" Value="4,0"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Access" Width="100" Binding="{Binding PermissionSummary}"/>
+                    <DataGridTemplateColumn Header="Type" Width="70">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock VerticalAlignment="Center" Padding="4,0" FontSize="12">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="Custom"/>
+                                            <Setter Property="Foreground" Value="#2E7D32"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSystem}" Value="True">
+                                                    <Setter Property="Text" Value="System"/>
+                                                    <Setter Property="Foreground" Value="#E65100"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Actions" Width="150">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="2,2">
+                                    <Button Content="✏ Edit" Style="{StaticResource SetEditBtn}" Margin="0,0,5,0"
+                                            Command="{Binding DataContext.EditRoleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <Button Content="🗑 Del" Style="{StaticResource SetDelBtn}"
+                                            Command="{Binding DataContext.DeleteRoleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            IsEnabled="{Binding IsSystem, Converter={StaticResource InverseBooleanConverter}}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -11,6 +11,7 @@ using POS.Client.Views.Parties;
 using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
+using POS.Client.Views.Settings;
 using POS.Client.Views.Transfers;
 
 namespace POS.Client.Views;
@@ -39,6 +40,13 @@ public partial class MainWindow : Window
             ["Users"]          = AppModules.Parties,
             ["Parties"]        = AppModules.Parties,
             ["Reports"]        = AppModules.Sales,
+            // Settings module screens
+            ["BusinessSettings"] = AppModules.Business,
+            ["Warehouse"]        = AppModules.Warehouse,
+            ["Stores"]           = AppModules.Stores,
+            ["UserManagement"]   = AppModules.Users,
+            ["Roles"]            = AppModules.Roles,
+            ["FinancialYears"]   = AppModules.Business,
         };
 
     public MainWindow(MainViewModel viewModel, INavigationService navigationService,
@@ -59,9 +67,18 @@ public partial class MainWindow : Window
 
     private void OnNavigationChanged(object? sender, string viewName) => NavigateTo(viewName);
 
+    // Settings screens are super-admin only, regardless of module permissions.
+    private static readonly HashSet<string> SuperAdminOnlyViews =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "BusinessSettings", "Warehouse", "Stores",
+            "UserManagement", "Roles", "FinancialYears",
+        };
+
     // Central RBAC gate: block navigation to any module the user can't read.
     private bool IsNavigationAllowed(string viewName)
     {
+        if (SuperAdminOnlyViews.Contains(viewName)) return _permissions.IsSuperAdmin;
         if (!ViewModuleMap.TryGetValue(viewName, out var module)) return true;
         return _permissions.HasModule(module);
     }
@@ -92,6 +109,12 @@ public partial class MainWindow : Window
             "ItemList"  => _serviceProvider.GetService(typeof(ProductView)),
             "Users"     => _serviceProvider.GetService(typeof(PartyView)),
             "Parties"   => _serviceProvider.GetService(typeof(PartyView)),
+            "BusinessSettings" => _serviceProvider.GetService(typeof(BusinessSettingsView)),
+            "Warehouse"        => _serviceProvider.GetService(typeof(WarehouseSettingsView)),
+            "Stores"           => _serviceProvider.GetService(typeof(StoreSettingsView)),
+            "UserManagement"   => _serviceProvider.GetService(typeof(UserSettingsView)),
+            "Roles"            => _serviceProvider.GetService(typeof(RoleSettingsView)),
+            "FinancialYears"   => _serviceProvider.GetService(typeof(FinancialYearView)),
             _ => _serviceProvider.GetService(typeof(DashboardView))
         };
     }

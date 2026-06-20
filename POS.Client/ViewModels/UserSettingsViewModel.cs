@@ -1,0 +1,279 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
+using POS.Client.DTOs;
+using POS.Client.Models;
+using POS.Client.Services.Interfaces;
+
+namespace POS.Client.ViewModels;
+
+public partial class UserSettingsViewModel : BaseViewModel
+{
+    private readonly IUserService _userService;
+    private readonly IRoleService _roleService;
+    private readonly IStoreService _storeService;
+    private readonly IPermissionService _permissions;
+
+    private const int PageSize = 30;
+
+    // ── Form ──────────────────────────────────────────────────────────
+    [ObservableProperty] private string _editingId = string.Empty;
+    [ObservableProperty] private bool   _isEditing;
+    [ObservableProperty] private string _name      = string.Empty;
+    [ObservableProperty] private string _email     = string.Empty;
+    [ObservableProperty] private string _password  = string.Empty;
+    [ObservableProperty] private Role?  _selectedRole;
+    [ObservableProperty] private Store? _selectedStore;
+    [ObservableProperty] private bool   _isActive  = true;
+
+    // ── List / search / pagination ────────────────────────────────────
+    [ObservableProperty] private string _searchQuery = string.Empty;
+    [ObservableProperty] private int    _currentPage = 1;
+    [ObservableProperty] private int    _totalPages  = 1;
+    [ObservableProperty] private int    _totalCount;
+    [ObservableProperty] private bool   _hasNextPage;
+    [ObservableProperty] private bool   _hasPrevPage;
+
+    public ObservableCollection<AppUser> Users { get; } = new();
+    public ObservableCollection<Role> Roles { get; } = new();
+    public ObservableCollection<Store> Stores { get; } = new();
+
+    public bool CanCreate => _permissions.CanCreate(AppModules.Users);
+    public bool CanUpdate => _permissions.CanUpdate(AppModules.Users);
+    public bool CanDelete => _permissions.CanDelete(AppModules.Users);
+
+    // Password only required when creating a new user.
+    public bool ShowPassword => !IsEditing;
+
+    public UserSettingsViewModel(IUserService userService, IRoleService roleService,
+        IStoreService storeService, IPermissionService permissions)
+    {
+        _userService = userService;
+        _roleService = roleService;
+        _storeService = storeService;
+        _permissions = permissions;
+    }
+
+    partial void OnIsEditingChanged(bool value) => OnPropertyChanged(nameof(ShowPassword));
+
+    [RelayCommand]
+    public async Task InitAsync()
+    {
+        await LoadLookupsAsync();
+        await LoadUsersAsync();
+    }
+
+    private async Task LoadLookupsAsync()
+    {
+        try
+        {
+            var roles = await _roleService.GetAllAsync();
+            Roles.Clear();
+            foreach (var r in roles) Roles.Add(r);
+        }
+        catch { /* role list optional for display */ }
+
+        try
+        {
+            var stores = await _storeService.GetAllAsync();
+            Stores.Clear();
+            Stores.Add(new Store { Id = string.Empty, Name = "— Central (no store) —" });
+            foreach (var s in stores) Stores.Add(s);
+        }
+        catch { /* store list optional */ }
+    }
+
+    [RelayCommand]
+    public async Task SaveAsync()
+    {
+        if (IsEditing ? !CanUpdate : !CanCreate)
+        {
+            SetError("You don't have permission to save users.");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Name) || Name.Trim().Length < 2)
+        {
+            SetError("Name is required (min 2 characters).");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Email) || !Email.Contains('@'))
+        {
+            SetError("A valid email is required.");
+            return;
+        }
+        if (SelectedRole == null || string.IsNullOrEmpty(SelectedRole.Id))
+        {
+            SetError("Please select a role.");
+            return;
+        }
+        if (!IsEditing && !IsPasswordValid(Password))
+        {
+            SetError("Password must be 8+ chars with uppercase, lowercase and a digit.");
+            return;
+        }
+
+        SetBusy(true, IsEditing ? "Updating user…" : "Creating user…");
+        try
+        {
+            var storeId = string.IsNullOrWhiteSpace(SelectedStore?.Id) ? null : SelectedStore!.Id;
+            ApiResponse<AppUser> result;
+
+            if (IsEditing && !string.IsNullOrEmpty(EditingId))
+            {
+                result = await _userService.UpdateAsync(EditingId, new UserUpdateRequest
+                {
+                    Name     = Name.Trim(),
+                    Email    = Email.Trim(),
+                    RoleId   = SelectedRole.Id,
+                    StoreId  = storeId,
+                    IsActive = IsActive,
+                });
+            }
+            else
+            {
+                result = await _userService.CreateAsync(new UserCreateRequest
+                {
+                    Name     = Name.Trim(),
+                    Email    = Email.Trim(),
+                    Password = Password,
+                    RoleId   = SelectedRole.Id,
+                    StoreId  = storeId,
+                });
+            }
+
+            if (result.Success)
+            {
+                SetBusy(false, IsEditing ? "User updated." : "User created.");
+                ClearForm();
+                await LoadUsersAsync();
+            }
+            else
+            {
+                SetError(result.Message.Length > 0 ? result.Message : "Save failed.");
+            }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, StatusMessage); }
+    }
+
+    [RelayCommand]
+    public void EditUser(AppUser? user)
+    {
+        if (user == null) return;
+        EditingId    = user.Id;
+        IsEditing    = true;
+        Name         = user.Name;
+        Email        = user.Email;
+        Password     = string.Empty;
+        IsActive     = user.IsActive;
+        SelectedRole = Roles.FirstOrDefault(r => r.Id == user.Role?.Id);
+        SelectedStore = user.Store != null && user.Store.HasValue
+            ? Stores.FirstOrDefault(s => s.Id == user.Store.Id)
+            : Stores.FirstOrDefault(s => s.Id == string.Empty);
+        SetBusy(false, $"Editing: {user.Name}");
+    }
+
+    [RelayCommand]
+    public void ClearForm()
+    {
+        EditingId     = string.Empty;
+        IsEditing     = false;
+        Name          = string.Empty;
+        Email         = string.Empty;
+        Password      = string.Empty;
+        IsActive      = true;
+        SelectedRole  = null;
+        SelectedStore = Stores.FirstOrDefault(s => s.Id == string.Empty);
+        ClearError();
+    }
+
+    [RelayCommand]
+    public async Task ToggleActiveAsync(AppUser? user)
+    {
+        if (user == null) return;
+
+        if (user.IsActive)
+        {
+            if (!CanDelete) { SetError("You don't have permission to deactivate users."); return; }
+            SetBusy(true, "Deactivating…");
+            try
+            {
+                var result = await _userService.DeactivateAsync(user.Id);
+                if (result.Success) { SetBusy(false, "User deactivated."); await LoadUsersAsync(); }
+                else SetError(result.Message.Length > 0 ? result.Message : "Deactivate failed.");
+            }
+            catch (Exception ex) { SetError(ex.Message); }
+            finally { SetBusy(false, StatusMessage); }
+        }
+        else
+        {
+            if (!CanUpdate) { SetError("You don't have permission to update users."); return; }
+            SetBusy(true, "Activating…");
+            try
+            {
+                var result = await _userService.UpdateAsync(user.Id, new UserUpdateRequest
+                {
+                    Name     = user.Name,
+                    Email    = user.Email,
+                    RoleId   = user.Role?.Id ?? string.Empty,
+                    StoreId  = user.Store != null && user.Store.HasValue ? user.Store.Id : null,
+                    IsActive = true,
+                });
+                if (result.Success) { SetBusy(false, "User activated."); await LoadUsersAsync(); }
+                else SetError(result.Message.Length > 0 ? result.Message : "Activate failed.");
+            }
+            catch (Exception ex) { SetError(ex.Message); }
+            finally { SetBusy(false, StatusMessage); }
+        }
+    }
+
+    [RelayCommand] public async Task SearchAsync() { CurrentPage = 1; await LoadUsersAsync(); }
+
+    [RelayCommand]
+    public async Task ClearSearchAsync()
+    {
+        SearchQuery = string.Empty;
+        CurrentPage = 1;
+        await LoadUsersAsync();
+    }
+
+    [RelayCommand]
+    public async Task NextPageAsync()
+    {
+        if (!HasNextPage) return;
+        CurrentPage++;
+        await LoadUsersAsync();
+    }
+
+    [RelayCommand]
+    public async Task PrevPageAsync()
+    {
+        if (!HasPrevPage) return;
+        CurrentPage--;
+        await LoadUsersAsync();
+    }
+
+    private async Task LoadUsersAsync()
+    {
+        SetBusy(true, "Loading users…");
+        try
+        {
+            var search = string.IsNullOrWhiteSpace(SearchQuery) ? null : SearchQuery.Trim();
+            var paged = await _userService.GetPagedAsync(CurrentPage, PageSize, search);
+            Users.Clear();
+            foreach (var u in paged.Items) Users.Add(u);
+            TotalCount  = paged.TotalCount;
+            TotalPages  = Math.Max(1, paged.TotalPages);
+            HasNextPage = CurrentPage < TotalPages;
+            HasPrevPage = CurrentPage > 1;
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    // Mirrors the server zod rule: 8+ chars, upper + lower + digit.
+    private static bool IsPasswordValid(string pwd) =>
+        !string.IsNullOrEmpty(pwd) && pwd.Length >= 8
+        && pwd.Any(char.IsUpper) && pwd.Any(char.IsLower) && pwd.Any(char.IsDigit);
+}

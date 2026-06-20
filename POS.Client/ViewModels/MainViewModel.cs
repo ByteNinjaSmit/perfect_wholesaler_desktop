@@ -23,9 +23,16 @@ public partial class MainViewModel : BaseViewModel
     public bool CanParties  => _permissions.HasModule(AppModules.Parties);
     public bool CanBarcode   => _permissions.HasModule(AppModules.Products);
     public bool CanReports  => _permissions.HasModule(AppModules.Sales);
-    public bool CanSettings => _permissions.IsSuperAdmin
-                               || _permissions.HasModule(AppModules.Stores)
-                               || _permissions.HasModule(AppModules.Business);
+    // Settings is super-admin only — the whole menu + every sub-screen.
+    public bool CanSettings => _permissions.IsSuperAdmin;
+
+    // ── Settings sub-menu access (super-admin only) ──────────────────────────────
+    public bool CanBusiness       => _permissions.IsSuperAdmin;
+    public bool CanWarehouse      => _permissions.IsSuperAdmin;
+    public bool CanStores         => _permissions.IsSuperAdmin;
+    public bool CanUsers          => _permissions.IsSuperAdmin;
+    public bool CanRoles          => _permissions.IsSuperAdmin;
+    public bool CanFinancialYears => _permissions.IsSuperAdmin;
 
     public MainViewModel(INavigationService navigationService, IAuthService authService,
         IPermissionService permissions, IServiceProvider serviceProvider)
@@ -60,6 +67,12 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanBarcode));
         OnPropertyChanged(nameof(CanReports));
         OnPropertyChanged(nameof(CanSettings));
+        OnPropertyChanged(nameof(CanBusiness));
+        OnPropertyChanged(nameof(CanWarehouse));
+        OnPropertyChanged(nameof(CanStores));
+        OnPropertyChanged(nameof(CanUsers));
+        OnPropertyChanged(nameof(CanRoles));
+        OnPropertyChanged(nameof(CanFinancialYears));
     }
 
     [RelayCommand] public void NavigateToDashboard() => _navigationService.NavigateTo("Dashboard");
@@ -71,7 +84,15 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToInventory() => _navigationService.NavigateTo("Inventory");
     [RelayCommand] public void NavigateToParties() => _navigationService.NavigateTo("Parties");
     [RelayCommand] public void NavigateToReports() => _navigationService.NavigateTo("Reports");
-    [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("Settings");
+    [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("BusinessSettings");
+
+    // ── Settings sub-menu navigation ────────────────────────────────────────────
+    [RelayCommand] public void NavigateToBusinessSettings() => _navigationService.NavigateTo("BusinessSettings");
+    [RelayCommand] public void NavigateToWarehouse() => _navigationService.NavigateTo("Warehouse");
+    [RelayCommand] public void NavigateToStores() => _navigationService.NavigateTo("Stores");
+    [RelayCommand] public void NavigateToUserManagement() => _navigationService.NavigateTo("UserManagement");
+    [RelayCommand] public void NavigateToRoles() => _navigationService.NavigateTo("Roles");
+    [RelayCommand] public void NavigateToFinancialYears() => _navigationService.NavigateTo("FinancialYears");
 
     [RelayCommand]
     public void OpenBarcode()

@@ -1,0 +1,143 @@
+<UserControl x:Class="POS.Client.Views.Settings.FinancialYearView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Background="{DynamicResource SetPanelBg}">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="2*"/>
+            <ColumnDefinition Width="3*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT: Create form -->
+        <Border Grid.Column="0" Background="{StaticResource SetFormBg}"
+                BorderBrush="{StaticResource SetBorder}" BorderThickness="0,0,2,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource SetSectionHdr}">
+                    <TextBlock Text="➕  New Financial Year" Style="{StaticResource SetSectionTitle}"/>
+                </Border>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="12,10">
+                    <StackPanel>
+                        <TextBlock Text="Name*  (e.g. 2025-2026)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
+                        <TextBox Style="{StaticResource SetInput}"
+                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+
+                        <TextBlock Text="Start Date*" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                        <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding StartDate}"/>
+
+                        <TextBlock Text="End Date*" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                        <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding EndDate}"/>
+
+                        <CheckBox Style="{StaticResource SetCheck}" Margin="0,14,0,0"
+                                  Content="Start new year (carry forward balances)"
+                                  IsChecked="{Binding CarryForward}"/>
+                        <TextBlock Text="When checked, closing balances from the current year are carried forward as opening balances."
+                                   FontFamily="Segoe UI" FontSize="11" Foreground="#777" TextWrapping="Wrap" Margin="0,3,0,0"/>
+
+                        <Border Margin="0,14,0,0" Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
+                                CornerRadius="3" Padding="8,5"
+                                Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828"
+                                       FontFamily="Segoe UI" FontSize="14" TextWrapping="Wrap"/>
+                        </Border>
+                        <Border Margin="0,8,0,0" Background="#E8F5E9" BorderBrush="#A5D6A7" BorderThickness="1"
+                                CornerRadius="3" Padding="8,5"
+                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding StatusMessage}" Foreground="#2E7D32"
+                                       FontFamily="Segoe UI" FontSize="14"/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Border Grid.Row="2" Background="{StaticResource SetFooterBg}"
+                        BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,10">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button Content="💾  Save  (F2)" Style="{StaticResource SetSaveBtn}"
+                                Command="{Binding SaveCommand}" IsEnabled="{Binding CanCreate}" Margin="0,0,12,0"/>
+                        <Button Content="✖  Clear" Style="{StaticResource SetClearBtn}" Command="{Binding ClearFormCommand}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- RIGHT: List -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="{StaticResource SetTitleBg}" Padding="12,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="📅  Financial Years" Style="{StaticResource SetSectionTitle}"/>
+                    <Button Grid.Column="1" Content="⟳ Refresh" Style="{StaticResource SetGenBtn}"
+                            Background="#388E3C" BorderBrush="#2E7D32" Command="{Binding InitCommand}"/>
+                </Grid>
+            </Border>
+
+            <DataGrid Grid.Row="1" ItemsSource="{Binding Years}" AutoGenerateColumns="False" IsReadOnly="True"
+                      SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#D0D8D0"
+                      Background="White" RowBackground="White" AlternatingRowBackground="#F5F8F5"
+                      BorderThickness="0" ColumnHeaderHeight="34" RowHeight="32"
+                      FontFamily="Segoe UI" FontSize="14"
+                      ColumnHeaderStyle="{StaticResource SetGridColHeader}">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsClosed}" Value="True">
+                                <Setter Property="Foreground" Value="#AAAAAA"/>
+                                <Setter Property="FontStyle"  Value="Italic"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Name" Width="120" Binding="{Binding Name}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="Padding" Value="4,0"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Period" Width="*" Binding="{Binding PeriodLabel}"/>
+                    <DataGridTextColumn Header="Status" Width="130" Binding="{Binding StatusLabel}"/>
+                    <DataGridTemplateColumn Header="Actions" Width="110">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="🔒 Close" HorizontalAlignment="Center" Margin="2,2"
+                                        Style="{StaticResource SetDelBtn}"
+                                        Command="{Binding DataContext.CloseYearCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        IsEnabled="{Binding IsClosed, Converter={StaticResource InverseBooleanConverter}}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </Grid>
+</UserControl>

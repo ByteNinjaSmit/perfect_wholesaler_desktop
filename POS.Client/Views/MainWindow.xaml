@@ -42,6 +42,82 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Settings host menu — sits inline with the nav buttons (no chrome). -->
+        <Style x:Key="SpeedNavMenuStyle" TargetType="Menu">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch"/>
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Menu">
+                        <ItemsPresenter VerticalAlignment="Stretch"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Top-level "Settings" item — re-templated to match SpeedMenuItemStyle
+             buttons exactly (same border, centering, font), so it aligns on the
+             same baseline. Submenu opens on hover. -->
+        <Style x:Key="SpeedTopMenuItemStyle" TargetType="MenuItem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource SpeedMenuTextBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <Grid VerticalAlignment="Stretch">
+                                <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                                <Popup x:Name="PART_Popup"
+                                       Placement="Bottom"
+                                       AllowsTransparency="True"
+                                       Focusable="False"
+                                       PopupAnimation="Fade"
+                                       IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <Border Background="White" BorderBrush="#C0C0C0" BorderThickness="1"
+                                            SnapsToDevicePixels="True">
+                                        <StackPanel IsItemsHost="True"
+                                                    KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background"
+                                        Value="{StaticResource SpeedMenuHoverBrush}"/>
+                                <!-- Open submenu on hover instead of click -->
+                                <Setter Property="IsSubmenuOpen" Value="True"/>
+                            </Trigger>
+                            <Trigger Property="IsSubmenuOpen" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#C8D8EE"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Window.InputBindings>
@@ -83,14 +159,34 @@
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Reports"
                         Command="{Binding NavigateToReportsCommand}"
                         Visibility="{Binding CanReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Firms"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Barcode"
                         Command="{Binding OpenBarcodeCommand}"
                         Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Settings"
-                        Command="{Binding NavigateToSettingsCommand}"
-                        Visibility="{Binding CanSettings, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="SMS"/>
+                <Menu Style="{StaticResource SpeedNavMenuStyle}"
+                      Visibility="{Binding CanSettings, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <MenuItem Header="Settings" Style="{StaticResource SpeedTopMenuItemStyle}">
+                        <MenuItem Header="🏢  Business Settings" FontWeight="Normal"
+                                  Command="{Binding NavigateToBusinessSettingsCommand}"
+                                  Visibility="{Binding CanBusiness, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🏬  Warehouse" FontWeight="Normal"
+                                  Command="{Binding NavigateToWarehouseCommand}"
+                                  Visibility="{Binding CanWarehouse, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🏪  Stores" FontWeight="Normal"
+                                  Command="{Binding NavigateToStoresCommand}"
+                                  Visibility="{Binding CanStores, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="👤  Users" FontWeight="Normal"
+                                  Command="{Binding NavigateToUserManagementCommand}"
+                                  Visibility="{Binding CanUsers, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🛡  Roles &amp; Permissions" FontWeight="Normal"
+                                  Command="{Binding NavigateToRolesCommand}"
+                                  Visibility="{Binding CanRoles, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="📅  Financial Years" FontWeight="Normal"
+                                  Command="{Binding NavigateToFinancialYearsCommand}"
+                                  Visibility="{Binding CanFinancialYears, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    </MenuItem>
+                </Menu>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Logout"
                         Command="{Binding LogoutCommand}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Close POS"

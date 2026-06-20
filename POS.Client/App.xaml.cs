@@ -13,6 +13,7 @@ using POS.Client.Views.Parties;
 using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
+using POS.Client.Views.Settings;
 using POS.Client.Views.Transfers;
 
 namespace POS.Client;
@@ -134,6 +135,11 @@ public partial class App : Application
         services.AddTransient<IPartyService, PartyService>();
         services.AddTransient<ICashBankService, CashBankService>();
         services.AddTransient<ITransferService, TransferService>();
+        services.AddTransient<IBusinessService, BusinessService>();
+        services.AddTransient<IWarehouseService, WarehouseService>();
+        services.AddTransient<IUserService, UserService>();
+        services.AddTransient<IRoleService, RoleService>();
+        services.AddTransient<IFinancialYearService, FinancialYearService>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();
@@ -149,6 +155,12 @@ public partial class App : Application
         services.AddTransient<SaleReturnViewModel>();
         services.AddTransient<PartyViewModel>();
         services.AddTransient<TransferStockViewModel>();
+        services.AddTransient<BusinessSettingsViewModel>();
+        services.AddTransient<WarehouseSettingsViewModel>();
+        services.AddTransient<StoreSettingsViewModel>();
+        services.AddTransient<UserSettingsViewModel>();
+        services.AddTransient<RoleSettingsViewModel>();
+        services.AddTransient<FinancialYearViewModel>();
 
         // Views
         services.AddSingleton<MainWindow>();
@@ -163,6 +175,12 @@ public partial class App : Application
         services.AddTransient<InventoryView>();
         services.AddTransient<PartyView>();
         services.AddTransient<TransferStockView>();
+        services.AddTransient<BusinessSettingsView>();
+        services.AddTransient<WarehouseSettingsView>();
+        services.AddTransient<StoreSettingsView>();
+        services.AddTransient<UserSettingsView>();
+        services.AddTransient<RoleSettingsView>();
+        services.AddTransient<FinancialYearView>();
 
         services.AddSingleton<IServiceProvider>(sp => sp);
     }
