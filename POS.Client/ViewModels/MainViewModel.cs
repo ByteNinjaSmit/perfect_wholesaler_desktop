@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 using POS.Client.Views.Auth;
 
@@ -12,12 +13,19 @@ public partial class MainViewModel : BaseViewModel
     private readonly IAuthService _authService;
     private readonly IPermissionService _permissions;
     private readonly IServiceProvider _serviceProvider;
+    private readonly IConnectivityService _connectivity;
 
     [ObservableProperty] private string _currentView = "Dashboard";
     [ObservableProperty] private string _firmName = "Perfect Wholesaler";
     [ObservableProperty] private string _currentUser = "Admin";
     [ObservableProperty] private string _currentTime = DateTime.Now.ToString("hh:mm tt");
     [ObservableProperty] private string _currentDate = DateTime.Now.ToString("dd-MMM-yyyy");
+
+    // ── Network / server connectivity (navbar right corner) ─────────────────────
+    [ObservableProperty] private string _netStatusText  = "Checking…";
+    [ObservableProperty] private string _netColor       = "#9E9E9E";
+    [ObservableProperty] private string _netDetail      = "Checking connection…";
+    [ObservableProperty] private string _netLatencyText = string.Empty;
 
     // ── Top-menu module access (bound to button Visibility) ─────────────────────
     public bool CanParties  => _permissions.HasModule(AppModules.Parties);
@@ -46,13 +54,20 @@ public partial class MainViewModel : BaseViewModel
     public bool CanFinancialYears => _permissions.IsSuperAdmin;
 
     public MainViewModel(INavigationService navigationService, IAuthService authService,
-        IPermissionService permissions, IServiceProvider serviceProvider)
+        IPermissionService permissions, IServiceProvider serviceProvider,
+        IConnectivityService connectivity)
     {
         _navigationService = navigationService;
         _authService = authService;
         _permissions = permissions;
         _serviceProvider = serviceProvider;
+        _connectivity = connectivity;
         _navigationService.NavigationChanged += (_, view) => CurrentView = view;
+
+        // Live network/server indicator.
+        _connectivity.StatusChanged += (_, status) => ApplyConnectivity(status);
+        ApplyConnectivity(_connectivity.Current);
+        _connectivity.Start();
 
         // Re-evaluate menu access whenever the signed-in user changes (login / re-login).
         _authService.AuthStateChanged += (_, _) => RefreshAccess();
@@ -69,6 +84,37 @@ public partial class MainViewModel : BaseViewModel
             CurrentDate = DateTime.Now.ToString("dd-MMM-yyyy");
         };
         timer.Start();
+    }
+
+    // Maps a connectivity snapshot to the navbar indicator (text, color, tooltip).
+    private void ApplyConnectivity(ConnectivityStatus s)
+    {
+        switch (s.Quality)
+        {
+            case ConnectionQuality.Excellent:
+                NetStatusText = "Online"; NetColor = "#2E7D32"; break;
+            case ConnectionQuality.Good:
+                NetStatusText = "Online"; NetColor = "#43A047"; break;
+            case ConnectionQuality.Poor:
+                NetStatusText = "Slow"; NetColor = "#F9A825"; break;
+            case ConnectionQuality.NoServer:
+                NetStatusText = "No Server"; NetColor = "#C62828"; break;
+            default:
+                NetStatusText = "Offline"; NetColor = "#B71C1C"; break;
+        }
+
+        // Live latency shown in the badge only while the server is reachable.
+        NetLatencyText = s.ServerUp ? $"{s.LatencyMs} ms" : string.Empty;
+
+        NetDetail = s.Quality switch
+        {
+            ConnectionQuality.Offline =>
+                "No network connection. This software needs internet to work.",
+            ConnectionQuality.NoServer =>
+                $"Network OK ({s.LocalIp}) but server '{s.ServerHost}' is unreachable.",
+            _ =>
+                $"Server: {s.ServerHost}  •  This PC: {s.LocalIp}  •  Latency: {s.LatencyMs} ms",
+        };
     }
 
     // Tells the bound menu to re-query every Can* property after auth changes.

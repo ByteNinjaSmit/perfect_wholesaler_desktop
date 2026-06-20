@@ -98,6 +98,9 @@ public partial class App : Application
 
     private static void ConfigureServices(IServiceCollection services, IConfiguration config)
     {
+        // Make configuration injectable (e.g. ConnectivityService reads BaseUrl).
+        services.AddSingleton<IConfiguration>(config);
+
         var baseUrl = config["ApiSettings:BaseUrl"] ?? "http://localhost:5000/api";
         var timeout = int.Parse(config["ApiSettings:Timeout"] ?? "30");
 
@@ -123,6 +126,7 @@ public partial class App : Application
         services.AddSingleton<IAuthService, AuthService>();
         services.AddSingleton<IPermissionService, PermissionService>();
         services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSingleton<IConnectivityService, ConnectivityService>();
         services.AddTransient<IProductService, ProductService>();
         services.AddTransient<ICustomerService, CustomerService>();
         services.AddTransient<ISalesService, SalesService>();

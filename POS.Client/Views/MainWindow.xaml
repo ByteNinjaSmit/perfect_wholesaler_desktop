@@ -146,6 +146,43 @@
                            Foreground="{StaticResource SpeedMenuTextBrush}"
                            VerticalAlignment="Center" Margin="16,0"/>
 
+                <!-- Right: Network / server connectivity indicator -->
+                <Border DockPanel.Dock="Right" VerticalAlignment="Center"
+                        Background="#F8FAFC" CornerRadius="4" Padding="10,4" Margin="6,3"
+                        BorderBrush="#E2E8F0" BorderThickness="1"
+                        ToolTip="{Binding NetDetail}" Cursor="Hand">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Signal Bars Icon -->
+                        <Path Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center"
+                              Fill="{Binding NetColor, Converter={StaticResource StringToBrushConverter}}">
+                            <Path.Data>
+                                <GeometryGroup>
+                                    <RectangleGeometry Rect="0,15,4,9" RadiusX="2" RadiusY="2" />
+                                    <RectangleGeometry Rect="7,10,4,14" RadiusX="2" RadiusY="2" />
+                                    <RectangleGeometry Rect="14,5,4,19" RadiusX="2" RadiusY="2" />
+                                    <RectangleGeometry Rect="21,0,4,24" RadiusX="2" RadiusY="2" />
+                                </GeometryGroup>
+                            </Path.Data>
+                        </Path>
+                        <TextBlock Text="{Binding NetStatusText}" Margin="6,0,0,0"
+                                   FontSize="11.5" FontFamily="Segoe UI" FontWeight="SemiBold"
+                                   Foreground="#334155" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding NetLatencyText}" Margin="6,0,0,0"
+                                   FontSize="11" FontFamily="Consolas"
+                                   Foreground="#64748B" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding NetLatencyText}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
                 <!-- Menu items -->
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dashboard"
                         Command="{Binding NavigateToDashboardCommand}"/>

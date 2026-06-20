@@ -15,6 +15,7 @@
             <helpers:DecimalToStringConverter x:Key="DecimalToStringConverter"/>
             <helpers:NegativeStockColorConverter x:Key="NegativeStockColorConverter"/>
             <helpers:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
+            <helpers:StringToBrushConverter x:Key="StringToBrushConverter"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
