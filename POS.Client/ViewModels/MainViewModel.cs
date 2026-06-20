@@ -41,7 +41,8 @@ public partial class MainViewModel : BaseViewModel
     public bool CanStock     => _permissions.HasModule(AppModules.Inventory);
     // The "Menu" button shows if any of its children are accessible.
     public bool CanMenu => CanSale || CanPurchase || CanReturns
-                           || CanFranchise || CanItems || CanStock;
+                           || CanFranchise || CanItems || CanStock
+                           || CanBarcode || CanParties;
     // Settings is super-admin only — the whole menu + every sub-screen.
     public bool CanSettings => _permissions.IsSuperAdmin;
 
@@ -164,6 +165,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToInventory() => _navigationService.NavigateTo("Inventory");
     [RelayCommand] public void NavigateToItemList() => _navigationService.NavigateTo("ItemList");
     [RelayCommand] public void NavigateToParties() => _navigationService.NavigateTo("Parties");
+    [RelayCommand] public void NavigateToNewParty() => _navigationService.NavigateTo("NewParty");
     [RelayCommand] public void NavigateToReports() => _navigationService.NavigateTo("Reports");
     [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("BusinessSettings");
 
@@ -183,15 +185,32 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToCashAdvances() => _navigationService.NavigateTo("CashAdvances");
 
     [RelayCommand]
-    public void OpenBarcode()
+    public void OpenBarcodePrint()
     {
-        var inventoryService = (IInventoryService)_serviceProvider.GetService(typeof(IInventoryService))!;
+        var productService = (IProductService)_serviceProvider.GetService(typeof(IProductService))!;
         var storeService = (IStoreService)_serviceProvider.GetService(typeof(IStoreService))!;
-        var window = new Views.Products.BulkBarcodeWindow(inventoryService, _authService.CurrentUser, storeService)
+        var picker = new Views.Products.ProductPickerWindow(productService)
         {
             Owner = System.Windows.Application.Current.MainWindow
         };
-        window.ShowDialog();
+        if (picker.ShowDialog() == true && picker.SelectedProduct != null)
+        {
+            new Views.Products.BarcodePrintWindow(picker.SelectedProduct, _authService.CurrentUser, storeService)
+            {
+                Owner = System.Windows.Application.Current.MainWindow
+            }.ShowDialog();
+        }
+    }
+
+    [RelayCommand]
+    public void OpenBulkBarcode()
+    {
+        var inventoryService = (IInventoryService)_serviceProvider.GetService(typeof(IInventoryService))!;
+        var storeService = (IStoreService)_serviceProvider.GetService(typeof(IStoreService))!;
+        new Views.Products.BulkBarcodeWindow(inventoryService, _authService.CurrentUser, storeService)
+        {
+            Owner = System.Windows.Application.Current.MainWindow
+        }.ShowDialog();
     }
 
     // Called when the session expires mid-use — same path as a manual logout,

@@ -213,11 +213,23 @@
                         <MenuItem Header="🗃  Stock" FontWeight="Normal"
                                   Command="{Binding NavigateToInventoryCommand}"
                                   Visibility="{Binding CanStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="🏷  Barcode Print" FontWeight="Normal"
+                                  Command="{Binding OpenBarcodePrintCommand}"
+                                  Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="📋  Bulk Barcode" FontWeight="Normal"
+                                  Command="{Binding OpenBulkBarcodeCommand}"
+                                  Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="🤝  Parties" FontWeight="Normal"
+                                  Visibility="{Binding CanParties, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <MenuItem Header="📋  Party List" FontWeight="Normal"
+                                      Command="{Binding NavigateToPartiesCommand}"/>
+                            <MenuItem Header="➕  New Party" FontWeight="Normal"
+                                      Command="{Binding NavigateToNewPartyCommand}"/>
+                        </MenuItem>
                     </MenuItem>
                 </Menu>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Parties"
-                        Command="{Binding NavigateToPartiesCommand}"
-                        Visibility="{Binding CanParties, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"
                       Visibility="{Binding CanStaffManagement, Converter={StaticResource BoolToVisibilityConverter}}">
                     <MenuItem Header="Staff Management" Style="{StaticResource SpeedTopMenuItemStyle}">
@@ -243,9 +255,6 @@
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Reports"
                         Command="{Binding NavigateToReportsCommand}"
                         Visibility="{Binding CanReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Barcode"
-                        Command="{Binding OpenBarcodeCommand}"
-                        Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"
                       Visibility="{Binding CanSettings, Converter={StaticResource BoolToVisibilityConverter}}">
                     <MenuItem Header="Settings" Style="{StaticResource SpeedTopMenuItemStyle}">

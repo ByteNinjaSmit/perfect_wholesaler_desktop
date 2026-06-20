@@ -116,6 +116,7 @@ public partial class MainWindow : Window
             "ItemList"  => _serviceProvider.GetService(typeof(ProductView)),
             "Users"     => _serviceProvider.GetService(typeof(PartyView)),
             "Parties"   => _serviceProvider.GetService(typeof(PartyView)),
+            "NewParty"  => NewPartyAsSupplier(),
             "BusinessSettings" => _serviceProvider.GetService(typeof(BusinessSettingsView)),
             "Warehouse"        => _serviceProvider.GetService(typeof(WarehouseSettingsView)),
             "Stores"           => _serviceProvider.GetService(typeof(StoreSettingsView)),
@@ -129,6 +130,14 @@ public partial class MainWindow : Window
             "CashAdvances"     => _serviceProvider.GetService(typeof(CashAdvanceView)),
             _ => _serviceProvider.GetService(typeof(DashboardView))
         };
+    }
+
+    private PartyView NewPartyAsSupplier()
+    {
+        var view = (PartyView)_serviceProvider.GetService(typeof(PartyView))!;
+        if (view.DataContext is ViewModels.PartyViewModel vm)
+            vm.PrepareNewSupplier();
+        return view;
     }
 
     private void ClosePOS_Click(object sender, RoutedEventArgs e) => Close();

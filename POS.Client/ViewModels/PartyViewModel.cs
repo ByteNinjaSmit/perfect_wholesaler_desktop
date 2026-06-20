@@ -112,6 +112,12 @@ public partial class PartyViewModel : BaseViewModel
     // CLEAR FORM
     // ═══════════════════════════════════════════════════════════════════
 
+    public void PrepareNewSupplier()
+    {
+        ClearForm();
+        Type = "supplier";
+    }
+
     [RelayCommand]
     public void ClearForm()
     {
