@@ -25,7 +25,8 @@ public partial class BatchSelectDialog : Window
     public BatchSelectDialog(
         string productName,
         List<InventoryBatch> batches,
-        bool isWholesale)
+        bool isWholesale,
+        bool showWholesaleRate = false)
     {
         InitializeComponent();
 
@@ -36,15 +37,11 @@ public partial class BatchSelectDialog : Window
             .Select((b, i) => new BatchRow(i + 1, b))
             .ToList();
 
+        if (showWholesaleRate)
+            WholesaleRateCol.Visibility = Visibility.Visible;
+
         // Highlight the "active" selling-rate column header
-        if (isWholesale)
-        {
-            WholesaleRateCol.HeaderStyle = MakeActiveHeaderStyle();
-        }
-        else
-        {
-            RetailRateCol.HeaderStyle = MakeActiveHeaderStyle();
-        }
+        RetailRateCol.HeaderStyle = MakeActiveHeaderStyle();
 
         if (_rows.Count == 0)
         {

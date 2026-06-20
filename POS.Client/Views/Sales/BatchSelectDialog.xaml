@@ -262,9 +262,10 @@
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
 
-                <!-- Wholesale Rate -->
+                <!-- Wholesale Rate (franchise sale only) -->
                 <DataGridTextColumn x:Name="WholesaleRateCol"
                                     Header="Wholesale Rate" Width="110"
+                                    Visibility="Collapsed"
                                     Binding="{Binding WholesaleRate, StringFormat='₹ {0:N2}'}">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
@@ -275,6 +276,7 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
+
 
                 <!-- Purchase Rate -->
                 <DataGridTextColumn Header="Purchase Rate" Width="*"

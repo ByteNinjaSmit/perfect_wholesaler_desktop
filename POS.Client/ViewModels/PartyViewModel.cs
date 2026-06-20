@@ -164,7 +164,57 @@ public partial class PartyViewModel : BaseViewModel
     }
 
     // ═══════════════════════════════════════════════════════════════════
-    // DELETE (soft delete → isActive=false)
+    // TOGGLE ACTIVE / INACTIVE
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task ToggleActiveAsync(Party? party)
+    {
+        if (party == null) return;
+
+        string action = party.IsActive ? "Deactivate" : "Activate";
+        var confirm = MessageBox.Show(
+            $"{action} party '{party.Name}'?",
+            $"Confirm {action}",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        SetBusy(true, $"{action}ing…");
+        try
+        {
+            var updated = new Party
+            {
+                Id             = party.Id,
+                Name           = party.Name,
+                Type           = party.Type,
+                Roles          = party.Roles,
+                Mobile         = party.Mobile,
+                Email          = party.Email,
+                Gstin          = party.Gstin,
+                Pan            = party.Pan,
+                Address        = party.Address,
+                CreditLimit    = party.CreditLimit,
+                CreditPeriod   = party.CreditPeriod,
+                OpeningBalance = party.OpeningBalance,
+                BalanceType    = party.BalanceType,
+                IsActive       = !party.IsActive,
+            };
+            var result = await _partyService.UpdateAsync(updated);
+            if (result.Success)
+            {
+                SetBusy(false, $"Party {action.ToLower()}d.");
+                await LoadPartiesAsync();
+                if (IsEditing && EditingId == party.Id) ClearForm();
+            }
+            else { SetError(result.Message.Length > 0 ? result.Message : $"{action} failed."); }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // DELETE (kept for backend compatibility; not exposed in UI)
     // ═══════════════════════════════════════════════════════════════════
 
     [RelayCommand]
@@ -172,19 +222,19 @@ public partial class PartyViewModel : BaseViewModel
     {
         if (party == null) return;
         var confirm = MessageBox.Show(
-            $"Deactivate party '{party.Name}'?",
-            "Confirm",
+            $"Delete party '{party.Name}'?",
+            "Confirm Delete",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
 
-        SetBusy(true, "Deactivating…");
+        SetBusy(true, "Deleting…");
         try
         {
             var result = await _partyService.DeleteAsync(party.Id);
             if (result.Success)
             {
-                SetBusy(false, "Deactivated.");
+                SetBusy(false, "Deleted.");
                 await LoadPartiesAsync();
                 if (IsEditing && EditingId == party.Id) ClearForm();
             }

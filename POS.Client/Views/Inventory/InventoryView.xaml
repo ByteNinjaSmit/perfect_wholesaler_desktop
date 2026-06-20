@@ -181,7 +181,7 @@
                         <DataGridTextColumn Header="Unit"      Binding="{Binding Unit}"        Width="70"/>
                         <DataGridTextColumn Header="MRP"       Binding="{Binding Mrp, StringFormat='{}{0:0.##}'}"           Width="80"/>
                         <DataGridTextColumn Header="Retail"    Binding="{Binding RetailRate, StringFormat='{}{0:0.##}'}"    Width="80"/>
-                        <DataGridTextColumn Header="Wholesale" Binding="{Binding WholesaleRate, StringFormat='{}{0:0.##}'}" Width="90"/>
+                        <DataGridTextColumn x:Name="ColWholesale" Header="Wholesale" Binding="{Binding WholesaleRate, StringFormat='{}{0:0.##}'}" Width="90"/>
                         <DataGridTextColumn Header="Qty"       Binding="{Binding Quantity, StringFormat='{}{0:0.##}'}"      Width="80"/>
                         <DataGridTextColumn Header="Reserved"  Binding="{Binding ReservedQty, StringFormat='{}{0:0.##}'}"   Width="90"/>
 

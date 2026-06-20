@@ -559,7 +559,7 @@
                     </DataGridTextColumn>
 
                     <!-- Actions column -->
-                    <DataGridTemplateColumn Header="Actions" Width="150">
+                    <DataGridTemplateColumn Header="Actions" Width="195">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="2,2">
@@ -568,11 +568,26 @@
                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
                                             Margin="0,0,5,0"/>
-                                    <Button Content="🗑" Style="{StaticResource PtyDelBtn}" Width="28"
-                                            Command="{Binding DataContext.DeletePartyCommand,
+                                    <Button Command="{Binding DataContext.ToggleActiveCommand,
                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
-                                            ToolTip="Deactivate party"/>
+                                            Width="100">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource PtyActionBtn}">
+                                                <Setter Property="Content"     Value="Deactivate"/>
+                                                <Setter Property="Background"  Value="#E65100"/>
+                                                <Setter Property="Foreground"  Value="White"/>
+                                                <Setter Property="BorderBrush" Value="#BF360C"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsActive}" Value="False">
+                                                        <Setter Property="Content"     Value="Activate"/>
+                                                        <Setter Property="Background"  Value="#2E7D32"/>
+                                                        <Setter Property="BorderBrush" Value="#1B5E20"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
                                 </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>

@@ -245,7 +245,56 @@ public partial class ProductViewModel : BaseViewModel
     }
 
     // ═══════════════════════════════════════════════════════════════════
-    // DELETE
+    // TOGGLE ACTIVE / INACTIVE
+    // ═══════════════════════════════════════════════════════════════════
+
+    [RelayCommand]
+    public async Task ToggleActiveAsync(Product? product)
+    {
+        if (product == null) return;
+
+        string action = product.IsActive ? "Deactivate" : "Activate";
+        var confirm = MessageBox.Show(
+            $"{action} product '{product.Name}'?",
+            $"Confirm {action}",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        SetBusy(true, $"{action}ing…");
+        try
+        {
+            var updated = new Product
+            {
+                Id            = product.Id,
+                Name          = product.Name,
+                Barcode       = product.Barcode,
+                HsnCode       = product.HsnCode,
+                Unit          = product.Unit,
+                CategoryId    = product.CategoryId,
+                GstPercent    = product.GstPercent,
+                Mrp           = product.Mrp,
+                RetailRate    = product.RetailRate,
+                WholesaleRate = product.WholesaleRate,
+                CreditRate    = product.CreditRate,
+                TaxableRate   = product.TaxableRate,
+                IsActive      = !product.IsActive,
+            };
+            var result = await _productService.UpdateAsync(updated);
+            if (result.Success)
+            {
+                SetBusy(false, $"Product {action.ToLower()}d.");
+                await LoadProductsAsync();
+                if (IsEditing && EditingId == product.Id) ClearForm();
+            }
+            else { SetError(result.Message.Length > 0 ? result.Message : $"{action} failed."); }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // DELETE (kept for backend compatibility; not exposed in UI)
     // ═══════════════════════════════════════════════════════════════════
 
     [RelayCommand]
@@ -267,7 +316,7 @@ public partial class ProductViewModel : BaseViewModel
             {
                 SetBusy(false, "Deleted.");
                 await LoadProductsAsync();
-                if (IsEditing && EditingId == product.Id) ClearForm();  // product.Id is now string
+                if (IsEditing && EditingId == product.Id) ClearForm();
             }
             else { SetError(result.Message.Length > 0 ? result.Message : "Delete failed."); }
         }

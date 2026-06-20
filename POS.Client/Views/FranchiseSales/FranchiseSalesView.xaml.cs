@@ -286,7 +286,7 @@ public partial class FranchiseSalesView : UserControl
             return;
         }
 
-        var dialog = new BatchSelectDialog(productName, batches, isWholesale);
+        var dialog = new BatchSelectDialog(productName, batches, isWholesale, showWholesaleRate: true);
 
         bool ok = ShowOwnedDialog(dialog) == true;
         if (ok && dialog.SelectedBatch != null)
