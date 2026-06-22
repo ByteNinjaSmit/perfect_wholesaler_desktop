@@ -22,6 +22,12 @@ public class SaleForReturn
     [JsonPropertyName("status")]
     public string Status { get; set; } = string.Empty;
 
+    [JsonPropertyName("isWholesale")]
+    public bool IsWholesale { get; set; }
+
+    [JsonPropertyName("isOnline")]
+    public bool IsOnline { get; set; }
+
     public decimal GrandTotal { get; set; }
 
     [JsonPropertyName("summary")]

@@ -60,11 +60,13 @@ public partial class SaleReturnViewModel : BaseViewModel
     [ObservableProperty] private decimal _originalTotal;
 
     // ── Return config ─────────────────────────────────────────────────────────
-    [ObservableProperty] private string   _returnMode      = "refund";
-    [ObservableProperty] private string   _reasonCode      = string.Empty;
-    [ObservableProperty] private string   _reason          = string.Empty;
-    [ObservableProperty] private string   _referenceNumber = string.Empty;
-    [ObservableProperty] private DateTime _returnDate      = DateTime.Now;
+    // This quick window is refund-only (no exchange grid) — keep ReturnMode fixed.
+    [ObservableProperty] private string   _returnMode        = "refund";
+    [ObservableProperty] private string   _reasonCode        = string.Empty;
+    [ObservableProperty] private string   _damageDisposition = "restock";
+    [ObservableProperty] private string   _reason            = string.Empty;
+    [ObservableProperty] private string   _referenceNumber   = string.Empty;
+    [ObservableProperty] private DateTime _returnDate        = DateTime.Now;
 
     // ── Settlement ────────────────────────────────────────────────────────────
     [ObservableProperty] private string  _settlementType  = "cash";
@@ -78,9 +80,9 @@ public partial class SaleReturnViewModel : BaseViewModel
     public ObservableCollection<SaleReturnItem> ReturnItems { get; } = new();
 
     // ── Options ───────────────────────────────────────────────────────────────
-    public List<string> ReturnModes     { get; } = ["refund", "exchange", "exchange_with_diff"];
-    public List<string> ReasonCodes     { get; } = ["damaged", "size_issue", "manufacturing_defect", "wrong_product", "other"];
-    public List<string> SettlementTypes { get; } = ["cash", "bank", "wallet", "adjust_next", "none"];
+    public List<string> ReasonCodes        { get; } = ["damaged", "size_issue", "manufacturing_defect", "wrong_product", "other"];
+    public List<string> DamageDispositions { get; } = ["restock", "damage_stock", "supplier_return"];
+    public List<string> SettlementTypes    { get; } = ["cash", "bank", "wallet", "adjust_next", "none"];
 
     // ── Events ────────────────────────────────────────────────────────────────
     public event Action? ReturnSubmitted;
@@ -89,6 +91,10 @@ public partial class SaleReturnViewModel : BaseViewModel
     {
         _salesService = salesService;
     }
+
+    // Damaged / defective goods default to the damage / dead-stock register (not restocked).
+    partial void OnReasonCodeChanged(string value)
+        => DamageDisposition = value is "damaged" or "manufacturing_defect" ? "damage_stock" : "restock";
 
     // ── Search eligible sales ─────────────────────────────────────────────────
     [RelayCommand]
@@ -239,13 +245,14 @@ public partial class SaleReturnViewModel : BaseViewModel
         {
             var request = new CreateSaleReturnRequest
             {
-                OriginalSaleId  = OriginalSaleId,
-                ReturnMode      = ReturnMode,
-                ReturnType      = "invoice",
-                ReferenceNumber = string.IsNullOrWhiteSpace(ReferenceNumber) ? null : ReferenceNumber,
-                ReturnDate      = ReturnDate.ToString("yyyy-MM-ddTHH:mm:ss"),
-                Reason          = string.IsNullOrWhiteSpace(Reason) ? null : Reason,
-                ReasonCode      = string.IsNullOrWhiteSpace(ReasonCode) ? null : ReasonCode,
+                OriginalSaleId    = OriginalSaleId,
+                ReturnMode        = "refund",   // quick window handles refunds only
+                ReturnType        = "invoice",
+                ReferenceNumber   = string.IsNullOrWhiteSpace(ReferenceNumber) ? null : ReferenceNumber,
+                ReturnDate        = ReturnDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                Reason            = string.IsNullOrWhiteSpace(Reason) ? null : Reason,
+                ReasonCode        = string.IsNullOrWhiteSpace(ReasonCode) ? null : ReasonCode,
+                DamageDisposition = string.IsNullOrWhiteSpace(DamageDisposition) ? null : DamageDisposition,
                 Items           = returnItems.Select(i => new SaleReturnItemRequest
                 {
                     ProductId = i.ProductId,

@@ -70,10 +70,22 @@ public partial class SaleReturnExchangeLine : ObservableObject
 }
 
 // ── SaleReturnModuleViewModel ─────────────────────────────────────────────────
+/// <summary>A super-admin store/warehouse scope target for the eligible-sales search.</summary>
+public sealed class ReturnScopeOption
+{
+    public string  Label       { get; init; } = string.Empty;
+    public string? SaleType    { get; init; }   // retail | wholesale | null(=all)
+    public string? StoreId     { get; init; }
+    public string? WarehouseId { get; init; }
+}
+
 public partial class SaleReturnModuleViewModel : BaseViewModel
 {
-    private readonly ISalesService   _salesService;
-    private readonly IProductService _productService;
+    private readonly ISalesService     _salesService;
+    private readonly IProductService   _productService;
+    private readonly IAuthService      _authService;
+    private readonly IStoreService     _storeService;
+    private readonly IWarehouseService _warehouseService;
 
     // ── Live clock ────────────────────────────────────────────────────────────
     [ObservableProperty] private string _currentDateTime = DateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
@@ -83,6 +95,14 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     [ObservableProperty] private bool   _isSearchDropdownOpen;
     [ObservableProperty] private bool   _isSearching;
     public ObservableCollection<EligibleSale> SearchResults { get; } = new();
+
+    // ── Store-wise scope (super admin filters; store users are server-locked) ────
+    [ObservableProperty] private bool   _isSuperAdmin;
+    [ObservableProperty] private bool   _isStoreScoped;
+    [ObservableProperty] private string _scopeStoreName = string.Empty;
+    [ObservableProperty] private ReturnScopeOption? _selectedScope;
+    public ObservableCollection<ReturnScopeOption> ScopeOptions { get; } = new();
+    private bool _scopeLoaded;
 
     // ── Loaded sale header ──────────────────────────────────────────────────────
     [ObservableProperty] private bool    _isSaleLoaded;
@@ -168,13 +188,22 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
 
     // ── Events for view layer ───────────────────────────────────────────────────
     public event Action? FocusSearchRequested;
+    public event Action? FocusExchangeRequested;
     public event Action<SaleReturnPrintData, bool>? PrintRequested;
     public event Action<SaleReturnDetail>? ViewReturnRequested;
 
-    public SaleReturnModuleViewModel(ISalesService salesService, IProductService productService)
+    public SaleReturnModuleViewModel(
+        ISalesService salesService,
+        IProductService productService,
+        IAuthService authService,
+        IStoreService storeService,
+        IWarehouseService warehouseService)
     {
-        _salesService   = salesService;
-        _productService = productService;
+        _salesService     = salesService;
+        _productService   = productService;
+        _authService      = authService;
+        _storeService     = storeService;
+        _warehouseService = warehouseService;
 
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clock.Tick += (_, _) =>
@@ -193,8 +222,60 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     {
         ResetForm();
         IsPastReturnsPanelVisible = true;
+        await LoadScopeAsync();
         await LoadTodayAsync();
         FocusSearchRequested?.Invoke();
+    }
+
+    /// <summary>
+    /// Resolve the store-wise scope. Super admins get an "All + per-store + warehouse"
+    /// picker that filters eligible bills; store-scoped users are locked to their own
+    /// store by the server, so they only see a store badge.
+    /// </summary>
+    private async Task LoadScopeAsync()
+    {
+        if (_scopeLoaded) return;
+        var user = _authService.CurrentUser;
+        IsSuperAdmin  = user != null && string.Equals(user.Role, "super_admin", StringComparison.OrdinalIgnoreCase);
+        IsStoreScoped = !IsSuperAdmin;
+
+        if (IsSuperAdmin)
+        {
+            ScopeOptions.Clear();
+            ScopeOptions.Add(new ReturnScopeOption { Label = "All Stores & Warehouse" });
+            try
+            {
+                var stores = await _storeService.GetAllAsync();
+                foreach (var s in stores.Where(s => !string.IsNullOrEmpty(s.Id)))
+                    ScopeOptions.Add(new ReturnScopeOption { Label = $"🏪 {s.Name} (Retail)", SaleType = "retail", StoreId = s.Id });
+
+                var wh = await _warehouseService.GetAsync();
+                if (wh != null && !string.IsNullOrEmpty(wh.Id))
+                    ScopeOptions.Add(new ReturnScopeOption { Label = $"🏬 {wh.Name} (Wholesale)", SaleType = "wholesale", WarehouseId = wh.Id });
+            }
+            catch { /* dropdowns degrade to All-only on failure */ }
+            SelectedScope = ScopeOptions.FirstOrDefault();
+        }
+        else
+        {
+            ScopeStoreName = user?.StoreName ?? user?.FirmName ?? "My Store";
+        }
+        _scopeLoaded = true;
+    }
+
+    /// <summary>Filter args for the eligible-sales query. Empty for store-scoped users (server locks).</summary>
+    private (string? saleType, string? storeId, string? warehouseId) ScopeFilter()
+        => (!IsSuperAdmin || SelectedScope == null)
+            ? (null, null, null)
+            : (SelectedScope.SaleType, SelectedScope.StoreId, SelectedScope.WarehouseId);
+
+    partial void OnSelectedScopeChanged(ReturnScopeOption? value)
+    {
+        // Re-run the live search under the new scope when a query is present.
+        if (string.IsNullOrWhiteSpace(SearchQuery)) { SearchResults.Clear(); IsSearchDropdownOpen = false; return; }
+        _saleSearchCts?.Cancel();
+        _saleSearchCts = new CancellationTokenSource();
+        _ = LiveSaleSearchAsync(SearchQuery.Trim(), _saleSearchCts.Token);
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -213,7 +294,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         try
         {
             await Task.Delay(70, ct);
-            var results = await _salesService.GetEligibleSalesListAsync(query, null, 15);
+            var (saleType, storeId, warehouseId) = ScopeFilter();
+            var results = await _salesService.GetEligibleSalesListAsync(query, saleType, 15, storeId, warehouseId);
             if (ct.IsCancellationRequested) return;
             SearchResults.Clear();
             foreach (var r in results) SearchResults.Add(r);
@@ -229,7 +311,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         IsSearching = true;
         try
         {
-            var results = await _salesService.GetEligibleSalesListAsync(SearchQuery.Trim(), null, 20);
+            var (saleType, storeId, warehouseId) = ScopeFilter();
+            var results = await _salesService.GetEligibleSalesListAsync(SearchQuery.Trim(), saleType, 20, storeId, warehouseId);
             SearchResults.Clear();
             foreach (var r in results) SearchResults.Add(r);
             IsSearchDropdownOpen = SearchResults.Count > 0;
@@ -271,6 +354,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
             CustomerGstin    = sale.Customer?.Gstin   ?? string.Empty;
             CustomerAddress  = sale.Customer?.Address ?? string.Empty;
             OriginalTotal    = sale.GrandTotal;
+            SaleType         = sale.IsOnline ? "Online" : (sale.IsWholesale ? "Wholesale" : "Retail");
             _hasCustomer     = !string.IsNullOrWhiteSpace(CustomerMobile) &&
                                !string.Equals(CustomerName, "Walk-in", StringComparison.OrdinalIgnoreCase);
             IsSaleLoaded     = true;
@@ -328,6 +412,39 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
 
     [RelayCommand]
     public void SetExchangeMode() => Mode = "exchange";
+
+    /// <summary>F4 — flip refund ⇄ exchange.</summary>
+    [RelayCommand]
+    public void ToggleMode() => Mode = Mode == "refund" ? "exchange" : "refund";
+
+    /// <summary>F9 — cycle the settlement channel. Wallet/adjust-next only when a customer is linked.</summary>
+    [RelayCommand]
+    public void CycleSettlement()
+    {
+        if (ComputedDirection == "none") return;
+        var order = _hasCustomer
+            ? new[] { "cash", "bank", "wallet", "adjust_next" }
+            : new[] { "cash", "bank" };
+        int idx = Array.IndexOf(order, SettlementType);
+        SettlementType = order[(idx + 1) % order.Length];
+    }
+
+    /// <summary>F6 — jump back to the bill search box (clears the loaded bill).</summary>
+    [RelayCommand]
+    public void FocusBillSearch()
+    {
+        if (IsSaleLoaded) ResetForm();
+        FocusSearchRequested?.Invoke();
+    }
+
+    /// <summary>F10 — focus the exchange product search (switches to exchange mode first).</summary>
+    [RelayCommand]
+    public void FocusExchangeSearch()
+    {
+        if (!IsSaleLoaded) return;
+        if (!IsExchangeMode) Mode = "exchange";
+        FocusExchangeRequested?.Invoke();
+    }
 
     // ═══════════════════════════════════════════════════════════════════════════
     // RETURN LINES
@@ -413,7 +530,10 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         RecalculateAll();
     }
 
-    private bool IsWholesaleRate(Product _) => string.Equals(SaleType, "Wholesale", StringComparison.OrdinalIgnoreCase);
+    // Wholesale + online sales price exchange items at wholesale rate (mirrors web client).
+    private bool IsWholesaleRate(Product _) =>
+        string.Equals(SaleType, "Wholesale", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(SaleType, "Online", StringComparison.OrdinalIgnoreCase);
 
     [RelayCommand]
     public void RemoveExchangeLine(SaleReturnExchangeLine? line)
@@ -468,6 +588,23 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     }
 
     partial void OnSettlementTypeChanged(string value) => UpdateSettlementSummary();
+
+    /// <summary>
+    /// Real-world default: goods returned as damaged or defective should NOT re-enter
+    /// sellable stock — pre-select "damage_stock" so the server routes them to the
+    /// damage / dead-stock register. Operator may still override the disposition.
+    /// </summary>
+    partial void OnReasonCodeChanged(string value)
+    {
+        if (_isLoading) return;
+        DamageDisposition = value is "damaged" or "manufacturing_defect" ? "damage_stock" : "restock";
+    }
+
+    /// <summary>True when the returned goods will be written off to damage / dead stock (not restocked).</summary>
+    public bool IsDamageDisposition =>
+        DamageDisposition is "damage_stock" or "supplier_return";
+
+    partial void OnDamageDispositionChanged(string value) => OnPropertyChanged(nameof(IsDamageDisposition));
 
     // ═══════════════════════════════════════════════════════════════════════════
     // TOTALS + ENGINE DERIVATION

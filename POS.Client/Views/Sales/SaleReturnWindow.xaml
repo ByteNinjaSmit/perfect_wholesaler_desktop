@@ -513,9 +513,10 @@
                             <ColumnDefinition Width="108"/>
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock Grid.Column="0"  Text="Return Mode:" Style="{StaticResource LblStyle}"/>
+                        <TextBlock Grid.Column="0"  Text="Disposition:" Style="{StaticResource LblStyle}"/>
                         <ComboBox  Grid.Column="1"  Style="{StaticResource ComboStyle}"
-                                   ItemsSource="{Binding ReturnModes}" SelectedItem="{Binding ReturnMode}"/>
+                                   ItemsSource="{Binding DamageDispositions}" SelectedItem="{Binding DamageDisposition}"
+                                   ToolTip="restock → back to sellable stock.&#x0a;damage_stock / supplier_return → written off to damage / dead-stock register (not restocked)."/>
 
                         <TextBlock Grid.Column="3"  Text="Reason Code:" Style="{StaticResource LblStyle}"/>
                         <ComboBox  Grid.Column="4"  Style="{StaticResource ComboStyle}"

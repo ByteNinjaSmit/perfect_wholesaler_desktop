@@ -147,6 +147,10 @@
                                 <Run Text="MODE: "/><Run Text="{Binding ComputedReturnMode}"/>
                             </TextBlock>
                         </Border>
+                        <Border Background="#FDECEA" BorderBrush="#E57373" BorderThickness="1" CornerRadius="3" Padding="8,2" Margin="6,0,0,0"
+                                Visibility="{Binding IsDamageDisposition, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="⚠ → DAMAGE / DEAD STOCK (not restocked)" FontFamily="Segoe UI" FontSize="11" FontWeight="Bold" Foreground="#C62828"/>
+                        </Border>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
                         <Border Background="#F9FFF9" BorderBrush="#81C784" BorderThickness="1" CornerRadius="3" Padding="8,3" Margin="0,0,8,0">
@@ -211,15 +215,46 @@
                     </Grid>
                     <Button Grid.Column="2" Content="🔍" Style="{StaticResource SrActionBtn}" Margin="2,0" Command="{Binding SearchCommand}"/>
 
+                    <!-- Scope selector (super admin) / store badge + shortcut legend -->
+                    <Grid Grid.Column="3" Margin="8,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Super admin: store/warehouse scope filter -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                                    Visibility="{Binding IsSuperAdmin, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Scope:" Style="{StaticResource SrLbl}"/>
+                            <ComboBox Style="{StaticResource SrCombo}" Width="210" Margin="2,0"
+                                      ItemsSource="{Binding ScopeOptions}" SelectedItem="{Binding SelectedScope}"
+                                      DisplayMemberPath="Label"
+                                      ToolTip="Filter returnable bills by store (retail) or warehouse (wholesale)."/>
+                        </StackPanel>
+
+                        <!-- Store-scoped user: locked store badge -->
+                        <Border Grid.Column="0" Background="#EDE7F6" BorderBrush="#B39DDB" BorderThickness="1" CornerRadius="3" Padding="8,2" VerticalAlignment="Center"
+                                Visibility="{Binding IsStoreScoped, Converter={StaticResource BoolToVis}}">
+                            <TextBlock FontFamily="Segoe UI" FontSize="11" FontWeight="Bold" Foreground="#4A148C">
+                                <Run Text="🏪 "/><Run Text="{Binding ScopeStoreName}"/>
+                            </TextBlock>
+                        </Border>
+
+                        <!-- Shortcut legend -->
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0"
+                                   FontFamily="Segoe UI" FontSize="11" Foreground="#5C2D6E" TextTrimming="CharacterEllipsis"
+                                   Text="F2 Save · F3 Print · F4 Mode · F6 Bill · F7 All · F8 Clear · F9 Settle · F10 Exch · Esc New"/>
+                    </Grid>
+
                     <!-- Mode toggle -->
                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0"
                                 Visibility="{Binding IsSaleLoaded, Converter={StaticResource BoolToVis}}">
-                        <Button Content="Refund" Command="{Binding SetRefundModeCommand}">
+                        <Button Content="Refund" ToolTip="Refund mode (Alt+R · F4 toggle)" Command="{Binding SetRefundModeCommand}">
                             <Button.Style><Style TargetType="Button" BasedOn="{StaticResource SrModeBtn}">
                                 <Style.Triggers><DataTrigger Binding="{Binding Mode}" Value="refund"><Setter Property="Background" Value="#411A42"/><Setter Property="Foreground" Value="White"/></DataTrigger></Style.Triggers>
                             </Style></Button.Style>
                         </Button>
-                        <Button Content="Exchange" Margin="4,0,0,0" Command="{Binding SetExchangeModeCommand}">
+                        <Button Content="Exchange" Margin="4,0,0,0" ToolTip="Exchange mode (Alt+E · F4 toggle)" Command="{Binding SetExchangeModeCommand}">
                             <Button.Style><Style TargetType="Button" BasedOn="{StaticResource SrModeBtn}">
                                 <Style.Triggers><DataTrigger Binding="{Binding Mode}" Value="exchange"><Setter Property="Background" Value="#411A42"/><Setter Property="Foreground" Value="White"/></DataTrigger></Style.Triggers>
                             </Style></Button.Style>
@@ -276,7 +311,8 @@
                     <TextBlock Grid.Row="0" Grid.Column="3" Text="Reason Code:" Style="{StaticResource SrLbl}"/>
                     <ComboBox Grid.Row="0" Grid.Column="4" Style="{StaticResource SrCombo}" Margin="0,2" ItemsSource="{Binding ReasonCodes}" SelectedItem="{Binding ReasonCode}"/>
                     <TextBlock Grid.Row="0" Grid.Column="6" Text="Disposition:" Style="{StaticResource SrLbl}"/>
-                    <ComboBox Grid.Row="0" Grid.Column="7" Style="{StaticResource SrCombo}" Margin="0,2" ItemsSource="{Binding DamageDispositions}" SelectedItem="{Binding DamageDisposition}"/>
+                    <ComboBox Grid.Row="0" Grid.Column="7" Style="{StaticResource SrCombo}" Margin="0,2" ItemsSource="{Binding DamageDispositions}" SelectedItem="{Binding DamageDisposition}"
+                              ToolTip="restock → goods return to sellable stock.&#x0a;damage_stock / supplier_return → goods are written off to the damage / dead-stock register and are NOT added back to inventory."/>
                     <TextBlock Grid.Row="0" Grid.Column="9" Text="Reason:" Style="{StaticResource SrLbl}"/>
                     <TextBox Grid.Row="0" Grid.Column="10" Style="{StaticResource SrInput}" Margin="0,2" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"/>
 
@@ -435,8 +471,8 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="Select All" Style="{StaticResource SrActionBtn}" Width="80" Margin="0,0,6,0" Command="{Binding SelectAllCommand}"/>
-                        <Button Content="Clear All" Style="{StaticResource SrActionBtn}" Width="80" Command="{Binding ClearAllCommand}"/>
+                        <Button Content="Select All (F7)" Style="{StaticResource SrActionBtn}" Width="100" Margin="0,0,6,0" ToolTip="Return full remaining qty on every line (F7)" Command="{Binding SelectAllCommand}"/>
+                        <Button Content="Clear All (F8)" Style="{StaticResource SrActionBtn}" Width="100" ToolTip="Reset all return quantities to 0 (F8)" Command="{Binding ClearAllCommand}"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0">

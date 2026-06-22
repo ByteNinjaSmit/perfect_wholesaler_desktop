@@ -188,11 +188,15 @@ public class SalesService : ISalesService
         return new ApiResponse<SaleReturnDetail> { Success = true, StatusCode = (int)resp.StatusCode };
     }
 
-    public async Task<List<EligibleSale>> GetEligibleSalesListAsync(string? search, string? saleType = null, int limit = 20)
+    public async Task<List<EligibleSale>> GetEligibleSalesListAsync(string? search, string? saleType = null, int limit = 20, string? storeId = null, string? warehouseId = null)
     {
         var url = $"returns/sales/eligible?limit={limit}";
-        if (!string.IsNullOrWhiteSpace(search))   url += $"&search={Uri.EscapeDataString(search.Trim())}";
-        if (!string.IsNullOrWhiteSpace(saleType)) url += $"&saleType={Uri.EscapeDataString(saleType)}";
+        if (!string.IsNullOrWhiteSpace(search))      url += $"&search={Uri.EscapeDataString(search.Trim())}";
+        if (!string.IsNullOrWhiteSpace(saleType))    url += $"&saleType={Uri.EscapeDataString(saleType)}";
+        // Store-scoped users are locked to their own store by the server (token) — these
+        // filters are honoured for super admins only.
+        if (!string.IsNullOrWhiteSpace(storeId))     url += $"&storeId={Uri.EscapeDataString(storeId)}";
+        if (!string.IsNullOrWhiteSpace(warehouseId)) url += $"&warehouseId={Uri.EscapeDataString(warehouseId)}";
         var resp = await _http.GetFromJsonAsync<ApiResponse<List<EligibleSale>>>(url);
         return resp?.Data ?? new List<EligibleSale>();
     }

@@ -28,7 +28,7 @@ public class PurchaseReturnPrintData
 
     public decimal TaxableAmount { get; set; }
     public decimal Sgst          { get; set; }
-    public decimal Igst          { get; set; }
+    public decimal Cgst          { get; set; }
     public decimal RoundOff      { get; set; }
     public decimal GrandTotal    { get; set; }
     public decimal TotalQty      { get; set; }

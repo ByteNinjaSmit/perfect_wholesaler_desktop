@@ -18,6 +18,10 @@ public partial class SaleReturnView : UserControl
 
         viewModel.FocusSearchRequested += () => Dispatcher.BeginInvoke(() => { RefSearchBox.Focus(); RefSearchBox.SelectAll(); });
 
+        viewModel.FocusExchangeRequested += () => Dispatcher.BeginInvoke(
+            () => { ExchangeSearchBox.Focus(); ExchangeSearchBox.SelectAll(); },
+            System.Windows.Threading.DispatcherPriority.Background);
+
         viewModel.PrintRequested += (data, auto) => Dispatcher.BeginInvoke(() =>
         {
             var win = new SaleReturnPrintWindow(data, auto) { Owner = Application.Current.MainWindow };
@@ -49,24 +53,40 @@ public partial class SaleReturnView : UserControl
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.F2)
+        // Alt-combos arrive as Key.System with the real key in e.SystemKey.
+        bool alt = (Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt;
+        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+
+        if (alt && key == Key.R)        { _viewModel.SetRefundModeCommand.Execute(null);   e.Handled = true; }
+        else if (alt && key == Key.E)   { _viewModel.SetExchangeModeCommand.Execute(null);  e.Handled = true; }
+        else if (key == Key.F2)
         {
             CommitGridEdits();
             _ = _viewModel.SaveCommand.ExecuteAsync(null);
             e.Handled = true;
         }
-        else if (e.Key == Key.F3)
+        else if (key == Key.F3)
         {
             CommitGridEdits();
             _ = _viewModel.SaveAndPrintCommand.ExecuteAsync(null);
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape)
+        else if (key == Key.F4)   { _viewModel.ToggleModeCommand.Execute(null);         e.Handled = true; }
+        else if (key == Key.F6)   { _viewModel.FocusBillSearchCommand.Execute(null);    e.Handled = true; }
+        else if (key == Key.F7)   { CommitGridEdits(); _viewModel.SelectAllCommand.Execute(null); e.Handled = true; }
+        else if (key == Key.F8)   { CommitGridEdits(); _viewModel.ClearAllCommand.Execute(null);  e.Handled = true; }
+        else if (key == Key.F9)   { _viewModel.CycleSettlementCommand.Execute(null);     e.Handled = true; }
+        else if (key == Key.F10)  { _viewModel.FocusExchangeSearchCommand.Execute(null); e.Handled = true; }
+        else if (key == Key.Escape)
         {
-            if (_viewModel.IsSearchDropdownOpen) _viewModel.IsSearchDropdownOpen = false;
-            else if (_viewModel.IsExchangeDropdownOpen) _viewModel.IsExchangeDropdownOpen = false;
-            else _viewModel.ResetCommand.Execute(null);
-            e.Handled = true;
+            if (_viewModel.IsSearchDropdownOpen) { _viewModel.IsSearchDropdownOpen = false; e.Handled = true; }
+            else if (_viewModel.IsExchangeDropdownOpen) { _viewModel.IsExchangeDropdownOpen = false; e.Handled = true; }
+            else if (ItemsGrid.IsKeyboardFocusWithin)
+            {
+                // Editing a qty cell — let the DataGrid cancel the in-cell edit;
+                // do NOT reset the whole form.
+            }
+            else { _viewModel.ResetCommand.Execute(null); e.Handled = true; }
         }
         base.OnPreviewKeyDown(e);
     }

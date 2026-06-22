@@ -79,7 +79,6 @@ public partial class PurchaseReturnViewModel : BaseViewModel
     [ObservableProperty] private string  _supplierGstin      = string.Empty;
     [ObservableProperty] private string  _supplierAddress    = string.Empty;
     [ObservableProperty] private decimal _originalTotal;
-    private string _gstStateType = "Within State";
 
     // ── Return config ─────────────────────────────────────────────────────────
     [ObservableProperty] private DateTime _returnDate      = DateTime.Now;
@@ -98,7 +97,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel
     [ObservableProperty] private decimal _withtaxAmount;
     [ObservableProperty] private decimal _taxableAmount;
     [ObservableProperty] private decimal _sgst;
-    [ObservableProperty] private decimal _igst;
+    [ObservableProperty] private decimal _cgst;
     [ObservableProperty] private decimal _roundOff;
     [ObservableProperty] private decimal _grandTotal;
 
@@ -247,7 +246,6 @@ public partial class PurchaseReturnViewModel : BaseViewModel
             SupplierGstin      = purchase.SupplierGstin;
             SupplierAddress    = purchase.SupplierAddress;
             OriginalTotal      = purchase.Summary.FinalAmount;
-            _gstStateType      = string.IsNullOrEmpty(purchase.GstStateType) ? "Within State" : purchase.GstStateType;
             IsPurchaseLoaded   = true;
 
             _isLoading = true;
@@ -342,8 +340,9 @@ public partial class PurchaseReturnViewModel : BaseViewModel
             gst     += lineTotal - lineTaxable;
         }
 
-        if (_gstStateType == "Within State") { Sgst = Math.Round(gst / 2m, 2); Igst = 0; }
-        else                                 { Sgst = 0; Igst = Math.Round(gst, 2); }
+        // Backend persists GST as CGST + SGST (each = gst/2); returns have no IGST split.
+        Sgst = Math.Round(gst / 2m, 2);
+        Cgst = Math.Round(gst / 2m, 2);
 
         decimal rounded = Math.Round(withtax);
         TotalReturnQty = qty;
@@ -504,7 +503,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel
         SettlementType = SettlementType,
         TaxableAmount  = TaxableAmount,
         Sgst           = Sgst,
-        Igst           = Igst,
+        Cgst           = Cgst,
         RoundOff       = RoundOff,
         GrandTotal     = GrandTotal,
         TotalQty       = TotalReturnQty,
@@ -541,7 +540,6 @@ public partial class PurchaseReturnViewModel : BaseViewModel
         SupplierGstin      = string.Empty;
         SupplierAddress    = string.Empty;
         OriginalTotal      = 0;
-        _gstStateType      = "Within State";
 
         ReturnDate       = DateTime.Now;
         ReturnType       = "invoice";
@@ -563,7 +561,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel
         WithtaxAmount  = 0;
         TaxableAmount  = 0;
         Sgst           = 0;
-        Igst           = 0;
+        Cgst           = 0;
         RoundOff       = 0;
         GrandTotal     = 0;
 
@@ -707,7 +705,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel
             WithtaxAmount  = detail.Summary.FinalAmount;
             TaxableAmount  = detail.Summary.TaxableAmount;
             Sgst           = Math.Round(detail.Summary.GstAmount / 2m, 2);
-            Igst           = 0;
+            Cgst           = Math.Round(detail.Summary.GstAmount / 2m, 2);
             RoundOff       = detail.Summary.RoundOff;
             GrandTotal     = detail.Summary.FinalAmount;
             _settlementAmountTouched = true;
@@ -749,7 +747,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel
         SettlementType = d.Settlement.Type,
         TaxableAmount  = d.Summary.TaxableAmount,
         Sgst           = Math.Round(d.Summary.GstAmount / 2m, 2),
-        Igst           = 0,
+        Cgst           = Math.Round(d.Summary.GstAmount / 2m, 2),
         RoundOff       = d.Summary.RoundOff,
         GrandTotal     = d.Summary.FinalAmount,
         TotalQty       = d.TotalQty,

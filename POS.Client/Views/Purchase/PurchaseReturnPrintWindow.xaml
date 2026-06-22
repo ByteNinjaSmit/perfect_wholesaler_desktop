@@ -185,8 +185,8 @@
                                     </Grid>
                                     <Grid Margin="0,0,0,2">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="IGST:" FontSize="11" Foreground="Black"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Igst, StringFormat=N2}" FontSize="11" Foreground="Black"/>
+                                        <TextBlock Grid.Column="0" Text="CGST:" FontSize="11" Foreground="Black"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Cgst, StringFormat=N2}" FontSize="11" Foreground="Black"/>
                                     </Grid>
                                     <Grid Margin="0,0,0,2">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
