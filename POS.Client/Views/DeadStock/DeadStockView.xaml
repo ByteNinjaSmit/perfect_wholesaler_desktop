@@ -1,0 +1,369 @@
+<UserControl x:Class="POS.Client.Views.DeadStock.DeadStockView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Background="#F5F6F8">
+
+    <UserControl.Resources>
+        <Style x:Key="DsLbl" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#1A1A1A"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
+
+        <Style x:Key="DsInput" TargetType="TextBox">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="BorderBrush" Value="#B5B5B5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style x:Key="DsCombo" TargetType="ComboBox">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="DsBtn" TargetType="Button">
+            <Setter Property="Background" Value="#1C3A5C"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DsBtnLight" BasedOn="{StaticResource DsBtn}" TargetType="Button">
+            <Setter Property="Background" Value="#5C6BC0"/>
+        </Style>
+        <Style x:Key="DsBtnAdd" BasedOn="{StaticResource DsBtn}" TargetType="Button">
+            <Setter Property="Background" Value="#1B7A33"/>
+        </Style>
+        <Style x:Key="DsPageBtn" BasedOn="{StaticResource DsBtn}" TargetType="Button">
+            <Setter Property="Background" Value="#455A64"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="Height" Value="28"/>
+        </Style>
+
+        <!-- Small per-row action button -->
+        <Style x:Key="DsRowBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="5,0"/>
+            <Setter Property="Margin" Value="1,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                CornerRadius="3" Padding="{TemplateBinding Padding}" Height="24">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#E3ECF5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- KPI card -->
+        <Style x:Key="DsKpiCard" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#D5D5D5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- title -->
+            <RowDefinition Height="Auto"/>  <!-- KPIs -->
+            <RowDefinition Height="Auto"/>  <!-- toolbar -->
+            <RowDefinition Height="*"/>     <!-- grid -->
+            <RowDefinition Height="Auto"/>  <!-- footer -->
+        </Grid.RowDefinitions>
+
+        <!-- ═══════════════ TITLE BAR ═══════════════ -->
+        <Border Grid.Row="0" Background="#1C3A5C" CornerRadius="4,4,0,0" Padding="14,9">
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="🗑" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="Dead Stock Inventory" FontSize="17" FontWeight="Bold"
+                               FontFamily="Segoe UI" Foreground="White" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Border HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Background="#2E5A86" CornerRadius="3" Padding="10,4"
+                        Visibility="{Binding IsSuperAdmin, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="🏬 " Foreground="#CFE3F5" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ScopeLabel}" Foreground="White" FontSize="12"
+                                   FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ═══════════════ KPI STRIP ═══════════════ -->
+        <Border Grid.Row="1" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0" Padding="12,12">
+            <UniformGrid Rows="1" Columns="4">
+                <Border Style="{StaticResource DsKpiCard}">
+                    <StackPanel>
+                        <TextBlock Text="IN-STOCK VALUE" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Overview.InStockValue, StringFormat='₹ {0:N2}'}"
+                                   FontSize="20" FontWeight="Bold" Foreground="#1B7A33" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource DsKpiCard}">
+                    <StackPanel>
+                        <TextBlock Text="IN-STOCK ENTRIES" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Overview.InStockEntries}"
+                                   FontSize="20" FontWeight="Bold" Foreground="#1C3A5C" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource DsKpiCard}">
+                    <StackPanel>
+                        <TextBlock Text="TOTAL DEAD-STOCK VALUE" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Overview.TotalValue, StringFormat='₹ {0:N2}'}"
+                                   FontSize="20" FontWeight="Bold" Foreground="#C62828" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource DsKpiCard}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="TOTAL ENTRIES" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Overview.TotalEntries}"
+                                   FontSize="20" FontWeight="Bold" Foreground="#455A64" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </Border>
+
+        <!-- ═══════════════ TOOLBAR ═══════════════ -->
+        <Border Grid.Row="2" Background="White" BorderBrush="#D5D5D5"
+                BorderThickness="1,0,1,1" Padding="12,10">
+            <WrapPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0"
+                            Visibility="{Binding IsSuperAdmin, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="Location:" Style="{StaticResource DsLbl}"/>
+                    <ComboBox Style="{StaticResource DsCombo}" Width="200"
+                              ItemsSource="{Binding Locations}"
+                              SelectedItem="{Binding SelectedLocation}"
+                              DisplayMemberPath="Name"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                    <TextBlock Text="Status:" Style="{StaticResource DsLbl}"/>
+                    <ComboBox Style="{StaticResource DsCombo}" Width="150"
+                              ItemsSource="{Binding StatusFilters}"
+                              SelectedItem="{Binding SelectedStatusFilter}"
+                              DisplayMemberPath="Label"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                    <TextBlock Text="Reason:" Style="{StaticResource DsLbl}"/>
+                    <ComboBox Style="{StaticResource DsCombo}" Width="150"
+                              ItemsSource="{Binding ReasonFilters}"
+                              SelectedItem="{Binding SelectedReasonFilter}"
+                              DisplayMemberPath="Label"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                    <TextBlock Text="Search:" Style="{StaticResource DsLbl}"/>
+                    <TextBox x:Name="SearchBox" Style="{StaticResource DsInput}" Width="200"
+                             Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+                <Button Content="Search" Style="{StaticResource DsBtn}" Margin="0,0,6,0"
+                        Command="{Binding SearchCommand}"/>
+                <Button Content="Clear" Style="{StaticResource DsBtnLight}" Margin="0,0,6,0"
+                        Command="{Binding ClearSearchCommand}"/>
+                <Button Content="↻ Refresh" Style="{StaticResource DsBtnLight}" Margin="0,0,6,0"
+                        Command="{Binding RefreshCommand}"/>
+                <Button Content="➕ Add Dead Stock" Style="{StaticResource DsBtnAdd}"
+                        Command="{Binding AddCommand}"
+                        Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibilityConverter}}"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- ═══════════════ DATA GRID ═══════════════ -->
+        <Border Grid.Row="3" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0">
+            <Grid>
+                <DataGrid ItemsSource="{Binding Items}"
+                          IsReadOnly="True" AutoGenerateColumns="False"
+                          GridLinesVisibility="All"
+                          HorizontalGridLinesBrush="#ECECEC"
+                          VerticalGridLinesBrush="#ECECEC"
+                          Background="White" RowBackground="White"
+                          AlternatingRowBackground="#FBF4F4"
+                          SelectionMode="Single" BorderThickness="0"
+                          CanUserResizeRows="False" CanUserAddRows="False"
+                          HeadersVisibility="Column"
+                          FontSize="13" FontFamily="Segoe UI"
+                          RowHeight="32">
+                    <DataGrid.ColumnHeaderStyle>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Background" Value="#D5E8F5"/>
+                            <Setter Property="Foreground" Value="#1A1A1A"/>
+                            <Setter Property="FontSize" Value="13"/>
+                            <Setter Property="FontFamily" Value="Segoe UI"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                            <Setter Property="Height" Value="30"/>
+                            <Setter Property="Padding" Value="8,0"/>
+                            <Setter Property="BorderBrush" Value="#B0CDE0"/>
+                            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                        </Style>
+                    </DataGrid.ColumnHeaderStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Product"  Binding="{Binding ProductName}" Width="*"/>
+                        <DataGridTextColumn Header="Barcode"  Binding="{Binding Barcode}"     Width="110"/>
+                        <DataGridTextColumn Header="Location" Binding="{Binding LocationName}" Width="130"/>
+                        <DataGridTextColumn Header="Qty"      Binding="{Binding Quantity, StringFormat='{}{0:0.##}'}"   Width="60"/>
+                        <DataGridTextColumn Header="Unit"     Binding="{Binding Unit}"        Width="55"/>
+                        <DataGridTextColumn Header="Value"    Binding="{Binding StockValue, StringFormat='₹ {0:N2}'}"   Width="100"/>
+                        <DataGridTextColumn Header="Reason"   Binding="{Binding ReasonLabel}" Width="120"/>
+                        <DataGridTextColumn Header="Condition" Binding="{Binding ConditionLabel}" Width="100"/>
+
+                        <!-- Status badge -->
+                        <DataGridTemplateColumn Header="Status" Width="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="3" Padding="7,2" HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            Background="{Binding StatusColor, Converter={StaticResource StringToBrushConverter}}">
+                                        <TextBlock Text="{Binding StatusLabel}" Foreground="White"
+                                                   FontSize="11" FontWeight="SemiBold"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="Date" Binding="{Binding EntryDateDisplay}" Width="100"/>
+
+                        <!-- Actions -->
+                        <DataGridTemplateColumn Header="Actions" Width="260">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource DsRowBtn}" Content="👁" ToolTip="View / History"
+                                                Command="{Binding DataContext.ViewDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                        <!-- Update actions (hidden without update permission) -->
+                                        <StackPanel Orientation="Horizontal"
+                                                    Visibility="{Binding DataContext.CanUpdate, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}">
+                                            <Button Style="{StaticResource DsRowBtn}" Content="✎" ToolTip="Adjust quantity"
+                                                    Visibility="{Binding IsInStock, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                    Command="{Binding DataContext.AdjustQtyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource DsRowBtn}" Content="🔀" ToolTip="Move location"
+                                                    Visibility="{Binding IsInStock, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                    Command="{Binding DataContext.MoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource DsRowBtn}" Content="📝" ToolTip="Write off"
+                                                    Foreground="#C62828"
+                                                    Visibility="{Binding IsInStock, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                    Command="{Binding DataContext.WriteOffCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource DsRowBtn}" Content="↩" ToolTip="Return to vendor"
+                                                    Foreground="#1565C0"
+                                                    Visibility="{Binding IsInStock, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                    Command="{Binding DataContext.ReturnToVendorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource DsRowBtn}" Content="✔" ToolTip="Mark cleared"
+                                                    Foreground="#6A1B9A"
+                                                    Visibility="{Binding IsInStock, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                    Command="{Binding DataContext.MarkClearedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource DsRowBtn}" Content="♻" ToolTip="Dispose / scrap"
+                                                    Foreground="#455A64"
+                                                    Visibility="{Binding IsInStock, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                    Command="{Binding DataContext.DisposeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </StackPanel>
+                                        <Button Style="{StaticResource DsRowBtn}" Content="🗑" ToolTip="Delete entry"
+                                                Foreground="#B71C1C"
+                                                Visibility="{Binding DataContext.CanDelete, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Empty state -->
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="🗑" FontSize="40" HorizontalAlignment="Center" Opacity="0.4"/>
+                    <TextBlock Text="No dead stock for this selection"
+                               FontSize="14" Foreground="#888888" Margin="0,8,0,0"
+                               HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Busy overlay -->
+                <Border Background="#88FFFFFF"
+                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="14" FontWeight="SemiBold"
+                               Foreground="#1C3A5C" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ═══════════════ FOOTER ═══════════════ -->
+        <Border Grid.Row="4" Background="#F5F5F5" BorderBrush="#D5D5D5"
+                BorderThickness="1,1,1,1" CornerRadius="0,0,4,4" Padding="12,7">
+            <Grid>
+                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#555555">
+                    <Run Text="Total:"/>
+                    <Run Text="{Binding TotalCount, Mode=OneWay}" FontWeight="Bold"/>
+                    <Run Text=" entries"/>
+                </TextBlock>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="◀ Prev" Style="{StaticResource DsPageBtn}" Margin="0,0,8,0"
+                            Command="{Binding PrevPageCommand}" IsEnabled="{Binding HasPrevPage}"/>
+                    <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#333333">
+                        <Run Text="Page"/>
+                        <Run Text="{Binding CurrentPage, Mode=OneWay}" FontWeight="Bold"/>
+                        <Run Text="of"/>
+                        <Run Text="{Binding TotalPages, Mode=OneWay}" FontWeight="Bold"/>
+                    </TextBlock>
+                    <Button Content="Next ▶" Style="{StaticResource DsPageBtn}" Margin="8,0,0,0"
+                            Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNextPage}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

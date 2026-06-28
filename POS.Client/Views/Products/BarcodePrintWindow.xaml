@@ -31,6 +31,7 @@
                     
                     <TextBlock Text="Label Size:" Margin="0,0,0,5" Foreground="#555"/>
                     <ComboBox x:Name="CmbLabelSize" SelectedIndex="0" Margin="0,0,0,15" Padding="5">
+                        <ComboBoxItem Content="48 × 20 mm (4 cols)"/>
                         <ComboBoxItem Content="66 × 35 mm (3 cols)"/>
                         <ComboBoxItem Content="50 × 30 mm (4 cols)"/>
                         <ComboBoxItem Content="70 × 40 mm (2 cols)"/>

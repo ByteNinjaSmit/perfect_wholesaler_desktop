@@ -1,0 +1,211 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
+using POS.Client.Models;
+using POS.Client.Services;
+using POS.Client.Services.Interfaces;
+using POS.Client.Views.Cash;
+
+namespace POS.Client.ViewModels;
+
+/// <summary>
+/// Cash Tally — daily cash register sessions. Open with opening denomination,
+/// close with counted denomination measured against system-expected cash.
+///   Super admin -> store picker (each store + Central).
+///   Store user  -> pinned to own store.
+/// </summary>
+public partial class CashSessionViewModel : BaseViewModel
+{
+    private readonly ICashSessionService _sessions;
+    private readonly IStoreService _storeService;
+    private readonly IAuthService _authService;
+    private readonly IPermissionService _permissions;
+
+    private const int PageSize = 20;
+    private bool _initialized;
+
+    [ObservableProperty] private bool _isSuperAdmin;
+    [ObservableProperty] private string _scopeLabel = string.Empty;
+    [ObservableProperty] private Store? _selectedStore;
+    [ObservableProperty] private CashEnums.Option? _selectedStatusFilter;
+
+    [ObservableProperty] private CashSession? _activeSession;
+    [ObservableProperty] private bool _hasActiveSession;
+
+    [ObservableProperty] private int _currentPage = 1;
+    [ObservableProperty] private int _totalPages = 1;
+    [ObservableProperty] private int _totalCount;
+    [ObservableProperty] private bool _hasNextPage;
+    [ObservableProperty] private bool _hasPrevPage;
+    [ObservableProperty] private bool _isEmpty;
+
+    public ObservableCollection<Store> Stores { get; } = new();
+    public ObservableCollection<CashSession> Sessions { get; } = new();
+    public IReadOnlyList<CashEnums.Option> StatusFilters => CashEnums.SessionStatusFilterOptions;
+
+    public bool CanCreate => _permissions.CanCreate(AppModules.CashSessions);
+    public bool CanUpdate => _permissions.CanUpdate(AppModules.CashSessions);
+
+    public CashSessionViewModel(
+        ICashSessionService sessions,
+        IStoreService storeService,
+        IAuthService authService,
+        IPermissionService permissions)
+    {
+        _sessions = sessions;
+        _storeService = storeService;
+        _authService = authService;
+        _permissions = permissions;
+        _selectedStatusFilter = StatusFilters[0];
+    }
+
+    [RelayCommand]
+    public async Task InitAsync()
+    {
+        if (_initialized) { await ReloadAsync(); return; }
+
+        var user = _authService.CurrentUser;
+        IsSuperAdmin = user != null && string.IsNullOrEmpty(user.StoreId);
+
+        if (IsSuperAdmin)
+        {
+            Stores.Clear();
+            try
+            {
+                foreach (var s in await _storeService.GetAllAsync()) Stores.Add(s);
+            }
+            catch (Exception ex) { SetError($"Failed to load stores: {ex.Message}"); }
+            Stores.Add(new Store { Id = string.Empty, Name = "Central (No Store)" });
+            SelectedStore = Stores.Count > 0 ? Stores[0] : null;
+        }
+        else
+        {
+            ScopeLabel = string.IsNullOrWhiteSpace(user?.StoreName) ? "My Store" : user!.StoreName!;
+        }
+
+        _initialized = true;
+        await ReloadAsync();
+    }
+
+    partial void OnSelectedStoreChanged(Store? value)
+    {
+        if (!_initialized) return;
+        CurrentPage = 1;
+        _ = ReloadAsync();
+    }
+
+    partial void OnSelectedStatusFilterChanged(CashEnums.Option? value)
+    {
+        if (!_initialized) return;
+        CurrentPage = 1;
+        _ = LoadHistoryAsync();
+    }
+
+    // null when the super-admin picks "Central"; own store for store users.
+    private string? ScopedStoreId()
+    {
+        if (!IsSuperAdmin) return _authService.CurrentUser?.StoreId;
+        return string.IsNullOrEmpty(SelectedStore?.Id) ? "null" : SelectedStore!.Id;
+    }
+
+    [RelayCommand]
+    public Task RefreshAsync() => ReloadAsync();
+
+    private async Task ReloadAsync()
+    {
+        await Task.WhenAll(LoadActiveAsync(), LoadHistoryAsync());
+    }
+
+    private async Task LoadActiveAsync()
+    {
+        try
+        {
+            ActiveSession = await _sessions.GetActiveAsync(ScopedStoreId());
+            HasActiveSession = ActiveSession != null;
+        }
+        catch (Exception ex) { SetError($"Failed to load active session: {ex.Message}"); }
+    }
+
+    private async Task LoadHistoryAsync()
+    {
+        SetBusy(true, "Loading sessions…");
+        try
+        {
+            var result = await _sessions.ListAsync(
+                storeId: ScopedStoreId(),
+                status: SelectedStatusFilter?.Value,
+                page: CurrentPage,
+                limit: PageSize);
+
+            Sessions.Clear();
+            foreach (var s in result.Items) Sessions.Add(s);
+            TotalCount = result.TotalCount;
+            TotalPages = Math.Max(1, result.TotalPages);
+            HasNextPage = CurrentPage < TotalPages;
+            HasPrevPage = CurrentPage > 1;
+            IsEmpty = Sessions.Count == 0;
+        }
+        catch (Exception ex)
+        {
+            SetError($"Failed to load sessions: {ex.Message}");
+            IsEmpty = Sessions.Count == 0;
+        }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    [RelayCommand]
+    public async Task NextPageAsync()
+    {
+        if (!HasNextPage) return;
+        CurrentPage++;
+        await LoadHistoryAsync();
+    }
+
+    [RelayCommand]
+    public async Task PrevPageAsync()
+    {
+        if (!HasPrevPage) return;
+        CurrentPage--;
+        await LoadHistoryAsync();
+    }
+
+    [RelayCommand]
+    private async Task OpenSessionAsync()
+    {
+        if (!CanCreate) { DialogService.Warning("You don't have permission.", "Access Denied"); return; }
+        if (HasActiveSession)
+        {
+            DialogService.Warning("A session is already open for this store. Close it first.", "Cash Tally");
+            return;
+        }
+        var storeId = ScopedStoreId();
+        var dlg = new OpenSessionWindow(_sessions, storeId == "null" ? null : storeId)
+        {
+            Owner = System.Windows.Application.Current.MainWindow
+        };
+        if (dlg.ShowDialog() == true) await ReloadAsync();
+    }
+
+    [RelayCommand]
+    private async Task CloseSessionAsync()
+    {
+        if (ActiveSession == null) return;
+        if (!CanUpdate) { DialogService.Warning("You don't have permission.", "Access Denied"); return; }
+        var dlg = new CloseSessionWindow(_sessions, ActiveSession.Id)
+        {
+            Owner = System.Windows.Application.Current.MainWindow
+        };
+        if (dlg.ShowDialog() == true) await ReloadAsync();
+    }
+
+    [RelayCommand]
+    private void ViewSession(CashSession? session)
+    {
+        if (session == null) return;
+        new SessionDetailWindow(_sessions, session.Id)
+        {
+            Owner = System.Windows.Application.Current.MainWindow
+        }.ShowDialog();
+    }
+}

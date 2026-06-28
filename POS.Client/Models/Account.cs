@@ -27,6 +27,22 @@ public class Account
     [JsonPropertyName("bankName")]
     public string BankName { get; set; } = string.Empty;
 
+    [JsonPropertyName("accountHolderName")]
+    public string AccountHolderName { get; set; } = string.Empty;
+
+    [JsonPropertyName("branchName")]
+    public string BranchName { get; set; } = string.Empty;
+
+    [JsonPropertyName("ifsc")]
+    public string Ifsc { get; set; } = string.Empty;
+
+    [JsonPropertyName("notes")]
+    public string Notes { get; set; } = string.Empty;
+
+    // Populated { _id, name } on reads; null = business-level (all stores).
+    [JsonPropertyName("storeId")]
+    public PopulatedRef? Store { get; set; }
+
     [JsonPropertyName("currentBalance")]
     public decimal CurrentBalance { get; set; }
 
@@ -37,6 +53,12 @@ public class Account
     public bool IsActive { get; set; } = true;
 
     public bool IsCash => string.Equals(Type, "cash", System.StringComparison.OrdinalIgnoreCase);
+
+    // ── Binding-friendly projections ──
+    public string TypeLabel => Constants.CashEnums.AccountTypeLabel(Type);
+    public string TypeColor => Constants.CashEnums.AccountTypeColor(Type);
+    public string StoreName => Store?.Name ?? "All Stores";
+    public string ScopeStoreId => Store?.Id ?? string.Empty;
 
     /// <summary>Label for combo display, e.g. "HDFC Saving · ••••7950".</summary>
     public string DisplayName

@@ -1,0 +1,90 @@
+<Window x:Class="POS.Client.Views.Cash.CloseSessionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cash="clr-namespace:POS.Client.Views.Cash"
+        Title="Close Cash Session" Height="660" Width="460"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="#F5F6F8" FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style x:Key="Lbl" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#333"/><Setter Property="Margin" Value="0,9,0,3"/>
+        </Style>
+        <Style x:Key="Btn" TargetType="Button">
+            <Setter Property="Height" Value="34"/><Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.88"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RowLbl" TargetType="TextBlock"><Setter Property="FontSize" Value="12.5"/><Setter Property="Foreground" Value="#555"/></Style>
+        <Style x:Key="RowVal" TargetType="TextBlock"><Setter Property="FontSize" Value="12.5"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#1A1A1A"/><Setter Property="HorizontalAlignment" Value="Right"/></Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#C62828" Padding="16,12">
+            <TextBlock Text="🔒  Close Cash Session" Foreground="White" FontSize="16" FontWeight="Bold"/>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16,4,16,4">
+            <StackPanel>
+                <!-- Expected breakdown -->
+                <Border Background="White" BorderBrush="#D5D5D5" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,8,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Opening cash" Style="{StaticResource RowLbl}"/>
+                        <TextBlock x:Name="OpeningText" Grid.Row="0" Grid.Column="1" Style="{StaticResource RowVal}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="+ Cash sales" Style="{StaticResource RowLbl}"/>
+                        <TextBlock x:Name="SalesText" Grid.Row="1" Grid.Column="1" Style="{StaticResource RowVal}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="+ Cash received" Style="{StaticResource RowLbl}"/>
+                        <TextBlock x:Name="ReceivedText" Grid.Row="2" Grid.Column="1" Style="{StaticResource RowVal}"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="− Expenses / paid out" Style="{StaticResource RowLbl}"/>
+                        <TextBlock x:Name="OutText" Grid.Row="3" Grid.Column="1" Style="{StaticResource RowVal}"/>
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Expected closing cash" FontWeight="Bold" FontSize="13" Foreground="#1C3A5C" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="ExpectedText" Grid.Row="4" Grid.Column="1" FontWeight="Bold" FontSize="14" Foreground="#1C3A5C" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="Count the closing cash drawer:" Style="{StaticResource Lbl}"/>
+                <cash:DenominationControl x:Name="Denom" Margin="0,4,0,0"/>
+
+                <Border x:Name="DiffBorder" Background="#F1F8F2" CornerRadius="3" Padding="10,8" Margin="0,10,0,0">
+                    <Grid>
+                        <TextBlock Text="Difference (Counted − Expected)" FontSize="13" FontWeight="SemiBold" Foreground="#333" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="DiffText" Text="₹ 0.00" FontSize="16" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="Notes" Style="{StaticResource Lbl}"/>
+                <TextBox x:Name="NotesBox" Height="46" FontSize="13" Padding="6,4" TextWrapping="Wrap"
+                         AcceptsReturn="True" VerticalContentAlignment="Top" BorderBrush="#B5B5B5"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" Padding="16,12">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Style="{StaticResource Btn}" Background="#9E9E9E" Margin="0,0,10,0" Click="Cancel_Click"/>
+                <Button x:Name="CloseBtn" Content="Close Session" Style="{StaticResource Btn}" Background="#C62828" Click="Close_Click"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

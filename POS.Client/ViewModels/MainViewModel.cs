@@ -31,6 +31,8 @@ public partial class MainViewModel : BaseViewModel
     public bool CanParties  => _permissions.HasModule(AppModules.Parties);
     public bool CanBarcode   => _permissions.HasModule(AppModules.Products);
     public bool CanReports  => _permissions.HasModule(AppModules.Sales);
+    // Dead Stock — top-level navbar entry (separate damaged/returns bucket).
+    public bool CanDeadStock => _permissions.HasModule(AppModules.DeadStock);
 
     // ── "Menu" dropdown sub-item access (transaction screens) ────────────────────
     public bool CanSale      => _permissions.HasModule(AppModules.Sales);
@@ -134,6 +136,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanParties));
         OnPropertyChanged(nameof(CanBarcode));
         OnPropertyChanged(nameof(CanReports));
+        OnPropertyChanged(nameof(CanDeadStock));
         OnPropertyChanged(nameof(CanMenu));
         OnPropertyChanged(nameof(CanSale));
         OnPropertyChanged(nameof(CanPurchase));
@@ -167,6 +170,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToParties() => _navigationService.NavigateTo("Parties");
     [RelayCommand] public void NavigateToNewParty() => _navigationService.NavigateTo("NewParty");
     [RelayCommand] public void NavigateToReports() => _navigationService.NavigateTo("Reports");
+    [RelayCommand] public void NavigateToDeadStock() => _navigationService.NavigateTo("DeadStock");
     [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("BusinessSettings");
 
     // ── Settings sub-menu navigation ────────────────────────────────────────────

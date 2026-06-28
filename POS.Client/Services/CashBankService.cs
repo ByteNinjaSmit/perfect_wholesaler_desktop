@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -28,8 +30,81 @@ public class CashBankService : ICashBankService
         }
         catch
         {
-            // Non-fatal: payment dialog falls back to method-only splits.
+            // Non-fatal for the payment dialog: falls back to method-only splits.
             return new List<Account>();
         }
+    }
+
+    public async Task<CashBankSummary> GetSummaryAsync(string? storeId = null)
+    {
+        var url = HttpQuery.Build("cash-bank/summary", new Dictionary<string, object?> { ["storeId"] = storeId });
+        var resp = await _http.GetFromJsonAsync<ApiResponse<CashBankSummary>>(url);
+        return resp?.Data ?? new CashBankSummary();
+    }
+
+    public async Task<Account?> CreateAccountAsync(CreateAccountRequest request)
+    {
+        var resp = await _http.PostAsJsonAsync("cash-bank/accounts", request);
+        await EnsureSuccessAsync(resp);
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<Account>>();
+        return parsed?.Data;
+    }
+
+    public async Task<Account?> UpdateAccountAsync(string id, UpdateAccountRequest request)
+    {
+        var resp = await _http.PatchAsJsonAsync($"cash-bank/accounts/{Uri.EscapeDataString(id)}", request);
+        await EnsureSuccessAsync(resp);
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<Account>>();
+        return parsed?.Data;
+    }
+
+    public async Task DeleteAccountAsync(string id)
+    {
+        var resp = await _http.DeleteAsync($"cash-bank/accounts/{Uri.EscapeDataString(id)}");
+        await EnsureSuccessAsync(resp);
+    }
+
+    public async Task AdjustAsync(string id, AdjustMoneyRequest request)
+    {
+        var resp = await _http.PostAsJsonAsync($"cash-bank/accounts/{Uri.EscapeDataString(id)}/adjust", request);
+        await EnsureSuccessAsync(resp);
+    }
+
+    public async Task TransferAsync(TransferRequest request)
+    {
+        var resp = await _http.PostAsJsonAsync("cash-bank/transfer", request);
+        await EnsureSuccessAsync(resp);
+    }
+
+    public async Task<AccountStatementResponse?> GetStatementAsync(
+        string id, string? startDate = null, string? endDate = null, int page = 1, int limit = 50)
+    {
+        var url = HttpQuery.Build($"cash-bank/accounts/{Uri.EscapeDataString(id)}/statement",
+            new Dictionary<string, object?>
+            {
+                ["page"] = page,
+                ["limit"] = limit,
+                ["startDate"] = startDate,
+                ["endDate"] = endDate,
+            });
+        var resp = await _http.GetFromJsonAsync<ApiResponse<AccountStatementResponse>>(url);
+        return resp?.Data;
+    }
+
+    // Surface the backend's message on any non-2xx so callers can show it verbatim.
+    internal static async Task EnsureSuccessAsync(HttpResponseMessage resp)
+    {
+        if (resp.IsSuccessStatusCode) return;
+
+        var raw = await resp.Content.ReadAsStringAsync();
+        var message = $"Server returned {(int)resp.StatusCode}.";
+        try
+        {
+            var err = System.Text.Json.JsonSerializer.Deserialize<ApiResponse<object>>(raw);
+            if (!string.IsNullOrWhiteSpace(err?.Message)) message = err!.Message;
+        }
+        catch { /* non-JSON body — keep generic message */ }
+
+        throw new HttpRequestException(message);
     }
 }

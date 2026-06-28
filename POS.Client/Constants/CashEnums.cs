@@ -1,0 +1,123 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace POS.Client.Constants;
+
+/// <summary>
+/// Cash Management domain enums + display labels. Values MUST match the server
+/// (modules/cash-bank, cash-sessions, cash-exchanges). UI binds to the
+/// <c>*Options</c> lists so no enum strings are hardcoded in views/viewmodels.
+/// </summary>
+public static class CashEnums
+{
+    public sealed class Option
+    {
+        public string? Value { get; init; }
+        public string Label { get; init; } = string.Empty;
+        public override string ToString() => Label;
+    }
+
+    private static Option Opt(string? value, string label) => new() { Value = value, Label = label };
+
+    // ── Account type (cash-bank) ────────────────────────────────────
+    public const string AccountCash = "cash";
+    public const string AccountBank = "bank";
+    public const string AccountUpi = "upi";
+
+    public static readonly IReadOnlyList<Option> AccountTypeOptions = new[]
+    {
+        Opt("cash", "Cash"),
+        Opt("bank", "Bank"),
+        Opt("upi", "UPI"),
+    };
+
+    // ── Money movement direction (adjust) ───────────────────────────
+    public const string DirectionIn = "in";
+    public const string DirectionOut = "out";
+
+    // ── Payment channel (statement mode / adjust mode) ──────────────
+    public static readonly IReadOnlyList<Option> PaymentChannelOptions = new[]
+    {
+        Opt("cash", "Cash"),
+        Opt("upi", "UPI"),
+        Opt("bank", "Bank"),
+        Opt("card", "Card"),
+        Opt("cheque", "Cheque"),
+    };
+
+    // ── Exchange direction (cash-exchanges) ─────────────────────────
+    public const string ExchangeOnlineToCash = "online_to_cash";
+    public const string ExchangeCashToOnline = "cash_to_online";
+
+    public static readonly IReadOnlyList<Option> ExchangeDirectionOptions = new[]
+    {
+        Opt("online_to_cash", "Online → Cash"),
+        Opt("cash_to_online", "Cash → Online"),
+    };
+
+    public static readonly IReadOnlyList<Option> ExchangeDirectionFilterOptions =
+        new[] { Opt(null, "All Directions") }.Concat(ExchangeDirectionOptions).ToList();
+
+    // ── Online mode (exchange online leg) ───────────────────────────
+    public static readonly IReadOnlyList<Option> OnlineModeOptions = new[]
+    {
+        Opt("upi", "UPI"),
+        Opt("bank", "Bank"),
+        Opt("card", "Card"),
+        Opt("online", "Online"),
+    };
+
+    // ── Session status (cash-sessions) ──────────────────────────────
+    public const string SessionOpen = "open";
+    public const string SessionClosed = "closed";
+
+    public static readonly IReadOnlyList<Option> SessionStatusFilterOptions = new[]
+    {
+        Opt(null, "All"),
+        Opt("open", "Open"),
+        Opt("closed", "Closed"),
+    };
+
+    // Transaction-source labels for the statement "Type" column.
+    private static readonly IReadOnlyDictionary<string, string> SourceLabels = new Dictionary<string, string>
+    {
+        ["opening"] = "Opening Balance",
+        ["sale"] = "Sales Invoices",
+        ["sale_return"] = "Sales Return",
+        ["purchase"] = "Purchase Invoices",
+        ["purchase_return"] = "Purchase Return",
+        ["expense"] = "Expense",
+        ["salary"] = "Salary",
+        ["payment_in"] = "Payment In",
+        ["payment_out"] = "Payment Out",
+        ["adjustment"] = "Adjustment",
+        ["transfer_in"] = "Transfer In",
+        ["transfer_out"] = "Transfer Out",
+        ["other_income"] = "Other Income",
+    };
+
+    // ── Label resolvers ─────────────────────────────────────────────
+    public static string AccountTypeLabel(string value) => Label(AccountTypeOptions, value);
+    public static string ExchangeDirectionLabel(string value) => Label(ExchangeDirectionOptions, value);
+    public static string OnlineModeLabel(string value) => Label(OnlineModeOptions, value);
+    public static string SourceLabel(string value) =>
+        SourceLabels.TryGetValue(value ?? string.Empty, out var l) ? l : value ?? string.Empty;
+
+    public static string AccountTypeColor(string value) => value switch
+    {
+        AccountCash => "#1B7A33",
+        AccountBank => "#1565C0",
+        AccountUpi => "#6A1B9A",
+        _ => "#555555",
+    };
+
+    public static string ExchangeDirectionColor(string value) => value switch
+    {
+        ExchangeOnlineToCash => "#1565C0",
+        ExchangeCashToOnline => "#1B7A33",
+        _ => "#555555",
+    };
+
+    private static string Label(IReadOnlyList<Option> opts, string value) =>
+        opts.FirstOrDefault(o => o.Value == value)?.Label ?? value;
+}

@@ -5,6 +5,7 @@ using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 using POS.Client.Views.Dashboard;
+using POS.Client.Views.DeadStock;
 using POS.Client.Views.FranchiseSales;
 using POS.Client.Views.Inventory;
 using POS.Client.Views.Parties;
@@ -35,6 +36,7 @@ public partial class MainWindow : Window
             ["PurchaseReturn"] = AppModules.Returns,
             ["SaleReturn"]     = AppModules.Returns,
             ["Inventory"]      = AppModules.Inventory,
+            ["DeadStock"]      = AppModules.DeadStock,
             ["TransferStock"]  = AppModules.Transfers,
             ["Products"]       = AppModules.Products,
             ["ItemList"]       = AppModules.Products,
@@ -111,6 +113,7 @@ public partial class MainWindow : Window
             "PurchaseReturn" => _serviceProvider.GetService(typeof(PurchaseReturnView)),
             "SaleReturn" => _serviceProvider.GetService(typeof(SaleReturnView)),
             "Inventory" => _serviceProvider.GetService(typeof(InventoryView)),
+            "DeadStock" => _serviceProvider.GetService(typeof(DeadStockView)),
             "TransferStock" => _serviceProvider.GetService(typeof(TransferStockView)),
             "Products"  => _serviceProvider.GetService(typeof(ProductView)),
             "ItemList"  => _serviceProvider.GetService(typeof(ProductView)),

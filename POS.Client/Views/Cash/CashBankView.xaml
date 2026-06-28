@@ -1,0 +1,244 @@
+<UserControl x:Class="POS.Client.Views.Cash.CashBankView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" Background="#F5F6F8">
+    <UserControl.Resources>
+        <Style x:Key="Lbl" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#1A1A1A"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
+        <Style x:Key="Cmb" TargetType="ComboBox">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Btn" TargetType="Button">
+            <Setter Property="Background" Value="#1C3A5C"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="BtnAdd" BasedOn="{StaticResource Btn}" TargetType="Button">
+            <Setter Property="Background" Value="#1B7A33"/>
+        </Style>
+        <Style x:Key="BtnLight" BasedOn="{StaticResource Btn}" TargetType="Button">
+            <Setter Property="Background" Value="#5C6BC0"/>
+        </Style>
+        <Style x:Key="RowBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="5,0"/>
+            <Setter Property="Margin" Value="1,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="3"
+                                Padding="{TemplateBinding Padding}" Height="24">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#E3ECF5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="KpiCard" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#D5D5D5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- TITLE -->
+        <Border Grid.Row="0" Background="#1C3A5C" CornerRadius="4,4,0,0" Padding="14,9">
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="🏦" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="Cash &amp; Bank" FontSize="17" FontWeight="Bold"
+                               FontFamily="Segoe UI" Foreground="White" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Border HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Background="#2E5A86" CornerRadius="3" Padding="10,4"
+                        Visibility="{Binding IsSuperAdmin, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="🏬 " Foreground="#CFE3F5" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ScopeLabel}" Foreground="White" FontSize="12"
+                                   FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- KPI STRIP -->
+        <Border Grid.Row="1" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0" Padding="12,12">
+            <UniformGrid Rows="1" Columns="4">
+                <Border Style="{StaticResource KpiCard}">
+                    <StackPanel>
+                        <TextBlock Text="CASH IN HAND" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Summary.TotalCash, StringFormat='₹ {0:N2}'}" FontSize="20" FontWeight="Bold" Foreground="#1B7A33" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KpiCard}">
+                    <StackPanel>
+                        <TextBlock Text="BANK BALANCE" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Summary.TotalBank, StringFormat='₹ {0:N2}'}" FontSize="20" FontWeight="Bold" Foreground="#1565C0" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KpiCard}">
+                    <StackPanel>
+                        <TextBlock Text="UPI BALANCE" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Summary.TotalUpi, StringFormat='₹ {0:N2}'}" FontSize="20" FontWeight="Bold" Foreground="#6A1B9A" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KpiCard}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="TOTAL BALANCE" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Summary.TotalBalance, StringFormat='₹ {0:N2}'}" FontSize="20" FontWeight="Bold" Foreground="#1C3A5C" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </Border>
+
+        <!-- TOOLBAR -->
+        <Border Grid.Row="2" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,1" Padding="12,10">
+            <WrapPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0"
+                            Visibility="{Binding IsSuperAdmin, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="Store:" Style="{StaticResource Lbl}"/>
+                    <ComboBox Style="{StaticResource Cmb}" Width="200"
+                              ItemsSource="{Binding Stores}" SelectedItem="{Binding SelectedStore}"
+                              DisplayMemberPath="Name"/>
+                </StackPanel>
+                <Button Content="↻ Refresh" Style="{StaticResource BtnLight}" Margin="0,0,6,0"
+                        Command="{Binding RefreshCommand}"/>
+                <Button Content="⇄ Transfer" Style="{StaticResource Btn}" Margin="0,0,6,0"
+                        Command="{Binding TransferCommand}"
+                        Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <Button Content="➕ Add Account" Style="{StaticResource BtnAdd}"
+                        Command="{Binding AddAccountCommand}"
+                        Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibilityConverter}}"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- GRID -->
+        <Border Grid.Row="3" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,1" CornerRadius="0,0,4,4">
+            <Grid>
+                <DataGrid ItemsSource="{Binding Accounts}" IsReadOnly="True" AutoGenerateColumns="False"
+                          GridLinesVisibility="All" HorizontalGridLinesBrush="#ECECEC" VerticalGridLinesBrush="#ECECEC"
+                          Background="White" RowBackground="White" AlternatingRowBackground="#F4F9FF"
+                          SelectionMode="Single" BorderThickness="0" CanUserResizeRows="False" CanUserAddRows="False"
+                          HeadersVisibility="Column" FontSize="13" FontFamily="Segoe UI" RowHeight="32">
+                    <DataGrid.ColumnHeaderStyle>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Background" Value="#D5E8F5"/>
+                            <Setter Property="Foreground" Value="#1A1A1A"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                            <Setter Property="Height" Value="30"/>
+                            <Setter Property="Padding" Value="8,0"/>
+                            <Setter Property="BorderBrush" Value="#B0CDE0"/>
+                            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                        </Style>
+                    </DataGrid.ColumnHeaderStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Account" Binding="{Binding Name}" Width="*"/>
+                        <DataGridTemplateColumn Header="Type" Width="90">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="3" Padding="7,2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                            Background="{Binding TypeColor, Converter={StaticResource StringToBrushConverter}}">
+                                        <TextBlock Text="{Binding TypeLabel}" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Details" Binding="{Binding DisplayName}" Width="200"/>
+                        <DataGridTextColumn Header="Store" Binding="{Binding StoreName}" Width="130"/>
+                        <DataGridTextColumn Header="Balance" Binding="{Binding CurrentBalance, StringFormat='₹ {0:N2}'}" Width="120"/>
+                        <DataGridTemplateColumn Header="Actions" Width="180">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource RowBtn}" Content="📄" ToolTip="Statement"
+                                                Command="{Binding DataContext.ViewStatementCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource RowBtn}" Content="₹±" ToolTip="Add / Reduce money"
+                                                Foreground="#1565C0"
+                                                Visibility="{Binding DataContext.CanUpdate, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                Command="{Binding DataContext.AdjustMoneyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource RowBtn}" Content="✎" ToolTip="Edit"
+                                                Visibility="{Binding DataContext.CanUpdate, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                Command="{Binding DataContext.EditAccountCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource RowBtn}" Content="🗑" ToolTip="Deactivate"
+                                                Foreground="#B71C1C"
+                                                Visibility="{Binding DataContext.CanDelete, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                Command="{Binding DataContext.DeleteAccountCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="🏦" FontSize="40" HorizontalAlignment="Center" Opacity="0.4"/>
+                    <TextBlock Text="No accounts yet" FontSize="14" Foreground="#888888" Margin="0,8,0,0" HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <Border Background="#88FFFFFF" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="14" FontWeight="SemiBold"
+                               Foreground="#1C3A5C" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

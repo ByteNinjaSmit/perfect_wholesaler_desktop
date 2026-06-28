@@ -1,0 +1,19 @@
+using POS.Client.DTOs;
+using POS.Client.Models;
+
+namespace POS.Client.Services.Interfaces;
+
+/// <summary>
+/// Cash Tally — daily cash register sessions (open with opening denomination,
+/// close with counted denomination vs system-expected cash).
+/// </summary>
+public interface ICashSessionService
+{
+    Task<CashSession?> GetActiveAsync(string? storeId = null);
+    Task<CashSession?> OpenAsync(OpenSessionRequest request);
+    Task<PagedResponse<CashSession>> ListAsync(
+        string? storeId = null, string? status = null, int page = 1, int limit = 30);
+    Task<CashSession?> GetByIdAsync(string id);
+    Task<SessionPreview?> PreviewAsync(string id);
+    Task<CashSession?> CloseAsync(string id, CloseSessionRequest request);
+}

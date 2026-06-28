@@ -1,0 +1,79 @@
+using System.Windows.Controls;
+using POS.Client.DTOs;
+using POS.Client.Models;
+
+namespace POS.Client.Views.Cash;
+
+/// <summary>
+/// Reusable Indian-denomination counter. Live-totals note counts plus a coins
+/// rupee amount. Used by open / close session dialogs (editable) and the detail
+/// window (read-only). Coins field carries the total ₹ value of all coins.
+/// </summary>
+public partial class DenominationControl : UserControl
+{
+    /// <summary>Raised whenever the counted total changes (live difference updates).</summary>
+    public event Action? TotalChanged;
+
+    public DenominationControl()
+    {
+        InitializeComponent();
+        foreach (var tb in AllBoxes())
+            tb.TextChanged += (_, _) => Recompute();
+        Recompute();
+    }
+
+    private Controls.NumericTextBox[] AllBoxes() =>
+        new[] { TbN2000, TbN500, TbN200, TbN100, TbN50, TbN20, TbN10, TbCoins };
+
+    private static int I(TextBox tb) => int.TryParse(tb.Text, out var v) ? v : 0;
+    private static decimal D(TextBox tb) => decimal.TryParse(tb.Text, out var v) ? v : 0m;
+
+    private void Recompute()
+    {
+        SubN2000.Text = (2000m * I(TbN2000)).ToString("0");
+        SubN500.Text = (500m * I(TbN500)).ToString("0");
+        SubN200.Text = (200m * I(TbN200)).ToString("0");
+        SubN100.Text = (100m * I(TbN100)).ToString("0");
+        SubN50.Text = (50m * I(TbN50)).ToString("0");
+        SubN20.Text = (20m * I(TbN20)).ToString("0");
+        SubN10.Text = (10m * I(TbN10)).ToString("0");
+        SubCoins.Text = D(TbCoins).ToString("0.##");
+        TotalText.Text = $"₹ {Total():N2}";
+        TotalChanged?.Invoke();
+    }
+
+    public decimal Total() =>
+        2000m * I(TbN2000) + 500m * I(TbN500) + 200m * I(TbN200) + 100m * I(TbN100)
+        + 50m * I(TbN50) + 20m * I(TbN20) + 10m * I(TbN10) + D(TbCoins);
+
+    public DenominationPayload GetPayload() => new()
+    {
+        Notes2000 = I(TbN2000),
+        Notes500 = I(TbN500),
+        Notes200 = I(TbN200),
+        Notes100 = I(TbN100),
+        Notes50 = I(TbN50),
+        Notes20 = I(TbN20),
+        Notes10 = I(TbN10),
+        Coins = D(TbCoins),
+    };
+
+    public void SetValues(Denomination? d)
+    {
+        if (d == null) return;
+        TbN2000.Text = d.Notes2000.ToString();
+        TbN500.Text = d.Notes500.ToString();
+        TbN200.Text = d.Notes200.ToString();
+        TbN100.Text = d.Notes100.ToString();
+        TbN50.Text = d.Notes50.ToString();
+        TbN20.Text = d.Notes20.ToString();
+        TbN10.Text = d.Notes10.ToString();
+        TbCoins.Text = d.Coins.ToString("0.##");
+        Recompute();
+    }
+
+    public void SetReadOnly(bool readOnly)
+    {
+        foreach (var tb in AllBoxes()) tb.IsReadOnly = readOnly;
+    }
+}

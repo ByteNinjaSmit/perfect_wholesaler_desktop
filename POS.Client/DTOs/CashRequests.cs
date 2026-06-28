@@ -1,0 +1,187 @@
+using System.Text.Json.Serialization;
+
+namespace POS.Client.DTOs;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Write DTOs for the Cash Management modules. Optional props are dropped on
+// serialize (WhenWritingNull) because the server's zod schemas reject `null` for
+// optional string fields — blanks must arrive as `undefined`.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Cash & Bank ─────────────────────────────────────────────────────
+public class CreateAccountRequest
+{
+    [JsonPropertyName("type")] public string Type { get; set; } = "bank";
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("storeId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StoreId { get; set; }
+
+    [JsonPropertyName("accountHolderName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccountHolderName { get; set; }
+
+    [JsonPropertyName("bankName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BankName { get; set; }
+
+    [JsonPropertyName("branchName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BranchName { get; set; }
+
+    [JsonPropertyName("accountNumber")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccountNumber { get; set; }
+
+    [JsonPropertyName("ifsc")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Ifsc { get; set; }
+
+    [JsonPropertyName("upiId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? UpiId { get; set; }
+
+    [JsonPropertyName("openingBalance")] public decimal OpeningBalance { get; set; }
+
+    [JsonPropertyName("notes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Notes { get; set; }
+}
+
+public class UpdateAccountRequest
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("storeId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StoreId { get; set; }
+
+    [JsonPropertyName("accountHolderName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccountHolderName { get; set; }
+
+    [JsonPropertyName("bankName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BankName { get; set; }
+
+    [JsonPropertyName("branchName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BranchName { get; set; }
+
+    [JsonPropertyName("accountNumber")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccountNumber { get; set; }
+
+    [JsonPropertyName("ifsc")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Ifsc { get; set; }
+
+    [JsonPropertyName("upiId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? UpiId { get; set; }
+
+    [JsonPropertyName("notes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Notes { get; set; }
+}
+
+public class AdjustMoneyRequest
+{
+    [JsonPropertyName("direction")] public string Direction { get; set; } = "in";
+    [JsonPropertyName("amount")] public decimal Amount { get; set; }
+
+    [JsonPropertyName("party")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Party { get; set; }
+
+    [JsonPropertyName("mode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Mode { get; set; }
+
+    [JsonPropertyName("note")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Note { get; set; }
+}
+
+public class TransferRequest
+{
+    [JsonPropertyName("fromAccountId")] public string FromAccountId { get; set; } = string.Empty;
+    [JsonPropertyName("toAccountId")] public string ToAccountId { get; set; } = string.Empty;
+    [JsonPropertyName("amount")] public decimal Amount { get; set; }
+
+    [JsonPropertyName("note")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Note { get; set; }
+}
+
+// ── Cash sessions ───────────────────────────────────────────────────
+public class DenominationPayload
+{
+    [JsonPropertyName("notes2000")] public int Notes2000 { get; set; }
+    [JsonPropertyName("notes500")] public int Notes500 { get; set; }
+    [JsonPropertyName("notes200")] public int Notes200 { get; set; }
+    [JsonPropertyName("notes100")] public int Notes100 { get; set; }
+    [JsonPropertyName("notes50")] public int Notes50 { get; set; }
+    [JsonPropertyName("notes20")] public int Notes20 { get; set; }
+    [JsonPropertyName("notes10")] public int Notes10 { get; set; }
+    [JsonPropertyName("coins")] public decimal Coins { get; set; }
+}
+
+public class OpenSessionRequest
+{
+    [JsonPropertyName("storeId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StoreId { get; set; }
+
+    [JsonPropertyName("openingDenomination")] public DenominationPayload OpeningDenomination { get; set; } = new();
+
+    [JsonPropertyName("notes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Notes { get; set; }
+}
+
+public class CloseSessionRequest
+{
+    [JsonPropertyName("closingDenomination")] public DenominationPayload ClosingDenomination { get; set; } = new();
+
+    [JsonPropertyName("notes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Notes { get; set; }
+}
+
+// ── Cash exchanges ──────────────────────────────────────────────────
+public class CreateExchangeRequest
+{
+    [JsonPropertyName("direction")] public string Direction { get; set; } = "online_to_cash";
+    [JsonPropertyName("amount")] public decimal Amount { get; set; }
+    [JsonPropertyName("onlineMode")] public string OnlineMode { get; set; } = "upi";
+
+    [JsonPropertyName("storeId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StoreId { get; set; }
+
+    [JsonPropertyName("partyName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PartyName { get; set; }
+
+    [JsonPropertyName("partyMobile")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PartyMobile { get; set; }
+
+    [JsonPropertyName("onlineRef")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OnlineRef { get; set; }
+
+    [JsonPropertyName("onlineAccount")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OnlineAccount { get; set; }
+
+    [JsonPropertyName("onlineBank")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OnlineBank { get; set; }
+
+    [JsonPropertyName("notes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Notes { get; set; }
+}

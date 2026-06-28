@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json.Serialization;
+using POS.Client.Constants;
+
+namespace POS.Client.Models;
+
+// ── Cash & Bank ─────────────────────────────────────────────────────────────
+
+// GET /cash-bank/summary
+public class CashBankSummary
+{
+    [JsonPropertyName("totalCash")] public decimal TotalCash { get; set; }
+    [JsonPropertyName("totalBank")] public decimal TotalBank { get; set; }
+    [JsonPropertyName("totalUpi")] public decimal TotalUpi { get; set; }
+    [JsonPropertyName("totalBalance")] public decimal TotalBalance { get; set; }
+    [JsonPropertyName("accountCount")] public int AccountCount { get; set; }
+}
+
+// One immutable statement line (GET /cash-bank/accounts/:id/statement → data[]).
+public class AccountTransaction
+{
+    [JsonPropertyName("_id")] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("date")] public DateTime? Date { get; set; }
+    [JsonPropertyName("source")] public string Source { get; set; } = string.Empty;
+    [JsonPropertyName("typeLabel")] public string? TypeLabel { get; set; }
+    [JsonPropertyName("txnNo")] public string TxnNo { get; set; } = string.Empty;
+    [JsonPropertyName("party")] public string Party { get; set; } = string.Empty;
+    [JsonPropertyName("mode")] public string Mode { get; set; } = string.Empty;
+    [JsonPropertyName("paid")] public decimal Paid { get; set; }
+    [JsonPropertyName("received")] public decimal Received { get; set; }
+    [JsonPropertyName("balanceAfter")] public decimal BalanceAfter { get; set; }
+    [JsonPropertyName("note")] public string Note { get; set; } = string.Empty;
+
+    public string DateDisplay => Date?.ToLocalTime().ToString("dd-MMM-yyyy hh:mm tt") ?? "—";
+    public string TypeDisplay => string.IsNullOrEmpty(TypeLabel) ? CashEnums.SourceLabel(Source) : TypeLabel!;
+}
+
+public class StatementTotals
+{
+    [JsonPropertyName("totalPaid")] public decimal TotalPaid { get; set; }
+    [JsonPropertyName("totalReceived")] public decimal TotalReceived { get; set; }
+}
+
+// GET /cash-bank/accounts/:id/statement (whole payload).
+public class AccountStatementResponse
+{
+    [JsonPropertyName("account")] public Account? Account { get; set; }
+    [JsonPropertyName("data")] public List<AccountTransaction> Data { get; set; } = new();
+    [JsonPropertyName("totals")] public StatementTotals Totals { get; set; } = new();
+    [JsonPropertyName("page")] public int Page { get; set; }
+    [JsonPropertyName("limit")] public int Limit { get; set; }
+    [JsonPropertyName("total")] public int Total { get; set; }
+    [JsonPropertyName("totalPages")] public int TotalPages { get; set; }
+    [JsonPropertyName("hasNext")] public bool HasNext { get; set; }
+    [JsonPropertyName("hasPrev")] public bool HasPrev { get; set; }
+}
+
+// ── Cash Tally (cash-sessions) ──────────────────────────────────────────────
+
+// Indian denomination breakdown. `coins` = total ₹ value of all coins.
+public class Denomination
+{
+    [JsonPropertyName("notes2000")] public int Notes2000 { get; set; }
+    [JsonPropertyName("notes500")] public int Notes500 { get; set; }
+    [JsonPropertyName("notes200")] public int Notes200 { get; set; }
+    [JsonPropertyName("notes100")] public int Notes100 { get; set; }
+    [JsonPropertyName("notes50")] public int Notes50 { get; set; }
+    [JsonPropertyName("notes20")] public int Notes20 { get; set; }
+    [JsonPropertyName("notes10")] public int Notes10 { get; set; }
+    [JsonPropertyName("coins")] public decimal Coins { get; set; }
+    [JsonPropertyName("total")] public decimal Total { get; set; }
+
+    public decimal ComputeTotal() =>
+        2000m * Notes2000 + 500m * Notes500 + 200m * Notes200 + 100m * Notes100
+        + 50m * Notes50 + 20m * Notes20 + 10m * Notes10 + Coins;
+}
+
+public class CashSessionSummary
+{
+    [JsonPropertyName("cashSales")] public decimal CashSales { get; set; }
+    [JsonPropertyName("cashReceived")] public decimal CashReceived { get; set; }
+    [JsonPropertyName("cashExpenses")] public decimal CashExpenses { get; set; }
+    [JsonPropertyName("cashGiven")] public decimal CashGiven { get; set; }
+    [JsonPropertyName("onlineToCashIn")] public decimal OnlineToCashIn { get; set; }
+    [JsonPropertyName("cashToOnlineIn")] public decimal CashToOnlineIn { get; set; }
+    [JsonPropertyName("salaryPaid")] public decimal SalaryPaid { get; set; }
+}
+
+// GET /cash-sessions, /cash-sessions/active, etc.
+public class CashSession
+{
+    [JsonPropertyName("_id")] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("storeId")] public PopulatedRef? Store { get; set; }
+    [JsonPropertyName("sessionDate")] public DateTime? SessionDate { get; set; }
+    [JsonPropertyName("status")] public string Status { get; set; } = string.Empty;
+    [JsonPropertyName("openingCash")] public decimal OpeningCash { get; set; }
+    [JsonPropertyName("openedAt")] public DateTime? OpenedAt { get; set; }
+    [JsonPropertyName("openedBy")] public UserRef? OpenedBy { get; set; }
+    [JsonPropertyName("openingDenomination")] public Denomination? OpeningDenomination { get; set; }
+    [JsonPropertyName("closingDenomination")] public Denomination? ClosingDenomination { get; set; }
+    [JsonPropertyName("actualClosingCash")] public decimal ActualClosingCash { get; set; }
+    [JsonPropertyName("expectedClosingCash")] public decimal ExpectedClosingCash { get; set; }
+    [JsonPropertyName("difference")] public decimal Difference { get; set; }
+    [JsonPropertyName("closedAt")] public DateTime? ClosedAt { get; set; }
+    [JsonPropertyName("closedBy")] public UserRef? ClosedBy { get; set; }
+    [JsonPropertyName("summary")] public CashSessionSummary? Summary { get; set; }
+    [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
+
+    public bool IsOpen => Status == CashEnums.SessionOpen;
+    public string StoreName => Store?.Name ?? "All / Central";
+    public string StatusLabel => IsOpen ? "Open" : "Closed";
+    public string StatusColor => IsOpen ? "#1B7A33" : "#455A64";
+    public string SessionDateDisplay => SessionDate?.ToLocalTime().ToString("dd-MMM-yyyy") ?? "—";
+    public string OpenedAtDisplay => OpenedAt?.ToLocalTime().ToString("dd-MMM-yyyy hh:mm tt") ?? "—";
+    public string ClosedAtDisplay => ClosedAt?.ToLocalTime().ToString("dd-MMM-yyyy hh:mm tt") ?? "—";
+    public string OpenedByName => OpenedBy?.Display ?? "—";
+    public string ClosedByName => ClosedBy?.Display ?? "—";
+    public string DifferenceLabel => Difference == 0 ? "Tallied" : (Difference > 0 ? $"Excess {Difference:0.##}" : $"Short {Math.Abs(Difference):0.##}");
+    public string DifferenceColor => Difference == 0 ? "#1B7A33" : (Difference > 0 ? "#1565C0" : "#C62828");
+}
+
+// GET /cash-sessions/:id/preview
+public class SessionPreview
+{
+    [JsonPropertyName("session")] public CashSession? Session { get; set; }
+    [JsonPropertyName("movements")] public CashSessionSummary? Movements { get; set; }
+    [JsonPropertyName("expectedClosingCash")] public decimal ExpectedClosingCash { get; set; }
+}
+
+// ── Cash ↔ Online Exchanges ─────────────────────────────────────────────────
+
+// GET /cash-exchanges → data[]
+public class CashExchange
+{
+    [JsonPropertyName("_id")] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("storeId")] public PopulatedRef? Store { get; set; }
+    [JsonPropertyName("direction")] public string Direction { get; set; } = string.Empty;
+    [JsonPropertyName("amount")] public decimal Amount { get; set; }
+    [JsonPropertyName("partyName")] public string PartyName { get; set; } = string.Empty;
+    [JsonPropertyName("partyMobile")] public string PartyMobile { get; set; } = string.Empty;
+    [JsonPropertyName("onlineMode")] public string OnlineMode { get; set; } = string.Empty;
+    [JsonPropertyName("onlineRef")] public string OnlineRef { get; set; } = string.Empty;
+    [JsonPropertyName("onlineAccount")] public string OnlineAccount { get; set; } = string.Empty;
+    [JsonPropertyName("onlineBank")] public string OnlineBank { get; set; } = string.Empty;
+    [JsonPropertyName("exchangeDate")] public DateTime? ExchangeDate { get; set; }
+    [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
+
+    public string DirectionLabel => CashEnums.ExchangeDirectionLabel(Direction);
+    public string DirectionColor => CashEnums.ExchangeDirectionColor(Direction);
+    public string OnlineModeLabel => CashEnums.OnlineModeLabel(OnlineMode);
+    public string StoreName => Store?.Name ?? "—";
+    public string ExchangeDateDisplay => ExchangeDate?.ToLocalTime().ToString("dd-MMM-yyyy") ?? "—";
+    public string PartyDisplay => string.IsNullOrWhiteSpace(PartyMobile) ? PartyName : $"{PartyName} ({PartyMobile})";
+}
