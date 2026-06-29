@@ -53,10 +53,18 @@ public partial class MainViewModel : BaseViewModel
     public bool CanStaffAttendance => _permissions.HasModule(AppModules.StaffAttendance);
     public bool CanStaffSalary     => _permissions.HasModule(AppModules.StaffSalary);
     public bool CanStaffIncentive  => _permissions.HasModule(AppModules.StaffIncentive);
-    public bool CanCashAdvances    => _permissions.HasModule(AppModules.CashAdvances);
     // The "Staff Management" button shows if any of its children are accessible.
     public bool CanStaffManagement => CanStaffList || CanStaffAttendance
-                                      || CanStaffSalary || CanStaffIncentive || CanCashAdvances;
+                                      || CanStaffSalary || CanStaffIncentive;
+
+    // ── "Cash Management" dropdown access (module-scoped, not super-admin only) ──
+    public bool CanCashBank        => _permissions.HasModule(AppModules.CashBank);
+    public bool CanCashTally       => _permissions.HasModule(AppModules.CashSessions);
+    public bool CanCashExchanges   => _permissions.HasModule(AppModules.CashExchanges);
+    public bool CanCashAdvances    => _permissions.HasModule(AppModules.CashAdvances);
+    // The "Cash Management" button shows if any of its children are accessible.
+    public bool CanCashManagement  => CanCashBank || CanCashTally
+                                      || CanCashExchanges || CanCashAdvances;
 
     // ── Settings sub-menu access (super-admin only) ──────────────────────────────
     public bool CanBusiness       => _permissions.IsSuperAdmin;
@@ -156,6 +164,10 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanStaffAttendance));
         OnPropertyChanged(nameof(CanStaffSalary));
         OnPropertyChanged(nameof(CanStaffIncentive));
+        OnPropertyChanged(nameof(CanCashManagement));
+        OnPropertyChanged(nameof(CanCashBank));
+        OnPropertyChanged(nameof(CanCashTally));
+        OnPropertyChanged(nameof(CanCashExchanges));
         OnPropertyChanged(nameof(CanCashAdvances));
     }
 
@@ -186,6 +198,11 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToStaffAttendance() => _navigationService.NavigateTo("StaffAttendance");
     [RelayCommand] public void NavigateToStaffSalary() => _navigationService.NavigateTo("StaffSalary");
     [RelayCommand] public void NavigateToStaffIncentive() => _navigationService.NavigateTo("StaffIncentive");
+
+    // ── Cash Management sub-menu navigation ──────────────────────────────────────
+    [RelayCommand] public void NavigateToCashBank() => _navigationService.NavigateTo("CashBank");
+    [RelayCommand] public void NavigateToCashTally() => _navigationService.NavigateTo("CashTally");
+    [RelayCommand] public void NavigateToCashExchanges() => _navigationService.NavigateTo("CashExchanges");
     [RelayCommand] public void NavigateToCashAdvances() => _navigationService.NavigateTo("CashAdvances");
 
     [RelayCommand]

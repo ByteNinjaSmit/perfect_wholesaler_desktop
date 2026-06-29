@@ -107,7 +107,7 @@ public class AuthService : IAuthService
         }
     }
 
-    public async Task<bool> RefreshTokenAsync()
+    public async Task<bool> RefreshTokenAsync(string? failedToken = null)
     {
         if (string.IsNullOrEmpty(_refreshToken))
         {
@@ -115,14 +115,24 @@ public class AuthService : IAuthService
             return false;
         }
 
-        // Single-flight: many requests can 401 at once (parallel screen loads).
-        // Only the first refreshes; the rest piggy-back on the new token.
-        var tokenBeforeWait = _token;
+        // Single-flight: many requests can 401 at once (parallel screen loads,
+        // e.g. Dead Stock fires overview + entries together). Only ONE may call
+        // /auth/refresh — the server rotates the refresh token on each use, so a
+        // second concurrent refresh would present an already-rotated (now invalid)
+        // token and kill an otherwise-healthy session.
+        //
+        // The guard compares against the token that the *failed request* carried
+        // (failedToken), NOT _token at entry: by the time a piggy-backing caller
+        // reaches here, _token may already hold the freshly-refreshed value, so
+        // an entry-time snapshot would wrongly match and trigger a second refresh.
         await _refreshLock.WaitAsync();
         try
         {
-            // Another caller already refreshed while we waited on the lock.
-            if (!string.IsNullOrEmpty(_token) && !string.Equals(_token, tokenBeforeWait, StringComparison.Ordinal))
+            // Another caller already refreshed while we waited on the lock —
+            // the current token differs from the one our request used, so reuse it.
+            if (!string.IsNullOrEmpty(_token)
+                && failedToken != null
+                && !string.Equals(_token, failedToken, StringComparison.Ordinal))
                 return true;
 
             var http = _factory.CreateClient("POSAuth");

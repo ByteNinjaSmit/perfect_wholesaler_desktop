@@ -4,6 +4,7 @@ using POS.Client.Constants;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
+using POS.Client.Views.Cash;
 using POS.Client.Views.Dashboard;
 using POS.Client.Views.DeadStock;
 using POS.Client.Views.FranchiseSales;
@@ -55,6 +56,10 @@ public partial class MainWindow : Window
             ["StaffAttendance"]  = AppModules.StaffAttendance,
             ["StaffSalary"]      = AppModules.StaffSalary,
             ["StaffIncentive"]   = AppModules.StaffIncentive,
+            // Cash Management module screens (module-scoped — managers allowed)
+            ["CashBank"]         = AppModules.CashBank,
+            ["CashTally"]        = AppModules.CashSessions,
+            ["CashExchanges"]    = AppModules.CashExchanges,
             ["CashAdvances"]     = AppModules.CashAdvances,
         };
 
@@ -131,6 +136,9 @@ public partial class MainWindow : Window
             "StaffSalary"      => _serviceProvider.GetService(typeof(StaffSalaryView)),
             "StaffIncentive"   => _serviceProvider.GetService(typeof(StaffIncentiveView)),
             "CashAdvances"     => _serviceProvider.GetService(typeof(CashAdvanceView)),
+            "CashBank"         => _serviceProvider.GetService(typeof(CashBankView)),
+            "CashTally"        => _serviceProvider.GetService(typeof(CashSessionView)),
+            "CashExchanges"    => _serviceProvider.GetService(typeof(CashExchangeView)),
             _ => _serviceProvider.GetService(typeof(DashboardView))
         };
     }

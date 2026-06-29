@@ -259,7 +259,21 @@
                         <MenuItem Header="🎯  Incentives" FontWeight="Bold"
                                   Command="{Binding NavigateToStaffIncentiveCommand}"
                                   Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    </MenuItem>
+                </Menu>
+                <Menu Style="{StaticResource SpeedNavMenuStyle}"
+                      Visibility="{Binding CanCashManagement, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <MenuItem Header="Cash Management" Style="{StaticResource SpeedTopMenuItemStyle}">
+                        <MenuItem Header="🏦  Cash &amp; Bank" FontWeight="Bold"
+                                  Command="{Binding NavigateToCashBankCommand}"
+                                  Visibility="{Binding CanCashBank, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🧮  Cash Tally" FontWeight="Bold"
+                                  Command="{Binding NavigateToCashTallyCommand}"
+                                  Visibility="{Binding CanCashTally, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <Separator/>
+                        <MenuItem Header="🔁  Cash ↔ Online" FontWeight="Bold"
+                                  Command="{Binding NavigateToCashExchangesCommand}"
+                                  Visibility="{Binding CanCashExchanges, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <MenuItem Header="💸  Cash Advances" FontWeight="Bold"
                                   Command="{Binding NavigateToCashAdvancesCommand}"
                                   Visibility="{Binding CanCashAdvances, Converter={StaticResource BoolToVisibilityConverter}}"/>

@@ -6,6 +6,7 @@ using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 using POS.Client.Views;
 using POS.Client.Views.Auth;
+using POS.Client.Views.Cash;
 using POS.Client.Views.Dashboard;
 using POS.Client.Views.DeadStock;
 using POS.Client.Views.FranchiseSales;
@@ -140,6 +141,8 @@ public partial class App : Application
         services.AddTransient<IStoreService, StoreService>();
         services.AddTransient<IPartyService, PartyService>();
         services.AddTransient<ICashBankService, CashBankService>();
+        services.AddTransient<ICashSessionService, CashSessionService>();
+        services.AddTransient<ICashExchangeService, CashExchangeService>();
         services.AddTransient<ITransferService, TransferService>();
         services.AddTransient<IBusinessService, BusinessService>();
         services.AddTransient<IWarehouseService, WarehouseService>();
@@ -176,6 +179,9 @@ public partial class App : Application
         services.AddTransient<StaffSalaryViewModel>();
         services.AddTransient<StaffIncentiveViewModel>();
         services.AddTransient<CashAdvanceViewModel>();
+        services.AddTransient<CashBankViewModel>();
+        services.AddTransient<CashSessionViewModel>();
+        services.AddTransient<CashExchangeViewModel>();
         services.AddTransient<DeadStockViewModel>();
 
         // Views
@@ -202,6 +208,9 @@ public partial class App : Application
         services.AddTransient<StaffSalaryView>();
         services.AddTransient<StaffIncentiveView>();
         services.AddTransient<CashAdvanceView>();
+        services.AddTransient<CashBankView>();
+        services.AddTransient<CashSessionView>();
+        services.AddTransient<CashExchangeView>();
         services.AddTransient<DeadStockView>();
 
         services.AddSingleton<IServiceProvider>(sp => sp);

@@ -28,8 +28,11 @@ public class AuthenticatedHttpHandler : DelegatingHandler
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        if (!string.IsNullOrEmpty(_authService.Token))
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _authService.Token);
+        // Remember the exact token this request carried so the refresh layer can
+        // tell whether a parallel request already rotated it (single-flight guard).
+        var tokenUsed = _authService.Token;
+        if (!string.IsNullOrEmpty(tokenUsed))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenUsed);
 
         // Buffer a replayable copy before the body is consumed by the first send.
         var retryClone = await CloneRequestAsync(request).ConfigureAwait(false);
@@ -38,7 +41,7 @@ public class AuthenticatedHttpHandler : DelegatingHandler
 
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
-            var refreshed = await _authService.RefreshTokenAsync().ConfigureAwait(false);
+            var refreshed = await _authService.RefreshTokenAsync(tokenUsed).ConfigureAwait(false);
             if (refreshed && !string.IsNullOrEmpty(_authService.Token))
             {
                 response.Dispose();
