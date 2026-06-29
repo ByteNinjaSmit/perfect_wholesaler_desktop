@@ -1,0 +1,298 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using POS.Client.DTOs;
+using POS.Client.Models;
+using POS.Client.Services.Interfaces;
+
+namespace POS.Client.ViewModels.Reports;
+
+/// <summary>One selectable option for a filter combo (status / bill type / payment).</summary>
+public sealed class FilterOption
+{
+    public string Label { get; init; } = string.Empty;
+    /// <summary>Server value; empty string means "no constraint" (All).</summary>
+    public string Value { get; init; } = string.Empty;
+    public FilterOption(string label, string value) { Label = label; Value = value; }
+}
+
+/// <summary>A store choice for the scope combo. Empty <see cref="Id"/> = All stores.</summary>
+public sealed class StoreOption
+{
+    public string Id { get; init; } = string.Empty;
+    public string Name { get; init; } = string.Empty;
+    public StoreOption(string id, string name) { Id = id; Name = name; }
+}
+
+/// <summary>
+/// Reusable base for the transaction report screens (Sales / Purchase / Franchise).
+/// Centralises the filter bar (date range, financial year, store scope, search,
+/// status / bill-type / payment combos), pagination and RBAC-driven action
+/// visibility, so each concrete report only supplies its fetch + row mapping.
+///
+/// Scope rules:
+///   • super admin  → store combo visible ("All Stores" + every store); free choice.
+///   • scoped user  → store combo hidden; every query forced to their own store.
+/// Financial year:
+///   • the selected FY id is sent as the X-Financial-Year-Id header and its date
+///     range seeds the From/To range, so the report always stays within one FY.
+/// </summary>
+public abstract partial class ReportListViewModel : BaseViewModel
+{
+    private readonly IFinancialYearService _financialYearService;
+    private readonly IStoreService _storeService;
+    protected readonly IAuthService Auth;
+    protected readonly IPermissionService Permissions;
+
+    // ── Date range ─────────────────────────────────────────────
+    [ObservableProperty] private DateTime _dateFrom = DateTime.Today.AddMonths(-1);
+    [ObservableProperty] private DateTime _dateTo = DateTime.Today;
+
+    // ── Free-text search ───────────────────────────────────────
+    [ObservableProperty] private string _searchText = string.Empty;
+
+    // ── Financial year ─────────────────────────────────────────
+    public ObservableCollection<FinancialYear> FinancialYears { get; } = new();
+    [ObservableProperty] private FinancialYear? _selectedFinancialYear;
+
+    // ── Store scope ────────────────────────────────────────────
+    /// <summary>Store id → name, for resolving the store column on report rows.</summary>
+    protected readonly Dictionary<string, string> StoreNames = new();
+    public ObservableCollection<StoreOption> Stores { get; } = new();
+    [ObservableProperty] private StoreOption? _selectedStore;
+    [ObservableProperty] private bool _showStoreFilter;
+    [ObservableProperty] private string _lockedStoreName = string.Empty;
+
+    // ── Status / type / payment combos ─────────────────────────
+    public ObservableCollection<FilterOption> StatusOptions { get; } = new()
+    {
+        new("All Status", ""), new("Confirmed", "confirmed"),
+        new("Draft (Held)", "draft"), new("Cancelled", "cancelled"),
+    };
+    [ObservableProperty] private FilterOption? _selectedStatus;
+
+    public ObservableCollection<FilterOption> BillTypeOptions { get; } = new()
+    {
+        new("All Types", ""), new("Invoice", "invoice"), new("Estimate", "estimate"),
+    };
+    [ObservableProperty] private FilterOption? _selectedBillType;
+
+    public ObservableCollection<FilterOption> PaymentOptions { get; } = new()
+    {
+        new("All Payments", ""), new("Cash", "cash"), new("Credit", "credit"), new("UPI / Online", "upi"),
+    };
+    [ObservableProperty] private FilterOption? _selectedPayment;
+
+    /// <summary>Override to false on reports that don't filter by bill type / payment (e.g. purchase).</summary>
+    public virtual bool ShowTypeFilters => true;
+
+    // ── Pagination ─────────────────────────────────────────────
+    [ObservableProperty] private int _page = 1;
+    [ObservableProperty] private int _pageSize = 50;
+    [ObservableProperty] private int _totalCount;
+    [ObservableProperty] private int _totalPages = 1;
+
+    public bool CanPrev => Page > 1;
+    public bool CanNext => Page < TotalPages;
+    public string PageInfo => TotalCount == 0
+        ? "No records"
+        : $"Page {Page} of {TotalPages}  ·  {TotalCount} record(s)";
+
+    // ── Result summary (footer) ────────────────────────────────
+    [ObservableProperty] private decimal _resultTotal;
+
+    // Store column shows only when the result set can span multiple stores —
+    // i.e. super admin viewing "All Stores". A scoped user or a specific-store
+    // filter already pins every row to one store, so the column is redundant.
+    public bool ShowStoreColumn => Permissions.IsSuperAdmin && string.IsNullOrEmpty(SelectedStore?.Id);
+
+    partial void OnSelectedStoreChanged(StoreOption? value) => OnPropertyChanged(nameof(ShowStoreColumn));
+
+    // ── RBAC action visibility ─────────────────────────────────
+    public bool IsSuperAdmin => Permissions.IsSuperAdmin;
+    protected abstract string ModuleKey { get; }
+    public bool CanCancel => Permissions.CanDelete(ModuleKey) || Permissions.CanUpdate(ModuleKey);
+
+    protected ReportListViewModel(
+        IFinancialYearService financialYearService,
+        IStoreService storeService,
+        IAuthService auth,
+        IPermissionService permissions)
+    {
+        _financialYearService = financialYearService;
+        _storeService = storeService;
+        Auth = auth;
+        Permissions = permissions;
+
+        SelectedStatus  = StatusOptions[0];
+        SelectedBillType = BillTypeOptions[0];
+        SelectedPayment  = PaymentOptions[0];
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // INIT — load FY + store scope, then first page.
+    // ═══════════════════════════════════════════════════════════
+    [RelayCommand]
+    public async Task InitAsync()
+    {
+        await LoadFinancialYearsAsync();
+        await LoadStoreScopeAsync();
+        await ReloadAsync();
+    }
+
+    private async Task LoadFinancialYearsAsync()
+    {
+        try
+        {
+            var years = await _financialYearService.GetAllAsync();
+            FinancialYears.Clear();
+            foreach (var fy in years.OrderByDescending(y => y.StartDate))
+                FinancialYears.Add(fy);
+            SelectedFinancialYear = FinancialYears.FirstOrDefault(y => y.IsCurrent)
+                                    ?? FinancialYears.FirstOrDefault();
+        }
+        catch { /* leave empty — report falls back to the active FY server-side */ }
+    }
+
+    private async Task LoadStoreScopeAsync()
+    {
+        if (Permissions.IsSuperAdmin)
+        {
+            ShowStoreFilter = true;
+            try
+            {
+                var stores = await _storeService.GetAllAsync();
+                Stores.Clear();
+                StoreNames.Clear();
+                Stores.Add(new StoreOption("", "All Stores"));
+                foreach (var s in stores)
+                {
+                    Stores.Add(new StoreOption(s.Id, s.Name));
+                    StoreNames[s.Id] = s.Name;
+                }
+                SelectedStore = Stores.FirstOrDefault();
+            }
+            catch { /* combo stays with All only */ }
+        }
+        else
+        {
+            // Store-scoped role — locked to their own store, no combo.
+            ShowStoreFilter = false;
+            LockedStoreName = Auth.CurrentUser?.StoreName ?? "Your Store";
+            var sid = Auth.CurrentUser?.StoreId;
+            if (!string.IsNullOrWhiteSpace(sid))
+            {
+                StoreNames.Clear();
+                StoreNames[sid] = LockedStoreName;
+            }
+        }
+    }
+
+    /// <summary>Store id applied to every query for the current user's scope.</summary>
+    protected string? EffectiveStoreId =>
+        Permissions.IsSuperAdmin
+            ? (string.IsNullOrEmpty(SelectedStore?.Id) ? null : SelectedStore!.Id)
+            : (string.IsNullOrWhiteSpace(Auth.CurrentUser?.StoreId) ? null : Auth.CurrentUser!.StoreId);
+
+    /// <summary>Builds the filter payload from the current bar state.</summary>
+    protected ReportQuery BuildQuery() => new()
+    {
+        From            = DateFrom,
+        To              = DateTo,
+        Search          = SearchText,
+        Status          = SelectedStatus?.Value,
+        BillType        = ShowTypeFilters ? SelectedBillType?.Value : null,
+        PaymentMethod   = ShowTypeFilters ? SelectedPayment?.Value : null,
+        StoreId         = EffectiveStoreId,
+        FinancialYearId = SelectedFinancialYear?.Id,
+        Page            = Page,
+        PageSize        = PageSize,
+    };
+
+    // When the FY changes, snap the date range to that year's bounds.
+    partial void OnSelectedFinancialYearChanged(FinancialYear? value)
+    {
+        if (value == null) return;
+        DateFrom = value.StartDate.Date;
+        DateTo   = value.EndDate.Date > DateTime.Today && value.IsCurrent ? DateTime.Today : value.EndDate.Date;
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // ACTIONS
+    // ═══════════════════════════════════════════════════════════
+    [RelayCommand]
+    public async Task ApplyFiltersAsync()
+    {
+        Page = 1;
+        await ReloadAsync();
+    }
+
+    [RelayCommand]
+    public async Task ClearFiltersAsync()
+    {
+        SearchText = string.Empty;
+        SelectedStatus = StatusOptions[0];
+        SelectedBillType = BillTypeOptions[0];
+        SelectedPayment = PaymentOptions[0];
+        if (ShowStoreFilter) SelectedStore = Stores.FirstOrDefault();
+        if (SelectedFinancialYear != null) OnSelectedFinancialYearChanged(SelectedFinancialYear);
+        Page = 1;
+        await ReloadAsync();
+    }
+
+    [RelayCommand]
+    public async Task RefreshAsync() => await ReloadAsync();
+
+    [RelayCommand]
+    public async Task NextPageAsync()
+    {
+        if (!CanNext) return;
+        Page++;
+        await ReloadAsync();
+    }
+
+    [RelayCommand]
+    public async Task PrevPageAsync()
+    {
+        if (!CanPrev) return;
+        Page--;
+        await ReloadAsync();
+    }
+
+    /// <summary>Loads the current page; concrete reports fetch + map their rows here.</summary>
+    protected async Task ReloadAsync()
+    {
+        SetBusy(true, "Loading…");
+        try
+        {
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            SetError(ex.Message);
+        }
+        finally
+        {
+            SetBusy(false, string.Empty);
+            RaisePaginationChanged();
+        }
+    }
+
+    /// <summary>Apply a paged result to the shared pagination state.</summary>
+    protected void ApplyPaging<T>(PagedResponse<T> paged)
+    {
+        TotalCount = paged.TotalCount;
+        TotalPages = Math.Max(1, paged.TotalPages);
+        Page = paged.Page <= 0 ? Page : paged.Page;
+    }
+
+    private void RaisePaginationChanged()
+    {
+        OnPropertyChanged(nameof(CanPrev));
+        OnPropertyChanged(nameof(CanNext));
+        OnPropertyChanged(nameof(PageInfo));
+    }
+
+    /// <summary>Concrete reports fetch their service, map rows, set <see cref="ResultTotal"/>.</summary>
+    protected abstract Task LoadAsync();
+}

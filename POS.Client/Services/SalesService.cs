@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -130,6 +131,19 @@ public class SalesService : ISalesService
         var resp = await _http.PutAsJsonAsync($"sales/{invoice.Id}", invoice);
         return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>()
                ?? new ApiResponse<SaleInvoice> { Success = false };
+    }
+
+    public async Task<PagedResponse<SaleInvoice>> GetReportAsync(ReportQuery query)
+    {
+        var url  = "sales".AppendCommonFilters(query, "dateFrom", "dateTo");
+        var resp = await _http.GetWithFyAsync<PaginatedApiResponse<SaleInvoice>>(url, query.FinancialYearId);
+        return new PagedResponse<SaleInvoice>
+        {
+            Items      = resp?.Data ?? new List<SaleInvoice>(),
+            TotalCount = resp?.Pagination?.Total ?? (resp?.Data?.Count ?? 0),
+            Page       = resp?.Pagination?.Page  ?? query.Page,
+            PageSize   = resp?.Pagination?.Limit ?? query.PageSize,
+        };
     }
 
     public async Task<string> GetNextBillNoAsync()

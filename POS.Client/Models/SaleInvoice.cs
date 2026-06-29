@@ -75,8 +75,21 @@ public class SaleInvoice
             GrandTotal = value.GrandTotal > 0 ? value.GrandTotal : value.FinalAmount;
             TaxableAmount = value.TaxableAmount;
             RoundOff      = value.RoundOff;
+            Cgst          = value.CgstAmount;
+            Sgst          = value.SgstAmount;
+            Cess          = value.CessAmount;
+            LineDiscountAmount = value.TotalDiscountAmount;
         }
     }
+
+    // Store name for the reports grid — populated client-side from the store list
+    // by matching StoreId (the list endpoint returns storeId populated to its _id).
+    [JsonIgnore]
+    public string StoreDisplayName { get; set; } = string.Empty;
+
+    // Combined GST shown as a single report column.
+    [JsonIgnore]
+    public decimal GstAmount => Cgst + Sgst;
 
     // Payment
     public string PaymentMethod { get; set; } = "cash";

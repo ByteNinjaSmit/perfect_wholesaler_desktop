@@ -1,0 +1,36 @@
+namespace POS.Client.DTOs;
+
+/// <summary>
+/// Shared filter payload for the transaction report screens (Sales / Purchase /
+/// Franchise Sale). One reusable shape keeps the report services and view models
+/// consistent. All fields are optional except pagination — an unset filter means
+/// "no constraint". <see cref="FinancialYearId"/> is sent as the
+/// <c>X-Financial-Year-Id</c> request header so the server scopes the result set
+/// to the chosen financial year (defaults to the active FY when null).
+/// </summary>
+public class ReportQuery
+{
+    public DateTime? From { get; set; }
+    public DateTime? To { get; set; }
+
+    /// <summary>Free-text search — customer name (sales/franchise) or bill no (purchase).</summary>
+    public string? Search { get; set; }
+
+    /// <summary>draft | confirmed | cancelled.</summary>
+    public string? Status { get; set; }
+
+    /// <summary>invoice | estimate.</summary>
+    public string? BillType { get; set; }
+
+    /// <summary>cash | credit | upi.</summary>
+    public string? PaymentMethod { get; set; }
+
+    /// <summary>Store scope. Forced to the user's own store for store-scoped roles.</summary>
+    public string? StoreId { get; set; }
+
+    /// <summary>Selected financial year id — sent as the X-Financial-Year-Id header.</summary>
+    public string? FinancialYearId { get; set; }
+
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 50;
+}

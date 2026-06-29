@@ -13,6 +13,9 @@ public interface ISalesService
     Task<ApiResponse<SaleInvoice>> CancelAsync(string id);
     Task<SaleInvoice?> GetByBillNoAsync(string billNo);
     Task<PagedResponse<SaleInvoice>> GetAllAsync(DateTime? from = null, DateTime? to = null, int page = 1, int pageSize = 50);
+
+    /// <summary>Sales List report — filtered/paged list scoped to the chosen financial year.</summary>
+    Task<PagedResponse<SaleInvoice>> GetReportAsync(ReportQuery query);
     Task<ApiResponse<SaleInvoice>> UpdateAsync(SaleInvoice invoice);
     Task<string> GetNextBillNoAsync();
     Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null);

@@ -28,6 +28,14 @@ public class PurchaseInvoice
     public decimal TaxableAmount { get; set; }
     public decimal Sgst { get; set; }
     public decimal Igst { get; set; }
+
+    // Combined GST amount for the reports grid (server summary.gstAmount).
+    public decimal GstAmount { get; set; }
+
+    // Store name for the reports grid — populated client-side from the store list.
+    [JsonIgnore]
+    public string StoreDisplayName { get; set; } = string.Empty;
+
     public decimal TotalDiscount { get; set; }
     public decimal LineDiscountPercent { get; set; }
     public decimal LineDiscountAmount { get; set; }

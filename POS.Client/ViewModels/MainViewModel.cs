@@ -31,6 +31,12 @@ public partial class MainViewModel : BaseViewModel
     public bool CanParties  => _permissions.HasModule(AppModules.Parties);
     public bool CanBarcode   => _permissions.HasModule(AppModules.Products);
     public bool CanReports  => _permissions.HasModule(AppModules.Sales);
+    // ── Reports dropdown sub-item access ─────────────────────────────────────────
+    public bool CanSalesReport     => _permissions.HasModule(AppModules.Sales);
+    public bool CanPurchaseReport  => _permissions.HasModule(AppModules.Purchases);
+    public bool CanFranchiseReport => _permissions.HasModule(AppModules.Sales);
+    // The "Reports" button shows if any report is accessible.
+    public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport;
     // Dead Stock — top-level navbar entry (separate damaged/returns bucket).
     public bool CanDeadStock => _permissions.HasModule(AppModules.DeadStock);
 
@@ -144,6 +150,10 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanParties));
         OnPropertyChanged(nameof(CanBarcode));
         OnPropertyChanged(nameof(CanReports));
+        OnPropertyChanged(nameof(CanReportsMenu));
+        OnPropertyChanged(nameof(CanSalesReport));
+        OnPropertyChanged(nameof(CanPurchaseReport));
+        OnPropertyChanged(nameof(CanFranchiseReport));
         OnPropertyChanged(nameof(CanDeadStock));
         OnPropertyChanged(nameof(CanMenu));
         OnPropertyChanged(nameof(CanSale));
@@ -182,6 +192,9 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToParties() => _navigationService.NavigateTo("Parties");
     [RelayCommand] public void NavigateToNewParty() => _navigationService.NavigateTo("NewParty");
     [RelayCommand] public void NavigateToReports() => _navigationService.NavigateTo("Reports");
+    [RelayCommand] public void NavigateToSalesReport() => _navigationService.NavigateTo("SalesReport");
+    [RelayCommand] public void NavigateToPurchaseReport() => _navigationService.NavigateTo("PurchaseReport");
+    [RelayCommand] public void NavigateToFranchiseReport() => _navigationService.NavigateTo("FranchiseReport");
     [RelayCommand] public void NavigateToDeadStock() => _navigationService.NavigateTo("DeadStock");
     [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("BusinessSettings");
 

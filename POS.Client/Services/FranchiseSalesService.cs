@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -62,6 +63,19 @@ public class FranchiseSalesService : IFranchiseSalesService
             url += $"&storeId={Uri.EscapeDataString(storeId)}";
         var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<FranchiseSaleListItem>>(url);
         return resp?.Data ?? [];
+    }
+
+    public async Task<PagedResponse<FranchiseSaleListItem>> GetReportAsync(ReportQuery query)
+    {
+        var url  = "franchise-sales".AppendCommonFilters(query, "dateFrom", "dateTo");
+        var resp = await _http.GetWithFyAsync<PaginatedApiResponse<FranchiseSaleListItem>>(url, query.FinancialYearId);
+        return new PagedResponse<FranchiseSaleListItem>
+        {
+            Items      = resp?.Data ?? new List<FranchiseSaleListItem>(),
+            TotalCount = resp?.Pagination?.Total ?? (resp?.Data?.Count ?? 0),
+            Page       = resp?.Pagination?.Page  ?? query.Page,
+            PageSize   = resp?.Pagination?.Limit ?? query.PageSize,
+        };
     }
 
     // Parses the response, unwrapping the server's validation payload on failure so

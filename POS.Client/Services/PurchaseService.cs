@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -66,6 +67,7 @@ file class PurchaseListItemDto
     [JsonPropertyName("gstStateType")]    public string GstStateType    { get; set; } = string.Empty;
     [JsonPropertyName("refBillPerson")]   public string RefBillPerson   { get; set; } = string.Empty;
     [JsonPropertyName("refBillNo")]       public string RefBillNo       { get; set; } = string.Empty;
+    [JsonPropertyName("storeId")]         public NamedRef? Store        { get; set; }
     [JsonPropertyName("summary")]         public PurchaseSummaryDto Summary { get; set; } = new();
 }
 
@@ -79,6 +81,7 @@ file class PurchaseSummaryDto
     [JsonPropertyName("freightCharges")]        public decimal FreightCharges        { get; set; }
     [JsonPropertyName("roundOff")]              public decimal RoundOff              { get; set; }
     [JsonPropertyName("finalAmount")]           public decimal FinalAmount           { get; set; }
+    [JsonPropertyName("grandTotal")]            public decimal GrandTotal            { get; set; }
 }
 
 // ── Purchase detail API response (sendSuccess: { success, data:{...,items:[]} }) ──
@@ -194,12 +197,13 @@ public class PurchaseService : IPurchaseService
             RefBillPerson   = d.RefBillPerson,
             RefBillNo       = d.RefBillNo,
             TaxableAmount   = d.Summary.TaxableAmount,
+            GstAmount       = d.Summary.GstAmount,
             TotalDiscount   = d.Summary.DiscountAmount + d.Summary.OverallDiscountAmount,
             LineDiscountPercent = d.Summary.OverallDiscountPercent,
             LineDiscountAmount  = d.Summary.OverallDiscountAmount,
             FreightCharges  = d.Summary.FreightCharges,
             RoundOff        = d.Summary.RoundOff,
-            GrandTotal      = d.Summary.FinalAmount,
+            GrandTotal      = d.Summary.GrandTotal > 0 ? d.Summary.GrandTotal : d.Summary.FinalAmount,
             Items = d.Items.Select((it, idx) => new PurchaseInvoiceItem
             {
                 No              = idx + 1,
@@ -261,10 +265,68 @@ public class PurchaseService : IPurchaseService
         };
     }
 
+    public async Task<PagedResponse<PurchaseInvoice>> GetReportAsync(ReportQuery query)
+    {
+        // Purchase list reads startDate/endDate (timestamped) and matches `search`
+        // against the reference (bill) number. Store scope is enforced server-side
+        // from the caller's token; the storeId filter is honoured for super admins.
+        var url   = "purchases".AppendCommonFilters(query, "startDate", "endDate", dateWithTime: true);
+        var resp  = await _http.GetWithFyAsync<PurchaseListResponse>(url, query.FinancialYearId);
+        var items = (resp?.Data ?? new List<PurchaseListItemDto>()).Select(d => new PurchaseInvoice
+        {
+            Id               = d.Id,
+            BillNo           = d.ReferenceNumber,
+            BillDate         = d.BillDate.ToLocalTime(),
+            BillType         = string.Equals(d.PaymentMethod, "credit", StringComparison.OrdinalIgnoreCase) ? "Credit" : "Cash",
+            Status           = string.IsNullOrEmpty(d.Status) ? "confirmed" : d.Status,
+            StateType        = string.IsNullOrEmpty(d.GstStateType) ? "Within State" : d.GstStateType,
+            SupplierName     = d.SupplierName,
+            SupplierMobile   = d.SupplierMobile,
+            SupplierGstin    = d.SupplierGstin,
+            RefBillPerson    = d.RefBillPerson,
+            RefBillNo        = d.RefBillNo,
+            StoreDisplayName = d.Store?.Name ?? "Central (Warehouse)",
+            TaxableAmount    = d.Summary.TaxableAmount,
+            GstAmount        = d.Summary.GstAmount,
+            TotalDiscount    = d.Summary.DiscountAmount + d.Summary.OverallDiscountAmount,
+            FreightCharges   = d.Summary.FreightCharges,
+            RoundOff         = d.Summary.RoundOff,
+            GrandTotal       = d.Summary.GrandTotal > 0 ? d.Summary.GrandTotal : d.Summary.FinalAmount,
+        }).ToList();
+
+        return new PagedResponse<PurchaseInvoice>
+        {
+            Items      = items,
+            TotalCount = resp?.Pagination?.Total ?? items.Count,
+            Page       = resp?.Pagination?.Page  ?? query.Page,
+            PageSize   = resp?.Pagination?.Limit ?? query.PageSize,
+        };
+    }
+
     public async Task<ApiResponse<PurchaseInvoice>> UpdateAsync(PurchaseInvoice invoice)
     {
         var resp = await _http.PutAsJsonAsync($"purchases/{invoice.Id}", invoice);
         return await resp.Content.ReadFromJsonAsync<ApiResponse<PurchaseInvoice>>() ?? new ApiResponse<PurchaseInvoice> { Success = false };
+    }
+
+    public async Task<ApiResponse<object>> CancelAsync(string id)
+    {
+        var resp = await _http.PostAsync($"purchases/{Uri.EscapeDataString(id)}/cancel", null);
+        if (!resp.IsSuccessStatusCode)
+        {
+            var raw = await resp.Content.ReadAsStringAsync();
+            string message = $"Server returned {(int)resp.StatusCode}.";
+            try
+            {
+                var err = System.Text.Json.JsonSerializer.Deserialize<ApiResponse<object>>(raw);
+                if (!string.IsNullOrWhiteSpace(err?.Message)) message = err!.Message;
+            }
+            catch { /* non-JSON body */ }
+            return new ApiResponse<object> { Success = false, Message = message, StatusCode = (int)resp.StatusCode };
+        }
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<object>>();
+        if (parsed != null) { parsed.Success = true; return parsed; }
+        return new ApiResponse<object> { Success = true, StatusCode = (int)resp.StatusCode };
     }
 
     public async Task<List<Supplier>> SearchSuppliersAsync(string query)

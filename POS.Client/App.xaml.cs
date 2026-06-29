@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
+using POS.Client.ViewModels.Reports;
 using POS.Client.Views;
 using POS.Client.Views.Auth;
 using POS.Client.Views.Cash;
@@ -14,6 +15,7 @@ using POS.Client.Views.Inventory;
 using POS.Client.Views.Parties;
 using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
+using POS.Client.Views.Reports;
 using POS.Client.Views.Sales;
 using POS.Client.Views.Settings;
 using POS.Client.Views.Staff;
@@ -183,6 +185,9 @@ public partial class App : Application
         services.AddTransient<CashSessionViewModel>();
         services.AddTransient<CashExchangeViewModel>();
         services.AddTransient<DeadStockViewModel>();
+        services.AddTransient<SalesReportViewModel>();
+        services.AddTransient<PurchaseReportViewModel>();
+        services.AddTransient<FranchiseReportViewModel>();
 
         // Views
         services.AddSingleton<MainWindow>();
@@ -212,6 +217,9 @@ public partial class App : Application
         services.AddTransient<CashSessionView>();
         services.AddTransient<CashExchangeView>();
         services.AddTransient<DeadStockView>();
+        services.AddTransient<SalesReportView>();
+        services.AddTransient<PurchaseReportView>();
+        services.AddTransient<FranchiseReportView>();
 
         services.AddSingleton<IServiceProvider>(sp => sp);
     }

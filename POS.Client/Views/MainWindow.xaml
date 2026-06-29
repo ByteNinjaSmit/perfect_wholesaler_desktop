@@ -196,9 +196,6 @@
                 <!-- Menu items -->
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dashboard"
                         Command="{Binding NavigateToDashboardCommand}"/>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="🗑 Dead Stock"
-                        Command="{Binding NavigateToDeadStockCommand}"
-                        Visibility="{Binding CanDeadStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"
                       Visibility="{Binding CanMenu, Converter={StaticResource BoolToVisibilityConverter}}">
                     <MenuItem Header="Menu" Style="{StaticResource SpeedTopMenuItemStyle}">
@@ -261,6 +258,9 @@
                                   Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
                 </Menu>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dead Stock"
+                        Command="{Binding NavigateToDeadStockCommand}"
+                        Visibility="{Binding CanDeadStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"
                       Visibility="{Binding CanCashManagement, Converter={StaticResource BoolToVisibilityConverter}}">
                     <MenuItem Header="Cash Management" Style="{StaticResource SpeedTopMenuItemStyle}">
@@ -279,9 +279,21 @@
                                   Visibility="{Binding CanCashAdvances, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
                 </Menu>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Reports"
-                        Command="{Binding NavigateToReportsCommand}"
-                        Visibility="{Binding CanReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <Menu Style="{StaticResource SpeedNavMenuStyle}"
+                      Visibility="{Binding CanReportsMenu, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <MenuItem Header="Reports" Style="{StaticResource SpeedTopMenuItemStyle}">
+                        <MenuItem Header="🧾  Sales List (All)" FontWeight="Bold"
+                                  Command="{Binding NavigateToSalesReportCommand}"
+                                  Visibility="{Binding CanSalesReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="📥  Purchase List" FontWeight="Bold"
+                                  Command="{Binding NavigateToPurchaseReportCommand}"
+                                  Visibility="{Binding CanPurchaseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="🏪  Franchise Sale List" FontWeight="Bold"
+                                  Command="{Binding NavigateToFranchiseReportCommand}"
+                                  Visibility="{Binding CanFranchiseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    </MenuItem>
+                </Menu>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"
                       Visibility="{Binding CanSettings, Converter={StaticResource BoolToVisibilityConverter}}">
                     <MenuItem Header="Settings" Style="{StaticResource SpeedTopMenuItemStyle}">

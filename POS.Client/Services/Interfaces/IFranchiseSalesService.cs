@@ -11,4 +11,7 @@ public interface IFranchiseSalesService
     Task<ApiResponse<FranchiseSaleCreateResult>> CancelAsync(string id);
     Task<string> GetNextBillNoAsync();
     Task<List<FranchiseSaleListItem>> GetTodayListAsync(string? storeId = null);
+
+    /// <summary>Franchise Sale List report — filtered/paged list scoped to the chosen financial year.</summary>
+    Task<PagedResponse<FranchiseSaleListItem>> GetReportAsync(ReportQuery query);
 }
