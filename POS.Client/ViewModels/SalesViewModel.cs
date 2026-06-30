@@ -868,6 +868,9 @@ public partial class SalesViewModel : BaseViewModel
     public async Task SaveAndPrintAsync()
     {
         if (InvoiceItems.Count == 0) { MessageBox.Show("Add at least one product before saving.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        // Estimate = quotation only: no payment, no inventory, no profit. Skip the
+        // payment dialog entirely and save straight away.
+        if (BillType == "Estimate") { await SaveCoreAsync(triggerPrint: true); return; }
         var result = ShowPaymentSplitDialog?.Invoke(GrandTotal, true);
         if (result == null) return;
         await SaveCoreAsync(triggerPrint: true, paymentResult: result);
@@ -877,6 +880,9 @@ public partial class SalesViewModel : BaseViewModel
     public async Task SaveAsync()
     {
         if (InvoiceItems.Count == 0) { MessageBox.Show("Add at least one product before saving.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        // Estimate = quotation only: no payment, no inventory, no profit. Skip the
+        // payment dialog entirely and save straight away.
+        if (BillType == "Estimate") { await SaveCoreAsync(triggerPrint: false); return; }
         var result = ShowPaymentSplitDialog?.Invoke(GrandTotal, false);
         if (result == null) return;
         await SaveCoreAsync(triggerPrint: false, paymentResult: result);
@@ -1001,13 +1007,19 @@ public partial class SalesViewModel : BaseViewModel
             // Primary method = first leg (mirrors server). Default cash when nothing paid.
             paymentMethod = paymentSplits.FirstOrDefault()?.Method ?? "cash";
         }
+        else if (BillType == "Estimate")
+        {
+            // Estimate carries no payment (server also forces this).
+            paidAmount    = 0m;
+            paymentMethod = "cash";
+        }
         else
         {
             paidAmount    = ReceivedAmount;
             paymentMethod = BillType.ToLower() switch { "credit" => "credit", "upi" => "upi", _ => "cash" };
         }
 
-        decimal returnAmount = Math.Max(0, GrandTotal - paidAmount);
+        decimal returnAmount = BillType == "Estimate" ? 0m : Math.Max(0, GrandTotal - paidAmount);
         decimal subTotal     = InvoiceItems.Sum(i => i.TotalAmount);
         decimal lineDiscAmt  = LineDiscountAmount;
 

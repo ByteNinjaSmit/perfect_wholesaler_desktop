@@ -14,14 +14,15 @@ public partial class PaymentSplitDialog : Window
     private readonly decimal _grandTotal;
     private readonly ICashBankService? _cashBankService;
     private readonly string? _storeId;
-    private readonly bool _defaultToCredit;
+    private readonly string _billType;
     private bool _suppressUpdate;
 
     public PaymentSplitResult? Result { get; private set; }
 
     // ERP sales settle in two tenders only: Cash and UPI.
-    private const string CashMethodName = "Cash";
-    private const string UpiMethodName  = "UPI";
+    private const string CashMethodName   = "Cash";
+    private const string UpiMethodName    = "UPI";
+    private const string CreditMethodName = "Credit";
 
     private static readonly List<string> PrintTemplates = new()
     {
@@ -35,23 +36,27 @@ public partial class PaymentSplitDialog : Window
         bool triggerPrint = false,
         ICashBankService? cashBankService = null,
         string? storeId = null,
-        bool defaultToCredit = false)
+        string? billType = null)
     {
         InitializeComponent();
         _grandTotal      = grandTotal;
         _cashBankService = cashBankService;
         _storeId         = storeId;
-        _defaultToCredit = defaultToCredit;
+        _billType        = string.IsNullOrWhiteSpace(billType) ? CashMethodName : billType;
 
         PrintTemplateCombo.ItemsSource = PrintTemplates;
         PrintTemplateCombo.SelectedIndex = 0;
 
-        // Credit bill type → the full amount stays unpaid (on customer account);
-        // otherwise the bill is treated as fully received in cash by default.
+        // Prefill the full bill amount into the tender that matches the selected
+        // bill type: UPI → UPI box, Credit → Credit box (unpaid on customer
+        // account), Cash (default) → Cash box. The user can still re-split.
+        bool isUpi    = string.Equals(_billType, UpiMethodName,  System.StringComparison.OrdinalIgnoreCase);
+        bool isCredit = string.Equals(_billType, CreditMethodName, System.StringComparison.OrdinalIgnoreCase);
+
         _suppressUpdate = true;
-        CashAmountBox.Text        = (defaultToCredit ? 0m : grandTotal).ToString("F2");
-        BankAmountBox.Text        = "0.00";
-        CreditAmountBox.Text      = (defaultToCredit ? grandTotal : 0m).ToString("F2");
+        CashAmountBox.Text        = (isUpi || isCredit ? 0m : grandTotal).ToString("F2");
+        BankAmountBox.Text        = (isUpi ? grandTotal : 0m).ToString("F2");
+        CreditAmountBox.Text      = (isCredit ? grandTotal : 0m).ToString("F2");
         PrintCountBox.Text        = "1";
         PrintTemplateNameBox.Text = PrintTemplates[0].Replace(".rpt", string.Empty);
         _suppressUpdate = false;
@@ -66,7 +71,7 @@ public partial class PaymentSplitDialog : Window
 
         Loaded += async (_, _) =>
         {
-            var focusBox = _defaultToCredit ? CreditAmountBox : CashAmountBox;
+            var focusBox = isUpi ? BankAmountBox : isCredit ? CreditAmountBox : CashAmountBox;
             focusBox.Focus();
             focusBox.SelectAll();
             await LoadAccountsAsync();

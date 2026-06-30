@@ -54,7 +54,7 @@ public partial class FranchiseSalesView : UserControl
             var cashBankService = _serviceProvider.GetService<ICashBankService>();
             // Franchise sale settles into the central (warehouse) account — no store scope.
             var dialog = new PaymentSplitDialog(grandTotal, triggerPrint, cashBankService, null,
-                defaultToCredit: viewModel.BillType == "Credit");
+                billType: viewModel.BillType);
             return ShowOwnedDialog(dialog) == true ? dialog.Result : null;
         };
 
