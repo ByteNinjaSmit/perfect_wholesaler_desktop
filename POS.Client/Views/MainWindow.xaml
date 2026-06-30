@@ -292,6 +292,10 @@
                         <MenuItem Header="🏪  Franchise Sale List" FontWeight="Bold"
                                   Command="{Binding NavigateToFranchiseReportCommand}"
                                   Visibility="{Binding CanFranchiseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="📈  Profit Report" FontWeight="Bold"
+                                  Command="{Binding NavigateToProfitReportCommand}"
+                                  Visibility="{Binding CanProfitReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
                 </Menu>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"

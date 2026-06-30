@@ -1,0 +1,184 @@
+<UserControl x:Class="POS.Client.Views.Reports.ProfitReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:reports="clr-namespace:POS.Client.Views.Reports"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+             Background="{StaticResource SpeedWindowBgBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Title -->
+        <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" Text="Profit Report"
+                           FontFamily="{StaticResource AppFont}" FontSize="15" FontWeight="Bold"
+                           Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                           Foreground="#E3F2FD" FontSize="12" FontFamily="{StaticResource AppFont}"
+                           Text="{Binding StatusMessage}"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Filter bar (FY + date range + store scope; status/type/search hidden) -->
+        <reports:ReportFilterBar Grid.Row="1"/>
+
+        <!-- Summary cards: Company / Warehouse / per-store -->
+        <Border Grid.Row="2" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+            <ItemsControl ItemsSource="{Binding Cards}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="230" Margin="0,0,10,8" CornerRadius="4" Padding="12,10"
+                                Background="{StaticResource WhiteBrush}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsTotal}" Value="True">
+                                            <Setter Property="Background" Value="#0D2A4A"/>
+                                            <Setter Property="BorderBrush" Value="#0D2A4A"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" FontFamily="{StaticResource AppFont}"
+                                           FontSize="13" FontWeight="Bold">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="#1A2330"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsTotal}" Value="True">
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding Subtitle}" FontFamily="{StaticResource AppFont}"
+                                           FontSize="11" Margin="0,1,0,8">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="#7A8699"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsTotal}" Value="True">
+                                                    <Setter Property="Foreground" Value="#9FB6D1"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <TextBlock FontFamily="{StaticResource AppFont}" FontSize="20" FontWeight="Bold">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="#1B8A4B"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsTotal}" Value="True">
+                                                    <Setter Property="Foreground" Value="#5FE39A"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                    <Run Text="₹ "/><Run Text="{Binding Profit, StringFormat=N2}"/>
+                                </TextBlock>
+
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Revenue" FontSize="11"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Revenue, StringFormat=N2}" FontSize="11" FontWeight="SemiBold"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Cost" FontSize="11"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Cost, StringFormat=N2}" FontSize="11" FontWeight="SemiBold"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Margin" FontSize="11"/>
+                                    <TextBlock Grid.Row="2" Grid.Column="1" FontSize="11" FontWeight="SemiBold">
+                                        <Run Text="{Binding MarginPct, StringFormat=N1}"/><Run Text=" %"/>
+                                    </TextBlock>
+                                    <Grid.Resources>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+                                            <Setter Property="Foreground" Value="#3A4658"/>
+                                            <Setter Property="Margin" Value="0,1"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsTotal}" Value="True">
+                                                    <Setter Property="Foreground" Value="#D6E2F0"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Grid.Resources>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <!-- Per-product profit drilldown -->
+        <DataGrid Grid.Row="3" Margin="10,8,10,4"
+                  Style="{StaticResource POSDataGridStyle}"
+                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                  ItemsSource="{Binding ProductRows}" IsReadOnly="True">
+            <DataGrid.Resources>
+                <!-- Numeric cells: right-aligned with trailing padding so they sit cleanly under the header. -->
+                <Style x:Key="NumCell" TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                    <Setter Property="Padding" Value="0,0,12,0"/>
+                </Style>
+                <Style x:Key="NumCellBold" TargetType="TextBlock" BasedOn="{StaticResource NumCell}">
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </Style>
+                <Style x:Key="CenterCell" TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                </Style>
+            </DataGrid.Resources>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Product" Binding="{Binding Name}" Width="2*" MinWidth="200"/>
+                <DataGridTextColumn Header="Qty Sold" Binding="{Binding QtySold, StringFormat=N0}" Width="110"
+                                    ElementStyle="{StaticResource CenterCell}"/>
+                <DataGridTextColumn Header="Revenue" Binding="{Binding Revenue, StringFormat=N2}" Width="150"
+                                    ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Cost" Binding="{Binding Cost, StringFormat=N2}" Width="150"
+                                    ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Profit" Binding="{Binding Profit, StringFormat=N2}" Width="150"
+                                    ElementStyle="{StaticResource NumCellBold}"/>
+                <DataGridTextColumn Header="Margin %" Binding="{Binding MarginPct, StringFormat=N1}" Width="*" MinWidth="100"
+                                    ElementStyle="{StaticResource NumCell}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Footer -->
+        <Border Grid.Row="4" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
+                           FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
+                    <Run Text="Net Profit (selected scope): ₹ "/><Run Text="{Binding ResultTotal, StringFormat=N2}"/>
+                </TextBlock>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                           FontFamily="{StaticResource AppFont}" FontSize="11" Foreground="#7A8699"
+                           Text="Batch-cost (FIFO) based · net of GST · net of returns"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

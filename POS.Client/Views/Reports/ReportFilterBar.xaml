@@ -55,7 +55,8 @@
                 </StackPanel>
 
                 <!-- Status -->
-                <StackPanel Margin="0,0,14,6">
+                <StackPanel Margin="0,0,14,6"
+                            Visibility="{Binding ShowStatusFilter, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock Text="Status" Style="{StaticResource LabelStyle}"/>
                     <ComboBox Width="140" Style="{StaticResource ComboBoxStyle}"
                               ItemsSource="{Binding StatusOptions}"
@@ -82,7 +83,8 @@
                 </StackPanel>
 
                 <!-- Search -->
-                <StackPanel Margin="0,0,14,6">
+                <StackPanel Margin="0,0,14,6"
+                            Visibility="{Binding ShowSearch, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock Text="Search" Style="{StaticResource LabelStyle}"/>
                     <TextBox Width="200" Style="{StaticResource InputStyle}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}">

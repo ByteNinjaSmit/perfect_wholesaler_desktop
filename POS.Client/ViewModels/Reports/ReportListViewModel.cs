@@ -86,6 +86,12 @@ public abstract partial class ReportListViewModel : BaseViewModel
     /// <summary>Override to false on reports that don't filter by bill type / payment (e.g. purchase).</summary>
     public virtual bool ShowTypeFilters => true;
 
+    /// <summary>Override to false on summary reports that have no status filter (e.g. profit).</summary>
+    public virtual bool ShowStatusFilter => true;
+
+    /// <summary>Override to false on reports with no free-text search (e.g. profit).</summary>
+    public virtual bool ShowSearch => true;
+
     // ── Pagination ─────────────────────────────────────────────
     [ObservableProperty] private int _page = 1;
     [ObservableProperty] private int _pageSize = 50;

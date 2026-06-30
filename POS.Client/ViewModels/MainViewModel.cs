@@ -35,8 +35,10 @@ public partial class MainViewModel : BaseViewModel
     public bool CanSalesReport     => _permissions.HasModule(AppModules.Sales);
     public bool CanPurchaseReport  => _permissions.HasModule(AppModules.Purchases);
     public bool CanFranchiseReport => _permissions.HasModule(AppModules.Sales);
+    // Profit report — same gate as sales; store-scoped users see only their own store (enforced server-side).
+    public bool CanProfitReport    => _permissions.HasModule(AppModules.Sales);
     // The "Reports" button shows if any report is accessible.
-    public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport;
+    public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanProfitReport;
     // Dead Stock — top-level navbar entry (separate damaged/returns bucket).
     public bool CanDeadStock => _permissions.HasModule(AppModules.DeadStock);
 
@@ -154,6 +156,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanSalesReport));
         OnPropertyChanged(nameof(CanPurchaseReport));
         OnPropertyChanged(nameof(CanFranchiseReport));
+        OnPropertyChanged(nameof(CanProfitReport));
         OnPropertyChanged(nameof(CanDeadStock));
         OnPropertyChanged(nameof(CanMenu));
         OnPropertyChanged(nameof(CanSale));
@@ -195,6 +198,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToSalesReport() => _navigationService.NavigateTo("SalesReport");
     [RelayCommand] public void NavigateToPurchaseReport() => _navigationService.NavigateTo("PurchaseReport");
     [RelayCommand] public void NavigateToFranchiseReport() => _navigationService.NavigateTo("FranchiseReport");
+    [RelayCommand] public void NavigateToProfitReport() => _navigationService.NavigateTo("ProfitReport");
     [RelayCommand] public void NavigateToDeadStock() => _navigationService.NavigateTo("DeadStock");
     [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("BusinessSettings");
 

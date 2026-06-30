@@ -155,6 +155,7 @@ public partial class App : Application
         services.AddTransient<IStaffIncentiveService, StaffIncentiveService>();
         services.AddTransient<ICashAdvanceService, CashAdvanceService>();
         services.AddTransient<IDeadStockService, DeadStockService>();
+        services.AddTransient<IProfitReportService, ProfitReportService>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();
@@ -188,6 +189,7 @@ public partial class App : Application
         services.AddTransient<SalesReportViewModel>();
         services.AddTransient<PurchaseReportViewModel>();
         services.AddTransient<FranchiseReportViewModel>();
+        services.AddTransient<ProfitReportViewModel>();
 
         // Views
         services.AddSingleton<MainWindow>();
@@ -220,6 +222,7 @@ public partial class App : Application
         services.AddTransient<SalesReportView>();
         services.AddTransient<PurchaseReportView>();
         services.AddTransient<FranchiseReportView>();
+        services.AddTransient<ProfitReportView>();
 
         services.AddSingleton<IServiceProvider>(sp => sp);
     }
