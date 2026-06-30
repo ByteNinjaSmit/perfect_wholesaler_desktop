@@ -66,6 +66,10 @@ public class StoreRequest
     // null => central / unassigned. Server accepts null or 24-hex id.
     [JsonPropertyName("managerId")]
     public string? ManagerId { get; set; }
+
+    // 'company' = own retail store · 'franchise' = billed at wholesale via franchise sales.
+    [JsonPropertyName("storeType")]
+    public string StoreType { get; set; } = "company";
 }
 
 // ── User ───────────────────────────────────────────────────────────────────

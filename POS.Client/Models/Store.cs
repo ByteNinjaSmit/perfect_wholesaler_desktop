@@ -21,6 +21,12 @@ public class Store
     [JsonPropertyName("managerId")]
     public PopulatedRef? Manager { get; set; }
 
+    [JsonPropertyName("storeType")]
+    public string StoreType { get; set; } = "company";
+
+    [JsonIgnore]
+    public bool IsFranchise => string.Equals(StoreType, "franchise", StringComparison.OrdinalIgnoreCase);
+
     [JsonPropertyName("isActive")]
     public bool IsActive { get; set; } = true;
 

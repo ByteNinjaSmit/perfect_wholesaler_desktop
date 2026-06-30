@@ -110,6 +110,10 @@
                                   ItemsSource="{Binding Managers}" SelectedItem="{Binding SelectedManager}"
                                   DisplayMemberPath="Name"/>
 
+                        <TextBlock Text="Store Type" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                        <CheckBox Style="{StaticResource SetCheck}" IsChecked="{Binding IsFranchise}"
+                                  Content="Franchise store (billed at wholesale)"/>
+
                         <TextBlock Text="Full Address" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
                         <TextBox Style="{StaticResource SetInput}" Height="50" TextWrapping="Wrap" AcceptsReturn="True"
                                  VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"

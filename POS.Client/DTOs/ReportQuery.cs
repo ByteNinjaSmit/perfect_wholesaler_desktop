@@ -28,6 +28,12 @@ public class ReportQuery
     /// <summary>Store scope. Forced to the user's own store for store-scoped roles.</summary>
     public string? StoreId { get; set; }
 
+    /// <summary>Report scope: warehouse | store | franchise | all_stores | company. Honoured for super admins.</summary>
+    public string? Scope { get; set; }
+
+    /// <summary>Optional product filter (analytics reports). Resolved id; null = all products.</summary>
+    public string? ProductId { get; set; }
+
     /// <summary>Selected financial year id — sent as the X-Financial-Year-Id header.</summary>
     public string? FinancialYearId { get; set; }
 

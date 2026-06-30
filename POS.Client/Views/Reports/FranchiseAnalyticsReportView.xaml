@@ -1,0 +1,65 @@
+<UserControl x:Class="POS.Client.Views.Reports.FranchiseAnalyticsReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:reports="clr-namespace:POS.Client.Views.Reports"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+             Background="{StaticResource SpeedWindowBgBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" Text="Franchise Report"
+                           FontFamily="{StaticResource AppFont}" FontSize="15" FontWeight="Bold"
+                           Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#E3F2FD"
+                           FontSize="12" FontFamily="{StaticResource AppFont}" Text="{Binding StatusMessage}"/>
+            </DockPanel>
+        </Border>
+
+        <reports:ReportFilterBar Grid.Row="1"/>
+
+        <DataGrid Grid.Row="2" Margin="10,8,10,4"
+                  Style="{StaticResource POSDataGridStyle}"
+                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                  ItemsSource="{Binding Rows}" IsReadOnly="True">
+            <DataGrid.Resources>
+                <Style x:Key="NumCell" TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                    <Setter Property="Padding" Value="0,0,12,0"/>
+                </Style>
+                <Style x:Key="NumCellBold" TargetType="TextBlock" BasedOn="{StaticResource NumCell}">
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </Style>
+            </DataGrid.Resources>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Franchise" Binding="{Binding Name}" Width="2*" MinWidth="200"/>
+                <DataGridTextColumn Header="Sales" Binding="{Binding Sales, StringFormat=N2}" Width="140" ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Purchase" Binding="{Binding Purchase, StringFormat=N2}" Width="140" ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Outstanding" Binding="{Binding Outstanding, StringFormat=N2}" Width="140" ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Profit" Binding="{Binding Profit, StringFormat=N2}" Width="140" ElementStyle="{StaticResource NumCellBold}"/>
+                <DataGridTextColumn Header="Margin %" Binding="{Binding MarginPct, StringFormat=N1}" Width="*" MinWidth="100" ElementStyle="{StaticResource NumCell}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Border Grid.Row="3" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
+                           FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
+                    <Run Text="Total Franchise Profit: ₹ "/><Run Text="{Binding ResultTotal, StringFormat=N2}"/>
+                </TextBlock>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                           FontFamily="{StaticResource AppFont}" FontSize="11" Foreground="#7A8699"
+                           Text="Sales = retail · Purchase = wholesale from warehouse"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

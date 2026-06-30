@@ -29,7 +29,8 @@ public partial class ProfitReportViewModel : ReportListViewModel
 
     protected override string ModuleKey => AppModules.Sales;
 
-    // Profit has no status / bill-type / payment / search filters.
+    // Profit has no status / bill-type / payment / search filters, but is scope-aware.
+    public override bool SupportsScope => true;
     public override bool ShowTypeFilters => false;
     public override bool ShowStatusFilter => false;
     public override bool ShowSearch => false;

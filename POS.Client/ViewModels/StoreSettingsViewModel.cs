@@ -27,6 +27,7 @@ public partial class StoreSettingsViewModel : BaseViewModel
     [ObservableProperty] private string _pincode     = string.Empty;
     [ObservableProperty] private string _fullAddress = string.Empty;
     [ObservableProperty] private AppUser? _selectedManager;
+    [ObservableProperty] private bool   _isFranchise;
     [ObservableProperty] private bool   _isActive    = true;
 
     // ── List / search / pagination ────────────────────────────────────
@@ -120,6 +121,7 @@ public partial class StoreSettingsViewModel : BaseViewModel
         City        = store.Address?.City ?? string.Empty;
         Pincode     = store.Address?.Pincode ?? string.Empty;
         FullAddress = store.Address?.FullAddress ?? string.Empty;
+        IsFranchise = store.IsFranchise;
         IsActive    = store.IsActive;
         SelectedManager = store.Manager != null && store.Manager.HasValue
             ? Managers.FirstOrDefault(m => m.Id == store.Manager.Id)
@@ -139,6 +141,7 @@ public partial class StoreSettingsViewModel : BaseViewModel
         City            = string.Empty;
         Pincode         = string.Empty;
         FullAddress     = string.Empty;
+        IsFranchise     = false;
         IsActive        = true;
         SelectedManager = Managers.FirstOrDefault(m => m.Id == string.Empty);
         ClearError();
@@ -226,5 +229,6 @@ public partial class StoreSettingsViewModel : BaseViewModel
             Email = string.IsNullOrWhiteSpace(Email) ? null : Email.Trim(),
         },
         ManagerId = string.IsNullOrWhiteSpace(SelectedManager?.Id) ? null : SelectedManager!.Id,
+        StoreType = IsFranchise ? "franchise" : "company",
     };
 }

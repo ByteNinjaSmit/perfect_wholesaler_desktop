@@ -37,8 +37,13 @@ public partial class MainViewModel : BaseViewModel
     public bool CanFranchiseReport => _permissions.HasModule(AppModules.Sales);
     // Profit report — same gate as sales; store-scoped users see only their own store (enforced server-side).
     public bool CanProfitReport    => _permissions.HasModule(AppModules.Sales);
+    public bool CanProductSalesReport    => _permissions.HasModule(AppModules.Sales);
+    public bool CanProductPurchaseReport => _permissions.HasModule(AppModules.Purchases);
+    public bool CanTransferReport        => _permissions.HasModule(AppModules.Transfers);
+    public bool CanFranchiseAnalytics    => _permissions.HasModule(AppModules.Sales);
     // The "Reports" button shows if any report is accessible.
-    public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanProfitReport;
+    public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanProfitReport
+                                  || CanProductSalesReport || CanProductPurchaseReport || CanTransferReport || CanFranchiseAnalytics;
     // Dead Stock — top-level navbar entry (separate damaged/returns bucket).
     public bool CanDeadStock => _permissions.HasModule(AppModules.DeadStock);
 
@@ -157,6 +162,10 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanPurchaseReport));
         OnPropertyChanged(nameof(CanFranchiseReport));
         OnPropertyChanged(nameof(CanProfitReport));
+        OnPropertyChanged(nameof(CanProductSalesReport));
+        OnPropertyChanged(nameof(CanProductPurchaseReport));
+        OnPropertyChanged(nameof(CanTransferReport));
+        OnPropertyChanged(nameof(CanFranchiseAnalytics));
         OnPropertyChanged(nameof(CanDeadStock));
         OnPropertyChanged(nameof(CanMenu));
         OnPropertyChanged(nameof(CanSale));
@@ -199,6 +208,10 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToPurchaseReport() => _navigationService.NavigateTo("PurchaseReport");
     [RelayCommand] public void NavigateToFranchiseReport() => _navigationService.NavigateTo("FranchiseReport");
     [RelayCommand] public void NavigateToProfitReport() => _navigationService.NavigateTo("ProfitReport");
+    [RelayCommand] public void NavigateToProductSalesReport() => _navigationService.NavigateTo("ProductSalesReport");
+    [RelayCommand] public void NavigateToProductPurchaseReport() => _navigationService.NavigateTo("ProductPurchaseReport");
+    [RelayCommand] public void NavigateToTransferReport() => _navigationService.NavigateTo("TransferReport");
+    [RelayCommand] public void NavigateToFranchiseAnalytics() => _navigationService.NavigateTo("FranchiseAnalytics");
     [RelayCommand] public void NavigateToDeadStock() => _navigationService.NavigateTo("DeadStock");
     [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("BusinessSettings");
 

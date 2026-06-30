@@ -296,6 +296,19 @@
                         <MenuItem Header="📈  Profit Report" FontWeight="Bold"
                                   Command="{Binding NavigateToProfitReportCommand}"
                                   Visibility="{Binding CanProfitReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="📦  Product-wise Sales" FontWeight="Bold"
+                                  Command="{Binding NavigateToProductSalesReportCommand}"
+                                  Visibility="{Binding CanProductSalesReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🧮  Product-wise Purchase" FontWeight="Bold"
+                                  Command="{Binding NavigateToProductPurchaseReportCommand}"
+                                  Visibility="{Binding CanProductPurchaseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="🔁  Transfer Report" FontWeight="Bold"
+                                  Command="{Binding NavigateToTransferReportCommand}"
+                                  Visibility="{Binding CanTransferReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🏬  Franchise Report" FontWeight="Bold"
+                                  Command="{Binding NavigateToFranchiseAnalyticsCommand}"
+                                  Visibility="{Binding CanFranchiseAnalytics, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
                 </Menu>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"

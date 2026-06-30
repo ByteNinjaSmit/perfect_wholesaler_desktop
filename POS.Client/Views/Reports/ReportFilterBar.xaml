@@ -33,6 +33,16 @@
                                 SelectedDate="{Binding DateTo}"/>
                 </StackPanel>
 
+                <!-- Report scope (super admin, scope-aware reports) -->
+                <StackPanel Margin="0,0,14,6"
+                            Visibility="{Binding ShowScopeFilter, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="Scope" Style="{StaticResource LabelStyle}"/>
+                    <ComboBox Width="170" Style="{StaticResource ComboBoxStyle}"
+                              ItemsSource="{Binding ScopeOptions}"
+                              SelectedItem="{Binding SelectedScope}"
+                              DisplayMemberPath="Label"/>
+                </StackPanel>
+
                 <!-- Store scope (super admin) -->
                 <StackPanel Margin="0,0,14,6"
                             Visibility="{Binding ShowStoreFilter, Converter={StaticResource BoolToVisibilityConverter}}">

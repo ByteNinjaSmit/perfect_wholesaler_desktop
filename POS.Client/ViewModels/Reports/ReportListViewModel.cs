@@ -24,6 +24,15 @@ public sealed class StoreOption
     public StoreOption(string id, string name) { Id = id; Name = name; }
 }
 
+/// <summary>One entry of the 5-way report scope selector.</summary>
+public sealed class ScopeOption
+{
+    public string Label { get; init; } = string.Empty;
+    /// <summary>Server value: warehouse | store | franchise | all_stores | company.</summary>
+    public string Value { get; init; } = string.Empty;
+    public ScopeOption(string label, string value) { Label = label; Value = value; }
+}
+
 /// <summary>
 /// Reusable base for the transaction report screens (Sales / Purchase / Franchise).
 /// Centralises the filter bar (date range, financial year, store scope, search,
@@ -62,6 +71,31 @@ public abstract partial class ReportListViewModel : BaseViewModel
     [ObservableProperty] private StoreOption? _selectedStore;
     [ObservableProperty] private bool _showStoreFilter;
     [ObservableProperty] private string _lockedStoreName = string.Empty;
+
+    // ── Report scope selector (5-way) ──────────────────────────
+    /// <summary>Reports opt in to the scope selector by overriding this to true.</summary>
+    public virtual bool SupportsScope => false;
+
+    public ObservableCollection<ScopeOption> ScopeOptions { get; } = new()
+    {
+        new("Entire Company", "company"),
+        new("Warehouse", "warehouse"),
+        new("All Stores", "all_stores"),
+        new("Franchise Stores", "franchise"),
+        new("Individual Store", "store"),
+    };
+    [ObservableProperty] private ScopeOption? _selectedScope;
+
+    /// <summary>Scope combo shows only for a super admin on a scope-aware report.</summary>
+    public bool ShowScopeFilter => Permissions.IsSuperAdmin && SupportsScope;
+
+    // When the scope changes, the Individual-Store picker is shown only for the "store" scope.
+    partial void OnSelectedScopeChanged(ScopeOption? value)
+    {
+        if (SupportsScope && Permissions.IsSuperAdmin)
+            ShowStoreFilter = value?.Value == "store";
+        OnPropertyChanged(nameof(ShowStoreColumn));
+    }
 
     // ── Status / type / payment combos ─────────────────────────
     public ObservableCollection<FilterOption> StatusOptions { get; } = new()
@@ -164,7 +198,10 @@ public abstract partial class ReportListViewModel : BaseViewModel
     {
         if (Permissions.IsSuperAdmin)
         {
-            ShowStoreFilter = true;
+            // Scope-aware reports drive store visibility off the scope combo (Individual
+            // Store only); legacy list reports keep the always-on store combo.
+            SelectedScope ??= ScopeOptions.FirstOrDefault();
+            ShowStoreFilter = !SupportsScope || SelectedScope?.Value == "store";
             try
             {
                 var stores = await _storeService.GetAllAsync();
@@ -210,6 +247,7 @@ public abstract partial class ReportListViewModel : BaseViewModel
         BillType        = ShowTypeFilters ? SelectedBillType?.Value : null,
         PaymentMethod   = ShowTypeFilters ? SelectedPayment?.Value : null,
         StoreId         = EffectiveStoreId,
+        Scope           = SupportsScope ? (SelectedScope?.Value ?? "company") : null,
         FinancialYearId = SelectedFinancialYear?.Id,
         Page            = Page,
         PageSize        = PageSize,
@@ -240,6 +278,7 @@ public abstract partial class ReportListViewModel : BaseViewModel
         SelectedStatus = StatusOptions[0];
         SelectedBillType = BillTypeOptions[0];
         SelectedPayment = PaymentOptions[0];
+        if (SupportsScope) SelectedScope = ScopeOptions.FirstOrDefault();
         if (ShowStoreFilter) SelectedStore = Stores.FirstOrDefault();
         if (SelectedFinancialYear != null) OnSelectedFinancialYearChanged(SelectedFinancialYear);
         Page = 1;
