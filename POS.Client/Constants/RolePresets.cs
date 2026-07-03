@@ -19,6 +19,7 @@ public static class RolePresets
     // Grant helpers keep the preset definitions terse and readable.
     private static PresetPermission Full(string m) => new(m, true, true, true, true);
     private static PresetPermission RW(string m)   => new(m, true, true, true, false);
+    private static PresetPermission RU(string m)   => new(m, false, true, true, false);
     private static PresetPermission RO(string m)   => new(m, false, true, false, false);
 
     public static readonly RolePreset Custom = new("— Custom —", new List<PresetPermission>());
@@ -69,20 +70,26 @@ public static class RolePresets
             RO(AppModules.Returns),
         }),
 
+        // Store Manager — scoped to their own store. Warehouse-domain operations
+        // (Purchase Invoice, Purchase Return, Franchise Sale, Transfer Stock) are
+        // NOT granted; the manager only reads franchise/transfer REPORTS for their
+        // store. No PURCHASES module at all → purchase invoice, purchase return and
+        // purchase reports are hidden. Products are view-only (no new items).
         new("Store Manager", new List<PresetPermission>
         {
-            Full(AppModules.Sales),
-            Full(AppModules.Purchases),
-            Full(AppModules.Parties),
-            Full(AppModules.Products),
-            Full(AppModules.Inventory),
-            Full(AppModules.Transfers),
-            Full(AppModules.Returns),
+            Full(AppModules.Sales),           // sell + cancel own-store sales (customer typed inline on the bill)
+            RW(AppModules.Returns),           // create/edit SALE returns (purchase returns live under PURCHASES)
+            RO(AppModules.Products),          // view items only — cannot create/edit
+            RU(AppModules.Inventory),         // view + adjust own-store stock (no create/delete)
+            RO(AppModules.Transfers),         // Transfer REPORT only — cannot create transfers
+            RO(AppModules.FranchiseSales),    // Franchise REPORT only — cannot raise franchise sales
             RW(AppModules.Payments),
             RW(AppModules.Expenses),
             RO(AppModules.CashBank),
             RO(AppModules.Stores),
             RO(AppModules.Users),
+            // NO Parties module → Suppliers/Customers screen hidden (no purchasing = no
+            // supplier management; sale customers are entered inline, not from Parties).
         }),
 
         new("Read-Only / Auditor", new List<PresetPermission>

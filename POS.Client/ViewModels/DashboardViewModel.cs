@@ -18,15 +18,20 @@ public partial class DashboardViewModel : BaseViewModel
     private readonly IProductService _productService;
 
     // ── Tile / quick-action access (bound to button Visibility) ─────────────────
+    // Document-raising quick actions are gated on CREATE, so a store-scoped role
+    // that only reads reports never sees the Purchase / Franchise / Transfer /
+    // Purchase-Return shortcuts.
     public bool CanSales          => _permissions.HasModule(AppModules.Sales);
     public bool CanProducts       => _permissions.HasModule(AppModules.Products);
     public bool CanInventory      => _permissions.HasModule(AppModules.Inventory);
-    public bool CanPurchase       => _permissions.HasModule(AppModules.Purchases);
+    public bool CanPurchase       => _permissions.CanCreate(AppModules.Purchases);
     public bool CanParties        => _permissions.HasModule(AppModules.Parties);
     public bool CanPayments       => _permissions.HasModule(AppModules.Payments);
     public bool CanReports        => _permissions.HasModule(AppModules.Sales);
-    public bool CanTransfers      => _permissions.HasModule(AppModules.Transfers);
-    public bool CanReturns        => _permissions.HasModule(AppModules.Returns);
+    public bool CanTransfers      => _permissions.CanCreate(AppModules.Transfers);
+    public bool CanReturns        => _permissions.HasModule(AppModules.Returns);        // Sale Return
+    public bool CanFranchiseSale  => _permissions.CanCreate(AppModules.FranchiseSales);
+    public bool CanPurchaseReturn => _permissions.CanCreate(AppModules.Purchases);
 
     [ObservableProperty] private decimal _todaySales;
     [ObservableProperty] private decimal _todayPurchase;

@@ -7,6 +7,7 @@ using POS.Client.ViewModels;
 using POS.Client.Views.Cash;
 using POS.Client.Views.Dashboard;
 using POS.Client.Views.DeadStock;
+using POS.Client.Views.Expenses;
 using POS.Client.Views.FranchiseSales;
 using POS.Client.Views.Inventory;
 using POS.Client.Views.Parties;
@@ -32,12 +33,13 @@ public partial class MainWindow : Window
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["Sales"]          = AppModules.Sales,
-            ["FranchiseSale"]  = AppModules.Sales,
+            ["FranchiseSale"]  = AppModules.FranchiseSales,
             ["Purchase"]       = AppModules.Purchases,
-            ["PurchaseReturn"] = AppModules.Returns,
+            ["PurchaseReturn"] = AppModules.Purchases,
             ["SaleReturn"]     = AppModules.Returns,
             ["Inventory"]      = AppModules.Inventory,
             ["DeadStock"]      = AppModules.DeadStock,
+            ["Expenses"]       = AppModules.Expenses,
             ["TransferStock"]  = AppModules.Transfers,
             ["Products"]       = AppModules.Products,
             ["ItemList"]       = AppModules.Products,
@@ -46,12 +48,12 @@ public partial class MainWindow : Window
             ["Reports"]         = AppModules.Sales,
             ["SalesReport"]     = AppModules.Sales,
             ["PurchaseReport"]  = AppModules.Purchases,
-            ["FranchiseReport"] = AppModules.Sales,
+            ["FranchiseReport"] = AppModules.FranchiseSales,
             ["ProfitReport"]    = AppModules.Sales,
             ["ProductSalesReport"]    = AppModules.Sales,
             ["ProductPurchaseReport"] = AppModules.Purchases,
             ["TransferReport"]        = AppModules.Transfers,
-            ["FranchiseAnalytics"]    = AppModules.Sales,
+            ["FranchiseAnalytics"]    = AppModules.FranchiseSales,
             // Settings module screens
             ["BusinessSettings"] = AppModules.Business,
             ["Warehouse"]        = AppModules.Warehouse,
@@ -97,11 +99,22 @@ public partial class MainWindow : Window
             "UserManagement", "Roles", "FinancialYears",
         };
 
-    // Central RBAC gate: block navigation to any module the user can't read.
+    // Warehouse-domain transaction screens that create documents — require the
+    // CREATE action, not just read. This lets a store-scoped role read the matching
+    // reports (e.g. Transfer / Franchise report) while being denied the screen that
+    // raises the document. Purchase Return lives under the PURCHASES module.
+    private static readonly HashSet<string> CreateGatedViews =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "FranchiseSale", "Purchase", "PurchaseReturn", "TransferStock",
+        };
+
+    // Central RBAC gate: block navigation to any module the user can't access.
     private bool IsNavigationAllowed(string viewName)
     {
         if (SuperAdminOnlyViews.Contains(viewName)) return _permissions.IsSuperAdmin;
         if (!ViewModuleMap.TryGetValue(viewName, out var module)) return true;
+        if (CreateGatedViews.Contains(viewName)) return _permissions.CanCreate(module);
         return _permissions.HasModule(module);
     }
 
@@ -127,6 +140,7 @@ public partial class MainWindow : Window
             "SaleReturn" => _serviceProvider.GetService(typeof(SaleReturnView)),
             "Inventory" => _serviceProvider.GetService(typeof(InventoryView)),
             "DeadStock" => _serviceProvider.GetService(typeof(DeadStockView)),
+            "Expenses"  => _serviceProvider.GetService(typeof(ExpenseView)),
             "SalesReport"     => _serviceProvider.GetService(typeof(Reports.SalesReportView)),
             "PurchaseReport"  => _serviceProvider.GetService(typeof(Reports.PurchaseReportView)),
             "FranchiseReport" => _serviceProvider.GetService(typeof(Reports.FranchiseReportView)),

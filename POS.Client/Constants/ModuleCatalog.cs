@@ -23,6 +23,7 @@ public static class ModuleCatalog
         new(AppModules.Parties,         "Parties"),
         new(AppModules.Purchases,       "Purchases"),
         new(AppModules.Sales,           "Sales"),
+        new(AppModules.FranchiseSales,  "Franchise Sales"),
         new(AppModules.Transfers,       "Transfers"),
         new(AppModules.Returns,         "Returns"),
         new(AppModules.Expenses,        "Expenses"),

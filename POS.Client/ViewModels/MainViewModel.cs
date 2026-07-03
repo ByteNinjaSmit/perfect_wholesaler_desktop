@@ -34,28 +34,33 @@ public partial class MainViewModel : BaseViewModel
     // ── Reports dropdown sub-item access ─────────────────────────────────────────
     public bool CanSalesReport     => _permissions.HasModule(AppModules.Sales);
     public bool CanPurchaseReport  => _permissions.HasModule(AppModules.Purchases);
-    public bool CanFranchiseReport => _permissions.HasModule(AppModules.Sales);
+    public bool CanFranchiseReport => _permissions.HasModule(AppModules.FranchiseSales);
     // Profit report — same gate as sales; store-scoped users see only their own store (enforced server-side).
     public bool CanProfitReport    => _permissions.HasModule(AppModules.Sales);
     public bool CanProductSalesReport    => _permissions.HasModule(AppModules.Sales);
     public bool CanProductPurchaseReport => _permissions.HasModule(AppModules.Purchases);
     public bool CanTransferReport        => _permissions.HasModule(AppModules.Transfers);
-    public bool CanFranchiseAnalytics    => _permissions.HasModule(AppModules.Sales);
+    public bool CanFranchiseAnalytics    => _permissions.HasModule(AppModules.FranchiseSales);
     // The "Reports" button shows if any report is accessible.
     public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanProfitReport
                                   || CanProductSalesReport || CanProductPurchaseReport || CanTransferReport || CanFranchiseAnalytics;
     // Dead Stock — top-level navbar entry (separate damaged/returns bucket).
     public bool CanDeadStock => _permissions.HasModule(AppModules.DeadStock);
+    // Expenses — top-level navbar entry (payable accounts / settlements).
+    public bool CanExpenses => _permissions.HasModule(AppModules.Expenses);
 
     // ── "Menu" dropdown sub-item access (transaction screens) ────────────────────
-    public bool CanSale      => _permissions.HasModule(AppModules.Sales);
-    public bool CanPurchase  => _permissions.HasModule(AppModules.Purchases);
-    public bool CanReturns   => _permissions.HasModule(AppModules.Returns);
-    public bool CanFranchise => _permissions.HasModule(AppModules.Sales);
-    public bool CanItems     => _permissions.HasModule(AppModules.Products);
-    public bool CanStock     => _permissions.HasModule(AppModules.Inventory);
+    // Transaction-creating screens are gated on CREATE (not just read): a role may
+    // read a module's reports without being allowed to raise its documents.
+    public bool CanSale           => _permissions.HasModule(AppModules.Sales);
+    public bool CanPurchase       => _permissions.CanCreate(AppModules.Purchases);
+    public bool CanReturns        => _permissions.HasModule(AppModules.Returns);   // Sale Return
+    public bool CanPurchaseReturn => _permissions.CanCreate(AppModules.Purchases); // purchase returns live under PURCHASES
+    public bool CanFranchise      => _permissions.CanCreate(AppModules.FranchiseSales);
+    public bool CanItems          => _permissions.HasModule(AppModules.Products);
+    public bool CanStock          => _permissions.HasModule(AppModules.Inventory);
     // The "Menu" button shows if any of its children are accessible.
-    public bool CanMenu => CanSale || CanPurchase || CanReturns
+    public bool CanMenu => CanSale || CanPurchase || CanReturns || CanPurchaseReturn
                            || CanFranchise || CanItems || CanStock
                            || CanBarcode || CanParties;
     // Settings is super-admin only — the whole menu + every sub-screen.
@@ -167,10 +172,12 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanTransferReport));
         OnPropertyChanged(nameof(CanFranchiseAnalytics));
         OnPropertyChanged(nameof(CanDeadStock));
+        OnPropertyChanged(nameof(CanExpenses));
         OnPropertyChanged(nameof(CanMenu));
         OnPropertyChanged(nameof(CanSale));
         OnPropertyChanged(nameof(CanPurchase));
         OnPropertyChanged(nameof(CanReturns));
+        OnPropertyChanged(nameof(CanPurchaseReturn));
         OnPropertyChanged(nameof(CanFranchise));
         OnPropertyChanged(nameof(CanItems));
         OnPropertyChanged(nameof(CanStock));
@@ -213,6 +220,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToTransferReport() => _navigationService.NavigateTo("TransferReport");
     [RelayCommand] public void NavigateToFranchiseAnalytics() => _navigationService.NavigateTo("FranchiseAnalytics");
     [RelayCommand] public void NavigateToDeadStock() => _navigationService.NavigateTo("DeadStock");
+    [RelayCommand] public void NavigateToExpenses() => _navigationService.NavigateTo("Expenses");
     [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("BusinessSettings");
 
     // ── Settings sub-menu navigation ────────────────────────────────────────────

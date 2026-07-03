@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
@@ -13,7 +14,15 @@ public partial class ProductViewModel : BaseViewModel
     private readonly IProductService _productService;
     private readonly IAuthService _authService;
     private readonly IStoreService _storeService;
+    private readonly IPermissionService _permissions;
     private static readonly Random _rng = new();
+
+    // ── Product RBAC (bound to Visibility) ────────────────────────────
+    // View-only roles (e.g. Store Manager) may browse items but not create or
+    // edit them — the creation/edit form and per-row Edit/Activate buttons hide.
+    public bool CanCreateProduct  => _permissions.CanCreate(AppModules.Products);
+    public bool CanEditProduct    => _permissions.CanUpdate(AppModules.Products);
+    public bool CanManageProducts => CanCreateProduct || CanEditProduct;
 
     // ── Form fields ───────────────────────────────────────────────────
     [ObservableProperty] private string  _editingId = string.Empty;
@@ -47,11 +56,13 @@ public partial class ProductViewModel : BaseViewModel
     public ObservableCollection<Product>  Products   { get; } = new();
     public ObservableCollection<Category> Categories { get; } = new();
 
-    public ProductViewModel(IProductService productService, IAuthService authService, IStoreService storeService)
+    public ProductViewModel(IProductService productService, IAuthService authService,
+        IStoreService storeService, IPermissionService permissions)
     {
         _productService = productService;
         _authService = authService;
         _storeService = storeService;
+        _permissions = permissions;
     }
 
     // ═══════════════════════════════════════════════════════════════════

@@ -211,7 +211,7 @@
                                   Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <MenuItem Header="↪  Purchase Return" FontWeight="Bold"
                                   Command="{Binding NavigateToPurchaseReturnCommand}"
-                                  Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                  Visibility="{Binding CanPurchaseReturn, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <Separator/>
                         <MenuItem Header="🏪  Franchise Sale" FontWeight="Bold"
                                   Command="{Binding NavigateToFranchiseSaleCommand}"
@@ -261,6 +261,9 @@
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dead Stock"
                         Command="{Binding NavigateToDeadStockCommand}"
                         Visibility="{Binding CanDeadStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Expenses"
+                        Command="{Binding NavigateToExpensesCommand}"
+                        Visibility="{Binding CanExpenses, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"
                       Visibility="{Binding CanCashManagement, Converter={StaticResource BoolToVisibilityConverter}}">
                     <MenuItem Header="Cash Management" Style="{StaticResource SpeedTopMenuItemStyle}">

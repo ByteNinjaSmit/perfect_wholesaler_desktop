@@ -1,0 +1,104 @@
+<Window x:Class="POS.Client.Views.Expenses.ExpenseAccountWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Expense Account" Height="660" Width="460"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="#F5F6F8" FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style x:Key="Lbl" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#333"/>
+            <Setter Property="Margin" Value="0,9,0,3"/>
+        </Style>
+        <Style x:Key="Inp" TargetType="TextBox">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="BorderBrush" Value="#B5B5B5"/>
+        </Style>
+        <Style x:Key="Cmb" TargetType="ComboBox">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Btn" TargetType="Button">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.88"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#1C3A5C" Padding="16,12">
+            <TextBlock x:Name="HeaderText" Text="💰  Add Expense Account" Foreground="White" FontSize="16" FontWeight="Bold"/>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16,4,16,4">
+            <StackPanel>
+                <TextBlock Text="Account Name *" Style="{StaticResource Lbl}"/>
+                <TextBox x:Name="NameBox" Style="{StaticResource Inp}"/>
+
+                <TextBlock Text="Category *" Style="{StaticResource Lbl}"/>
+                <ComboBox x:Name="CategoryCombo" Style="{StaticResource Cmb}" IsEditable="True"/>
+
+                <StackPanel x:Name="StorePanel">
+                    <TextBlock Text="Scope" Style="{StaticResource Lbl}"/>
+                    <ComboBox x:Name="StoreCombo" Style="{StaticResource Cmb}" DisplayMemberPath="Name"/>
+                </StackPanel>
+
+                <TextBlock Text="Contact Person" Style="{StaticResource Lbl}"/>
+                <TextBox x:Name="ContactBox" Style="{StaticResource Inp}"/>
+
+                <TextBlock Text="Phone" Style="{StaticResource Lbl}"/>
+                <TextBox x:Name="PhoneBox" Style="{StaticResource Inp}"/>
+
+                <TextBlock Text="Email" Style="{StaticResource Lbl}"/>
+                <TextBox x:Name="EmailBox" Style="{StaticResource Inp}"/>
+
+                <TextBlock Text="Address" Style="{StaticResource Lbl}"/>
+                <TextBox x:Name="AddressBox" Style="{StaticResource Inp}" Height="46" TextWrapping="Wrap"
+                         AcceptsReturn="True" VerticalContentAlignment="Top"/>
+
+                <StackPanel x:Name="OpeningPanel">
+                    <TextBlock Text="Opening Balance / Outstanding (₹)" Style="{StaticResource Lbl}"/>
+                    <TextBox x:Name="OpeningBox" Style="{StaticResource Inp}" Text="0"/>
+                </StackPanel>
+
+                <TextBlock Text="Notes" Style="{StaticResource Lbl}"/>
+                <TextBox x:Name="NotesBox" Style="{StaticResource Inp}" Height="46" TextWrapping="Wrap"
+                         AcceptsReturn="True" VerticalContentAlignment="Top"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" Padding="16,12">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Style="{StaticResource Btn}" Background="#9E9E9E" Margin="0,0,10,0" Click="Cancel_Click"/>
+                <Button x:Name="SaveBtn" Content="Save" Style="{StaticResource Btn}" Background="#1B7A33" Click="Save_Click"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

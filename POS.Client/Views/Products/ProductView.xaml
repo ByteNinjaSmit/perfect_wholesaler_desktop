@@ -147,14 +147,14 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*"/>  <!-- 40% — Form -->
+            <ColumnDefinition x:Name="FormColumn" Width="2*"/>  <!-- 40% — Form (hidden for view-only roles) -->
             <ColumnDefinition Width="3*"/>  <!-- 60% — List -->
         </Grid.ColumnDefinitions>
 
         <!-- ══════════════════════════════════════════════════════ -->
         <!-- LEFT COLUMN — Product Creation / Edit Form            -->
         <!-- ══════════════════════════════════════════════════════ -->
-        <Border Grid.Column="0"
+        <Border x:Name="FormPanel" Grid.Column="0"
                 Background="{StaticResource ProdFormBg}"
                 BorderBrush="{StaticResource ProdBorder}"
                 BorderThickness="0,0,2,0">
@@ -569,7 +569,10 @@
                                             Command="{Binding DataContext.EditProductCommand,
                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
-                                            Margin="0,0,5,0"/>
+                                            Margin="0,0,5,0"
+                                            Visibility="{Binding DataContext.CanEditProduct,
+                                                      RelativeSource={RelativeSource AncestorType=UserControl},
+                                                      Converter={StaticResource BoolToVis}}"/>
                                     <Button Content="🖨 Print" Style="{StaticResource ProdPrintBtn}"
                                             Command="{Binding DataContext.PrintBarcodeCommand,
                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -579,7 +582,10 @@
                                     <Button Command="{Binding DataContext.ToggleActiveCommand,
                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
-                                            Width="88">
+                                            Width="88"
+                                            Visibility="{Binding DataContext.CanEditProduct,
+                                                      RelativeSource={RelativeSource AncestorType=UserControl},
+                                                      Converter={StaticResource BoolToVis}}">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource ProdActionBtn}">
                                                 <Setter Property="Content"     Value="Deactivate"/>
