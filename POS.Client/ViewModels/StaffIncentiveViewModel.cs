@@ -154,6 +154,34 @@ public partial class StaffIncentiveViewModel : BaseViewModel
         SetBusy(false, $"Editing: {incentive.StaffName} ({incentive.Month})");
     }
 
+    // Pull the salesman's recorded sales total for the month into Achievement.
+    [RelayCommand]
+    public async Task FetchAchievementAsync()
+    {
+        if (SelectedStaff == null || string.IsNullOrEmpty(SelectedStaff.Id))
+        {
+            SetError("Select a staff member first.");
+            return;
+        }
+
+        SetBusy(true, "Fetching sales achievement…");
+        try
+        {
+            var result = await _incentiveService.GetAchievementAsync(SelectedStaff.Id, Month.ToString("yyyy-MM"));
+            if (result != null && result.BillCount > 0)
+            {
+                Achievement = result.Achievement;
+                SetBusy(false, $"Achievement ₹{result.Achievement:N2} from {result.BillCount} bill(s).");
+            }
+            else
+            {
+                SetBusy(false, "No sales recorded for this salesman in the selected month.");
+            }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, StatusMessage); }
+    }
+
     [RelayCommand]
     public void ClearForm()
     {

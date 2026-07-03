@@ -90,6 +90,31 @@ public class StaffRefConverter : JsonConverter<StaffRef?>
     }
 }
 
+/// <summary>
+/// Lightweight salesman resolved by the sale screen (GET /sales/salesman-lookup).
+/// Server returns { _id, staffCode, name, role } or null when nothing matches.
+/// </summary>
+public class SalesmanLookupResult
+{
+    [JsonPropertyName("_id")] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("staffCode")] public string StaffCode { get; set; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("role")] public string Role { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Sales achievement for a salesman in a month, aggregated from the salesman
+/// references stored on sales (GET /staff-incentive/achievement). Used to
+/// auto-fill the incentive form's achievement figure.
+/// </summary>
+public class SalesAchievementResult
+{
+    [JsonPropertyName("staffId")] public string StaffId { get; set; } = string.Empty;
+    [JsonPropertyName("month")] public string Month { get; set; } = string.Empty;
+    [JsonPropertyName("achievement")] public decimal Achievement { get; set; }
+    [JsonPropertyName("billCount")] public int BillCount { get; set; }
+}
+
 public class Staff
 {
     [JsonPropertyName("_id")] public string Id { get; set; } = string.Empty;

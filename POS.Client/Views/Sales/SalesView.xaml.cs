@@ -79,6 +79,12 @@ public partial class SalesView : UserControl
             _ = _viewModel.HoldBillCommand.ExecuteAsync(null);
             e.Handled = true;
         }
+        else if (e.Key == Key.F6)
+        {
+            SalesmanCodeBox.Focus();
+            SalesmanCodeBox.SelectAll();
+            e.Handled = true;
+        }
         else if ((e.Key == Key.D || e.SystemKey == Key.D) && e.KeyboardDevice.Modifiers == ModifierKeys.Alt)
         {
             LineDiscPercentBox.Focus();
@@ -117,6 +123,22 @@ public partial class SalesView : UserControl
             await _viewModel.SearchProductCommand.ExecuteAsync(null);
             e.Handled = true;
         }
+    }
+
+    // ── Salesman code — resolve to name on Enter / focus loss ─────────
+    private void SalesmanCodeBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter && e.Key != Key.Return) return;
+        CommitText(sender);
+        _ = _viewModel.ResolveSalesmanCommand.ExecuteAsync(null);
+        BarcodeBox.Focus();
+        e.Handled = true;
+    }
+
+    private void SalesmanCodeBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        CommitText(sender);
+        _ = _viewModel.ResolveSalesmanCommand.ExecuteAsync(null);
     }
 
     // ── Entry row — keyboard navigation ──────────────────────────────

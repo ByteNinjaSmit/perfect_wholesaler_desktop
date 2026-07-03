@@ -186,6 +186,16 @@ public class CreateSaleRequest
     [JsonPropertyName("isOnline")]
     public bool IsOnline { get; set; }
 
+    // Optional salesman attribution for incentive. Id sent only when resolved
+    // (dropped when null); code always sent so the server can re-resolve
+    // authoritatively and an empty string clears attribution on edit.
+    [JsonPropertyName("salesmanId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SalesmanId { get; set; }
+
+    [JsonPropertyName("salesmanCode")]
+    public string SalesmanCode { get; set; } = string.Empty;
+
     [JsonPropertyName("paymentMethod")]
     public string PaymentMethod { get; set; } = "cash";
 

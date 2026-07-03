@@ -52,6 +52,24 @@ public class StaffIncentiveService : IStaffIncentiveService
         return await ReadAsync<StaffIncentive>(resp);
     }
 
+    public async Task<SalesAchievementResult?> GetAchievementAsync(string staffId, string month)
+    {
+        if (string.IsNullOrWhiteSpace(staffId) || string.IsNullOrWhiteSpace(month)) return null;
+        var url = HttpQuery.Build("staff-incentive/achievement", new()
+        {
+            ["staffId"] = staffId, ["month"] = month,
+        });
+        try
+        {
+            var resp = await _http.GetFromJsonAsync<ApiResponse<SalesAchievementResult>>(url);
+            return resp?.Data;
+        }
+        catch
+        {
+            return null;   // no active FY / error — caller reports "no sales"
+        }
+    }
+
     private static async Task<ApiResponse<T>> ReadAsync<T>(HttpResponseMessage resp)
     {
         var result = await resp.Content.ReadFromJsonAsync<ApiResponse<T>>();

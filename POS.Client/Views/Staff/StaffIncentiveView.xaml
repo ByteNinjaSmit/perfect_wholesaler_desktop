@@ -56,7 +56,16 @@
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Achievement" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                                <TextBox Style="{StaticResource SetInput}" Text="{Binding Achievement, UpdateSourceTrigger=PropertyChanged}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0" Style="{StaticResource SetInput}" Text="{Binding Achievement, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <Button Grid.Column="1" Content="↻ Sales" Margin="5,0,0,0" Padding="6,0" FontSize="12"
+                                            ToolTip="Auto-fill from recorded sales for this salesman &amp; month"
+                                            Command="{Binding FetchAchievementCommand}"/>
+                                </Grid>
                             </StackPanel>
                         </Grid>
 

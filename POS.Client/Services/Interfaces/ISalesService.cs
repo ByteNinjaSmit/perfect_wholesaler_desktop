@@ -18,6 +18,10 @@ public interface ISalesService
     Task<PagedResponse<SaleInvoice>> GetReportAsync(ReportQuery query);
     Task<ApiResponse<SaleInvoice>> UpdateAsync(SaleInvoice invoice);
     Task<string> GetNextBillNoAsync();
+
+    /// <summary>Resolve a salesman code/id within the store scope (null when not found).</summary>
+    Task<SalesmanLookupResult?> LookupSalesmanAsync(string code, string? storeId = null);
+
     Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null);
     Task<SaleForReturn?> GetSaleForReturnAsync(string saleId);
     Task<List<SaleForReturn>> GetEligibleSalesAsync(string search, int limit = 15);

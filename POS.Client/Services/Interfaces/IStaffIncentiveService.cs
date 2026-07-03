@@ -10,4 +10,7 @@ public interface IStaffIncentiveService
         string? staffId = null, string? month = null, bool? settled = null, string? storeId = null);
     Task<ApiResponse<StaffIncentive>> UpsertAsync(UpsertIncentiveRequest request);
     Task<ApiResponse<StaffIncentive>> SettleAsync(string id);
+
+    /// <summary>Sales achievement for a salesman in a month (YYYY-MM), from recorded sales.</summary>
+    Task<SalesAchievementResult?> GetAchievementAsync(string staffId, string month);
 }

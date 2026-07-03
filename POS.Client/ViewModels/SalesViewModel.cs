@@ -43,6 +43,13 @@ public partial class SalesViewModel : BaseViewModel
     [ObservableProperty] private string  _refBillNo     = string.Empty;
     [ObservableProperty] private string  _narration     = string.Empty;
 
+    // ── Salesman (optional — drives staff incentive) ──────────────
+    // Code typed by the operator; Name is the resolved feedback; Id is the
+    // resolved staff reference sent alongside the code (server re-resolves).
+    [ObservableProperty] private string  _salesmanCode  = string.Empty;
+    [ObservableProperty] private string  _salesmanName  = string.Empty;
+    private string? _salesmanId;
+
     // ── Product entry row ─────────────────────────────────────────
     [ObservableProperty] private string  _productSearch         = string.Empty;
     [ObservableProperty] private bool    _isFullSearch;
@@ -299,6 +306,46 @@ public partial class SalesViewModel : BaseViewModel
             Stores = new ObservableCollection<Store> { store };
             SelectedStore = store;
             StoreComboEnabled = false;
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // SALESMAN (optional — store-scoped, drives incentive)
+    // ═══════════════════════════════════════════════════════════════
+
+    // Resolve the typed code to a staff member within the current store scope so
+    // the operator sees who they credited. Clears silently when blank; shows a
+    // hint when the code doesn't match. The server re-resolves authoritatively.
+    [RelayCommand]
+    public async Task ResolveSalesmanAsync()
+    {
+        var code = SalesmanCode?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(code))
+        {
+            _salesmanId  = null;
+            SalesmanName = string.Empty;
+            return;
+        }
+
+        try
+        {
+            var result = await _salesService.LookupSalesmanAsync(code, SelectedStore?.Id);
+            if (result != null)
+            {
+                _salesmanId  = result.Id;
+                SalesmanName = result.Name;
+            }
+            else
+            {
+                _salesmanId  = null;
+                SalesmanName = "⚠ Not found";
+            }
+        }
+        catch
+        {
+            // Offline / error — keep the code, drop the resolved ref (server resolves on save).
+            _salesmanId  = null;
+            SalesmanName = string.Empty;
         }
     }
 
@@ -1045,6 +1092,8 @@ public partial class SalesViewModel : BaseViewModel
             BillType            = BillType == "Estimate" ? "estimate" : "invoice",
             IsWholesale         = IsWholesale,
             IsOnline            = false,
+            SalesmanId          = string.IsNullOrWhiteSpace(_salesmanId) ? null : _salesmanId,
+            SalesmanCode        = SalesmanCode?.Trim() ?? string.Empty,
             PaymentMethod       = paymentMethod,
             PaidAmount          = paidAmount,
             PaymentSplits       = paymentSplits,
@@ -1109,6 +1158,9 @@ public partial class SalesViewModel : BaseViewModel
         RefBillPerson       = string.Empty;
         RefBillNo           = string.Empty;
         Narration           = string.Empty;
+        SalesmanCode        = string.Empty;
+        SalesmanName        = string.Empty;
+        _salesmanId         = null;
         ReceivedAmount      = 0;
         ReturnAmount        = 0;
         LineDiscountPercent = 0;
@@ -1216,6 +1268,9 @@ public partial class SalesViewModel : BaseViewModel
             RefBillPerson       = detail.RefBillPerson;
             RefBillNo           = detail.RefBillNo;
             Narration           = detail.Narration;
+            SalesmanCode        = detail.SalesmanCode;
+            SalesmanName        = detail.SalesmanName;
+            _salesmanId         = string.IsNullOrEmpty(detail.SalesmanId) ? null : detail.SalesmanId;
             IsWholesale         = detail.IsWholesale;
             IsCredit            = detail.IsCredit;
             BillDate            = detail.BillDate;

@@ -54,6 +54,16 @@ public class SaleDetail
     [JsonPropertyName("customerAadhar")]
     public string CustomerAadhar { get; set; } = string.Empty;
 
+    [JsonPropertyName("salesmanId")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string SalesmanId { get; set; } = string.Empty;
+
+    [JsonPropertyName("salesmanCode")]
+    public string SalesmanCode { get; set; } = string.Empty;
+
+    [JsonPropertyName("salesmanName")]
+    public string SalesmanName { get; set; } = string.Empty;
+
     [JsonPropertyName("refBillPerson")]
     public string RefBillPerson { get; set; } = string.Empty;
 

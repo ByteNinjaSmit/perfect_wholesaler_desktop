@@ -357,6 +357,27 @@
                 Background="{StaticResource SaleFormBg}"
                 BorderBrush="{StaticResource SaleSectionBorder}"
                 BorderThickness="0,0,0,1">
+          <StackPanel>
+
+            <!-- Salesman / Staff Code bar — sits above the barcode entry row. -->
+            <Border Background="#EEF2FF" BorderBrush="#C5CAE9" BorderThickness="0,0,0,1" Padding="8,5">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Salesman / Staff Code" FontFamily="Segoe UI" FontSize="14"
+                               FontWeight="Bold" Foreground="#3949AB" VerticalAlignment="Center"/>
+                    <TextBlock Text="(optional)" FontFamily="Segoe UI" FontSize="11" Foreground="#7986CB"
+                               VerticalAlignment="Center" Margin="5,1,10,0"/>
+                    <TextBox x:Name="SalesmanCodeBox" Width="130"
+                             Text="{Binding SalesmanCode, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource SaleInput}" Height="24"
+                             ToolTip="Salesman / staff code credited for incentive (F6)"
+                             LostFocus="SalesmanCodeBox_LostFocus" KeyDown="SalesmanCodeBox_KeyDown"/>
+                    <TextBlock Text="{Binding SalesmanName}" FontFamily="Segoe UI" FontSize="13"
+                               FontWeight="SemiBold" Foreground="#2E7D32" VerticalAlignment="Center"
+                               Margin="10,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="280"
+                               ToolTip="{Binding SalesmanName}"/>
+                </StackPanel>
+            </Border>
+
             <Grid Margin="6,4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -512,9 +533,10 @@
                     </Button>
                 </StackPanel>
             </Grid>
+          </StackPanel>
         </Border>
 
-        <!-- ══════════════════════════════════════════════════════════ --> 
+        <!-- ══════════════════════════════════════════════════════════ -->
         <!-- ROW 3 — Invoice Grid                                      -->
         <!-- ══════════════════════════════════════════════════════════ -->
         <DataGrid Grid.Row="3"

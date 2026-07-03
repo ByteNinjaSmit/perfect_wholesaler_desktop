@@ -152,6 +152,23 @@ public class SalesService : ISalesService
         return resp?.Data ?? string.Empty;
     }
 
+    public async Task<SalesmanLookupResult?> LookupSalesmanAsync(string code, string? storeId = null)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return null;
+        var url = $"sales/salesman-lookup?code={Uri.EscapeDataString(code.Trim())}";
+        if (!string.IsNullOrWhiteSpace(storeId))
+            url += $"&storeId={Uri.EscapeDataString(storeId)}";
+        try
+        {
+            var resp = await _http.GetFromJsonAsync<ApiResponse<SalesmanLookupResult?>>(url);
+            return resp?.Data;
+        }
+        catch
+        {
+            return null;   // network/parse error — treat as unresolved (field is optional)
+        }
+    }
+
     public async Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null)
     {
         var today = DateTime.Today;
