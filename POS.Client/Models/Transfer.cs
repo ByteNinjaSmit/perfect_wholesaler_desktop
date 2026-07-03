@@ -153,9 +153,14 @@ public class TransferListItem
     public bool CanCancel   => Status is "created" or "dispatched";
 }
 
-// Populated user reference { name, email } on a transfer detail.
+// User reference the API returns either as a bare id string (unpopulated) or a
+// populated object ({ _id, name, email }). The converter normalises both shapes.
+[JsonConverter(typeof(Helpers.UserRefConverter))]
 public class UserRef
 {
+    [JsonPropertyName("_id")]
+    public string Id { get; set; } = string.Empty;
+
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
