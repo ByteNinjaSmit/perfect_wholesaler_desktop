@@ -1,3 +1,4 @@
+using System;
 using System.Text.Json.Serialization;
 using POS.Client.Helpers;
 
@@ -38,6 +39,9 @@ public class SaleDetail
 
     [JsonPropertyName("paymentMethod")]
     public string PaymentMethod { get; set; } = "cash";
+
+    [JsonPropertyName("paymentStatus")]
+    public string PaymentStatus { get; set; } = "unpaid";   // unpaid | partial | paid
 
     [JsonPropertyName("paidAmount")]
     public decimal PaidAmount { get; set; }
@@ -81,6 +85,27 @@ public class SaleDetail
 
     [JsonPropertyName("items")]
     public List<SaleDetailItem> Items { get; set; } = new();
+
+    // ── Settlement projections (client-derived) ──
+
+    /// <summary>Effective bill total — grand total, falling back to final amount.</summary>
+    [JsonIgnore]
+    public decimal BillTotal =>
+        Summary == null ? 0 : (Summary.GrandTotal > 0 ? Summary.GrandTotal : Summary.FinalAmount);
+
+    /// <summary>Outstanding receivable on this bill (never negative).</summary>
+    [JsonIgnore]
+    public decimal AmountDue => Math.Max(0, decimal.Round(BillTotal - PaidAmount, 2));
+
+    /// <summary>
+    /// True when this invoice still owes money and can be settled — a confirmed
+    /// invoice (not estimate/cancelled/draft) with a positive due.
+    /// </summary>
+    [JsonIgnore]
+    public bool HasPendingDue =>
+        AmountDue > 0.01m
+        && string.Equals(BillType, "invoice", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(Status, "confirmed", StringComparison.OrdinalIgnoreCase);
 }
 
 public class SaleDetailItem

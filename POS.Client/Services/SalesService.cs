@@ -111,6 +111,12 @@ public class SalesService : ISalesService
                ?? new ApiResponse<SaleInvoice> { Success = false };
     }
 
+    public async Task<ApiResponse<SaleInvoice>> SettleAsync(string id, SettleSaleRequest request)
+    {
+        var resp = await _http.PostAsJsonAsync($"sales/{Uri.EscapeDataString(id)}/settle", request, WriteOpts);
+        return await ReadSaleResponseAsync(resp);
+    }
+
     public async Task<SaleInvoice?> GetByBillNoAsync(string billNo)
     {
         var resp = await _http.GetFromJsonAsync<ApiResponse<SaleInvoice>>($"sales/billno/{Uri.EscapeDataString(billNo)}");

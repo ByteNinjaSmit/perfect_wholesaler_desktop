@@ -11,6 +11,9 @@ public interface ISalesService
     Task<SaleInvoice?> GetByIdAsync(int id);
     Task<SaleDetail?> GetDetailAsync(string id);
     Task<ApiResponse<SaleInvoice>> CancelAsync(string id);
+
+    /// <summary>Receive a payment against an outstanding credit sale (money-in only).</summary>
+    Task<ApiResponse<SaleInvoice>> SettleAsync(string id, SettleSaleRequest request);
     Task<SaleInvoice?> GetByBillNoAsync(string billNo);
     Task<PagedResponse<SaleInvoice>> GetAllAsync(DateTime? from = null, DateTime? to = null, int page = 1, int pageSize = 50);
 

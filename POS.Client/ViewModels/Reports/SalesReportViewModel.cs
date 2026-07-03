@@ -3,6 +3,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -11,11 +12,12 @@ namespace POS.Client.ViewModels.Reports;
 /// <summary>
 /// Sales List (All) report. Lists every sale invoice/estimate for the chosen
 /// financial year, filtered by date, store scope, status, type and payment, with
-/// read-only view and (permission-gated) cancel actions.
+/// read-only view and reprint actions.
 /// </summary>
 public partial class SalesReportViewModel : ReportListViewModel
 {
     private readonly ISalesService _sales;
+    private readonly ICashBankService _cashBank;
 
     public ObservableCollection<SaleInvoice> Rows { get; } = new();
     [ObservableProperty] private SaleInvoice? _selectedRow;
@@ -25,8 +27,12 @@ public partial class SalesReportViewModel : ReportListViewModel
     /// <summary>Raised so the view can open the read-only sale viewer.</summary>
     public event Action<SaleDetail>? ViewSaleRequested;
 
+    /// <summary>Raised so the view can open the printable receipt window.</summary>
+    public event Action<SalesPrintData>? PrintSaleRequested;
+
     public SalesReportViewModel(
         ISalesService sales,
+        ICashBankService cashBank,
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
@@ -34,7 +40,16 @@ public partial class SalesReportViewModel : ReportListViewModel
         : base(financialYearService, storeService, auth, permissions)
     {
         _sales = sales;
+        _cashBank = cashBank;
     }
+
+    /// <summary>
+    /// Build the settlement view model for an outstanding credit invoice, or
+    /// null when the bill has nothing to settle (fully paid / not an invoice).
+    /// The receivable can only be settled here — from the reports viewer.
+    /// </summary>
+    public SaleSettlementViewModel? CreateSettlement(SaleDetail detail) =>
+        detail.HasPendingDue ? new SaleSettlementViewModel(_sales, _cashBank, detail) : null;
 
     protected override async Task LoadAsync()
     {
@@ -70,28 +85,18 @@ public partial class SalesReportViewModel : ReportListViewModel
     }
 
     [RelayCommand]
-    private async Task CancelSelectedAsync()
+    private async Task PrintSelectedAsync()
     {
         if (SelectedRow == null || string.IsNullOrEmpty(SelectedRow.Id)) return;
-        if (string.Equals(SelectedRow.Status, "cancelled", StringComparison.OrdinalIgnoreCase))
-        {
-            MessageBox.Show("This sale is already cancelled.", "Cancel Sale", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        var confirm = MessageBox.Show(
-            $"Cancel sale bill {SelectedRow.BillNo}? Stock is returned and the bill is reversed. This cannot be undone.",
-            "Cancel Sale", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-        if (confirm != MessageBoxResult.Yes) return;
-
-        SetBusy(true, "Cancelling…");
+        SetBusy(true, "Preparing print…");
         try
         {
-            var result = await _sales.CancelAsync(SelectedRow.Id);
-            if (result.Success) { SetBusy(false, string.Empty); await RefreshAsync(); }
-            else SetError(result.Message);
+            var detail = await _sales.GetDetailAsync(SelectedRow.Id);
+            if (detail == null) { SetError("Sale not found."); return; }
+            var printData = SaleReceiptBuilder.FromDetail(detail, ResolveStoreName(SelectedRow.StoreId));
+            PrintSaleRequested?.Invoke(printData);
         }
         catch (Exception ex) { SetError(ex.Message); }
-        finally { if (IsBusy) SetBusy(false, string.Empty); }
+        finally { SetBusy(false, string.Empty); }
     }
 }
