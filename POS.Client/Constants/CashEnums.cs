@@ -78,6 +78,24 @@ public static class CashEnums
         Opt("closed", "Closed"),
     };
 
+    // ── Session close policy ─────────────────────────────────────────
+    // A store-scoped user may only close a session opened *today* after this
+    // IST hour (mirrors the server guard). Super admin has no time restriction.
+    public const int SessionCloseCutoffHourIst = 19; // 7:00 PM IST
+    public const string IndiaTimeZoneId = "India Standard Time";
+
+    // "7:00 PM" — derived from the cutoff hour so nothing is hardcoded twice.
+    public static string SessionCloseCutoffLabel()
+    {
+        var h = SessionCloseCutoffHourIst;
+        var h12 = h % 12 == 0 ? 12 : h % 12;
+        var ampm = h >= 12 ? "PM" : "AM";
+        return $"{h12}:00 {ampm}";
+    }
+
+    public static string SessionCloseBeforeCutoffMessage =>
+        $"Closing allowed only after {SessionCloseCutoffLabel()} IST.";
+
     // Transaction-source labels for the statement "Type" column.
     private static readonly IReadOnlyDictionary<string, string> SourceLabels = new Dictionary<string, string>
     {

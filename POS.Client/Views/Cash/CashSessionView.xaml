@@ -28,6 +28,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.88"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="bd" Property="Opacity" Value="0.45"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -94,10 +95,20 @@
                                      FontWeight="Bold" Foreground="#1B7A33"/>
                             </TextBlock>
                         </StackPanel>
-                        <Button Content="🔒 Close Session" Style="{StaticResource BtnRed}"
-                                HorizontalAlignment="Right" VerticalAlignment="Center"
-                                Command="{Binding CloseSessionCommand}"
-                                Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Button Content="🔒 Close Session" Style="{StaticResource BtnRed}"
+                                    HorizontalAlignment="Right"
+                                    Command="{Binding CloseSessionCommand}"
+                                    IsEnabled="{Binding CanCloseNow}"/>
+                            <!-- 7:00 PM IST gate note (store users only; hidden for super admin) -->
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,0,0"
+                                        Visibility="{Binding ShowCloseBlockedNote, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <TextBlock Text="⏰" FontSize="12" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding CloseBlockedMessage}" FontSize="11.5" FontWeight="SemiBold"
+                                           Foreground="#C62828" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
                     </Grid>
                 </Border>
 

@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -33,6 +35,15 @@ public partial class CashSessionViewModel : BaseViewModel
     [ObservableProperty] private CashSession? _activeSession;
     [ObservableProperty] private bool _hasActiveSession;
 
+    // Close-gate state (7:00 PM IST rule for store users; super admin bypasses).
+    [ObservableProperty] private bool _canCloseNow = true;
+    [ObservableProperty] private bool _showCloseBlockedNote;
+    public string CloseBlockedMessage => CashEnums.SessionCloseBeforeCutoffMessage;
+
+    // Re-evaluates the close gate every minute so the button unlocks at the cutoff
+    // without a manual refresh. Only runs while a session is waiting for the cutoff.
+    private readonly DispatcherTimer _closeGateTimer;
+
     [ObservableProperty] private int _currentPage = 1;
     [ObservableProperty] private int _totalPages = 1;
     [ObservableProperty] private int _totalCount;
@@ -58,6 +69,22 @@ public partial class CashSessionViewModel : BaseViewModel
         _authService = authService;
         _permissions = permissions;
         _selectedStatusFilter = StatusFilters[0];
+
+        _closeGateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+        _closeGateTimer.Tick += (_, _) => RecomputeCloseGate();
+    }
+
+    // Applies the time-of-day close rule to the current active session.
+    private void RecomputeCloseGate()
+    {
+        var allowed = ActiveSession == null
+            || CashSessionPolicy.CanCloseNow(ActiveSession.OpenedAt, IsSuperAdmin);
+        CanCloseNow = allowed;
+        ShowCloseBlockedNote = HasActiveSession && !allowed;
+
+        // Tick only while a store user is waiting for the cutoff; stop otherwise.
+        if (ShowCloseBlockedNote) _closeGateTimer.Start();
+        else _closeGateTimer.Stop();
     }
 
     [RelayCommand]
@@ -123,6 +150,7 @@ public partial class CashSessionViewModel : BaseViewModel
         {
             ActiveSession = await _sessions.GetActiveAsync(ScopedStoreId());
             HasActiveSession = ActiveSession != null;
+            RecomputeCloseGate();
         }
         catch (Exception ex) { SetError($"Failed to load active session: {ex.Message}"); }
     }
@@ -192,6 +220,13 @@ public partial class CashSessionViewModel : BaseViewModel
     {
         if (ActiveSession == null) return;
         if (!CanUpdate) { DialogService.Warning("You don't have permission.", "Access Denied"); return; }
+        // Enforce the 7:00 PM IST rule for store users; super admin bypasses.
+        RecomputeCloseGate();
+        if (!CanCloseNow)
+        {
+            DialogService.Warning(CloseBlockedMessage, "Cash Tally");
+            return;
+        }
         var dlg = new CloseSessionWindow(_sessions, ActiveSession.Id)
         {
             Owner = System.Windows.Application.Current.MainWindow
