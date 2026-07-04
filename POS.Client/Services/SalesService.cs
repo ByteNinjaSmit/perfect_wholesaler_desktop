@@ -152,6 +152,14 @@ public class SalesService : ISalesService
         };
     }
 
+    public async Task<SalesReportSummary> GetSummaryAsync(ReportQuery query)
+    {
+        // Same filter set as the list (via AppendCommonFilters) so header ⇄ rows agree.
+        var url  = "sales/summary".AppendCommonFilters(query, "dateFrom", "dateTo");
+        var resp = await _http.GetWithFyAsync<ApiResponse<SalesReportSummary>>(url, query.FinancialYearId);
+        return resp?.Data ?? new SalesReportSummary();
+    }
+
     public async Task<string> GetNextBillNoAsync()
     {
         var resp = await _http.GetFromJsonAsync<ApiResponse<string>>("sales/next-billno");

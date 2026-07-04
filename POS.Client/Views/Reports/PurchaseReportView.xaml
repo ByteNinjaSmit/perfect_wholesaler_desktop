@@ -34,10 +34,9 @@
                 <Button Content="👁  View" Width="90" Height="28" Margin="0,0,8,0"
                         Style="{StaticResource PrimaryButtonStyle}"
                         Command="{Binding ViewSelectedCommand}"/>
-                <Button Content="✖  Cancel Bill" Width="120" Height="28" Margin="0,0,8,0"
-                        Style="{StaticResource ResetButtonStyle}"
-                        Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Command="{Binding CancelSelectedCommand}"/>
+                <Button Content="🖨  Print" Width="90" Height="28" Margin="0,0,8,0"
+                        Style="{StaticResource ActionButtonStyle}"
+                        Command="{Binding PrintSelectedCommand}"/>
                 <Button Content="🔄  Refresh" Width="100" Height="28"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding RefreshCommand}"/>

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Models;
@@ -7,11 +8,19 @@ using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels;
 
+/// <summary>One editable money-in leg of a settlement: an account + an amount.</summary>
+public partial class SettlementLeg : ObservableObject
+{
+    [ObservableProperty] private Account? _account;
+    [ObservableProperty] private decimal _amount;
+}
+
 /// <summary>
 /// Drives the "Settlement" tab of the sale viewer: lists the Cash &amp; Bank
-/// accounts in the sale's store scope, lets the user receive a full or partial
-/// payment against an outstanding credit bill, and posts it via the sales
-/// settle endpoint (which bumps paidAmount + records the Cash &amp; Bank inflow).
+/// accounts in the sale's store scope and lets the user receive a full or
+/// partial payment against an outstanding credit bill. The receipt can be
+/// split across several accounts (e.g. part cash + part UPI); each leg posts a
+/// separate Cash &amp; Bank inflow via the sales settle endpoint.
 /// </summary>
 public partial class SaleSettlementViewModel : BaseViewModel
 {
@@ -28,11 +37,22 @@ public partial class SaleSettlementViewModel : BaseViewModel
     public decimal PaidAmount => _sale.PaidAmount;
 
     [ObservableProperty] private decimal _amountDue;
-    [ObservableProperty] private decimal _amount;
     [ObservableProperty] private string _note = string.Empty;
 
+    /// <summary>Cash &amp; Bank accounts in the sale's store scope (leg targets).</summary>
     public ObservableCollection<Account> Accounts { get; } = new();
-    [ObservableProperty] private Account? _selectedAccount;
+
+    /// <summary>Editable payment legs — one row per account/amount.</summary>
+    public ObservableCollection<SettlementLeg> Legs { get; } = new();
+
+    /// <summary>Running total across all legs.</summary>
+    public decimal TotalEntered => decimal.Round(Legs.Sum(l => l.Amount), 2);
+
+    /// <summary>Due still unallocated after the current legs (never negative for display).</summary>
+    public decimal Remaining => decimal.Round(AmountDue - TotalEntered, 2);
+
+    /// <summary>A second+ leg can be added only while there is still due left to allocate.</summary>
+    public bool CanAddLeg => Remaining > 0.01m;
 
     public SaleSettlementViewModel(ISalesService sales, ICashBankService cashBank, SaleDetail sale)
     {
@@ -40,10 +60,10 @@ public partial class SaleSettlementViewModel : BaseViewModel
         _cashBank = cashBank;
         _sale = sale;
         AmountDue = sale.AmountDue;
-        Amount = sale.AmountDue;
+        Legs.CollectionChanged += (_, _) => RecalcTotals();
     }
 
-    /// <summary>Load the accounts available in the sale's store scope.</summary>
+    /// <summary>Load the accounts available in the sale's store scope + seed one leg.</summary>
     public async Task LoadAsync()
     {
         SetBusy(true, "Loading accounts…");
@@ -54,29 +74,74 @@ public partial class SaleSettlementViewModel : BaseViewModel
             Accounts.Clear();
             foreach (var a in accounts.Where(a => a.IsActive))
                 Accounts.Add(a);
-            // Default to the cash drawer, else the first account.
-            SelectedAccount = Accounts.FirstOrDefault(a => a.IsCash) ?? Accounts.FirstOrDefault();
+
+            // Seed a single leg defaulted to the cash drawer for the full due.
+            Legs.Clear();
+            AddLeg(Accounts.FirstOrDefault(a => a.IsCash) ?? Accounts.FirstOrDefault(), AmountDue);
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
 
+    /// <summary>Add a leg, wiring change-tracking so totals + CanExecute stay live.</summary>
+    private void AddLeg(Account? account, decimal amount)
+    {
+        var leg = new SettlementLeg { Account = account, Amount = decimal.Round(Math.Max(0, amount), 2) };
+        leg.PropertyChanged += OnLegChanged;
+        Legs.Add(leg);
+    }
+
+    private void OnLegChanged(object? sender, PropertyChangedEventArgs e) => RecalcTotals();
+
+    private void RecalcTotals()
+    {
+        OnPropertyChanged(nameof(TotalEntered));
+        OnPropertyChanged(nameof(Remaining));
+        OnPropertyChanged(nameof(CanAddLeg));
+        ReceiveCommand.NotifyCanExecuteChanged();
+        AddLegCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Add a split leg pre-filled with the remaining due on a fresh account.</summary>
+    [RelayCommand(CanExecute = nameof(CanAddLeg))]
+    private void AddLeg()
+    {
+        var remaining = Remaining > 0 ? Remaining : 0;
+        // Prefer an account not already used (so a split lands on distinct accounts).
+        var used = Legs.Select(l => l.Account?.Id).ToHashSet();
+        var next = Accounts.FirstOrDefault(a => !used.Contains(a.Id)) ?? Accounts.FirstOrDefault();
+        AddLeg(next, remaining);
+    }
+
+    [RelayCommand]
+    private void RemoveLeg(SettlementLeg? leg)
+    {
+        if (leg == null || Legs.Count <= 1) return;
+        leg.PropertyChanged -= OnLegChanged;
+        Legs.Remove(leg);
+    }
+
     private bool CanReceive() =>
-        SelectedAccount != null && Amount > 0 && Amount <= AmountDue + 0.01m;
+        Legs.Count > 0
+        && Legs.All(l => l.Account != null && l.Amount > 0)
+        && TotalEntered > 0
+        && TotalEntered <= AmountDue + 0.01m;
 
     [RelayCommand(CanExecute = nameof(CanReceive))]
     private async Task ReceiveAsync()
     {
-        if (SelectedAccount == null) { SetError("Select an account to receive the money into."); return; }
-        if (Amount <= 0) { SetError("Enter an amount greater than zero."); return; }
-        if (Amount - AmountDue > 0.01m)
+        if (Legs.Any(l => l.Account == null)) { SetError("Select an account for every payment leg."); return; }
+        if (Legs.Any(l => l.Amount <= 0)) { SetError("Each payment leg must be greater than zero."); return; }
+        if (TotalEntered <= 0) { SetError("Enter an amount greater than zero."); return; }
+        if (TotalEntered - AmountDue > 0.01m)
         {
-            SetError($"Amount exceeds the pending due of Rs. {AmountDue:N2}.");
+            SetError($"Total ({TotalEntered:N2}) exceeds the pending due of Rs. {AmountDue:N2}.");
             return;
         }
 
+        var summary = string.Join(" + ", Legs.Select(l => $"{l.Amount:N2} {l.Account!.TypeLabel}"));
         if (!DialogService.Confirm(
-                $"Receive Rs. {Amount:N2} into {SelectedAccount.Name} against bill {BillNo}?",
+                $"Receive Rs. {TotalEntered:N2} ({summary}) against bill {BillNo}?",
                 "Receive Payment"))
             return;
 
@@ -85,16 +150,19 @@ public partial class SaleSettlementViewModel : BaseViewModel
         {
             var request = new SettleSaleRequest
             {
-                Amount = decimal.Round(Amount, 2),
-                Method = SelectedAccount.Type,   // cash | bank | upi
-                AccountId = SelectedAccount.Id,
                 Note = Note?.Trim() ?? string.Empty,
+                Legs = Legs.Select(l => new SettleLeg
+                {
+                    Amount = decimal.Round(l.Amount, 2),
+                    Method = l.Account!.Type,   // cash | bank | upi
+                    AccountId = l.Account.Id,
+                }).ToList(),
             };
             var result = await _sales.SettleAsync(_sale.Id, request);
             if (result.Success)
             {
                 SetBusy(false, string.Empty);
-                DialogService.Info($"Payment of Rs. {Amount:N2} received against bill {BillNo}.", "Payment Received");
+                DialogService.Info($"Payment of Rs. {TotalEntered:N2} received against bill {BillNo}.", "Payment Received");
                 Settled?.Invoke();
             }
             else { SetError(result.Message); }
@@ -103,6 +171,5 @@ public partial class SaleSettlementViewModel : BaseViewModel
         finally { if (IsBusy) SetBusy(false, string.Empty); }
     }
 
-    partial void OnAmountChanged(decimal value) => ReceiveCommand.NotifyCanExecuteChanged();
-    partial void OnSelectedAccountChanged(Account? value) => ReceiveCommand.NotifyCanExecuteChanged();
+    partial void OnAmountDueChanged(decimal value) => RecalcTotals();
 }

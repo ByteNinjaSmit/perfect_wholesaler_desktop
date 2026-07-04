@@ -25,6 +25,9 @@ public class ReportQuery
     /// <summary>cash | credit | upi.</summary>
     public string? PaymentMethod { get; set; }
 
+    /// <summary>paid | partial | unpaid | pending (unpaid + partial). null = all.</summary>
+    public string? PaymentStatus { get; set; }
+
     /// <summary>Store scope. Forced to the user's own store for store-scoped roles.</summary>
     public string? StoreId { get; set; }
 

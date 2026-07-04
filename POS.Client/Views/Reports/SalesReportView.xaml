@@ -11,9 +11,34 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
+
+        <Grid.Resources>
+            <!-- Compact KPI card for the stats strip. -->
+            <Style x:Key="StatLbl" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="Foreground" Value="#6B7684"/>
+            </Style>
+            <Style x:Key="StatVal" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="#12324A"/>
+            </Style>
+            <Style x:Key="StatCard" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource WhiteBrush}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="Padding" Value="12,6"/>
+                <Setter Property="Margin" Value="0,0,8,0"/>
+                <Setter Property="MinWidth" Value="110"/>
+            </Style>
+        </Grid.Resources>
 
         <!-- Title -->
         <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
@@ -46,8 +71,69 @@
             </StackPanel>
         </Border>
 
+        <!-- Stats strip — follows the active filters + scope (spans whole result set) -->
+        <Border Grid.Row="3" Background="{StaticResource FormPanelBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+            <WrapPanel Orientation="Horizontal">
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Bills" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Text="{Binding Summary.TotalBills}" Style="{StaticResource StatVal}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Revenue" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.TotalRevenue, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Received" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" Foreground="#1E8E4E">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.TotalPaid, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Pending" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" Foreground="#C0392B">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.TotalUnpaid, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Cash" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" FontSize="14">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.Cash, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="UPI / Online" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" FontSize="14">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.Upi, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="Credit" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" FontSize="14" Foreground="#B26A00">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.Credit, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </Border>
+
         <!-- Grid -->
-        <DataGrid Grid.Row="3" Margin="10,8,10,4"
+        <DataGrid Grid.Row="4" Margin="10,8,10,4"
                   Style="{StaticResource POSDataGridStyle}"
                   ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
@@ -58,6 +144,17 @@
                     <Setter Property="VerticalContentAlignment" Value="Center"/>
                 </Style>
             </DataGrid.CellStyle>
+            <!-- Highlight rows that still owe money (confirmed invoice, due > 0). -->
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsPaymentPending}" Value="True">
+                            <Setter Property="Background" Value="#FCE0E0"/>
+                            <Setter Property="ToolTip" Value="Payment pending — outstanding due"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
             <DataGrid.InputBindings>
                 <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ViewSelectedCommand}"/>
             </DataGrid.InputBindings>
@@ -68,7 +165,7 @@
                 <DataGridTextColumn Header="Type" Binding="{Binding BillType}" Width="130"/>
                 <DataGridTextColumn Header="Payment" Binding="{Binding PaymentMethod}" Width="130"/>
                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*" MinWidth="120"/>
-                <DataGridTextColumn Header="Grand Total" Binding="{Binding GrandTotal, StringFormat=N2}" Width="150">
+                <DataGridTextColumn Header="Grand Total" Binding="{Binding GrandTotal, StringFormat=N2}" Width="130">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                             <Setter Property="HorizontalAlignment" Value="Center"/>
@@ -76,11 +173,25 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
+                <DataGridTextColumn Header="Due" Binding="{Binding AmountDue, StringFormat=N2}" Width="120">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="HorizontalAlignment" Value="Center"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                            <Setter Property="Foreground" Value="#111"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPaymentPending}" Value="True">
+                                    <Setter Property="Foreground" Value="#C0392B"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
             </DataGrid.Columns>
         </DataGrid>
 
         <!-- Footer: totals + pagination -->
-        <Border Grid.Row="4" Background="{StaticResource WhiteBrush}"
+        <Border Grid.Row="5" Background="{StaticResource WhiteBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"

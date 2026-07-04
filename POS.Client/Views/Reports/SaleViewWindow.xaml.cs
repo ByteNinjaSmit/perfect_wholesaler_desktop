@@ -49,11 +49,6 @@ public partial class SaleViewWindow : Window
         Close();
     }
 
-    private void FullDue_Click(object sender, RoutedEventArgs e)
-    {
-        if (_settlement != null) _settlement.Amount = _settlement.AmountDue;
-    }
-
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         if (e.Key == Key.Escape) { Close(); e.Handled = true; }

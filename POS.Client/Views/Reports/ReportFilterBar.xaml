@@ -92,6 +92,16 @@
                               DisplayMemberPath="Label"/>
                 </StackPanel>
 
+                <!-- Payment status / pending (sales only) -->
+                <StackPanel Margin="0,0,14,6"
+                            Visibility="{Binding ShowPaymentStatusFilter, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="Payment Status" Style="{StaticResource LabelStyle}"/>
+                    <ComboBox Width="140" Style="{StaticResource ComboBoxStyle}"
+                              ItemsSource="{Binding PaymentStatusOptions}"
+                              SelectedItem="{Binding SelectedPaymentStatus}"
+                              DisplayMemberPath="Label"/>
+                </StackPanel>
+
                 <!-- Search -->
                 <StackPanel Margin="0,0,14,6"
                             Visibility="{Binding ShowSearch, Converter={StaticResource BoolToVisibilityConverter}}">

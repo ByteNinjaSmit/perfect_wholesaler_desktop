@@ -117,8 +117,18 @@ public abstract partial class ReportListViewModel : BaseViewModel
     };
     [ObservableProperty] private FilterOption? _selectedPayment;
 
+    public ObservableCollection<FilterOption> PaymentStatusOptions { get; } = new()
+    {
+        new("All", ""), new("Pending (Due)", "pending"),
+        new("Paid", "paid"), new("Partial", "partial"), new("Unpaid", "unpaid"),
+    };
+    [ObservableProperty] private FilterOption? _selectedPaymentStatus;
+
     /// <summary>Override to false on reports that don't filter by bill type / payment (e.g. purchase).</summary>
     public virtual bool ShowTypeFilters => true;
+
+    /// <summary>Override to true on reports that carry a receivable (e.g. sales).</summary>
+    public virtual bool ShowPaymentStatusFilter => false;
 
     /// <summary>Override to false on summary reports that have no status filter (e.g. profit).</summary>
     public virtual bool ShowStatusFilter => true;
@@ -167,6 +177,7 @@ public abstract partial class ReportListViewModel : BaseViewModel
         SelectedStatus  = StatusOptions[0];
         SelectedBillType = BillTypeOptions[0];
         SelectedPayment  = PaymentOptions[0];
+        SelectedPaymentStatus = PaymentStatusOptions[0];
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -246,6 +257,7 @@ public abstract partial class ReportListViewModel : BaseViewModel
         Status          = SelectedStatus?.Value,
         BillType        = ShowTypeFilters ? SelectedBillType?.Value : null,
         PaymentMethod   = ShowTypeFilters ? SelectedPayment?.Value : null,
+        PaymentStatus   = ShowPaymentStatusFilter ? SelectedPaymentStatus?.Value : null,
         StoreId         = EffectiveStoreId,
         Scope           = SupportsScope ? (SelectedScope?.Value ?? "company") : null,
         FinancialYearId = SelectedFinancialYear?.Id,
@@ -278,6 +290,7 @@ public abstract partial class ReportListViewModel : BaseViewModel
         SelectedStatus = StatusOptions[0];
         SelectedBillType = BillTypeOptions[0];
         SelectedPayment = PaymentOptions[0];
+        SelectedPaymentStatus = PaymentStatusOptions[0];
         if (SupportsScope) SelectedScope = ScopeOptions.FirstOrDefault();
         if (ShowStoreFilter) SelectedStore = Stores.FirstOrDefault();
         if (SelectedFinancialYear != null) OnSelectedFinancialYearChanged(SelectedFinancialYear);

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using POS.Client.ViewModels.Reports;
+using POS.Client.Views.Purchase;
 
 namespace POS.Client.Views.Reports;
 
@@ -18,6 +19,12 @@ public partial class PurchaseReportView : UserControl
         {
             var win = new PurchaseViewWindow(invoice) { Owner = Window.GetWindow(this) };
             win.ShowDialog();
+        };
+
+        _vm.PrintPurchaseRequested += printData =>
+        {
+            var win = new PurchaseInvoicePrintWindow(printData, autoPrint: true) { Owner = Window.GetWindow(this) };
+            win.Show();
         };
 
         Loaded += async (_, _) =>

@@ -96,6 +96,26 @@ public class SaleInvoice
     public decimal ReceivedAmount { get; set; }
     public decimal ReturnAmount { get; set; }
 
+    [JsonPropertyName("paymentStatus")]
+    public string PaymentStatus { get; set; } = "unpaid";   // unpaid | partial | paid
+
+    [JsonPropertyName("paidAmount")]
+    public decimal PaidAmount { get; set; }
+
+    /// <summary>Outstanding receivable on this bill (never negative).</summary>
+    [JsonIgnore]
+    public decimal AmountDue => Math.Max(0, decimal.Round(GrandTotal - PaidAmount, 2));
+
+    /// <summary>
+    /// True when a confirmed invoice still owes money — drives the red highlight
+    /// and the "Pending (Due)" filter in the sales list.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsPaymentPending =>
+        AmountDue > 0.01m
+        && string.Equals(BillType, "invoice", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(Status, "confirmed", StringComparison.OrdinalIgnoreCase);
+
     public List<SaleInvoiceItem> Items { get; set; } = new();
 
     // Compact single-line label for the Today's-Sales panel, e.g.

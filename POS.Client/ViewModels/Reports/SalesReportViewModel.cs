@@ -22,7 +22,13 @@ public partial class SalesReportViewModel : ReportListViewModel
     public ObservableCollection<SaleInvoice> Rows { get; } = new();
     [ObservableProperty] private SaleInvoice? _selectedRow;
 
+    /// <summary>Header stats — recomputed on every load so they track the active filters + scope.</summary>
+    [ObservableProperty] private SalesReportSummary _summary = new();
+
     protected override string ModuleKey => AppModules.Sales;
+
+    /// <summary>Sales carry a receivable, so expose the payment-status (pending) filter.</summary>
+    public override bool ShowPaymentStatusFilter => true;
 
     /// <summary>Raised so the view can open the read-only sale viewer.</summary>
     public event Action<SaleDetail>? ViewSaleRequested;
@@ -53,7 +59,8 @@ public partial class SalesReportViewModel : ReportListViewModel
 
     protected override async Task LoadAsync()
     {
-        var paged = await _sales.GetReportAsync(BuildQuery());
+        var query = BuildQuery();
+        var paged = await _sales.GetReportAsync(query);
         Rows.Clear();
         foreach (var s in paged.Items)
         {
@@ -62,6 +69,9 @@ public partial class SalesReportViewModel : ReportListViewModel
         }
         ApplyPaging(paged);
         ResultTotal = Rows.Sum(r => r.GrandTotal);
+
+        // Header stats span the whole filtered set (not just this page).
+        Summary = await _sales.GetSummaryAsync(query);
     }
 
     private string ResolveStoreName(string storeId) =>

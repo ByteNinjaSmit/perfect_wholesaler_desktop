@@ -19,6 +19,9 @@ public interface ISalesService
 
     /// <summary>Sales List report — filtered/paged list scoped to the chosen financial year.</summary>
     Task<PagedResponse<SaleInvoice>> GetReportAsync(ReportQuery query);
+
+    /// <summary>Aggregate stats (bills / revenue / paid / pending / tender split) for the same filters as the list.</summary>
+    Task<SalesReportSummary> GetSummaryAsync(ReportQuery query);
     Task<ApiResponse<SaleInvoice>> UpdateAsync(SaleInvoice invoice);
     Task<string> GetNextBillNoAsync();
 

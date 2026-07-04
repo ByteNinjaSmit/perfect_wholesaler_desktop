@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using System.Windows;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
@@ -27,6 +27,9 @@ public partial class PurchaseReportViewModel : ReportListViewModel
 
     /// <summary>Raised so the view can open the read-only purchase viewer.</summary>
     public event Action<PurchaseInvoice>? ViewPurchaseRequested;
+
+    /// <summary>Raised so the view can open the printable purchase invoice window.</summary>
+    public event Action<PurchasePrintData>? PrintPurchaseRequested;
 
     public PurchaseReportViewModel(
         IPurchaseService purchases,
@@ -65,28 +68,41 @@ public partial class PurchaseReportViewModel : ReportListViewModel
     }
 
     [RelayCommand]
-    private async Task CancelSelectedAsync()
+    private async Task PrintSelectedAsync()
     {
         if (SelectedRow == null || string.IsNullOrEmpty(SelectedRow.Id)) return;
-        if (string.Equals(SelectedRow.Status, "cancelled", StringComparison.OrdinalIgnoreCase))
-        {
-            MessageBox.Show("This purchase is already cancelled.", "Cancel Purchase", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        var confirm = MessageBox.Show(
-            $"Cancel purchase {SelectedRow.BillNo}? Warehouse stock is reversed atomically. This cannot be undone.",
-            "Cancel Purchase", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-        if (confirm != MessageBoxResult.Yes) return;
-
-        SetBusy(true, "Cancelling…");
+        SetBusy(true, "Preparing print…");
         try
         {
-            var result = await _purchases.CancelAsync(SelectedRow.Id);
-            if (result.Success) { SetBusy(false, string.Empty); await RefreshAsync(); }
-            else SetError(result.Message);
+            var full = await _purchases.GetByIdAsync(SelectedRow.Id);
+            if (full == null) { SetError("Purchase not found."); return; }
+
+            var printData = new PurchasePrintData
+            {
+                FirmName        = "Perfect Wholesaler",
+                BillNo          = full.BillNo,
+                BillDate        = full.BillDate,
+                BillType        = full.BillType,
+                StateType       = full.StateType,
+                SupplierName    = full.SupplierName,
+                SupplierAddress = full.SupplierAddress,
+                SupplierMobile  = full.SupplierMobile,
+                SupplierGstin   = full.SupplierGstin,
+                RefBillPerson   = full.RefBillPerson,
+                RefBillNo       = full.RefBillNo,
+                Items           = full.Items,
+                TaxableAmount   = full.TaxableAmount,
+                Sgst            = full.Sgst,
+                Igst            = full.Igst,
+                TotalDiscount   = full.TotalDiscount,
+                FreightCharges  = full.FreightCharges,
+                RoundOff        = full.RoundOff,
+                GrandTotal      = full.GrandTotal,
+                TotalQty        = full.Items.Sum(i => i.Qty),
+            };
+            PrintPurchaseRequested?.Invoke(printData);
         }
         catch (Exception ex) { SetError(ex.Message); }
-        finally { if (IsBusy) SetBusy(false, string.Empty); }
+        finally { SetBusy(false, string.Empty); }
     }
 }

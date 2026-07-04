@@ -55,6 +55,7 @@ public static class ReportHttp
         if (!string.IsNullOrWhiteSpace(q.Status))        sb.Append($"&status={Uri.EscapeDataString(q.Status)}");
         if (!string.IsNullOrWhiteSpace(q.BillType))      sb.Append($"&billType={Uri.EscapeDataString(q.BillType)}");
         if (!string.IsNullOrWhiteSpace(q.PaymentMethod)) sb.Append($"&paymentMethod={Uri.EscapeDataString(q.PaymentMethod)}");
+        if (!string.IsNullOrWhiteSpace(q.PaymentStatus)) sb.Append($"&paymentStatus={Uri.EscapeDataString(q.PaymentStatus)}");
         if (!string.IsNullOrWhiteSpace(q.StoreId))       sb.Append($"&storeId={Uri.EscapeDataString(q.StoreId)}");
 
         return sb.ToString();
