@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+     xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
+
+  <Package Name="Perfect Wholesaler POS"
+           Manufacturer="Perfect Wholesaler"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="3106A3B2-8B6A-49FF-B066-4C60E6B10360"
+           Language="1033"
+           Codepage="1252"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <SummaryInformation Keywords="Installer" Description="Perfect Wholesaler POS Setup" Manufacturer="Perfect Wholesaler" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Perfect Wholesaler POS is already installed." />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPHELPLINK" Value="https://twistark.cloud" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+    <Icon Id="AppIcon.ico" SourceFile="$(var.PublishDir)\POS.Client.exe" />
+
+    <!-- Close running instance before install/upgrade/uninstall -->
+    <util:CloseApplication Id="ClosePosClient" Target="POS.Client.exe" CloseMessage="yes" RebootPrompt="no" Timeout="5" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Perfect Wholesaler POS">
+        <Component Id="MainExecutable" Guid="*">
+          <File Id="POSClientExe" Source="$(var.PublishDir)\POS.Client.exe" KeyPath="yes">
+            <fw:FirewallException Id="PosFirewallRule"
+                                   Name="Perfect Wholesaler POS"
+                                   Description="Allow Perfect Wholesaler POS to connect to the billing API"
+                                   Scope="any"
+                                   Profile="all" />
+          </File>
+        </Component>
+
+        <Component Id="AppSettingsFile" Guid="*">
+          <File Id="AppSettingsJson" Source="$(var.PublishDir)\appsettings.json" KeyPath="yes" />
+        </Component>
+
+        <Component Id="ReadmeFile" Guid="*">
+          <File Id="ReadmeTxt" Source="$(var.PublishDir)\README.txt" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppStartMenuFolder" Name="Perfect Wholesaler">
+        <Component Id="StartMenuShortcuts" Guid="*">
+          <Shortcut Id="StartMenuShortcut"
+                    Name="Perfect Wholesaler POS"
+                    Description="Perfect Wholesaler Billing Software"
+                    Target="[INSTALLFOLDER]POS.Client.exe"
+                    WorkingDirectory="INSTALLFOLDER"
+                    Icon="AppIcon.ico" />
+          <Shortcut Id="UninstallShortcut"
+                    Name="Uninstall Perfect Wholesaler POS"
+                    Description="Uninstall Perfect Wholesaler POS"
+                    Target="[SystemFolder]msiexec.exe"
+                    Arguments="/x [ProductCode]" />
+          <RemoveFolder Id="RemoveAppStartMenuFolder" On="uninstall" />
+          <RegistryValue Root="HKLM"
+                          Key="Software\Perfect Wholesaler\POS.Client"
+                          Name="StartMenuShortcuts"
+                          Type="integer"
+                          Value="1"
+                          KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="*">
+        <Shortcut Id="DesktopShortcutLnk"
+                  Name="Perfect Wholesaler POS"
+                  Description="Perfect Wholesaler Billing Software"
+                  Target="[INSTALLFOLDER]POS.Client.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIcon.ico" />
+        <RegistryValue Root="HKLM"
+                        Key="Software\Perfect Wholesaler\POS.Client"
+                        Name="DesktopShortcut"
+                        Type="integer"
+                        Value="1"
+                        KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="AppDataRoot" Name="PerfectWholesalerPOS">
+        <Directory Id="AppDataLogs" Name="Logs" />
+        <Directory Id="AppDataBackup" Name="Backup" />
+        <Directory Id="AppDataReports" Name="Reports" />
+
+        <Component Id="AppDataFolders" Guid="*">
+          <CreateFolder Directory="AppDataLogs">
+            <util:PermissionEx User="Users" GenericAll="yes" />
+          </CreateFolder>
+          <CreateFolder Directory="AppDataBackup">
+            <util:PermissionEx User="Users" GenericAll="yes" />
+          </CreateFolder>
+          <CreateFolder Directory="AppDataReports">
+            <util:PermissionEx User="Users" GenericAll="yes" />
+          </CreateFolder>
+          <RemoveFolder Id="RemoveAppDataRootOnUninstall" Directory="AppDataRoot" On="uninstall" />
+          <RegistryValue Root="HKLM"
+                          Key="Software\Perfect Wholesaler\POS.Client"
+                          Name="AppDataFolders"
+                          Type="integer"
+                          Value="1"
+                          KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="MainFeature" Title="Perfect Wholesaler POS" Level="1">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="AppSettingsFile" />
+      <ComponentRef Id="ReadmeFile" />
+      <ComponentRef Id="StartMenuShortcuts" />
+      <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="AppDataFolders" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+
+  </Package>
+</Wix>

@@ -57,6 +57,23 @@ public abstract partial class ReportListViewModel : BaseViewModel
     [ObservableProperty] private DateTime _dateFrom = DateTime.Today.AddMonths(-1);
     [ObservableProperty] private DateTime _dateTo = DateTime.Today;
 
+    // ── Single-day mode (Day Book) ─────────────────────────────
+    /// <summary>
+    /// Override to true on day-scoped reports (e.g. Day Book). Collapses the
+    /// From/To range into one "Business Date" picker, keeps From == To, and
+    /// defaults the range to today. Exposes Today / Yesterday quick actions.
+    /// </summary>
+    public virtual bool SingleDayMode => false;
+
+    /// <summary>The From/To range shows only when the report is not single-day.</summary>
+    public bool ShowDateRange => !SingleDayMode;
+
+    // Keep To pinned to From while in single-day mode (one calendar day).
+    partial void OnDateFromChanged(DateTime value)
+    {
+        if (SingleDayMode && DateTo != value) DateTo = value;
+    }
+
     // ── Free-text search ───────────────────────────────────────
     [ObservableProperty] private string _searchText = string.Empty;
 
@@ -288,8 +305,41 @@ public abstract partial class ReportListViewModel : BaseViewModel
     partial void OnSelectedFinancialYearChanged(FinancialYear? value)
     {
         if (value == null) return;
+        if (SingleDayMode)
+        {
+            // Day Book opens on a single day — today, clamped inside the chosen FY.
+            var today = DateTime.Today;
+            var day = today < value.StartDate.Date ? value.StartDate.Date
+                    : today > value.EndDate.Date ? value.EndDate.Date
+                    : today;
+            DateFrom = day;
+            DateTo   = day;
+            return;
+        }
         DateFrom = value.StartDate.Date;
         DateTo   = value.EndDate.Date > DateTime.Today && value.IsCurrent ? DateTime.Today : value.EndDate.Date;
+    }
+
+    /// <summary>Single-day quick jump to today, then reload.</summary>
+    [RelayCommand]
+    public async Task SetTodayAsync()
+    {
+        var d = DateTime.Today;
+        DateFrom = d;
+        DateTo = d;
+        Page = 1;
+        await ReloadAsync();
+    }
+
+    /// <summary>Single-day quick jump to yesterday, then reload.</summary>
+    [RelayCommand]
+    public async Task SetYesterdayAsync()
+    {
+        var d = DateTime.Today.AddDays(-1);
+        DateFrom = d;
+        DateTo = d;
+        Page = 1;
+        await ReloadAsync();
     }
 
     // ═══════════════════════════════════════════════════════════

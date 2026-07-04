@@ -42,10 +42,12 @@ public partial class MainViewModel : BaseViewModel
     public bool CanTransferReport        => _permissions.HasModule(AppModules.Transfers);
     public bool CanFranchiseAnalytics    => _permissions.HasModule(AppModules.FranchiseSales);
     public bool CanInventoryReport       => _permissions.HasModule(AppModules.Inventory);
+    // Day Book — same gate as sales; store-scoped users see only their own store (enforced server-side).
+    public bool CanDayBook               => _permissions.HasModule(AppModules.Sales);
     // The "Reports" button shows if any report is accessible.
     public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanProfitReport
                                   || CanProductSalesReport || CanProductPurchaseReport || CanTransferReport
-                                  || CanFranchiseAnalytics || CanInventoryReport;
+                                  || CanFranchiseAnalytics || CanInventoryReport || CanDayBook;
     // Dead Stock — top-level navbar entry (separate damaged/returns bucket).
     public bool CanDeadStock => _permissions.HasModule(AppModules.DeadStock);
     // Expenses — top-level navbar entry (payable accounts / settlements).
@@ -174,6 +176,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanTransferReport));
         OnPropertyChanged(nameof(CanFranchiseAnalytics));
         OnPropertyChanged(nameof(CanInventoryReport));
+        OnPropertyChanged(nameof(CanDayBook));
         OnPropertyChanged(nameof(CanDeadStock));
         OnPropertyChanged(nameof(CanExpenses));
         OnPropertyChanged(nameof(CanMenu));
@@ -223,6 +226,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToTransferReport() => _navigationService.NavigateTo("TransferReport");
     [RelayCommand] public void NavigateToFranchiseAnalytics() => _navigationService.NavigateTo("FranchiseAnalytics");
     [RelayCommand] public void NavigateToInventoryReport() => _navigationService.NavigateTo("InventoryReport");
+    [RelayCommand] public void NavigateToDayBook() => _navigationService.NavigateTo("DayBook");
     [RelayCommand] public void NavigateToDeadStock() => _navigationService.NavigateTo("DeadStock");
     [RelayCommand] public void NavigateToExpenses() => _navigationService.NavigateTo("Expenses");
     [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("BusinessSettings");

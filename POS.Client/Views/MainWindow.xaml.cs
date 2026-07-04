@@ -55,6 +55,7 @@ public partial class MainWindow : Window
             ["TransferReport"]        = AppModules.Transfers,
             ["FranchiseAnalytics"]    = AppModules.FranchiseSales,
             ["InventoryReport"]       = AppModules.Inventory,
+            ["DayBook"]               = AppModules.Sales,
             // Settings module screens
             ["BusinessSettings"] = AppModules.Business,
             ["Warehouse"]        = AppModules.Warehouse,
@@ -151,6 +152,7 @@ public partial class MainWindow : Window
             "TransferReport"        => _serviceProvider.GetService(typeof(Reports.TransferReportView)),
             "FranchiseAnalytics"    => _serviceProvider.GetService(typeof(Reports.FranchiseAnalyticsReportView)),
             "InventoryReport"       => _serviceProvider.GetService(typeof(Reports.InventoryReportView)),
+            "DayBook"               => _serviceProvider.GetService(typeof(Reports.DayBookReportView)),
             "Reports"         => _serviceProvider.GetService(typeof(Reports.SalesReportView)),
             "TransferStock" => _serviceProvider.GetService(typeof(TransferStockView)),
             "Products"  => _serviceProvider.GetService(typeof(ProductView)),

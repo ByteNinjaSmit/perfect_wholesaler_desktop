@@ -21,16 +21,35 @@
                               DisplayMemberPath="Name"/>
                 </StackPanel>
 
-                <!-- Date range -->
-                <StackPanel Margin="0,0,14,6">
+                <!-- Date range (multi-day reports) -->
+                <StackPanel Margin="0,0,14,6"
+                            Visibility="{Binding ShowDateRange, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock Text="From Date" Style="{StaticResource LabelStyle}"/>
                     <DatePicker Width="130" Style="{StaticResource DatePickerStyle}"
                                 SelectedDate="{Binding DateFrom}"/>
                 </StackPanel>
-                <StackPanel Margin="0,0,14,6">
+                <StackPanel Margin="0,0,14,6"
+                            Visibility="{Binding ShowDateRange, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock Text="To Date" Style="{StaticResource LabelStyle}"/>
                     <DatePicker Width="130" Style="{StaticResource DatePickerStyle}"
                                 SelectedDate="{Binding DateTo}"/>
+                </StackPanel>
+
+                <!-- Single business date (day-scoped reports, e.g. Day Book) -->
+                <StackPanel Margin="0,0,14,6"
+                            Visibility="{Binding SingleDayMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="Business Date" Style="{StaticResource LabelStyle}"/>
+                    <DatePicker Width="130" Style="{StaticResource DatePickerStyle}"
+                                SelectedDate="{Binding DateFrom}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,14,6"
+                            Visibility="{Binding SingleDayMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Button Content="Today" Height="26" Padding="10,0" Margin="0,0,6,0"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Command="{Binding SetTodayCommand}"/>
+                    <Button Content="Yesterday" Height="26" Padding="10,0"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Command="{Binding SetYesterdayCommand}"/>
                 </StackPanel>
 
                 <!-- Report scope (super admin, scope-aware reports) -->

@@ -285,6 +285,10 @@
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"
                       Visibility="{Binding CanReportsMenu, Converter={StaticResource BoolToVisibilityConverter}}">
                     <MenuItem Header="Reports" Style="{StaticResource SpeedTopMenuItemStyle}">
+                        <MenuItem Header="📓  Day Book" FontWeight="Bold"
+                                  Command="{Binding NavigateToDayBookCommand}"
+                                  Visibility="{Binding CanDayBook, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
                         <MenuItem Header="🧾  Sales List (All)" FontWeight="Bold"
                                   Command="{Binding NavigateToSalesReportCommand}"
                                   Visibility="{Binding CanSalesReport, Converter={StaticResource BoolToVisibilityConverter}}"/>

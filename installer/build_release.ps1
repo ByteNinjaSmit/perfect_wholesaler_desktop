@@ -109,6 +109,24 @@ if ($Package) {
     Write-Host "  ZIP: $outZip ($zipMB MB)" -ForegroundColor Green
 }
 
+# MSI
+if ($Package) {
+    Step "Building MSI installer (WiX)..."
+    $outMsi = Join-Path $PSScriptRoot "PerfectWholesalerPOS-v$Version.msi"
+    Push-Location $PSScriptRoot
+    & dotnet wix build -arch x64 `
+        -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -ext WixToolset.Firewall.wixext `
+        -d ProductVersion=$Version `
+        -d PublishDir="publish" `
+        -b "wix" `
+        -o $outMsi `
+        "wix\Package.wxs"
+    Pop-Location
+    if ($LASTEXITCODE -ne 0) { Write-Host "  MSI BUILD FAILED" -ForegroundColor Red; exit 1 }
+    $msiMB = [math]::Round((Get-Item $outMsi).Length / 1MB, 1)
+    Write-Host "  MSI: $outMsi ($msiMB MB)" -ForegroundColor Green
+}
+
 # Summary
 $exeItem = Get-Item "$publishDir\POS.Client.exe" -ErrorAction SilentlyContinue
 $exeMB   = if ($exeItem) { [math]::Round($exeItem.Length / 1MB, 1) } else { "?" }
