@@ -37,6 +37,18 @@ public class ReportQuery
     /// <summary>Optional product filter (analytics reports). Resolved id; null = all products.</summary>
     public string? ProductId { get; set; }
 
+    /// <summary>Inventory report — category filter. null/empty = all categories.</summary>
+    public string? CategoryId { get; set; }
+
+    /// <summary>Inventory report — batch/purchase supplier filter.</summary>
+    public string? SupplierId { get; set; }
+
+    /// <summary>Inventory report — current-stock band: in | low | out. null = all.</summary>
+    public string? StockStatus { get; set; }
+
+    /// <summary>Inventory report — exact barcode match.</summary>
+    public string? Barcode { get; set; }
+
     /// <summary>Selected financial year id — sent as the X-Financial-Year-Id header.</summary>
     public string? FinancialYearId { get; set; }
 

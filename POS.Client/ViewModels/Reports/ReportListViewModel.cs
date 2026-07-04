@@ -97,6 +97,22 @@ public abstract partial class ReportListViewModel : BaseViewModel
         OnPropertyChanged(nameof(ShowStoreColumn));
     }
 
+    // ── Category filter (inventory report) ─────────────────────
+    public ObservableCollection<Category> Categories { get; } = new();
+    [ObservableProperty] private Category? _selectedCategory;
+    /// <summary>Override to true on reports that filter by product category (inventory).</summary>
+    public virtual bool ShowCategoryFilter => false;
+
+    // ── Stock status filter (inventory report) ─────────────────
+    public ObservableCollection<FilterOption> StockStatusOptions { get; } = new()
+    {
+        new("All Stock", ""), new("In Stock", "in"),
+        new("Low Stock", "low"), new("Out of Stock", "out"),
+    };
+    [ObservableProperty] private FilterOption? _selectedStockStatus;
+    /// <summary>Override to true on reports with a current-stock availability band (inventory).</summary>
+    public virtual bool ShowStockStatusFilter => false;
+
     // ── Status / type / payment combos ─────────────────────────
     public ObservableCollection<FilterOption> StatusOptions { get; } = new()
     {
@@ -178,6 +194,7 @@ public abstract partial class ReportListViewModel : BaseViewModel
         SelectedBillType = BillTypeOptions[0];
         SelectedPayment  = PaymentOptions[0];
         SelectedPaymentStatus = PaymentStatusOptions[0];
+        SelectedStockStatus = StockStatusOptions[0];
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -260,6 +277,8 @@ public abstract partial class ReportListViewModel : BaseViewModel
         PaymentStatus   = ShowPaymentStatusFilter ? SelectedPaymentStatus?.Value : null,
         StoreId         = EffectiveStoreId,
         Scope           = SupportsScope ? (SelectedScope?.Value ?? "company") : null,
+        CategoryId      = ShowCategoryFilter ? (string.IsNullOrEmpty(SelectedCategory?.Id) ? null : SelectedCategory!.Id) : null,
+        StockStatus     = ShowStockStatusFilter ? SelectedStockStatus?.Value : null,
         FinancialYearId = SelectedFinancialYear?.Id,
         Page            = Page,
         PageSize        = PageSize,
@@ -291,6 +310,8 @@ public abstract partial class ReportListViewModel : BaseViewModel
         SelectedBillType = BillTypeOptions[0];
         SelectedPayment = PaymentOptions[0];
         SelectedPaymentStatus = PaymentStatusOptions[0];
+        SelectedStockStatus = StockStatusOptions[0];
+        if (ShowCategoryFilter) SelectedCategory = Categories.FirstOrDefault();
         if (SupportsScope) SelectedScope = ScopeOptions.FirstOrDefault();
         if (ShowStoreFilter) SelectedStore = Stores.FirstOrDefault();
         if (SelectedFinancialYear != null) OnSelectedFinancialYearChanged(SelectedFinancialYear);

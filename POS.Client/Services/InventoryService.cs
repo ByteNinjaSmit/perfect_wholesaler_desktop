@@ -65,4 +65,27 @@ public class InventoryService : IInventoryService
             PageSize   = resp?.Pagination.Limit ?? limit,
         };
     }
+
+    public async Task<InventoryValuation> GetInventorySummaryAsync(
+        string? storeId = null,
+        bool warehouse = false,
+        string? search = null,
+        string? stockFilter = null)
+    {
+        var query = new List<string>();
+        if (warehouse)
+            query.Add("warehouse=true");
+        else if (!string.IsNullOrWhiteSpace(storeId))
+            query.Add($"storeId={Uri.EscapeDataString(storeId)}");
+
+        if (!string.IsNullOrWhiteSpace(search))
+            query.Add($"search={Uri.EscapeDataString(search.Trim())}");
+
+        if (stockFilter is "low" or "out")
+            query.Add($"stockFilter={stockFilter}");
+
+        var url = query.Count > 0 ? $"inventory/summary?{string.Join("&", query)}" : "inventory/summary";
+        var resp = await _http.GetFromJsonAsync<ApiResponse<InventoryValuation>>(url);
+        return resp?.Data ?? new InventoryValuation();
+    }
 }

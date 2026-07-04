@@ -81,6 +81,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>  <!-- title -->
             <RowDefinition Height="Auto"/>  <!-- toolbar -->
+            <RowDefinition Height="Auto"/>  <!-- valuation strip -->
             <RowDefinition Height="*"/>     <!-- grid -->
             <RowDefinition Height="Auto"/>  <!-- footer -->
         </Grid.RowDefinitions>
@@ -146,8 +147,54 @@
             </WrapPanel>
         </Border>
 
+        <!-- ═══════════════ VALUATION STRIP (all stock, current filter) ═══════════════ -->
+        <Border Grid.Row="2" Background="#EEF4FB" BorderBrush="#D5D5D5" BorderThickness="1,0,1,1" Padding="14,9">
+            <WrapPanel Orientation="Horizontal">
+                <WrapPanel.Resources>
+                    <Style x:Key="StatLbl" TargetType="TextBlock">
+                        <Setter Property="FontFamily" Value="Segoe UI"/>
+                        <Setter Property="FontSize" Value="11"/>
+                        <Setter Property="Foreground" Value="#5B6B80"/>
+                    </Style>
+                    <Style x:Key="StatVal" TargetType="TextBlock">
+                        <Setter Property="FontFamily" Value="Segoe UI"/>
+                        <Setter Property="FontSize" Value="16"/>
+                        <Setter Property="FontWeight" Value="Bold"/>
+                        <Setter Property="Foreground" Value="#1A2330"/>
+                    </Style>
+                </WrapPanel.Resources>
+
+                <StackPanel Margin="0,0,28,0">
+                    <TextBlock Text="Stock Qty" Style="{StaticResource StatLbl}"/>
+                    <TextBlock Text="{Binding TotalStockQty, StringFormat=N0}" Style="{StaticResource StatVal}"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,28,0">
+                    <TextBlock Text="Available Qty" Style="{StaticResource StatLbl}"/>
+                    <TextBlock Text="{Binding TotalAvailableQty, StringFormat=N0}" Style="{StaticResource StatVal}"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,28,0">
+                    <TextBlock Text="Total Purchase Value" Style="{StaticResource StatLbl}"/>
+                    <TextBlock Style="{StaticResource StatVal}">
+                        <Run Text="₹ "/><Run Text="{Binding TotalPurchaseValue, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel Margin="0,0,28,0">
+                    <TextBlock Text="Total Sale Value" Style="{StaticResource StatLbl}"/>
+                    <TextBlock Style="{StaticResource StatVal}" Foreground="#0D5FB0">
+                        <Run Text="₹ "/><Run Text="{Binding TotalSaleValue, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Potential Margin" Style="{StaticResource StatLbl}"/>
+                    <TextBlock Style="{StaticResource StatVal}" Foreground="#1B8A4B">
+                        <Run Text="₹ "/><Run Text="{Binding TotalPotentialMargin, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </WrapPanel>
+        </Border>
+
         <!-- ═══════════════ DATA GRID ═══════════════ -->
-        <Border Grid.Row="2" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0">
+        <Border Grid.Row="3" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0">
             <Grid>
                 <DataGrid ItemsSource="{Binding Items}"
                           IsReadOnly="True" AutoGenerateColumns="False"
@@ -209,6 +256,25 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+
+                        <!-- Stock valuation on the available (unreserved) qty -->
+                        <DataGridTextColumn Header="Purchase Value" Binding="{Binding PurchaseValue, StringFormat='{}{0:N2}'}" Width="120">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="Margin" Value="0,0,10,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Sale Value" Binding="{Binding SaleValue, StringFormat='{}{0:N2}'}" Width="120">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="Margin" Value="0,0,10,0"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                     </DataGrid.Columns>
                 </DataGrid>
 
@@ -231,7 +297,7 @@
         </Border>
 
         <!-- ═══════════════ FOOTER ═══════════════ -->
-        <Border Grid.Row="3" Background="#F5F5F5" BorderBrush="#D5D5D5"
+        <Border Grid.Row="4" Background="#F5F5F5" BorderBrush="#D5D5D5"
                 BorderThickness="1,1,1,1" CornerRadius="0,0,4,4" Padding="12,7">
             <Grid>
                 <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#555555">

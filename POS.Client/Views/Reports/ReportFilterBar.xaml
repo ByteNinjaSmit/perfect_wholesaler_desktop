@@ -64,6 +64,26 @@
                     </Border>
                 </StackPanel>
 
+                <!-- Category (inventory report) -->
+                <StackPanel Margin="0,0,14,6"
+                            Visibility="{Binding ShowCategoryFilter, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="Category" Style="{StaticResource LabelStyle}"/>
+                    <ComboBox Width="160" Style="{StaticResource ComboBoxStyle}"
+                              ItemsSource="{Binding Categories}"
+                              SelectedItem="{Binding SelectedCategory}"
+                              DisplayMemberPath="Name"/>
+                </StackPanel>
+
+                <!-- Stock status (inventory report) -->
+                <StackPanel Margin="0,0,14,6"
+                            Visibility="{Binding ShowStockStatusFilter, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="Stock Status" Style="{StaticResource LabelStyle}"/>
+                    <ComboBox Width="140" Style="{StaticResource ComboBoxStyle}"
+                              ItemsSource="{Binding StockStatusOptions}"
+                              SelectedItem="{Binding SelectedStockStatus}"
+                              DisplayMemberPath="Label"/>
+                </StackPanel>
+
                 <!-- Status -->
                 <StackPanel Margin="0,0,14,6"
                             Visibility="{Binding ShowStatusFilter, Converter={StaticResource BoolToVisibilityConverter}}">

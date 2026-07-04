@@ -312,6 +312,10 @@
                         <MenuItem Header="🏬  Franchise Report" FontWeight="Bold"
                                   Command="{Binding NavigateToFranchiseAnalyticsCommand}"
                                   Visibility="{Binding CanFranchiseAnalytics, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="📊  Inventory / Stock Report" FontWeight="Bold"
+                                  Command="{Binding NavigateToInventoryReportCommand}"
+                                  Visibility="{Binding CanInventoryReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
                 </Menu>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"

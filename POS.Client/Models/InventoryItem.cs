@@ -35,12 +35,30 @@ public class InventoryItem
     public decimal Mrp           => Pricing?.Mrp ?? 0m;
     public decimal RetailRate    => Pricing?.RetailRate ?? 0m;
     public decimal WholesaleRate => Pricing?.WholesaleRate ?? 0m;
+    public decimal PurchaseRate  => Pricing?.PurchaseRate ?? 0m;
+
+    // Stock valuations on the available (unreserved) quantity.
+    public decimal PurchaseValue => AvailableQty * PurchaseRate;
+    public decimal SaleValue     => AvailableQty * RetailRate;
 
     public bool IsOutOfStock => AvailableQty <= 0;
     public bool IsLowStock   => AvailableQty > 0 && AvailableQty <= LowStockThreshold;
 
     // Mirrors backend 'low' filter (availableQty in (0, 10])
     public const int LowStockThreshold = 10;
+}
+
+/// <summary>
+/// Valuation totals over the entire stock at a location (GET /inventory/summary).
+/// Values every row on its available (unreserved) qty, matching the grid columns.
+/// </summary>
+public class InventoryValuation
+{
+    [JsonPropertyName("totalItems")] public int TotalItems { get; set; }
+    [JsonPropertyName("totalQty")] public decimal TotalQty { get; set; }
+    [JsonPropertyName("availableQty")] public decimal AvailableQty { get; set; }
+    [JsonPropertyName("purchaseValue")] public decimal PurchaseValue { get; set; }
+    [JsonPropertyName("saleValue")] public decimal SaleValue { get; set; }
 }
 
 public class InventoryProduct

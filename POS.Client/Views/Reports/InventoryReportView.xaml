@@ -1,0 +1,207 @@
+<UserControl x:Class="POS.Client.Views.Reports.InventoryReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:reports="clr-namespace:POS.Client.Views.Reports"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="760"
+             Background="{StaticResource SpeedWindowBgBrush}">
+    <UserControl.Resources>
+        <!-- One statistic tile: muted label above, bold figure below. -->
+        <DataTemplate x:Key="StatTileTemplate">
+            <Border Width="158" Margin="0,0,8,8" CornerRadius="4" Padding="10,7"
+                    Background="{StaticResource WhiteBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsPrimary}" Value="True">
+                                <Setter Property="Background" Value="#EEF4FB"/>
+                                <Setter Property="BorderBrush" Value="#B9D2EC"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel>
+                    <TextBlock Text="{Binding Label}" FontFamily="{StaticResource AppFont}"
+                               FontSize="11" Foreground="#7A8699" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Value}" FontFamily="{StaticResource AppFont}"
+                               FontSize="16" FontWeight="Bold" Margin="0,3,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="#1A2330"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsValue}" Value="True">
+                                        <Setter Property="Foreground" Value="#0D5FB0"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Title -->
+        <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" Text="Inventory / Stock Report"
+                           FontFamily="{StaticResource AppFont}" FontSize="15" FontWeight="Bold"
+                           Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                           Foreground="#E3F2FD" FontSize="12" FontFamily="{StaticResource AppFont}"
+                           Text="{Binding StatusMessage}"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Filter bar (FY + date + scope + store + category + stock status + search) -->
+        <reports:ReportFilterBar Grid.Row="1"/>
+
+        <!-- Statistics header: Quantity + Value strips + per-entity current-stock cards -->
+        <Border Grid.Row="2" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+            <StackPanel>
+                <!-- Quantity Statistics -->
+                <TextBlock Text="QUANTITY STATISTICS" FontFamily="{StaticResource AppFont}"
+                           FontSize="11" FontWeight="Bold" Foreground="#5B6B80" Margin="2,0,0,6"/>
+                <ItemsControl ItemsSource="{Binding QtyTiles}" ItemTemplate="{StaticResource StatTileTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <!-- Value Statistics -->
+                <TextBlock Text="VALUE STATISTICS (net of GST)" FontFamily="{StaticResource AppFont}"
+                           FontSize="11" FontWeight="Bold" Foreground="#5B6B80" Margin="2,6,0,6"/>
+                <ItemsControl ItemsSource="{Binding ValueTiles}" ItemTemplate="{StaticResource StatTileTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <!-- Per-entity current stock cards (Warehouse / each Store) -->
+                <TextBlock Text="CURRENT STOCK BY LOCATION" FontFamily="{StaticResource AppFont}"
+                           FontSize="11" FontWeight="Bold" Foreground="#5B6B80" Margin="2,6,0,6"
+                           Visibility="{Binding HasCards, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <ItemsControl ItemsSource="{Binding Cards}"
+                              Visibility="{Binding HasCards, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Width="220" Margin="0,0,8,8" CornerRadius="4" Padding="12,9"
+                                    Background="{StaticResource WhiteBrush}"
+                                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Name}"
+                                                   FontFamily="{StaticResource AppFont}" FontSize="13"
+                                                   FontWeight="Bold" Foreground="#1A2330"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="140"/>
+                                        <Border DockPanel.Dock="Right" CornerRadius="3" Padding="6,1"
+                                                Background="#EEF1F6">
+                                            <TextBlock Text="{Binding Type}" FontFamily="{StaticResource AppFont}"
+                                                       FontSize="10" Foreground="#5B6B80"/>
+                                        </Border>
+                                    </DockPanel>
+                                    <TextBlock FontFamily="{StaticResource AppFont}" FontSize="18"
+                                               FontWeight="Bold" Foreground="#0D5FB0" Margin="0,6,0,0">
+                                        <Run Text="₹ "/><Run Text="{Binding CurrentInventoryValue, StringFormat=N2}"/>
+                                    </TextBlock>
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Stock Qty" FontSize="11" Foreground="#3A4658"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding CurrentStockQty, StringFormat=N0}" FontSize="11" FontWeight="SemiBold" Foreground="#3A4658"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Available" FontSize="11" Foreground="#3A4658"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding AvailableQty, StringFormat=N0}" FontSize="11" FontWeight="SemiBold" Foreground="#3A4658"/>
+                                        <Grid.Resources>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+                                                <Setter Property="Margin" Value="0,1"/>
+                                            </Style>
+                                        </Grid.Resources>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- Per-product inventory drilldown -->
+        <DataGrid Grid.Row="3" Margin="10,8,10,4"
+                  Style="{StaticResource POSDataGridStyle}"
+                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                  ItemsSource="{Binding ProductRows}" IsReadOnly="True">
+            <DataGrid.Resources>
+                <Style x:Key="NumCell" TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                    <Setter Property="Padding" Value="0,0,12,0"/>
+                </Style>
+                <Style x:Key="NumCellBold" TargetType="TextBlock" BasedOn="{StaticResource NumCell}">
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </Style>
+                <Style x:Key="CenterCell" TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                </Style>
+            </DataGrid.Resources>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Product" Binding="{Binding Name}" Width="2*" MinWidth="180"/>
+                <DataGridTextColumn Header="Barcode" Binding="{Binding Barcode}" Width="120"/>
+                <DataGridTextColumn Header="Stock Qty" Binding="{Binding CurrentStockQty, StringFormat=N0}" Width="90"
+                                    ElementStyle="{StaticResource NumCellBold}"/>
+                <DataGridTextColumn Header="Available" Binding="{Binding AvailableQty, StringFormat=N0}" Width="90"
+                                    ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Inv. Cost" Binding="{Binding InventoryCost, StringFormat=N2}" Width="100"
+                                    ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Stock Value" Binding="{Binding CurrentValue, StringFormat=N2}" Width="130"
+                                    ElementStyle="{StaticResource NumCellBold}"/>
+                <DataGridTextColumn Header="Purchased" Binding="{Binding PurchasedQty, StringFormat=N0}" Width="90"
+                                    ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Sold" Binding="{Binding SoldQty, StringFormat=N0}" Width="80"
+                                    ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Trf In" Binding="{Binding TransferInQty, StringFormat=N0}" Width="75"
+                                    ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Trf Out" Binding="{Binding TransferOutQty, StringFormat=N0}" Width="75"
+                                    ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Franchise" Binding="{Binding FranchiseSaleQty, StringFormat=N0}" Width="85"
+                                    ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding StockStatus}" Width="*" MinWidth="70"
+                                    ElementStyle="{StaticResource CenterCell}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Footer -->
+        <Border Grid.Row="4" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
+                           FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
+                    <Run Text="Current Inventory Value (selected scope): ₹ "/><Run Text="{Binding ResultTotal, StringFormat=N2}"/>
+                </TextBlock>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                           FontFamily="{StaticResource AppFont}" FontSize="11" Foreground="#7A8699"
+                           Text="Scope cost basis · warehouse=FIFO cost · store=transfer cost · franchise=wholesale cost"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

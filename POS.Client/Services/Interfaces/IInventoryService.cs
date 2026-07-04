@@ -20,4 +20,12 @@ public interface IInventoryService
         string? stockFilter = null,
         int page = 1,
         int limit = 30);
+
+    // Valuation totals over the whole stock at the resolved location (all pages),
+    // honouring the current search / stock-status filters.
+    Task<InventoryValuation> GetInventorySummaryAsync(
+        string? storeId = null,
+        bool warehouse = false,
+        string? search = null,
+        string? stockFilter = null);
 }

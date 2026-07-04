@@ -36,6 +36,18 @@ public partial class InventoryViewModel : BaseViewModel
     [ObservableProperty] private bool _hasPrevPage;
     [ObservableProperty] private bool _isEmpty;
 
+    // ── Valuation header (totals over ALL stock, not just the page) ──────
+    [ObservableProperty] private decimal _totalStockQty;
+    [ObservableProperty] private decimal _totalAvailableQty;
+    [ObservableProperty] private decimal _totalPurchaseValue;
+    [ObservableProperty] private decimal _totalSaleValue;
+
+    /// <summary>Sale value − purchase value on available stock (gross potential margin).</summary>
+    public decimal TotalPotentialMargin => TotalSaleValue - TotalPurchaseValue;
+
+    partial void OnTotalSaleValueChanged(decimal value) => OnPropertyChanged(nameof(TotalPotentialMargin));
+    partial void OnTotalPurchaseValueChanged(decimal value) => OnPropertyChanged(nameof(TotalPotentialMargin));
+
     public ObservableCollection<InventoryLocationOption> Locations { get; } = new();
     public ObservableCollection<InventoryItem> Items { get; } = new();
 
@@ -173,16 +185,31 @@ public partial class InventoryViewModel : BaseViewModel
             var storeId   = IsSuperAdmin ? SelectedLocation?.StoreId : null;
             var warehouse = IsSuperAdmin && (SelectedLocation?.IsWarehouse ?? false);
 
-            var result = await _inventoryService.GetInventoryAsync(
+            // Page of rows + whole-stock valuation totals in parallel.
+            var listTask = _inventoryService.GetInventoryAsync(
                 storeId: storeId,
                 warehouse: warehouse,
                 search: SearchQuery,
                 stockFilter: SelectedStockFilter?.Value,
                 page: CurrentPage,
                 limit: PageSize);
+            var summaryTask = _inventoryService.GetInventorySummaryAsync(
+                storeId: storeId,
+                warehouse: warehouse,
+                search: SearchQuery,
+                stockFilter: SelectedStockFilter?.Value);
+            await Task.WhenAll(listTask, summaryTask);
+
+            var result = listTask.Result;
+            var summary = summaryTask.Result;
 
             Items.Clear();
             foreach (var item in result.Items) Items.Add(item);
+
+            TotalStockQty      = summary.TotalQty;
+            TotalAvailableQty  = summary.AvailableQty;
+            TotalPurchaseValue = summary.PurchaseValue;
+            TotalSaleValue     = summary.SaleValue;
 
             TotalCount  = result.TotalCount;
             TotalPages  = Math.Max(1, result.TotalPages);
