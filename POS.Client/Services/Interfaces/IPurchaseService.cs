@@ -12,6 +12,9 @@ public interface IPurchaseService
     /// <summary>Purchase List report — filtered/paged list scoped to the chosen financial year.</summary>
     Task<PagedResponse<PurchaseInvoice>> GetReportAsync(ReportQuery query);
 
+    /// <summary>Header stats for the Purchase List — aggregated over the same filter set.</summary>
+    Task<PurchaseReportSummary> GetSummaryAsync(ReportQuery query);
+
     /// <summary>Cancel a purchase (reverses warehouse stock atomically).</summary>
     Task<ApiResponse<object>> CancelAsync(string id);
 

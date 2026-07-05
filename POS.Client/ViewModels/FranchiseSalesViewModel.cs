@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -927,47 +928,8 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     }
 
     // Store PURCHASE document rebuilt from a saved bill (for reprint).
-    private PurchasePrintData BuildPurchasePrintDataFromDetail(SaleDetail detail)
-    {
-        var s     = detail.Summary;
-        var store = Stores.FirstOrDefault(x => x.Id == detail.StoreId);
-        var items = BuildItemsFromDetail(detail);
-        return new PurchasePrintData
-        {
-            FirmName      = store?.Name ?? "Store",
-            BillNo        = detail.BillNo,
-            BillDate      = detail.BillDate,
-            BillType      = "Purchase (Franchise)",
-            SupplierName  = WarehouseName,
-            RefBillPerson = detail.RefBillPerson,
-            RefBillNo     = detail.RefBillNo,
-            Items = items.Select(i => new PurchaseInvoiceItem
-            {
-                No              = i.No,
-                ProductId       = i.ProductId,
-                ProductName     = i.ProductName,
-                Unit            = i.Unit,
-                Qty             = i.Qty,
-                FreeQty         = i.FreeQty,
-                Mrp             = i.Mrp,
-                GstPercent      = i.GstPercent,
-                DiscountPercent = i.DiscountPercent,
-                DiscountAmount  = i.DiscountAmount,
-                TaxableRate     = i.TaxableRate,
-                RateWithGst     = i.RateWithGst,
-                WholesaleRate   = i.WholesaleRate,
-                TotalTaxable    = i.TotalTaxable,
-                TotalAmount     = i.TotalAmount,
-            }).ToList(),
-            TaxableAmount  = s?.TaxableAmount ?? 0,
-            Sgst           = (s?.CgstAmount ?? 0) + (s?.SgstAmount ?? 0),
-            TotalDiscount  = s?.TotalDiscountAmount ?? 0,
-            FreightCharges = detail.FreightCharges,
-            RoundOff       = s?.RoundOff ?? 0,
-            GrandTotal     = s == null ? 0 : (s.GrandTotal > 0 ? s.GrandTotal : s.FinalAmount),
-            TotalQty       = items.Sum(i => i.Qty),
-        };
-    }
+    private PurchasePrintData BuildPurchasePrintDataFromDetail(SaleDetail detail) =>
+        FranchisePrintFactory.BuildPurchasePrint(detail, WarehouseName, ResolveStoreName(detail));
 
     private CreateFranchiseSaleRequest BuildCreateRequest(PaymentSplitResult? paymentResult = null)
     {
@@ -1209,67 +1171,13 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     }
 
     private List<SaleInvoiceItem> BuildItemsFromDetail(SaleDetail detail)
-    {
-        var list = new List<SaleInvoiceItem>();
-        int no = 1;
-        foreach (var it in detail.Items)
-        {
-            decimal gstAmt = it.GstAmount;
-            list.Add(new SaleInvoiceItem
-            {
-                No                 = no++,
-                ProductId          = it.ProductId,
-                ProductName        = it.ProductName,
-                Unit               = it.Unit,
-                Qty                = it.Qty,
-                FreeQty            = it.FreeQty,
-                AvailableQty       = it.Qty,
-                Mrp                = it.Mrp,
-                DiscountPercent    = it.DiscountPercent,
-                DiscountAmount     = it.DiscountAmount,
-                TaxableRate        = it.Rate,
-                GstPercent         = it.GstPercent,
-                RateWithGst        = it.WholesaleRate > 0 ? it.WholesaleRate : it.RetailRate,
-                TotalTaxable       = it.TaxableAmount,
-                TotalMrp           = Math.Round(it.Mrp * it.Qty, 2),
-                TotalAmount        = it.TotalAmount,
-                GstAmount          = gstAmt,
-                CgstAmount         = Math.Round(gstAmt / 2m, 2),
-                SgstAmount         = Math.Round(gstAmt / 2m, 2),
-                MrpDiscountPercent = it.Mrp > 0 ? Math.Round((it.Mrp - (it.WholesaleRate > 0 ? it.WholesaleRate : it.RetailRate)) / it.Mrp * 100m, 2) : 0,
-                MrpDiscountAmount  = Math.Round((it.Mrp - (it.WholesaleRate > 0 ? it.WholesaleRate : it.RetailRate)) * it.Qty, 2),
-            });
-        }
-        return list;
-    }
+        => FranchisePrintFactory.BuildItems(detail);
 
     private SalesPrintData BuildPrintDataFromDetail(SaleDetail detail)
-    {
-        var s = detail.Summary;
-        var store = Stores.FirstOrDefault(x => x.Id == detail.StoreId);
-        return new SalesPrintData
-        {
-            FirmName        = WarehouseName,
-            BillNo          = detail.BillNo,
-            BillDate        = detail.BillDate,
-            BillType        = detail.BillType,
-            CustomerName    = store?.Name ?? string.Empty,
-            CustomerAddress = string.Empty,
-            CustomerMobile  = string.Empty,
-            CustomerGstin   = string.Empty,
-            Items           = BuildItemsFromDetail(detail),
-            TaxableAmount   = s?.TaxableAmount ?? 0,
-            Cgst            = s?.CgstAmount ?? 0,
-            Sgst            = s?.SgstAmount ?? 0,
-            TotalDiscount   = s?.TotalDiscountAmount ?? 0,
-            FreightCharges  = detail.FreightCharges,
-            RoundOff        = s?.RoundOff ?? 0,
-            GrandTotal      = s == null ? 0 : (s.GrandTotal > 0 ? s.GrandTotal : s.FinalAmount),
-            ReceivedAmount  = detail.PaidAmount,
-            ReturnAmount    = detail.ReturnAmount,
-            Narration       = detail.Narration,
-        };
-    }
+        => FranchisePrintFactory.BuildSalePrint(detail, WarehouseName, ResolveStoreName(detail));
+
+    private string ResolveStoreName(SaleDetail detail)
+        => Stores.FirstOrDefault(x => x.Id == detail.StoreId)?.Name ?? string.Empty;
 
     // ═══════════════════════════════════════════════════════════════
     // HELPERS

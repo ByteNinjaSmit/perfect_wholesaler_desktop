@@ -78,6 +78,14 @@ public class FranchiseSalesService : IFranchiseSalesService
         };
     }
 
+    public async Task<SalesReportSummary> GetSummaryAsync(ReportQuery query)
+    {
+        // Same filter set as the list (AppendCommonFilters) so header ⇄ rows agree.
+        var url  = "franchise-sales/summary".AppendCommonFilters(query, "dateFrom", "dateTo");
+        var resp = await _http.GetWithFyAsync<ApiResponse<SalesReportSummary>>(url, query.FinancialYearId);
+        return resp?.Data ?? new SalesReportSummary();
+    }
+
     // Parses the response, unwrapping the server's validation payload on failure so
     // the caller can show the exact offending field instead of a bare error.
     private static async Task<ApiResponse<FranchiseSaleCreateResult>> ReadResponseAsync(HttpResponseMessage resp)

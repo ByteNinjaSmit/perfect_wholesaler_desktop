@@ -11,9 +11,34 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
+
+        <Grid.Resources>
+            <!-- Compact KPI card for the stats strip. -->
+            <Style x:Key="StatLbl" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="Foreground" Value="#6B7684"/>
+            </Style>
+            <Style x:Key="StatVal" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="#12324A"/>
+            </Style>
+            <Style x:Key="StatCard" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource WhiteBrush}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="Padding" Value="12,6"/>
+                <Setter Property="Margin" Value="0,0,8,0"/>
+                <Setter Property="MinWidth" Value="110"/>
+            </Style>
+        </Grid.Resources>
 
         <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
             <DockPanel LastChildFill="False">
@@ -43,7 +68,68 @@
             </StackPanel>
         </Border>
 
-        <DataGrid Grid.Row="3" Margin="10,8,10,4"
+        <!-- Stats strip — follows the active filters + scope (spans whole result set) -->
+        <Border Grid.Row="3" Background="{StaticResource FormPanelBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+            <WrapPanel Orientation="Horizontal">
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Bills" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Text="{Binding Summary.TotalBills}" Style="{StaticResource StatVal}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Taxable" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" FontSize="14">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.TotalTaxable, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="GST" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" FontSize="14">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.TotalGst, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Discount" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" FontSize="14" Foreground="#B26A00">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.TotalDiscount, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Grand Total" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.GrandTotal, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Paid" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" Foreground="#1E8E4E">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.TotalPaid, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="Due" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" Foreground="#C0392B">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.TotalDue, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </Border>
+
+        <DataGrid Grid.Row="4" Margin="10,8,10,4"
                   Style="{StaticResource POSDataGridStyle}"
                   ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
@@ -84,7 +170,7 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <Border Grid.Row="4" Background="{StaticResource WhiteBrush}"
+        <Border Grid.Row="5" Background="{StaticResource WhiteBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"

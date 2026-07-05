@@ -303,6 +303,14 @@ public class PurchaseService : IPurchaseService
         };
     }
 
+    public async Task<PurchaseReportSummary> GetSummaryAsync(ReportQuery query)
+    {
+        // Same filter set as the list (AppendCommonFilters) so header ⇄ rows agree.
+        var url  = "purchases/summary".AppendCommonFilters(query, "startDate", "endDate", dateWithTime: true);
+        var resp = await _http.GetWithFyAsync<ApiResponse<PurchaseReportSummary>>(url, query.FinancialYearId);
+        return resp?.Data ?? new PurchaseReportSummary();
+    }
+
     public async Task<ApiResponse<PurchaseInvoice>> UpdateAsync(PurchaseInvoice invoice)
     {
         var resp = await _http.PutAsJsonAsync($"purchases/{invoice.Id}", invoice);

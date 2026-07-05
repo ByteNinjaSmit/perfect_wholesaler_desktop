@@ -20,6 +20,9 @@ public partial class PurchaseReportViewModel : ReportListViewModel
     public ObservableCollection<PurchaseInvoice> Rows { get; } = new();
     [ObservableProperty] private PurchaseInvoice? _selectedRow;
 
+    /// <summary>Header stats — recomputed on every load so they track the active filters + scope.</summary>
+    [ObservableProperty] private PurchaseReportSummary _summary = new();
+
     protected override string ModuleKey => AppModules.Purchases;
 
     // Purchase has no estimate / payment-method list filter — keep the bar lean.
@@ -44,11 +47,15 @@ public partial class PurchaseReportViewModel : ReportListViewModel
 
     protected override async Task LoadAsync()
     {
-        var paged = await _purchases.GetReportAsync(BuildQuery());
+        var query = BuildQuery();
+        var paged = await _purchases.GetReportAsync(query);
         Rows.Clear();
         foreach (var p in paged.Items) Rows.Add(p);
         ApplyPaging(paged);
         ResultTotal = Rows.Sum(r => r.GrandTotal);
+
+        // Header stats span the whole filtered set (not just this page).
+        Summary = await _purchases.GetSummaryAsync(query);
     }
 
     [RelayCommand]

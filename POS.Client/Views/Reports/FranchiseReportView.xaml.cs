@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Controls;
 using POS.Client.ViewModels.Reports;
 using POS.Client.Views.FranchiseSales;
+using POS.Client.Views.Purchase;
+using POS.Client.Views.Sales;
 
 namespace POS.Client.Views.Reports;
 
@@ -24,6 +26,20 @@ public partial class FranchiseReportView : UserControl
             };
             win.ShowDialog();
         };
+
+        // Warehouse Sale copy (Thermal 80mm) — super admin only, gated in the VM.
+        _vm.PrintSaleRequested += sale =>
+            new SalesInvoicePrintWindow(sale, autoPrint: true)
+            {
+                Owner = Window.GetWindow(this)
+            }.Show();
+
+        // Store Purchase copy (A5) — available to the scoped store user.
+        _vm.PrintPurchaseRequested += purchase =>
+            new PurchaseInvoicePrintWindow(purchase, autoPrint: true)
+            {
+                Owner = Window.GetWindow(this)
+            }.Show();
 
         Loaded += async (_, _) =>
         {

@@ -14,4 +14,7 @@ public interface IFranchiseSalesService
 
     /// <summary>Franchise Sale List report — filtered/paged list scoped to the chosen financial year.</summary>
     Task<PagedResponse<FranchiseSaleListItem>> GetReportAsync(ReportQuery query);
+
+    /// <summary>Header stats for the Franchise Sale List — aggregated over the same filter set.</summary>
+    Task<SalesReportSummary> GetSummaryAsync(ReportQuery query);
 }

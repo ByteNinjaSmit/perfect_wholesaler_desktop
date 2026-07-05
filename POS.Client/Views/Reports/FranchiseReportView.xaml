@@ -11,9 +11,34 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
+
+        <Grid.Resources>
+            <!-- Compact KPI card for the stats strip. -->
+            <Style x:Key="StatLbl" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="Foreground" Value="#6B7684"/>
+            </Style>
+            <Style x:Key="StatVal" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="#12324A"/>
+            </Style>
+            <Style x:Key="StatCard" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource WhiteBrush}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="Padding" Value="12,6"/>
+                <Setter Property="Margin" Value="0,0,8,0"/>
+                <Setter Property="MinWidth" Value="110"/>
+            </Style>
+        </Grid.Resources>
 
         <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
             <DockPanel LastChildFill="False">
@@ -34,17 +59,59 @@
                 <Button Content="👁  View" Width="90" Height="28" Margin="0,0,8,0"
                         Style="{StaticResource PrimaryButtonStyle}"
                         Command="{Binding ViewSelectedCommand}"/>
-                <Button Content="✖  Cancel Bill" Width="120" Height="28" Margin="0,0,8,0"
-                        Style="{StaticResource ResetButtonStyle}"
-                        Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Command="{Binding CancelSelectedCommand}"/>
+                <Button Content="🖨  Sale Bill" Width="120" Height="28" Margin="0,0,8,0"
+                        Style="{StaticResource ActionButtonStyle}"
+                        ToolTip="Print the warehouse Sale invoice copy"
+                        Visibility="{Binding CanPrintSaleCopy, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Command="{Binding PrintSaleCopyCommand}"/>
+                <Button Content="🖨  Purchase Bill" Width="140" Height="28" Margin="0,0,8,0"
+                        Style="{StaticResource ActionButtonStyle}"
+                        ToolTip="Print / download the store Purchase invoice copy"
+                        Command="{Binding PrintPurchaseCopyCommand}"/>
                 <Button Content="🔄  Refresh" Width="100" Height="28"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding RefreshCommand}"/>
             </StackPanel>
         </Border>
 
-        <DataGrid Grid.Row="3" Margin="10,8,10,4"
+        <!-- Stats strip — follows the active filters + scope (spans whole result set) -->
+        <Border Grid.Row="3" Background="{StaticResource FormPanelBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+            <WrapPanel Orientation="Horizontal">
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Bills" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Text="{Binding Summary.TotalBills}" Style="{StaticResource StatVal}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Revenue" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.TotalRevenue, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Received" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" Foreground="#1E8E4E">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.TotalPaid, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="Pending" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" Foreground="#C0392B">
+                            <Run Text="₹ "/><Run Text="{Binding Summary.TotalUnpaid, StringFormat=N2}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </Border>
+
+        <DataGrid Grid.Row="4" Margin="10,8,10,4"
                   Style="{StaticResource POSDataGridStyle}"
                   ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
@@ -70,7 +137,7 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <Border Grid.Row="4" Background="{StaticResource WhiteBrush}"
+        <Border Grid.Row="5" Background="{StaticResource WhiteBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"

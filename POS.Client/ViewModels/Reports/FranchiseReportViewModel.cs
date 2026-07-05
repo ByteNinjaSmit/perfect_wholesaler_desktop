@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -10,8 +10,11 @@ namespace POS.Client.ViewModels.Reports;
 
 /// <summary>
 /// Franchise Sale List report. Lists warehouse → store franchise sales for the
-/// chosen financial year, with read-only view and (permission-gated) cancel.
-/// The store filter here selects the buyer franchise/store.
+/// chosen financial year, with read-only view and per-bill copy printing.
+///   • Sale invoice (warehouse copy)  — super admin only.
+///   • Purchase invoice (store copy)   — every scoped store user (their own store).
+/// The store filter here selects the buyer franchise/store; a scoped user only ever
+/// sees their own store's rows (enforced by the report base's <c>EffectiveStoreId</c>).
 /// </summary>
 public partial class FranchiseReportViewModel : ReportListViewModel
 {
@@ -21,10 +24,26 @@ public partial class FranchiseReportViewModel : ReportListViewModel
     public ObservableCollection<FranchiseSaleListItem> Rows { get; } = new();
     [ObservableProperty] private FranchiseSaleListItem? _selectedRow;
 
+    /// <summary>Header stats — recomputed on every load so they track the active filters + scope.</summary>
+    [ObservableProperty] private SalesReportSummary _summary = new();
+
     protected override string ModuleKey => AppModules.Sales;
 
     /// <summary>Raised so the view can open the read-only franchise-sale viewer.</summary>
     public event Action<SaleDetail, string, string>? ViewFranchiseRequested;
+
+    /// <summary>Raised to print the warehouse SALE copy (super admin only).</summary>
+    public event Action<SalesPrintData>? PrintSaleRequested;
+
+    /// <summary>Raised to print/download the store PURCHASE copy.</summary>
+    public event Action<PurchasePrintData>? PrintPurchaseRequested;
+
+    /// <summary>
+    /// Only the warehouse/super admin may print the SALE (warehouse) copy. A scoped
+    /// store user is limited to their own PURCHASE copy — they never see the
+    /// warehouse's sell-side document.
+    /// </summary>
+    public bool CanPrintSaleCopy => IsSuperAdmin;
 
     public FranchiseReportViewModel(
         IFranchiseSalesService franchise,
@@ -49,11 +68,15 @@ public partial class FranchiseReportViewModel : ReportListViewModel
             catch { /* keep default label */ }
         }
 
-        var paged = await _franchise.GetReportAsync(BuildQuery());
+        var query = BuildQuery();
+        var paged = await _franchise.GetReportAsync(query);
         Rows.Clear();
         foreach (var f in paged.Items) Rows.Add(f);
         ApplyPaging(paged);
         ResultTotal = Rows.Sum(r => r.GrandTotal);
+
+        // Header stats span the whole filtered set (not just this page).
+        Summary = await _franchise.GetSummaryAsync(query);
     }
 
     [RelayCommand]
@@ -65,38 +88,51 @@ public partial class FranchiseReportViewModel : ReportListViewModel
         {
             var detail = await _franchise.GetDetailAsync(SelectedRow.Id);
             if (detail == null) { SetError("Franchise sale not found."); return; }
-            var storeName = StoreNames.TryGetValue(detail.StoreId, out var n)
-                ? n
-                : (string.IsNullOrWhiteSpace(SelectedRow.FranchiseName) ? "—" : SelectedRow.FranchiseName);
-            ViewFranchiseRequested?.Invoke(detail, _warehouseName, storeName);
+            ViewFranchiseRequested?.Invoke(detail, _warehouseName, ResolveStoreName(detail));
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
 
+    /// <summary>Print the warehouse SALE copy of the selected bill (super admin only).</summary>
     [RelayCommand]
-    private async Task CancelSelectedAsync()
+    private async Task PrintSaleCopyAsync()
     {
-        if (SelectedRow == null || string.IsNullOrEmpty(SelectedRow.Id)) return;
-        if (string.Equals(SelectedRow.Status, "cancelled", StringComparison.OrdinalIgnoreCase))
-        {
-            MessageBox.Show("This franchise sale is already cancelled.", "Cancel Franchise Sale", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
+        // Guard: a scoped store user must never reach the warehouse sell-side copy.
+        if (!CanPrintSaleCopy) return;
+        var detail = await LoadSelectedDetailAsync();
+        if (detail == null) return;
+        PrintSaleRequested?.Invoke(
+            FranchisePrintFactory.BuildSalePrint(detail, _warehouseName, ResolveStoreName(detail)));
+    }
 
-        var confirm = MessageBox.Show(
-            $"Cancel franchise sale {SelectedRow.BillNo}? Stock returns to the warehouse and is removed from the store. This cannot be undone.",
-            "Cancel Franchise Sale", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-        if (confirm != MessageBoxResult.Yes) return;
+    /// <summary>Print / download the store PURCHASE copy of the selected bill.</summary>
+    [RelayCommand]
+    private async Task PrintPurchaseCopyAsync()
+    {
+        var detail = await LoadSelectedDetailAsync();
+        if (detail == null) return;
+        PrintPurchaseRequested?.Invoke(
+            FranchisePrintFactory.BuildPurchasePrint(detail, _warehouseName, ResolveStoreName(detail)));
+    }
 
-        SetBusy(true, "Cancelling…");
+    /// <summary>Fetch the full bill for the current selection; null if nothing usable.</summary>
+    private async Task<SaleDetail?> LoadSelectedDetailAsync()
+    {
+        if (SelectedRow == null || string.IsNullOrEmpty(SelectedRow.Id)) return null;
+        SetBusy(true, "Preparing print…");
         try
         {
-            var result = await _franchise.CancelAsync(SelectedRow.Id);
-            if (result.Success) { SetBusy(false, string.Empty); await RefreshAsync(); }
-            else SetError(result.Message);
+            var detail = await _franchise.GetDetailAsync(SelectedRow.Id);
+            if (detail == null) SetError("Franchise sale not found.");
+            return detail;
         }
-        catch (Exception ex) { SetError(ex.Message); }
+        catch (Exception ex) { SetError(ex.Message); return null; }
         finally { if (IsBusy) SetBusy(false, string.Empty); }
     }
+
+    private string ResolveStoreName(SaleDetail detail) =>
+        StoreNames.TryGetValue(detail.StoreId, out var n)
+            ? n
+            : (string.IsNullOrWhiteSpace(SelectedRow?.FranchiseName) ? "—" : SelectedRow!.FranchiseName);
 }
