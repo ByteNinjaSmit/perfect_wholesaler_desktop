@@ -496,6 +496,10 @@
                 <!-- Return Config -->
                 <Border Grid.Row="3" Background="White" BorderBrush="#CCCCCC" BorderThickness="0,1,0,1" Padding="12,7">
                     <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="130"/>
@@ -533,6 +537,19 @@
                         <TextBlock Grid.Column="12" Text="Amount:" Style="{StaticResource LblStyle}"/>
                         <TextBox   Grid.Column="13" Style="{StaticResource InputStyle}"
                                    Text="{Binding SettlementAmount, UpdateSourceTrigger=PropertyChanged, StringFormat=N2}"/>
+
+                        <!-- Cash & Bank account picker — cash/bank refunds only -->
+                        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="14" Orientation="Horizontal"
+                                    Margin="0,7,0,0"
+                                    Visibility="{Binding IsAccountPickerVisible, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Refund Account:" Style="{StaticResource LblStyle}" VerticalAlignment="Center"/>
+                            <ComboBox Width="280" Margin="6,0,0,0" Style="{StaticResource ComboStyle}"
+                                      ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
+                                      DisplayMemberPath="DisplayName"
+                                      ToolTip="Cash / bank account the refund is paid out of. Leave default to auto-route."/>
+                            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#666"
+                                       Text="{Binding SelectedAccount.CurrentBalance, StringFormat='Balance: Rs. {0:N2}'}"/>
+                        </StackPanel>
                     </Grid>
                 </Border>
 

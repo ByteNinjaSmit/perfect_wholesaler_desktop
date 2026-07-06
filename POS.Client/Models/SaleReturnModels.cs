@@ -174,6 +174,8 @@ public class SaleReturnSettlementRequest
     [JsonPropertyName("direction")]  public string Direction { get; set; } = "refund_to_customer";
     [JsonPropertyName("amount")]     public decimal Amount   { get; set; }
     [JsonPropertyName("refundMode")] public string? RefundMode { get; set; }
+    // Explicit Cash & Bank account to route the cash/bank movement to. Null → server auto-resolves by method.
+    [JsonPropertyName("accountId")]  public string? AccountId { get; set; }
     [JsonPropertyName("notes")]      public string? Notes    { get; set; }
 }
 

@@ -16,7 +16,7 @@ public partial class PartyViewModel : BaseViewModel
     [ObservableProperty] private string  _editingId      = string.Empty;
     [ObservableProperty] private bool    _isEditing;
     [ObservableProperty] private string  _name           = string.Empty;
-    [ObservableProperty] private string  _type           = "customer";
+    [ObservableProperty] private string  _type           = "supplier";
     [ObservableProperty] private string  _mobile         = string.Empty;
     [ObservableProperty] private string  _email          = string.Empty;
     [ObservableProperty] private string  _gstin          = string.Empty;
@@ -42,9 +42,10 @@ public partial class PartyViewModel : BaseViewModel
 
     private const int PageSize = 30;
 
-    public List<string> Types        { get; } = new() { "customer", "supplier" };
-    public List<string> FilterTypes  { get; } = new() { "All", "customer", "supplier" };
-    public List<string> BalanceTypes { get; } = new() { "to_collect", "to_pay" };
+    // Party master is supplier-only.
+    public List<string> Types        { get; } = new() { "supplier" };
+    public List<string> FilterTypes  { get; } = new() { "All", "supplier" };
+    public List<string> BalanceTypes { get; } = new() { "to_pay", "to_collect" };
 
     public ObservableCollection<Party> Parties { get; } = new();
 
@@ -124,7 +125,7 @@ public partial class PartyViewModel : BaseViewModel
         EditingId      = string.Empty;
         IsEditing      = false;
         Name           = string.Empty;
-        Type           = "customer";
+        Type           = "supplier";
         Mobile         = string.Empty;
         Email          = string.Empty;
         Gstin          = string.Empty;
@@ -152,7 +153,7 @@ public partial class PartyViewModel : BaseViewModel
         EditingId      = party.Id;
         IsEditing      = true;
         Name           = party.Name;
-        Type           = party.Type.Length > 0 ? party.Type : "customer";
+        Type           = party.Type.Length > 0 ? party.Type : "supplier";
         Mobile         = party.Mobile;
         Email          = party.Email;
         Gstin          = party.Gstin;

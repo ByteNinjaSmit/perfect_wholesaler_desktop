@@ -21,17 +21,17 @@ public class Party
     [JsonPropertyName("_id")]
     public string Id { get; set; } = string.Empty;
 
-    /// <summary>Auto-generated human-readable code (e.g. CUST-000001). Read-only.</summary>
+    /// <summary>Auto-generated human-readable code (e.g. SUPP-000001). Read-only.</summary>
     public string PartyCode { get; set; } = string.Empty;
 
     public string Name { get; set; } = string.Empty;
     public string Mobile { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
 
-    /// <summary>Primary role: "customer" or "supplier".</summary>
-    public string Type { get; set; } = "customer";
+    /// <summary>Party master is supplier-only.</summary>
+    public string Type { get; set; } = "supplier";
 
-    /// <summary>Multi-role tags: customer | supplier | expense_vendor.</summary>
+    /// <summary>Multi-role tags: supplier | expense_vendor.</summary>
     public List<string> Roles { get; set; } = new();
 
     public string Gstin { get; set; } = string.Empty;

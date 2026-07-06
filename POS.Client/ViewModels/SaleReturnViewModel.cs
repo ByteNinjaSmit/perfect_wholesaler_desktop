@@ -42,6 +42,7 @@ public partial class SaleReturnItem : ObservableObject
 public partial class SaleReturnViewModel : BaseViewModel
 {
     private readonly ISalesService _salesService;
+    private readonly ICashBankService _cashBankService;
 
     // ── Search panel ──────────────────────────────────────────────────────────
     [ObservableProperty] private bool   _isSearchPanelVisible = true;
@@ -72,6 +73,11 @@ public partial class SaleReturnViewModel : BaseViewModel
     [ObservableProperty] private string  _settlementType  = "cash";
     [ObservableProperty] private decimal _settlementAmount;
 
+    // Cash & Bank account the refund routes to (cash/bank settlements only).
+    [ObservableProperty] private bool     _isAccountPickerVisible = true;
+    [ObservableProperty] private Account? _selectedAccount;
+    public ObservableCollection<Account> Accounts { get; } = new();
+
     // ── Totals ────────────────────────────────────────────────────────────────
     [ObservableProperty] private decimal _totalReturnQty;
     [ObservableProperty] private decimal _totalReturnAmount;
@@ -87,14 +93,49 @@ public partial class SaleReturnViewModel : BaseViewModel
     // ── Events ────────────────────────────────────────────────────────────────
     public event Action? ReturnSubmitted;
 
-    public SaleReturnViewModel(ISalesService salesService)
+    public SaleReturnViewModel(ISalesService salesService, ICashBankService cashBankService)
     {
-        _salesService = salesService;
+        _salesService    = salesService;
+        _cashBankService = cashBankService;
     }
 
     // Damaged / defective goods default to the damage / dead-stock register (not restocked).
     partial void OnReasonCodeChanged(string value)
         => DamageDisposition = value is "damaged" or "manufacturing_defect" ? "damage_stock" : "restock";
+
+    // Account picker only applies to cash/bank refunds. Re-select a matching account.
+    partial void OnSettlementTypeChanged(string value)
+    {
+        IsAccountPickerVisible = value is "cash" or "bank";
+        if (IsAccountPickerVisible)
+            SelectedAccount = PickDefaultAccount(value);
+    }
+
+    // Prefer an account whose type matches the settlement channel (cash → cash drawer,
+    // bank → bank/upi); fall back to the first available.
+    private Account? PickDefaultAccount(string type)
+    {
+        if (Accounts.Count == 0) return null;
+        bool wantCash = type == "cash";
+        return Accounts.FirstOrDefault(a => a.IsCash == wantCash) ?? Accounts.FirstOrDefault();
+    }
+
+    // ── Load Cash & Bank accounts for the refund picker ───────────────────────
+    private async Task LoadAccountsAsync()
+    {
+        try
+        {
+            var accounts = await _cashBankService.GetAccountsAsync();
+            Accounts.Clear();
+            foreach (var a in accounts.Where(a => a.IsActive))
+                Accounts.Add(a);
+            SelectedAccount = PickDefaultAccount(SettlementType);
+        }
+        catch
+        {
+            // Non-fatal — server auto-resolves the account when none is sent.
+        }
+    }
 
     // ── Search eligible sales ─────────────────────────────────────────────────
     [RelayCommand]
@@ -183,6 +224,8 @@ public partial class SaleReturnViewModel : BaseViewModel
                 return;
             }
 
+            await LoadAccountsAsync();
+
             IsSearchPanelVisible = false;
             SetBusy(false);
         }
@@ -260,9 +303,14 @@ public partial class SaleReturnViewModel : BaseViewModel
                 }).ToList(),
                 Settlement = new SaleReturnSettlementRequest
                 {
-                    Type      = SettlementType,
-                    Direction = "refund_to_customer",
-                    Amount    = SettlementAmount,
+                    Type       = SettlementType,
+                    Direction  = "refund_to_customer",
+                    Amount     = SettlementAmount,
+                    // Route cash/bank refunds to the chosen account; server auto-resolves when null.
+                    AccountId  = SettlementType is "cash" or "bank" ? SelectedAccount?.Id : null,
+                    RefundMode = SettlementType is "cash" or "bank"
+                        ? (SelectedAccount?.Type ?? SettlementType)
+                        : null,
                 },
             };
 

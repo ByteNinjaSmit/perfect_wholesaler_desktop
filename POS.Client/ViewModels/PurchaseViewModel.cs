@@ -299,6 +299,8 @@ public partial class PurchaseViewModel : BaseViewModel
     partial void OnSupplierEnglishNameChanged(string value)
     {
         if (_suppressSupplierSearch) return;
+        // Manual edit invalidates any previously picked supplier — force a fresh selection.
+        _selectedSupplierId = null;
         if (value.Length < 2)
         {
             SupplierSuggestions.Clear();
@@ -662,6 +664,18 @@ public partial class PurchaseViewModel : BaseViewModel
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+
+        // External purchases must reference a registered supplier party — free-text names are no longer accepted.
+        var isExternal = !string.Equals(PurchaseSource, "Warehouse", StringComparison.OrdinalIgnoreCase);
+        if (isExternal && string.IsNullOrEmpty(_selectedSupplierId))
+        {
+            MessageBox.Show(
+                "Select a registered supplier from the list before saving.\n" +
+                "Type the name and pick a suggestion, or add the supplier in the Parties screen first.",
+                "Supplier required", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         SetBusy(true, "Saving purchase…");
         try
         {
