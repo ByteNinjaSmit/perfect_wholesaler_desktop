@@ -16,6 +16,7 @@ public partial class DashboardViewModel : BaseViewModel
     private readonly IPermissionService _permissions;
     private readonly INavigationService _navigationService;
     private readonly IProductService _productService;
+    private readonly IExportService _exportService;
 
     // ── Tile / quick-action access (bound to button Visibility) ─────────────────
     // Document-raising quick actions are gated on CREATE, so a store-scoped role
@@ -59,7 +60,8 @@ public partial class DashboardViewModel : BaseViewModel
         IAuthService authService,
         IPermissionService permissions,
         INavigationService navigationService,
-        IProductService productService)
+        IProductService productService,
+        IExportService exportService)
     {
         _dashboardService = dashboardService;
         _inventoryService = inventoryService;
@@ -68,8 +70,30 @@ public partial class DashboardViewModel : BaseViewModel
         _permissions = permissions;
         _navigationService = navigationService;
         _productService = productService;
+        _exportService = exportService;
 
         StartClock();
+    }
+
+    /// <summary>Visible only when the role can export AND the inventory module has a live export registry entry.</summary>
+    public bool CanExportInventory => _permissions.CanExport(AppModules.Inventory) && ExportableModules.IsSupported(AppModules.Inventory);
+
+    [RelayCommand]
+    private void ExportInventory()
+    {
+        if (!CanExportInventory) return;
+
+        var filters = new Dictionary<string, string?>
+        {
+            ["storeId"] = StoreComboEnabled ? SelectedStore?.Id : null,
+        };
+
+        var dialog = new Views.Common.ExportDialog(
+            _exportService, AppModules.Inventory, "Inventory / Stock", filters, financialYearId: null)
+        {
+            Owner = System.Windows.Application.Current.MainWindow,
+        };
+        dialog.ShowDialog();
     }
 
     // Reload the inventory grid whenever the super admin switches store.

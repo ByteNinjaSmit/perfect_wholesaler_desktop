@@ -20,6 +20,7 @@ public interface IPermissionService
     bool CanRead(string module);
     bool CanUpdate(string module);
     bool CanDelete(string module);
+    bool CanExport(string module);
 
     /// <summary>True if the user has any (read) access to the module — used to show/hide entry points.</summary>
     bool HasModule(string module);

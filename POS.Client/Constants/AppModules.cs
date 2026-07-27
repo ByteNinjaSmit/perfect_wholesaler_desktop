@@ -43,6 +43,24 @@ public enum PermissionAction
     Read,
     Update,
     Delete,
+    Export,
+}
+
+/// <summary>
+/// Modules with a live server-side export registry entry
+/// (src/modules/export/export-registry.ts). A module needs both this AND
+/// the export permission flag before its Export button lights up — extend
+/// this list as more registry entries are added.
+/// </summary>
+public static class ExportableModules
+{
+    public static readonly IReadOnlySet<string> Keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        AppModules.Sales,
+        AppModules.Inventory,
+    };
+
+    public static bool IsSupported(string moduleKey) => Keys.Contains(moduleKey);
 }
 
 /// <summary>Well-known role name(s) that bypass module permission checks.</summary>

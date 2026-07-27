@@ -15,6 +15,7 @@ public partial class PermissionRow : ObservableObject
     [ObservableProperty] private bool _read;
     [ObservableProperty] private bool _update;
     [ObservableProperty] private bool _delete;
+    [ObservableProperty] private bool _export;
 
     public PermissionRow(string moduleKey, string moduleLabel)
     {
@@ -22,10 +23,11 @@ public partial class PermissionRow : ObservableObject
         ModuleLabel = moduleLabel;
     }
 
-    public bool HasAny => Create || Read || Update || Delete;
+    public bool HasAny => Create || Read || Update || Delete || Export;
 
-    // Granting any write implies read access — keeps the matrix coherent.
+    // Granting any write (or export) implies read access — keeps the matrix coherent.
     partial void OnCreateChanged(bool value) { if (value) Read = true; }
     partial void OnUpdateChanged(bool value) { if (value) Read = true; }
     partial void OnDeleteChanged(bool value) { if (value) Read = true; }
+    partial void OnExportChanged(bool value) { if (value) Read = true; }
 }

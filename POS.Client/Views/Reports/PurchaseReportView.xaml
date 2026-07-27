@@ -177,16 +177,7 @@
                            FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
                     <Run Text="Total (this page): Rs. "/><Run Text="{Binding ResultTotal, StringFormat=N2}"/>
                 </TextBlock>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="◀ Prev" Width="80" Height="26" Margin="0,0,8,0"
-                            Style="{StaticResource ActionButtonStyle}"
-                            Command="{Binding PrevPageCommand}" IsEnabled="{Binding CanPrev}"/>
-                    <TextBlock Text="{Binding PageInfo}" VerticalAlignment="Center" Margin="4,0"
-                               FontFamily="{StaticResource AppFont}" FontSize="12"/>
-                    <Button Content="Next ▶" Width="80" Height="26" Margin="8,0,0,0"
-                            Style="{StaticResource ActionButtonStyle}"
-                            Command="{Binding NextPageCommand}" IsEnabled="{Binding CanNext}"/>
-                </StackPanel>
+                <reports:ReportPaginationBar DockPanel.Dock="Right"/>
             </DockPanel>
         </Border>
     </Grid>

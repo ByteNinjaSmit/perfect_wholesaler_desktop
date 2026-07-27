@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using POS.Client.Services.Interfaces;
+using POS.Client.Views.Common;
 using POS.Client.Views.Sales;
 using POS.Client.ViewModels.Reports;
 
@@ -9,12 +11,24 @@ namespace POS.Client.Views.Reports;
 public partial class SalesReportView : UserControl
 {
     private readonly SalesReportViewModel _vm;
+    private readonly IExportService _exportService;
 
-    public SalesReportView(SalesReportViewModel vm)
+    public SalesReportView(SalesReportViewModel vm, IExportService exportService)
     {
         InitializeComponent();
         _vm = vm;
+        _exportService = exportService;
         DataContext = vm;
+
+        _vm.ExportRequested += async (module, moduleLabel, filters, financialYearId) =>
+        {
+            var dialog = new ExportDialog(_exportService, module, moduleLabel, filters, financialYearId)
+            {
+                Owner = Window.GetWindow(this),
+            };
+            dialog.ShowDialog();
+            await Task.CompletedTask;
+        };
 
         _vm.ViewSaleRequested += async detail =>
         {

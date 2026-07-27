@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
@@ -175,6 +176,19 @@ public abstract partial class ReportListViewModel : BaseViewModel
     [ObservableProperty] private int _totalCount;
     [ObservableProperty] private int _totalPages = 1;
 
+    /// <summary>Rows-per-page choices for the shared pagination bar (every list/report screen).</summary>
+    public ObservableCollection<int> PageSizeOptions { get; } = new() { 25, 50, 100, 200 };
+
+    // Changing the page size restarts at page 1 — the old page number would
+    // otherwise point at the wrong slice of a differently-sized result set.
+    private bool _initializing = true;
+    partial void OnPageSizeChanged(int value)
+    {
+        if (_initializing) return;
+        Page = 1;
+        _ = ReloadAsync();
+    }
+
     public bool CanPrev => Page > 1;
     public bool CanNext => Page < TotalPages;
     public string PageInfo => TotalCount == 0
@@ -196,6 +210,42 @@ public abstract partial class ReportListViewModel : BaseViewModel
     protected abstract string ModuleKey { get; }
     public bool CanCancel => Permissions.CanDelete(ModuleKey) || Permissions.CanUpdate(ModuleKey);
 
+    // ── Export ───────────────────────────────────────────────────
+    /// <summary>Friendly module name for the export dialog title.</summary>
+    public string ModuleLabel => ModuleCatalog.All.FirstOrDefault(m => m.Key == ModuleKey)?.Label ?? ModuleKey;
+
+    /// <summary>
+    /// Visible only when the role has export permission AND the module has a
+    /// live server-side export registry entry — see <see cref="ExportableModules"/>.
+    /// </summary>
+    public bool CanExport => Permissions.CanExport(ModuleKey) && ExportableModules.IsSupported(ModuleKey);
+
+    /// <summary>
+    /// Raised so the concrete report's View can open the export dialog (which owns
+    /// IExportService + the SaveFileDialog) — mirrors the existing ShowXxxDialog
+    /// event pattern used for payment-split / sale-return dialogs elsewhere.
+    /// </summary>
+    public event Func<string, string, Dictionary<string, string?>, string?, Task>? ExportRequested;
+
+    [RelayCommand]
+    private async Task ExportAsync()
+    {
+        if (!CanExport || ExportRequested == null) return;
+        var q = BuildQuery();
+        var filters = new Dictionary<string, string?>
+        {
+            ["dateFrom"] = q.From?.ToString("yyyy-MM-dd"),
+            ["dateTo"] = q.To?.ToString("yyyy-MM-dd"),
+            ["search"] = q.Search,
+            ["status"] = q.Status,
+            ["billType"] = q.BillType,
+            ["paymentMethod"] = q.PaymentMethod,
+            ["paymentStatus"] = q.PaymentStatus,
+            ["storeId"] = q.StoreId,
+        };
+        await ExportRequested.Invoke(ModuleKey, ModuleLabel, filters, q.FinancialYearId);
+    }
+
     protected ReportListViewModel(
         IFinancialYearService financialYearService,
         IStoreService storeService,
@@ -212,6 +262,7 @@ public abstract partial class ReportListViewModel : BaseViewModel
         SelectedPayment  = PaymentOptions[0];
         SelectedPaymentStatus = PaymentStatusOptions[0];
         SelectedStockStatus = StockStatusOptions[0];
+        _initializing = false;
     }
 
     // ═══════════════════════════════════════════════════════════

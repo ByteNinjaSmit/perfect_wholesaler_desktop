@@ -90,6 +90,13 @@ public partial class PurchaseViewModel : BaseViewModel
     [ObservableProperty] private string _printerStatus  = "Connected";
     [ObservableProperty] private string _pendingPayment = "0.00";
 
+    // ── Loaded-for-view state ─────────────────────────────────────
+    // Set when an existing bill is opened via "👁 View / Load this bill".
+    // Items are immutable server-side once saved (cancel + recreate is the
+    // only way to change them), so Save is blocked while this is true.
+    [ObservableProperty] private bool    _isViewMode;
+    private string? _loadedPurchaseId;
+
     // ── Right panel / Today's Purchases ───────────────────────────
     [ObservableProperty] private bool    _isPastBillsPanelVisible;
     [ObservableProperty] private bool    _isTodayPurchasesLoading;
@@ -650,14 +657,31 @@ public partial class PurchaseViewModel : BaseViewModel
     // SAVE
     // ═══════════════════════════════════════════════════════════════
 
-    [RelayCommand]
+    private bool CanSave() => !IsViewMode;
+
+    partial void OnIsViewModeChanged(bool value)
+    {
+        SaveAndPrintCommand.NotifyCanExecuteChanged();
+        SaveCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSave))]
     public async Task SaveAndPrintAsync() => await SaveCoreAsync(triggerPrint: true);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSave))]
     public async Task SaveAsync() => await SaveCoreAsync();
 
     private async Task SaveCoreAsync(bool triggerPrint = false)
     {
+        if (IsViewMode)
+        {
+            MessageBox.Show(
+                $"Bill {BillNo} is already saved and open in view mode — items can't be edited here.\n" +
+                "Click \"Reset Bill\" to start a new entry, or use Purchase Return to correct this bill.",
+                "Existing bill", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
         if (InvoiceItems.Count == 0)
         {
             MessageBox.Show("Add at least one product before saving.", "Validation",
@@ -774,6 +798,9 @@ public partial class PurchaseViewModel : BaseViewModel
     [RelayCommand]
     public async Task ResetBillAsync()
     {
+        _loadedPurchaseId = null;
+        IsViewMode        = false;
+
         InvoiceItems.Clear();
         SupplierEnglishName = string.Empty;
         SupplierMarathiName = string.Empty;
@@ -977,6 +1004,9 @@ public partial class PurchaseViewModel : BaseViewModel
             // List rows carry no line items — pull the full detail by id.
             var full = await _purchaseService.GetByIdAsync(purchase.Id);
             if (full == null) { SetError("Bill not found."); return; }
+
+            _loadedPurchaseId = purchase.Id;
+            IsViewMode        = true;
 
             SupplierEnglishName = full.SupplierName;
             SupplierMarathiName = full.SupplierMarathiName;

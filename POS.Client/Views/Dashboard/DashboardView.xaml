@@ -376,7 +376,9 @@
                                         Content="↻" Margin="4,0,2,0"
                                         Command="{Binding LoadCommand}"/>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource ExcelBtn}"
-                                        Content="Export To Excel" Margin="0,4,4,4"/>
+                                        Content="Export To Excel" Margin="0,4,4,4"
+                                        Command="{Binding ExportInventoryCommand}"
+                                        Visibility="{Binding CanExportInventory, Converter={StaticResource BoolToVisibilityConverter}}"/>
                                 <TextBlock DockPanel.Dock="Left" Text="Store:" Margin="8,0,6,0"
                                            VerticalAlignment="Center" FontFamily="Segoe UI"
                                            FontSize="13" FontWeight="SemiBold" Foreground="#333333"/>

@@ -62,6 +62,9 @@ public class ModulePermission
 
     [JsonPropertyName("delete")]
     public bool Delete { get; set; }
+
+    [JsonPropertyName("export")]
+    public bool Export { get; set; }
 }
 
 public class MeStore

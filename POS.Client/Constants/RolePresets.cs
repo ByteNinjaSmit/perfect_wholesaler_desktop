@@ -1,7 +1,7 @@
 namespace POS.Client.Constants;
 
-/// <summary>One module's CRUD grant inside a preset.</summary>
-public sealed record PresetPermission(string Module, bool Create, bool Read, bool Update, bool Delete);
+/// <summary>One module's CRUD (+ export) grant inside a preset.</summary>
+public sealed record PresetPermission(string Module, bool Create, bool Read, bool Update, bool Delete, bool Export = false);
 
 /// <summary>A predefined role template — a name plus a ready-made permission set.</summary>
 public sealed record RolePreset(string Name, IReadOnlyList<PresetPermission> Permissions)

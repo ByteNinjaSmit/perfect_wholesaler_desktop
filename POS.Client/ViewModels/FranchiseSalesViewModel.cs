@@ -27,6 +27,10 @@ public partial class FranchiseSalesViewModel : BaseViewModel
 
     // ── Source warehouse (seller) ─────────────────────────────────
     private string _warehouseId = string.Empty;
+
+    // Set when a held draft is reopened via "View / Load this bill" — Save then
+    // updates that draft in place instead of creating a duplicate bill.
+    private string? _loadedDraftId;
     [ObservableProperty] private string _warehouseName = "Warehouse (Central)";
 
     // ── Buyer franchise / store ───────────────────────────────────
@@ -822,7 +826,11 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             var request = BuildCreateRequest(paymentResult);
             request.Status = asDraft ? "draft" : "confirmed";
 
-            var result = await _franchiseService.CreateWithPayloadAsync(request);
+            // Editing a loaded held draft → update in place (same bill no).
+            bool isEditingDraft = !string.IsNullOrEmpty(_loadedDraftId);
+            var result = isEditingDraft
+                ? await _franchiseService.UpdateWithPayloadAsync(_loadedDraftId!, request)
+                : await _franchiseService.CreateWithPayloadAsync(request);
 
             if (result.Success)
             {
@@ -833,9 +841,13 @@ public partial class FranchiseSalesViewModel : BaseViewModel
                 SalesPrintData?    salePrint     = (triggerPrint && !asDraft) ? BuildPrintData(savedBillNo, paymentResult) : null;
                 PurchasePrintData? purchasePrint = (triggerPrint && !asDraft) ? BuildPurchasePrintData(savedBillNo) : null;
 
-                SetStatus(asDraft
-                    ? $"Bill {savedBillNo} held (draft — no stock/payment posted)."
-                    : $"Franchise sale saved. Bill No: {savedBillNo}");
+                SetStatus((isEditingDraft, asDraft) switch
+                {
+                    (true,  true)  => $"Held bill {savedBillNo} updated.",
+                    (true,  false) => $"Held bill {savedBillNo} confirmed & saved.",
+                    (false, true)  => $"Bill {savedBillNo} held (draft — no stock/payment posted).",
+                    (false, false) => $"Franchise sale saved. Bill No: {savedBillNo}",
+                });
 
                 await ResetBillAsync();
                 _ = LoadTodaySalesAsync();
@@ -1024,6 +1036,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     [RelayCommand]
     public async Task ResetBillAsync()
     {
+        _loadedDraftId = null;
         InvoiceItems.Clear();
         RefBillPerson       = string.Empty;
         RefBillNo           = string.Empty;
@@ -1123,7 +1136,8 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             _syncingReceived = false;
             ReturnAmount = detail.ReturnAmount;
 
-            SetStatus($"Viewing saved bill {detail.BillNo}");
+            _loadedDraftId = detail.Id;
+            SetStatus($"Editing held bill {detail.BillNo} — save/hold updates it.");
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }

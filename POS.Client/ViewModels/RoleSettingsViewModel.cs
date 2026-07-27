@@ -59,6 +59,7 @@ public partial class RoleSettingsViewModel : BaseViewModel
             row.Read   = p.Read;
             row.Update = p.Update;
             row.Delete = p.Delete;
+            row.Export = p.Export;
         }
 
         // For a brand-new role with no name yet, seed the name from the template.
@@ -101,6 +102,7 @@ public partial class RoleSettingsViewModel : BaseViewModel
                 Read   = r.Read,
                 Update = r.Update,
                 Delete = r.Delete,
+                Export = r.Export,
             })
             .ToList();
 
@@ -155,6 +157,7 @@ public partial class RoleSettingsViewModel : BaseViewModel
             row.Read   = perm.Read;
             row.Update = perm.Update;
             row.Delete = perm.Delete;
+            row.Export = perm.Export;
         }
 
         OnPropertyChanged(nameof(CanSaveCurrent));

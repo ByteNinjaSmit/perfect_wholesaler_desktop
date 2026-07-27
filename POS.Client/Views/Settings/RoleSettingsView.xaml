@@ -95,6 +95,7 @@
                         <DataGridCheckBoxColumn Header="Read"   Width="70" Binding="{Binding Read, UpdateSourceTrigger=PropertyChanged}"/>
                         <DataGridCheckBoxColumn Header="Update" Width="70" Binding="{Binding Update, UpdateSourceTrigger=PropertyChanged}"/>
                         <DataGridCheckBoxColumn Header="Delete" Width="70" Binding="{Binding Delete, UpdateSourceTrigger=PropertyChanged}"/>
+                        <DataGridCheckBoxColumn Header="Export" Width="70" Binding="{Binding Export, UpdateSourceTrigger=PropertyChanged}"/>
                     </DataGrid.Columns>
                 </DataGrid>
 

@@ -161,6 +161,7 @@ public partial class App : Application
         services.AddTransient<IReportAnalyticsService, ReportAnalyticsService>();
         services.AddTransient<IInventoryReportService, InventoryReportService>();
         services.AddTransient<IDayBookReportService, DayBookReportService>();
+        services.AddTransient<IExportService, ExportService>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();

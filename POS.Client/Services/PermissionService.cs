@@ -33,6 +33,7 @@ public class PermissionService : IPermissionService
             PermissionAction.Read   => perm.Read,
             PermissionAction.Update => perm.Update,
             PermissionAction.Delete => perm.Delete,
+            PermissionAction.Export => perm.Export,
             _ => false,
         };
     }
@@ -41,6 +42,7 @@ public class PermissionService : IPermissionService
     public bool CanRead(string module)   => Can(module, PermissionAction.Read);
     public bool CanUpdate(string module) => Can(module, PermissionAction.Update);
     public bool CanDelete(string module) => Can(module, PermissionAction.Delete);
+    public bool CanExport(string module) => Can(module, PermissionAction.Export);
 
     public bool HasModule(string module) => CanRead(module);
 }
