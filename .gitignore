@@ -37,6 +37,10 @@ artifacts/
 *.jfm
 *.VC.db
 *.VC.VC.opendb
+# Throwaway project files the WPF designer regenerates on every XAML build.
+# The random infix means each build leaves a differently-named copy behind, so
+# they accumulate as untracked noise and get swept up by `git add -A`.
+*_wpftmp.csproj
 
 
 # =============================================================================
