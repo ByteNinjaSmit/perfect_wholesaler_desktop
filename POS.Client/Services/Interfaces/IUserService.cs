@@ -9,4 +9,10 @@ public interface IUserService
     Task<ApiResponse<AppUser>> CreateAsync(UserCreateRequest request);
     Task<ApiResponse<AppUser>> UpdateAsync(string id, UserUpdateRequest request);
     Task<ApiResponse<bool>> DeactivateAsync(string id);
+
+    /// <summary>
+    /// Super-admin password reset for another user. The server revokes every
+    /// session of the target user, so they are signed out of all devices.
+    /// </summary>
+    Task<ApiResponse<bool>> ResetPasswordAsync(string id, string newPassword);
 }

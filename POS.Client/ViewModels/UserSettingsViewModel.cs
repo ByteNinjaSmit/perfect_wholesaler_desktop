@@ -1,10 +1,13 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
+using POS.Client.Views.Settings;
 
 namespace POS.Client.ViewModels;
 
@@ -14,6 +17,7 @@ public partial class UserSettingsViewModel : BaseViewModel
     private readonly IRoleService _roleService;
     private readonly IStoreService _storeService;
     private readonly IPermissionService _permissions;
+    private readonly IAuthService _auth;
 
     private const int PageSize = 30;
 
@@ -43,16 +47,23 @@ public partial class UserSettingsViewModel : BaseViewModel
     public bool CanUpdate => _permissions.CanUpdate(AppModules.Users);
     public bool CanDelete => _permissions.CanDelete(AppModules.Users);
 
+    /// <summary>
+    /// Resetting another user's password is a super-admin-only action — the
+    /// server enforces the same rule, this only hides the button.
+    /// </summary>
+    public bool CanResetPassword => _permissions.IsSuperAdmin;
+
     // Password only required when creating a new user.
     public bool ShowPassword => !IsEditing;
 
     public UserSettingsViewModel(IUserService userService, IRoleService roleService,
-        IStoreService storeService, IPermissionService permissions)
+        IStoreService storeService, IPermissionService permissions, IAuthService auth)
     {
         _userService = userService;
         _roleService = roleService;
         _storeService = storeService;
         _permissions = permissions;
+        _auth = auth;
     }
 
     partial void OnIsEditingChanged(bool value) => OnPropertyChanged(nameof(ShowPassword));
@@ -107,10 +118,10 @@ public partial class UserSettingsViewModel : BaseViewModel
             SetError("Please select a role.");
             return;
         }
-        if (!IsEditing && !IsPasswordValid(Password))
+        if (!IsEditing)
         {
-            SetError("Password must be 8+ chars with uppercase, lowercase and a digit.");
-            return;
+            var passwordError = PasswordPolicy.Validate(Password);
+            if (passwordError != null) { SetError(passwordError); return; }
         }
 
         SetBusy(true, IsEditing ? "Updating user…" : "Creating user…");
@@ -228,6 +239,40 @@ public partial class UserSettingsViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Open the super-admin password reset dialog for one user. The dialog owns
+    /// the API call; this only gates access and reports the outcome.
+    /// </summary>
+    [RelayCommand]
+    public void ResetPassword(AppUser? user)
+    {
+        if (user == null) return;
+
+        if (!CanResetPassword)
+        {
+            SetError("Only a super admin can reset another user's password.");
+            return;
+        }
+
+        // Self-reset is refused by the server too — pre-empt it with a clearer message.
+        if (string.Equals(user.Email, _auth.CurrentUser?.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            SetError("Use Change Password to update your own account.");
+            return;
+        }
+
+        var dialog = new ResetPasswordWindow(_userService, user)
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            ClearError();
+            SetBusy(false, dialog.ResultMessage);
+        }
+    }
+
     [RelayCommand] public async Task SearchAsync() { CurrentPage = 1; await LoadUsersAsync(); }
 
     [RelayCommand]
@@ -271,9 +316,4 @@ public partial class UserSettingsViewModel : BaseViewModel
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
-
-    // Mirrors the server zod rule: 8+ chars, upper + lower + digit.
-    private static bool IsPasswordValid(string pwd) =>
-        !string.IsNullOrEmpty(pwd) && pwd.Length >= 8
-        && pwd.Any(char.IsUpper) && pwd.Any(char.IsLower) && pwd.Any(char.IsDigit);
 }

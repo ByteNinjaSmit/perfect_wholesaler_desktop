@@ -168,12 +168,20 @@
                     <DataGridTextColumn Header="Email" Width="*" Binding="{Binding Email}"/>
                     <DataGridTextColumn Header="Role" Width="120" Binding="{Binding RoleName}"/>
                     <DataGridTextColumn Header="Store" Width="130" Binding="{Binding StoreName}"/>
-                    <DataGridTemplateColumn Header="Actions" Width="200">
+                    <DataGridTemplateColumn Header="Actions" Width="300">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="2,2">
                                     <Button Content="✏ Edit" Style="{StaticResource SetEditBtn}" Margin="0,0,5,0"
                                             Command="{Binding DataContext.EditUserCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <!-- Super admin only — server enforces the same restriction. -->
+                                    <Button Content="🔑 Password" Width="96" Margin="0,0,5,0"
+                                            ToolTip="Reset this user's password (signs them out everywhere)"
+                                            Background="#1C3A5C" Foreground="White" BorderBrush="#12283F"
+                                            Style="{StaticResource SetActionBtn}"
+                                            Visibility="{Binding DataContext.CanResetPassword, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
+                                            Command="{Binding DataContext.ResetPasswordCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"/>
                                     <Button Width="100"
                                             Command="{Binding DataContext.ToggleActiveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"

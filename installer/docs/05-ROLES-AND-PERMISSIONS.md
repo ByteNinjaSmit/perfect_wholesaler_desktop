@@ -117,7 +117,31 @@ Leave the store empty only for Super Admin accounts, which are intentionally uns
 
 ---
 
-## 7. Operational Rules Enforced in the Client
+## 7. Resetting a User Password (Super Admin)
+
+Only a super admin can set another user's password. The button is hidden for every other role, and the server refuses the request even if it is called directly.
+
+1. **Settings → Users**.
+2. Find the user and click **🔑 Password** in the Actions column.
+3. Type a new password, or click **Generate** for a strong random one (**Copy** puts it on the clipboard to hand over).
+4. The checklist must show all five ticks: 8+ characters, uppercase, lowercase, digit, both entries match.
+5. Click **Reset Password** and confirm.
+
+What happens on confirm:
+
+- The password changes immediately.
+- **Every active session of that user is revoked** — they are signed out on all devices and must log in again with the new password.
+- The action is recorded in the server log with the acting super admin and the target user.
+
+Notes:
+
+- You cannot reset **your own** password here. Use Change Password, which requires your current password.
+- The old password stops working the moment the reset succeeds; there is no grace period.
+- Hand the new password over directly and ask the user to change it after logging in.
+
+---
+
+## 8. Operational Rules Enforced in the Client
 
 - A store user may close a cash session only after **19:00 IST**; Super Admin is exempt.
 - Buttons and menu entries for modules a user lacks are hidden rather than disabled.

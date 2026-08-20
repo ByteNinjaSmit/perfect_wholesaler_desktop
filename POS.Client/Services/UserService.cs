@@ -51,11 +51,22 @@ public class UserService : IUserService
     {
         var httpResp = await _http.DeleteAsync($"users/{id}");
         var result = await httpResp.Content.ReadFromJsonAsync<ApiResponse<object>>();
-        return new ApiResponse<bool>
-        {
-            Success = result?.Success ?? false,
-            Message = result?.Message ?? "Request failed",
-            Data    = result?.Success ?? false,
-        };
+        return ToBoolResponse(result);
     }
+
+    public async Task<ApiResponse<bool>> ResetPasswordAsync(string id, string newPassword)
+    {
+        var httpResp = await _http.PostAsJsonAsync($"users/{id}/reset-password",
+            new UserPasswordResetRequest { NewPassword = newPassword });
+        var result = await httpResp.Content.ReadFromJsonAsync<ApiResponse<object>>();
+        return ToBoolResponse(result);
+    }
+
+    /// <summary>Collapse a data-less API envelope into a boolean result.</summary>
+    private static ApiResponse<bool> ToBoolResponse(ApiResponse<object>? result) => new()
+    {
+        Success = result?.Success ?? false,
+        Message = result?.Message ?? "Request failed",
+        Data    = result?.Success ?? false,
+    };
 }

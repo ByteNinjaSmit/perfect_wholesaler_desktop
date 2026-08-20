@@ -111,6 +111,14 @@ public class UserUpdateRequest
     public bool IsActive { get; set; } = true;
 }
 
+// POST /users/:id/reset-password — super admin only. No current password:
+// the actor is an administrator, not the account owner.
+public class UserPasswordResetRequest
+{
+    [JsonPropertyName("newPassword")]
+    public string NewPassword { get; set; } = string.Empty;
+}
+
 // ── Role ───────────────────────────────────────────────────────────────────
 public class RoleRequest
 {

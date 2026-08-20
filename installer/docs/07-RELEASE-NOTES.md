@@ -2,6 +2,17 @@
 
 ---
 
+## v2.3.0 — Unreleased
+
+### Added
+- **Super admin password reset.** Settings → Users now has a **🔑 Password** action on every user row, visible only to super admins. It opens a dialog with password generation, a show/copy control and a live rule checklist, and resets the chosen user's password after confirmation.
+- Resetting a password revokes every active session of that user, so the old credential stops working immediately and they must log in again on all devices.
+
+### Notes
+- Requires the matching server release (`POST /users/:id/reset-password`). The endpoint is restricted to the super admin role on top of the `users:update` grant, and refuses a self-reset — a super admin changes their own password through Change Password, which requires the current one.
+
+---
+
 ## v2.2.0 — 2026-08-20 (Production)
 
 **Production endpoint release.** The application now ships pointed at the live billing API on the production domain, with a complete documentation set inside the package.

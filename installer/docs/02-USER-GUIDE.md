@@ -149,7 +149,7 @@ Available to Super Admin and to users holding the relevant module rights.
 
 - **Business Settings** — firm name, GSTIN, address, and the print template per module (Thermal 80 mm / A5 / A5 KOT).
 - **Warehouse / Stores** — locations and their scope.
-- **Users** — user accounts, store assignment, role.
+- **Users** — user accounts, store assignment, role. A super admin can also reset any other user's password from the **🔑 Password** action; the reset signs that user out of all devices. See [Roles and Permissions](05-ROLES-AND-PERMISSIONS.md).
 - **Roles & Permissions** — module-wise permission matrix.
 - **Financial Years** — create and select the active financial year; reports are scoped by the selected year.
 
