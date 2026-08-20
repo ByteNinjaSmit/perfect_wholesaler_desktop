@@ -1,5 +1,5 @@
 # Perfect Wholesaler POS — Roles and Permissions
-**Version 2.2.0**
+**Version 2.3.0**
 
 Access control is module-wise RBAC. The server returns the permission matrix at login; the desktop client uses it to show or hide menu entries, dashboard tiles and row actions, and to block direct navigation to a screen the user may not open.
 

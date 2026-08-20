@@ -1,5 +1,5 @@
 # Perfect Wholesaler POS — Configuration Reference
-**Version 2.2.0**
+**Version 2.3.0**
 
 ---
 
@@ -21,7 +21,7 @@ Production build contents:
   },
   "AppSettings": {
     "AppName": "Perfect Wholesaler POS",
-    "Version": "2.2.0",
+    "Version": "2.3.0",
     "FirmName": "Perfect Wholesaler",
     "DefaultPrinter": "Thermal",
     "Environment": "Production"

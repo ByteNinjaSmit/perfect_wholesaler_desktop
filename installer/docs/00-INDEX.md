@@ -1,5 +1,5 @@
 # Perfect Wholesaler POS — Documentation Index
-**Version 2.2.0 · Production build · API `https://billing.perfectwholesaler.in/api/v1`**
+**Version 2.3.0 · Production build · API `https://billing.perfectwholesaler.in/api/v1`**
 
 | # | Document | Read it for |
 |---|----------|-------------|
@@ -9,7 +9,7 @@
 | 04 | [Configuration Reference](04-CONFIGURATION.md) | `appsettings.json` keys, endpoint, headers, data folders, network and printer requirements |
 | 05 | [Roles and Permissions](05-ROLES-AND-PERMISSIONS.md) | RBAC modules, actions, store scope, built-in role presets, user setup |
 | 06 | [Troubleshooting](06-TROUBLESHOOTING.md) | Startup, login, connectivity, billing, printing, reports, upgrade problems |
-| 07 | [Release Notes](07-RELEASE-NOTES.md) | What changed in 2.2.0 and in earlier versions |
+| 07 | [Release Notes](07-RELEASE-NOTES.md) | What changed in 2.3.0 and in earlier versions |
 
 ---
 
@@ -18,7 +18,7 @@
 | Item | Value |
 |------|-------|
 | Product | Perfect Wholesaler POS — Billing and Inventory Management |
-| Version | 2.2.0 |
+| Version | 2.3.0 |
 | Platform | Windows 10 / 11, 64-bit |
 | Runtime | Self-contained — .NET installation not required |
 | API base URL | `https://billing.perfectwholesaler.in/api/v1` |

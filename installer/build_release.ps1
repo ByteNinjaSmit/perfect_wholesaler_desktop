@@ -5,11 +5,11 @@
     and packages the ZIP + MSI installers.
 .EXAMPLE
     .\build_release.ps1
-    .\build_release.ps1 -Version "2.2.0" -ApiUrl "https://billing.perfectwholesaler.in/api/v1" -Package
+    .\build_release.ps1 -Version "2.3.0" -ApiUrl "https://billing.perfectwholesaler.in/api/v1" -Package
 #>
 
 param(
-    [string]$Version = "2.2.0",
+    [string]$Version = "2.3.0",
     [string]$ApiUrl  = "https://billing.perfectwholesaler.in/api/v1",
     [switch]$Package,
     [switch]$SkipMsi

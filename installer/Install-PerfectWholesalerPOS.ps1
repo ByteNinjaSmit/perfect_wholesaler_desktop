@@ -13,7 +13,7 @@
 param(
     [string]$InstallDir   = "C:\Program Files\Perfect Wholesaler POS",
     [string]$ApiUrl       = "https://billing.perfectwholesaler.in/api/v1",
-    [string]$Version      = "2.2.0",
+    [string]$Version      = "2.3.0",
     [switch]$Silent
 )
 

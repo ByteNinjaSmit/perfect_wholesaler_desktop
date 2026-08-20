@@ -2,7 +2,7 @@
 
 ---
 
-## v2.3.0 — Unreleased
+## v2.3.0 — 2026-08-20 (Production)
 
 ### Added
 - **Super admin password reset.** Settings → Users now has a **🔑 Password** action on every user row, visible only to super admins. It opens a dialog with password generation, a show/copy control and a live rule checklist, and resets the chosen user's password after confirmation.

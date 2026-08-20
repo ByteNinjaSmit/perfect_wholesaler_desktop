@@ -1,5 +1,5 @@
 # Perfect Wholesaler POS — Installation Guide
-**Version 2.2.0 · Production Release**
+**Version 2.3.0 · Production Release**
 
 ---
 
@@ -21,7 +21,7 @@
 ## 2. Package Contents
 
 ```
-PerfectWholesalerPOS-v2.2.0-Setup.zip
+PerfectWholesalerPOS-v2.3.0-Setup.zip
 ├── POS.Client.exe                      Application (self-contained, single file)
 ├── appsettings.json                    Production configuration (API URL baked in)
 ├── appsettings.Production.json         Reference production configuration
@@ -39,7 +39,7 @@ PerfectWholesalerPOS-v2.2.0-Setup.zip
 
 ## 3. Installation — Recommended (MSI)
 
-1. Copy `PerfectWholesalerPOS-v2.2.0.msi` to the client machine.
+1. Copy `PerfectWholesalerPOS-v2.3.0.msi` to the client machine.
 2. Double-click the MSI.
 3. Accept the licence, choose the install folder (default `C:\Program Files\Perfect Wholesaler POS`), click **Install**.
 4. Approve the Windows UAC prompt.
@@ -51,7 +51,7 @@ The MSI registers the product in *Control Panel → Programs and Features*, so u
 
 ## 4. Installation — ZIP package
 
-1. Copy `PerfectWholesalerPOS-v2.2.0-Setup.zip` to the client machine.
+1. Copy `PerfectWholesalerPOS-v2.3.0-Setup.zip` to the client machine.
 2. Right-click the ZIP → **Properties** → tick **Unblock** (if shown) → **OK**.
 3. Extract the ZIP to a temporary folder, for example `C:\Temp\PWPOS`.
 4. Right-click `INSTALL.bat` → **Run as administrator**.
@@ -94,7 +94,7 @@ powershell -ExecutionPolicy Bypass -File .\Install-PerfectWholesalerPOS.ps1 `
 ## 6. Verifying the Installation
 
 1. Launch **Perfect Wholesaler POS**.
-2. The login window must show the company logo and version `2.2.0`.
+2. The login window must show the company logo and version `2.3.0`.
 3. Log in with the credentials supplied by your administrator.
 4. Check the **connectivity indicator** in the top-right of the main window — it must read **Online** with a latency figure in milliseconds.
 5. Open **Dashboard** — today's figures must load without an error banner.

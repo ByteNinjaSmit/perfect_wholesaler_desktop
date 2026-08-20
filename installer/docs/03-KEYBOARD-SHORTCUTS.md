@@ -1,5 +1,5 @@
 # Perfect Wholesaler POS — Keyboard Shortcuts
-**Version 2.2.0**
+**Version 2.3.0**
 
 Billing is keyboard-first. The shortcuts below are the ones wired in the application.
 
