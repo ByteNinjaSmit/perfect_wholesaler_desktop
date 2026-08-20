@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
     Installer for Perfect Wholesaler POS Billing Software
@@ -7,13 +7,13 @@
     Must be run as Administrator.
 .EXAMPLE
     .\Install-PerfectWholesalerPOS.ps1
-    .\Install-PerfectWholesalerPOS.ps1 -InstallDir "D:\POS" -ApiUrl "https://api.myserver.com/api"
+    .\Install-PerfectWholesalerPOS.ps1 -InstallDir "D:\POS" -ApiUrl "https://billing.perfectwholesaler.in/api/v1"
 #>
 
 param(
     [string]$InstallDir   = "C:\Program Files\Perfect Wholesaler POS",
-    [string]$ApiUrl       = "http://localhost:5000/api",
-    [string]$Version      = "1.0.0",
+    [string]$ApiUrl       = "https://billing.perfectwholesaler.in/api/v1",
+    [string]$Version      = "2.2.0",
     [switch]$Silent
 )
 

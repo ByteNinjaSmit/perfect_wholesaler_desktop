@@ -46,6 +46,26 @@
         <Component Id="ReadmeFile" Guid="*">
           <File Id="ReadmeTxt" Source="$(var.PublishDir)\README.txt" KeyPath="yes" />
         </Component>
+
+        <!-- Fixed GUIDs: multi-file components with an unversioned keypath cannot use "*". -->
+        <Component Id="BuildMetadataFiles" Guid="C4280691-B118-4BC9-AEE3-394F4B91E83B">
+          <File Id="VersionJson"   Source="$(var.PublishDir)\VERSION.json" KeyPath="yes" />
+          <File Id="Sha256SumsTxt" Source="$(var.PublishDir)\SHA256SUMS.txt" />
+        </Component>
+
+        <Directory Id="DocsFolder" Name="Docs">
+          <Component Id="DocumentationFiles" Guid="42568C9B-AC78-46F7-AEB9-F6F596E86EF3">
+            <File Id="Doc00Index"     Source="$(var.PublishDir)\Docs\00-INDEX.md" KeyPath="yes" />
+            <File Id="Doc01Install"   Source="$(var.PublishDir)\Docs\01-INSTALLATION-GUIDE.md" />
+            <File Id="Doc02User"      Source="$(var.PublishDir)\Docs\02-USER-GUIDE.md" />
+            <File Id="Doc03Shortcuts" Source="$(var.PublishDir)\Docs\03-KEYBOARD-SHORTCUTS.md" />
+            <File Id="Doc04Config"    Source="$(var.PublishDir)\Docs\04-CONFIGURATION.md" />
+            <File Id="Doc05Roles"     Source="$(var.PublishDir)\Docs\05-ROLES-AND-PERMISSIONS.md" />
+            <File Id="Doc06Trouble"   Source="$(var.PublishDir)\Docs\06-TROUBLESHOOTING.md" />
+            <File Id="Doc07Release"   Source="$(var.PublishDir)\Docs\07-RELEASE-NOTES.md" />
+            <File Id="DocLicenseRtf"  Source="$(var.PublishDir)\Docs\LICENSE.rtf" />
+          </Component>
+        </Directory>
       </Directory>
     </StandardDirectory>
 
@@ -122,6 +142,8 @@
       <ComponentRef Id="MainExecutable" />
       <ComponentRef Id="AppSettingsFile" />
       <ComponentRef Id="ReadmeFile" />
+      <ComponentRef Id="BuildMetadataFiles" />
+      <ComponentRef Id="DocumentationFiles" />
       <ComponentRef Id="StartMenuShortcuts" />
       <ComponentRef Id="DesktopShortcut" />
       <ComponentRef Id="AppDataFolders" />
