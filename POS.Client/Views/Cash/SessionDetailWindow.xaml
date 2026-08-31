@@ -18,6 +18,7 @@
             <StackPanel>
                 <TextBlock x:Name="HeaderText" Foreground="White" FontSize="16" FontWeight="Bold"/>
                 <TextBlock x:Name="SubText" Foreground="#CFE3F5" FontSize="12.5" Margin="0,2,0,0"/>
+                <TextBlock x:Name="AccountText" Foreground="#9FC6E6" FontSize="12" Margin="0,3,0,0"/>
             </StackPanel>
         </Border>
 
@@ -56,6 +57,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="Day Movements" FontSize="13" FontWeight="Bold" Foreground="#1C3A5C" Margin="0,0,0,6"/>
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="Cash sales" Style="{StaticResource RowLbl}"/>
@@ -66,8 +68,10 @@
                         <TextBlock x:Name="OutText" Grid.Row="3" Grid.Column="1" Style="{StaticResource RowVal}"/>
                         <TextBlock Grid.Row="4" Grid.Column="0" Text="Expected closing cash" Style="{StaticResource RowLbl}"/>
                         <TextBlock x:Name="ExpectedText" Grid.Row="4" Grid.Column="1" Style="{StaticResource RowVal}"/>
-                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Difference" FontSize="13" FontWeight="Bold" Foreground="#333" Margin="0,6,0,0"/>
-                        <TextBlock x:Name="DiffText" Grid.Row="5" Grid.Column="1" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Book balance now (Cash &amp; Bank)" Style="{StaticResource RowLbl}"/>
+                        <TextBlock x:Name="BookText" Grid.Row="5" Grid.Column="1" Style="{StaticResource RowVal}"/>
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Difference" FontSize="13" FontWeight="Bold" Foreground="#333" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="DiffText" Grid.Row="6" Grid.Column="1" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right" Margin="0,6,0,0"/>
                     </Grid>
                 </Border>
             </Grid>

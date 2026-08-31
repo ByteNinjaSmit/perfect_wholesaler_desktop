@@ -20,6 +20,7 @@ namespace POS.Client.ViewModels;
 public partial class CashSessionViewModel : BaseViewModel
 {
     private readonly ICashSessionService _sessions;
+    private readonly ICashBankService _cashBank;
     private readonly IStoreService _storeService;
     private readonly IAuthService _authService;
     private readonly IPermissionService _permissions;
@@ -60,11 +61,13 @@ public partial class CashSessionViewModel : BaseViewModel
 
     public CashSessionViewModel(
         ICashSessionService sessions,
+        ICashBankService cashBank,
         IStoreService storeService,
         IAuthService authService,
         IPermissionService permissions)
     {
         _sessions = sessions;
+        _cashBank = cashBank;
         _storeService = storeService;
         _authService = authService;
         _permissions = permissions;
@@ -208,7 +211,7 @@ public partial class CashSessionViewModel : BaseViewModel
             return;
         }
         var storeId = ScopedStoreId();
-        var dlg = new OpenSessionWindow(_sessions, storeId == "null" ? null : storeId)
+        var dlg = new OpenSessionWindow(_sessions, _cashBank, storeId == "null" ? null : storeId)
         {
             Owner = System.Windows.Application.Current.MainWindow
         };

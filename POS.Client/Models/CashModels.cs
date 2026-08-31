@@ -76,6 +76,16 @@ public class Denomination
         + 50m * Notes50 + 20m * Notes20 + 10m * Notes10 + Coins;
 }
 
+// Trimmed linked-account snapshot returned with a session / preview.
+public class LinkedAccount
+{
+    [JsonPropertyName("_id")] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("type")] public string Type { get; set; } = string.Empty;
+    [JsonPropertyName("currentBalance")] public decimal CurrentBalance { get; set; }
+    [JsonPropertyName("isSystem")] public bool IsSystem { get; set; }
+}
+
 public class CashSessionSummary
 {
     [JsonPropertyName("cashSales")] public decimal CashSales { get; set; }
@@ -92,9 +102,12 @@ public class CashSession
 {
     [JsonPropertyName("_id")] public string Id { get; set; } = string.Empty;
     [JsonPropertyName("storeId")] public PopulatedRef? Store { get; set; }
+    [JsonPropertyName("accountId")] public string? AccountId { get; set; }
+    [JsonPropertyName("linkedAccount")] public LinkedAccount? LinkedAccount { get; set; }
     [JsonPropertyName("sessionDate")] public DateTime? SessionDate { get; set; }
     [JsonPropertyName("status")] public string Status { get; set; } = string.Empty;
     [JsonPropertyName("openingCash")] public decimal OpeningCash { get; set; }
+    [JsonPropertyName("openingBookBalance")] public decimal OpeningBookBalance { get; set; }
     [JsonPropertyName("openedAt")] public DateTime? OpenedAt { get; set; }
     [JsonPropertyName("openedBy")] public UserRef? OpenedBy { get; set; }
     [JsonPropertyName("openingDenomination")] public Denomination? OpeningDenomination { get; set; }
@@ -116,8 +129,15 @@ public class CashSession
     public string ClosedAtDisplay => ClosedAt?.ToLocalTime().ToString("dd-MMM-yyyy hh:mm tt") ?? "—";
     public string OpenedByName => OpenedBy?.Display ?? "—";
     public string ClosedByName => ClosedBy?.Display ?? "—";
-    public string DifferenceLabel => Difference == 0 ? "Tallied" : (Difference > 0 ? $"Excess {Difference:0.##}" : $"Short {Math.Abs(Difference):0.##}");
-    public string DifferenceColor => Difference == 0 ? "#1B7A33" : (Difference > 0 ? "#1565C0" : "#C62828");
+    // An open session has no tally result yet — don't imply "Tallied".
+    public string DifferenceLabel => IsOpen
+        ? "—"
+        : (Difference == 0 ? "Tallied" : (Difference > 0 ? $"Excess {Difference:0.##}" : $"Short {Math.Abs(Difference):0.##}"));
+    public string DifferenceColor => IsOpen
+        ? "#888888"
+        : (Difference == 0 ? "#1B7A33" : (Difference > 0 ? "#1565C0" : "#C62828"));
+
+    public string LinkedAccountName => LinkedAccount?.Name ?? "Cash in Hand";
 }
 
 // GET /cash-sessions/:id/preview
@@ -126,6 +146,8 @@ public class SessionPreview
     [JsonPropertyName("session")] public CashSession? Session { get; set; }
     [JsonPropertyName("movements")] public CashSessionSummary? Movements { get; set; }
     [JsonPropertyName("expectedClosingCash")] public decimal ExpectedClosingCash { get; set; }
+    [JsonPropertyName("linkedAccount")] public LinkedAccount? LinkedAccount { get; set; }
+    [JsonPropertyName("bookBalance")] public decimal BookBalance { get; set; }
 }
 
 // ── Cash ↔ Online Exchanges ─────────────────────────────────────────────────

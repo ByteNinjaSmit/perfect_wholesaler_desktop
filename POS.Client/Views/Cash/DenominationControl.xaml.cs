@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using System.Windows.Input;
 using POS.Client.DTOs;
 using POS.Client.Models;
 
@@ -18,8 +19,32 @@ public partial class DenominationControl : UserControl
     {
         InitializeComponent();
         foreach (var tb in AllBoxes())
+        {
             tb.TextChanged += (_, _) => Recompute();
+            tb.PreviewKeyDown += Box_PreviewKeyDown;
+        }
         Recompute();
+    }
+
+    // Enter / NumPad-Enter → jump to the next count box (wraps at the last),
+    // selecting its text so the next keystroke overwrites it.
+    private void Box_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || sender is not Controls.NumericTextBox current) return;
+        e.Handled = true;
+
+        var boxes = AllBoxes();
+        var idx = System.Array.IndexOf(boxes, current);
+        if (idx < 0) return;
+
+        for (var step = 1; step <= boxes.Length; step++)
+        {
+            var next = boxes[(idx + step) % boxes.Length];
+            if (next.IsReadOnly || !next.IsEnabled || !next.Focusable) continue;
+            next.Focus();
+            next.SelectAll();
+            break;
+        }
     }
 
     private Controls.NumericTextBox[] AllBoxes() =>

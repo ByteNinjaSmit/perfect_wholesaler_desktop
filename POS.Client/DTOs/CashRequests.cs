@@ -134,7 +134,17 @@ public class OpenSessionRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? StoreId { get; set; }
 
+    // Cash & Bank account the session reconciles against (null = system drawer).
+    [JsonPropertyName("accountId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccountId { get; set; }
+
     [JsonPropertyName("openingDenomination")] public DenominationPayload OpeningDenomination { get; set; } = new();
+
+    // Post an opening adjustment so the account book balance matches the counted drawer.
+    [JsonPropertyName("syncOpeningBalance")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SyncOpeningBalance { get; set; }
 
     [JsonPropertyName("notes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

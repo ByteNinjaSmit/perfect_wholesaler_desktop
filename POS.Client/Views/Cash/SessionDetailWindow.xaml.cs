@@ -36,22 +36,43 @@ public partial class SessionDetailWindow : Window
             SubText.Text = s.IsOpen
                 ? $"Opened {s.OpenedAtDisplay} by {s.OpenedByName}"
                 : $"Opened {s.OpenedAtDisplay} by {s.OpenedByName}   |   Closed {s.ClosedAtDisplay} by {s.ClosedByName}";
+            AccountText.Text = $"Reconciled with: {s.LinkedAccountName}";
 
             OpeningDenom.SetValues(s.OpeningDenomination);
+
+            // For an OPEN session the stored summary is still zero — pull the live
+            // day movements + expected cash from the preview endpoint instead.
+            CashSessionSummary? m = s.Summary;
+            decimal expected = s.ExpectedClosingCash;
+            decimal? bookBalance = s.LinkedAccount?.CurrentBalance;
+
             if (s.IsOpen)
             {
                 ClosingHeader.Text = "Closing Count (session still open)";
+                try
+                {
+                    var p = await _sessions.PreviewAsync(_sessionId);
+                    if (p != null)
+                    {
+                        m = p.Movements;
+                        expected = p.ExpectedClosingCash;
+                        bookBalance = p.BookBalance;
+                        if (p.LinkedAccount != null)
+                            AccountText.Text = $"Reconciled with: {p.LinkedAccount.Name}";
+                    }
+                }
+                catch { /* fall back to stored (zero) summary */ }
             }
             else
             {
                 ClosingDenom.SetValues(s.ClosingDenomination);
             }
 
-            var m = s.Summary;
             SalesText.Text = $"₹ {(m?.CashSales ?? 0):N2}";
             ReceivedText.Text = $"₹ {((m?.CashReceived ?? 0) + (m?.CashToOnlineIn ?? 0)):N2}";
             OutText.Text = $"₹ {((m?.CashExpenses ?? 0) + (m?.CashGiven ?? 0) + (m?.OnlineToCashIn ?? 0) + (m?.SalaryPaid ?? 0)):N2}";
-            ExpectedText.Text = $"₹ {s.ExpectedClosingCash:N2}";
+            ExpectedText.Text = $"₹ {expected:N2}";
+            BookText.Text = bookBalance.HasValue ? $"₹ {bookBalance.Value:N2}" : "—";
 
             if (s.IsOpen)
             {

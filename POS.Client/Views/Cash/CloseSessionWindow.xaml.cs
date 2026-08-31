@@ -38,6 +38,10 @@ public partial class CloseSessionWindow : Window
             ReceivedText.Text = $"₹ {((m?.CashReceived ?? 0) + (m?.CashToOnlineIn ?? 0)):N2}";
             OutText.Text = $"₹ {((m?.CashExpenses ?? 0) + (m?.CashGiven ?? 0) + (m?.OnlineToCashIn ?? 0) + (m?.SalaryPaid ?? 0)):N2}";
             ExpectedText.Text = $"₹ {_expected:N2}";
+
+            var acctName = p.LinkedAccount?.Name ?? p.Session?.LinkedAccountName ?? "Cash in Hand";
+            AccountLabel.Text = $"{acctName} · book balance";
+            BookText.Text = $"₹ {p.BookBalance:N2}";
             UpdateDifference();
         }
         catch (Exception ex)
