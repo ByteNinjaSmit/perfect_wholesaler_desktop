@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.Views.Sales;
@@ -93,11 +94,30 @@ public partial class PaymentSplitDialog : Window
         var cashAccounts = accounts.Where(a => a.IsCash).ToList();
         var bankAccounts = accounts.Where(a => !a.IsCash).ToList();
 
+        // Default each picker to the account this store last deposited into for
+        // that tender; fall back to the first account when there is no memory yet.
+        var (lastCashId, lastBankId) = DepositAccountPreferenceStore.Get(_storeId);
+
         CashAccountCombo.ItemsSource = cashAccounts;
-        if (cashAccounts.Count > 0) CashAccountCombo.SelectedIndex = 0;
+        SelectAccountOrFirst(CashAccountCombo, cashAccounts, lastCashId);
 
         BankAccountCombo.ItemsSource = bankAccounts;
-        if (bankAccounts.Count > 0) BankAccountCombo.SelectedIndex = 0;
+        SelectAccountOrFirst(BankAccountCombo, bankAccounts, lastBankId);
+    }
+
+    /// <summary>
+    /// Select the account matching <paramref name="preferredId"/> if it is still
+    /// in the list, otherwise the first account (nothing when the list is empty).
+    /// </summary>
+    private static void SelectAccountOrFirst(ComboBox combo, List<Account> accounts, string? preferredId)
+    {
+        if (accounts.Count == 0) { combo.SelectedIndex = -1; return; }
+
+        var match = string.IsNullOrWhiteSpace(preferredId)
+            ? null
+            : accounts.FirstOrDefault(a => a.Id == preferredId);
+
+        combo.SelectedItem = match ?? accounts[0];
     }
 
     private void UpdateTotals()
@@ -183,6 +203,14 @@ public partial class PaymentSplitDialog : Window
 
         var cashAccount = CashAccountCombo.SelectedItem as Account;
         var bankAccount = BankAccountCombo.SelectedItem as Account;
+
+        // Remember the deposit accounts actually used by a paid tender so the next
+        // bill for this store pre-selects them. A tender left at 0 does not update
+        // its memory.
+        DepositAccountPreferenceStore.Remember(
+            _storeId,
+            cash > 0 ? cashAccount?.Id : null,
+            bank > 0 ? bankAccount?.Id : null);
 
         Result = new PaymentSplitResult
         {
