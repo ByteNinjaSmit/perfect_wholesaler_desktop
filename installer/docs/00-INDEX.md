@@ -10,6 +10,7 @@
 | 05 | [Roles and Permissions](05-ROLES-AND-PERMISSIONS.md) | RBAC modules, actions, store scope, built-in role presets, user setup |
 | 06 | [Troubleshooting](06-TROUBLESHOOTING.md) | Startup, login, connectivity, billing, printing, reports, upgrade problems |
 | 07 | [Release Notes](07-RELEASE-NOTES.md) | What changed in 2.3.0 and in earlier versions |
+| 08 | [Automatic Updates](08-AUTO-UPDATE.md) | How the app updates itself, checking manually, requirements |
 
 ---
 

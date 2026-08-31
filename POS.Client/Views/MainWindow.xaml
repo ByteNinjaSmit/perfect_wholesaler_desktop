@@ -347,6 +347,15 @@
                                   Visibility="{Binding CanFinancialYears, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
                 </Menu>
+                <Menu Style="{StaticResource SpeedNavMenuStyle}">
+                    <MenuItem Header="Help" Style="{StaticResource SpeedTopMenuItemStyle}">
+                        <MenuItem Header="🔄  Check for Update" FontWeight="Bold"
+                                  Command="{Binding CheckForUpdateCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="ℹ  About" FontWeight="Bold"
+                                  Command="{Binding OpenAboutCommand}"/>
+                    </MenuItem>
+                </Menu>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Logout"
                         Command="{Binding LogoutCommand}"/>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Close POS"
@@ -372,6 +381,11 @@
                            Text="{Binding FirmName}"
                            Foreground="{StaticResource SpeedStatusTextBrush}"
                            FontSize="11" FontFamily="Segoe UI"
+                           VerticalAlignment="Center" Margin="10,0"/>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding AppVersion}"
+                           Foreground="{StaticResource SpeedStatusTextBrush}"
+                           FontSize="11" FontFamily="Segoe UI" Opacity="0.75"
                            VerticalAlignment="Center" Margin="10,0"/>
             </DockPanel>
         </Border>

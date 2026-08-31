@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.Views.Auth;
 
@@ -14,6 +15,10 @@ public partial class MainViewModel : BaseViewModel
     private readonly IPermissionService _permissions;
     private readonly IServiceProvider _serviceProvider;
     private readonly IConnectivityService _connectivity;
+    private readonly IUpdateService _updateService;
+
+    // Guards against overlapping update flows (startup check racing a manual click).
+    private bool _updateFlowOpen;
 
     [ObservableProperty] private string _currentView = "Dashboard";
     [ObservableProperty] private string _firmName = "Perfect Wholesaler";
@@ -96,15 +101,19 @@ public partial class MainViewModel : BaseViewModel
     public bool CanRoles          => _permissions.IsSuperAdmin;
     public bool CanFinancialYears => _permissions.IsSuperAdmin;
 
+    /// <summary>Running build version, shown in the status bar and Help ▸ About.</summary>
+    public string AppVersion => $"v{_updateService.CurrentVersion}";
+
     public MainViewModel(INavigationService navigationService, IAuthService authService,
         IPermissionService permissions, IServiceProvider serviceProvider,
-        IConnectivityService connectivity)
+        IConnectivityService connectivity, IUpdateService updateService)
     {
         _navigationService = navigationService;
         _authService = authService;
         _permissions = permissions;
         _serviceProvider = serviceProvider;
         _connectivity = connectivity;
+        _updateService = updateService;
         _navigationService.NavigationChanged += (_, view) => CurrentView = view;
 
         // Live network/server indicator.
@@ -278,6 +287,79 @@ public partial class MainViewModel : BaseViewModel
         {
             Owner = System.Windows.Application.Current.MainWindow
         }.ShowDialog();
+    }
+
+    // ── Help ▸ auto-update ──────────────────────────────────────────────────────
+
+    /// <summary>Help ▸ Check for Update — always gives the user feedback.</summary>
+    [RelayCommand]
+    private Task CheckForUpdate() => RunUpdateCheckAsync(silentWhenCurrent: false);
+
+    /// <summary>
+    /// Fired once shortly after startup (when <c>UpdateSettings:CheckOnStartup</c>
+    /// is on). Prompts only if a newer build exists — stays silent otherwise.
+    /// </summary>
+    public Task RunStartupUpdateCheckAsync() => RunUpdateCheckAsync(silentWhenCurrent: true);
+
+    private async Task RunUpdateCheckAsync(bool silentWhenCurrent)
+    {
+        if (_updateFlowOpen) return;
+        _updateFlowOpen = true;
+        try
+        {
+            var result = await _updateService.CheckForUpdatesAsync();
+
+            if (result.UpdatesUnsupported)
+            {
+                if (!silentWhenCurrent)
+                    DialogService.Info(
+                        $"You are running Perfect Wholesaler POS v{result.CurrentVersion}.\n\n" +
+                        "Automatic updates are available only in the installed version.",
+                        "Check for Update");
+                return;
+            }
+
+            if (result.Error is not null)
+            {
+                if (!silentWhenCurrent)
+                    DialogService.Warning(
+                        $"Could not check for updates:\n{result.Error}\n\nPlease try again later.",
+                        "Check for Update");
+                return;
+            }
+
+            if (!result.UpdateAvailable)
+            {
+                if (!silentWhenCurrent)
+                    DialogService.Info(
+                        $"Perfect Wholesaler POS v{result.CurrentVersion} is up to date.",
+                        "Check for Update");
+                return;
+            }
+
+            var dialog = new Views.Common.UpdateWindow(_updateService, result)
+            {
+                Owner = System.Windows.Application.Current.MainWindow
+            };
+            dialog.ShowDialog();
+        }
+        finally
+        {
+            _updateFlowOpen = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenAbout()
+    {
+        var about = new Views.Common.AboutWindow(_updateService)
+        {
+            Owner = System.Windows.Application.Current.MainWindow
+        };
+        var result = about.ShowDialog();
+
+        if (result == true && about.CheckRequested)
+            _ = RunUpdateCheckAsync(silentWhenCurrent: false);
     }
 
     // Called when the session expires mid-use — same path as a manual logout,

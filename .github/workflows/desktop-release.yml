@@ -1,0 +1,232 @@
+name: Desktop Release
+
+# Builds the Velopack auto-update artifacts for the WPF POS and publishes them
+# to the update feed (static files behind the billing edge) that installed
+# clients poll from Help > Check for Update.
+#
+# Trigger: push a version tag (v2.4.0), or run manually with a version input.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build, e.g. 2.4.0 (no leading v)'
+        required: true
+        type: string
+      channel:
+        description: 'Release channel'
+        required: false
+        default: stable
+        type: string
+
+concurrency:
+  # A feed publish is a rsync onto one directory — never two at once.
+  group: desktop-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # create the GitHub Release (archival copy)
+
+jobs:
+  # ── Build + pack (Windows) ───────────────────────────────────────────────
+  build:
+    name: Build Velopack release
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      channel: ${{ steps.v.outputs.channel }}
+    env:
+      VELOPACK_VERSION: '1.2.0'
+      FEED_URL: ${{ vars.DESKTOP_FEED_URL || 'https://billing.perfectwholesaler.in/updates' }}
+      API_URL:  ${{ vars.DESKTOP_API_URL  || 'https://billing.perfectwholesaler.in/api/v1' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Resolve version + channel
+        id: v
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            V="${{ github.event.inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME#v}"
+          fi
+          C="${{ github.event.inputs.channel }}"
+          C="${C:-stable}"
+          echo "version=$V"  >> "$GITHUB_OUTPUT"
+          echo "channel=$C"  >> "$GITHUB_OUTPUT"
+          echo "Building $V ($C)"
+
+      - name: Install Velopack CLI
+        run: dotnet tool install --global vpk --version ${{ env.VELOPACK_VERSION }}
+
+      - name: Publish (self-contained folder)
+        shell: pwsh
+        run: |
+          dotnet publish POS.Client/POS.Client.csproj `
+            --configuration Release `
+            --runtime win-x64 `
+            --self-contained true `
+            --output publish `
+            -p:PublishSingleFile=false `
+            -p:AssemblyVersion="${{ steps.v.outputs.version }}.0" `
+            -p:FileVersion="${{ steps.v.outputs.version }}.0" `
+            -p:Version="${{ steps.v.outputs.version }}"
+
+      - name: Write production config + build metadata
+        shell: pwsh
+        run: |
+          $cfg = [ordered]@{
+            ApiSettings    = [ordered]@{ BaseUrl = "${{ env.API_URL }}"; Timeout = 30 }
+            AppSettings    = [ordered]@{
+              AppName = "Perfect Wholesaler POS"; Version = "${{ steps.v.outputs.version }}"
+              FirmName = "Perfect Wholesaler"; DefaultPrinter = "Thermal"; Environment = "Production"
+            }
+            UpdateSettings = [ordered]@{
+              FeedUrl = "${{ env.FEED_URL }}"; Channel = "${{ steps.v.outputs.channel }}"; CheckOnStartup = $true
+            }
+          }
+          $cfg | ConvertTo-Json -Depth 5 | Out-File publish/appsettings.json -Encoding utf8 -Force
+          Copy-Item publish/appsettings.json publish/appsettings.Production.json -Force
+          [ordered]@{
+            product = "Perfect Wholesaler POS"; version = "${{ steps.v.outputs.version }}"
+            channel = "${{ steps.v.outputs.channel }}"; apiBaseUrl = "${{ env.API_URL }}"
+            feedUrl = "${{ env.FEED_URL }}"
+            builtAtUtc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            builtOn = "github-actions"
+          } | ConvertTo-Json -Depth 4 | Out-File publish/VERSION.json -Encoding utf8 -Force
+
+      - name: Download existing feed (delta base)
+        continue-on-error: true
+        run: >
+          vpk download http
+          --url "${{ env.FEED_URL }}"
+          --channel "${{ steps.v.outputs.channel }}"
+          --outputDir Releases
+
+      - name: Pack
+        run: >
+          vpk pack
+          --packId PerfectWholesalerPOS
+          --packVersion ${{ steps.v.outputs.version }}
+          --packDir publish
+          --mainExe POS.Client.exe
+          --outputDir Releases
+          --channel ${{ steps.v.outputs.channel }}
+          --packTitle "Perfect Wholesaler POS"
+          --packAuthors "Perfect Wholesaler"
+          --icon POS.Client/Resources/Icons/app.ico
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: velopack-${{ steps.v.outputs.version }}
+          path: Releases/
+          retention-days: 14
+
+  # ── Publish to the update feed (rsync onto the billing host) ─────────────
+  publish-feed:
+    name: Publish to update feed
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+    steps:
+      - name: Gate on DEPLOY_ENABLED
+        id: gate
+        run: |
+          if [ "${{ vars.DEPLOY_ENABLED }}" != "true" ]; then
+            echo "DEPLOY_ENABLED is not 'true' — skipping feed publish."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v4
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          name: velopack-${{ needs.build.outputs.version }}
+          path: Releases
+
+      - name: Configure SSH
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::SSH_KNOWN_HOSTS not set — falling back to ssh-keyscan"
+            ssh-keyscan -p "${SSH_PORT:-22}" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          fi
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Rsync release into the feed directory
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          # Host directory bind-mounted into the ERP nginx at /usr/share/nginx/updates.
+          FEED_PATH: ${{ vars.DESKTOP_FEED_PATH }}
+        run: |
+          if [ -z "$FEED_PATH" ]; then
+            echo "::error::DESKTOP_FEED_PATH repo variable is not set."
+            exit 1
+          fi
+          ssh -i ~/.ssh/deploy_key -p "${SSH_PORT:-22}" \
+            "$SSH_USER@$SSH_HOST" "mkdir -p '$FEED_PATH'"
+          # NO --delete: old *.nupkg payloads must stay so clients mid-upgrade
+          # from an older build can still fetch their delta base. vpk rewrites
+          # the releases.*.json manifest in place.
+          rsync -az \
+            -e "ssh -i ~/.ssh/deploy_key -p ${SSH_PORT:-22}" \
+            Releases/ "$SSH_USER@$SSH_HOST:$FEED_PATH/"
+
+      - name: Verify manifest is live
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          FEED_URL: ${{ vars.DESKTOP_FEED_URL || 'https://billing.perfectwholesaler.in/updates' }}
+          CHANNEL: ${{ needs.build.outputs.channel }}
+        run: |
+          curl -fsS "${FEED_URL}/releases.${CHANNEL}.json" | head -c 400
+          echo
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
+
+  # ── Archival GitHub Release ──────────────────────────────────────────────
+  github-release:
+    name: Attach artifacts to GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: velopack-${{ needs.build.outputs.version }}
+          path: Releases
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Perfect Wholesaler POS ${{ needs.build.outputs.version }}
+          files: |
+            Releases/*Setup.exe
+            Releases/*Portable.zip
+            Releases/*.nupkg
+            Releases/releases.*.json

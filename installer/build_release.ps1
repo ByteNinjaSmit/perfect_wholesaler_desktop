@@ -9,8 +9,9 @@
 #>
 
 param(
-    [string]$Version = "2.3.0",
+    [string]$Version = "2.4.0",
     [string]$ApiUrl  = "https://billing.perfectwholesaler.in/api/v1",
+    [string]$FeedUrl = "https://billing.perfectwholesaler.in/updates",
     [switch]$Package,
     [switch]$SkipMsi
 )
@@ -67,6 +68,11 @@ $cfg = [ordered]@{
         FirmName       = "Perfect Wholesaler"
         DefaultPrinter = "Thermal"
         Environment    = "Production"
+    }
+    UpdateSettings = [ordered]@{
+        FeedUrl        = $FeedUrl
+        Channel        = "stable"
+        CheckOnStartup = $true
     }
 }
 $cfg | ConvertTo-Json -Depth 5 | Out-File "$publishDir\appsettings.json" -Encoding utf8 -Force

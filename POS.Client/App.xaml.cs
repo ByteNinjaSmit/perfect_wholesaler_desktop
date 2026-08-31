@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using POS.Client.Constants;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
@@ -58,6 +59,7 @@ public partial class App : Application
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
             Application.Current.MainWindow = mainWindow;
             mainWindow.Show();
+            ScheduleStartupUpdateCheck();
             return;
         }
 
@@ -71,11 +73,28 @@ public partial class App : Application
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
             Application.Current.MainWindow = mainWindow;
             mainWindow.Show();
+            ScheduleStartupUpdateCheck();
         }
         else
         {
             Shutdown();
         }
+    }
+
+    // Fire-and-forget: after a short grace delay, let MainViewModel probe the
+    // release feed. Only prompts if a newer build is available; no-ops entirely
+    // for portable/dev builds or when CheckOnStartup is off.
+    private void ScheduleStartupUpdateCheck()
+    {
+        var updateService = _serviceProvider.GetRequiredService<IUpdateService>();
+        if (!updateService.CheckOnStartup || !updateService.CanApplyUpdates) return;
+
+        var mainVm = _serviceProvider.GetRequiredService<MainViewModel>();
+        _ = Dispatcher.InvokeAsync(async () =>
+        {
+            await Task.Delay(UpdateConstants.StartupCheckDelay);
+            await mainVm.RunStartupUpdateCheckAsync();
+        });
     }
 
     // When the session can no longer be refreshed mid-use, tell the user and
@@ -133,6 +152,7 @@ public partial class App : Application
         services.AddSingleton<IPermissionService, PermissionService>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IConnectivityService, ConnectivityService>();
+        services.AddSingleton<IUpdateService, UpdateService>();
         services.AddTransient<IProductService, ProductService>();
         services.AddTransient<ICustomerService, CustomerService>();
         services.AddTransient<ISalesService, SalesService>();

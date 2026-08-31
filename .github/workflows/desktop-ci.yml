@@ -1,0 +1,49 @@
+name: Desktop CI
+
+# Compile gate for the WPF POS. Catches build breakage (notably the custom
+# Program.Main entry point + Velopack wiring) before a release tag is cut.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'POS.Client/**'
+      - '.github/workflows/desktop-ci.yml'
+  pull_request:
+    paths:
+      - 'POS.Client/**'
+      - '.github/workflows/desktop-ci.yml'
+
+concurrency:
+  group: desktop-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - run: dotnet restore POS.Client/POS.Client.csproj
+
+      - name: Build (Release)
+        run: dotnet build POS.Client/POS.Client.csproj --configuration Release --no-restore
+
+      - name: Publish smoke test (self-contained folder)
+        shell: pwsh
+        run: |
+          dotnet publish POS.Client/POS.Client.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=false -o publish-smoke
+          if (-not (Test-Path publish-smoke/POS.Client.exe)) {
+            Write-Error "POS.Client.exe missing from publish output"
+            exit 1
+          }

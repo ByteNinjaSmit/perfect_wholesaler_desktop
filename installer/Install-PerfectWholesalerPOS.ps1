@@ -13,7 +13,8 @@
 param(
     [string]$InstallDir   = "C:\Program Files\Perfect Wholesaler POS",
     [string]$ApiUrl       = "https://billing.perfectwholesaler.in/api/v1",
-    [string]$Version      = "2.3.0",
+    [string]$FeedUrl      = "https://billing.perfectwholesaler.in/updates",
+    [string]$Version      = "2.4.0",
     [switch]$Silent
 )
 
@@ -102,6 +103,11 @@ $appSettings = @{
         FirmName       = "Perfect Wholesaler"
         DefaultPrinter = "Thermal"
         Environment    = "Production"
+    }
+    UpdateSettings = @{
+        FeedUrl        = $FeedUrl
+        Channel        = "stable"
+        CheckOnStartup = $true
     }
 } | ConvertTo-Json -Depth 5
 

@@ -2,6 +2,29 @@
 
 ---
 
+## v2.4.0 — 2026-08-31 (Production)
+
+### Added
+- **Automatic updates.** The app now checks for a new version on startup and via the new **Help ▸ Check for Update** menu. When an update is found it shows the version and change notes; **Install & Restart** downloads and applies it and reopens the app on the new version — no Administrator prompt, no manual installer.
+- **Help menu** in the top navigation bar: *Check for Update* and *About*.
+- **About** panel — product, version, edition, build date, server, support contact.
+- Running version is shown in the bottom status bar.
+
+### Changed
+- The installed app updates itself per-user via the new update engine (Velopack). Delivery moves from the WiX MSI to a generated `Setup.exe` + an update feed served at `https://billing.perfectwholesaler.in/updates`.
+- `appsettings.json` gains an `UpdateSettings` section (`FeedUrl`, `Channel`, `CheckOnStartup`).
+- Assembly, file and product version raised to **2.4.0**.
+
+### Notes
+- Auto-update works only in the installed build — a portable copy or dev run reports "updates only available in the installed version".
+- Needs the server release that serves `/updates/` behind the billing edge.
+- Engineering / release-pipeline detail: see `AUTO_UPDATE.md` in the repository root.
+
+### Upgrade
+Machines on v2.3.0 or earlier (MSI in `C:\Program Files`): uninstall the old build once, then run `PerfectWholesalerPOS-stable-Setup.exe`. Every version after that installs itself.
+
+---
+
 ## v2.3.0 — 2026-08-20 (Production)
 
 ### Added
