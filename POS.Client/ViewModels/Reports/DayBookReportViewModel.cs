@@ -29,6 +29,18 @@ public partial class DayBookReportViewModel : ReportListViewModel
     [ObservableProperty] private bool _hasData;
     [ObservableProperty] private decimal _netProfit;
 
+    // ── Hero KPI tiles (top strip) ─────────────────────────────────────────────
+    [ObservableProperty] private decimal _totalSales;
+    [ObservableProperty] private decimal _closingCash;
+    [ObservableProperty] private decimal _closingBank;
+    [ObservableProperty] private int _totalBills;
+    [ObservableProperty] private string _salesSub = string.Empty;
+    [ObservableProperty] private string _profitSub = string.Empty;
+    [ObservableProperty] private string _cashSub = string.Empty;
+    [ObservableProperty] private string _bankSub = string.Empty;
+    [ObservableProperty] private string _billsSub = string.Empty;
+    [ObservableProperty] private bool _profitIsLoss;
+
     protected override string ModuleKey => AppModules.Sales;
 
     public override bool SupportsScope => true;
@@ -53,6 +65,7 @@ public partial class DayBookReportViewModel : ReportListViewModel
     {
         var summary = await _dayBook.GetSummaryAsync(BuildQuery());
         BuildSections(summary);
+        BuildHeroTiles(summary);
 
         NetProfit = summary.Profit.NetProfit;
         ResultTotal = summary.Profit.NetProfit;
@@ -111,6 +124,25 @@ public partial class DayBookReportViewModel : ReportListViewModel
             Count("Total Items Sold", s.Stats.TotalItemsSold),
             Count("Total Quantity Sold", s.Stats.TotalQtySold),
             Money("Average Bill Value", s.Stats.AverageBillValue, highlight: true)));
+    }
+
+    /// <summary>Populate the top KPI strip from the same summary payload.</summary>
+    private void BuildHeroTiles(DayBookSummary s)
+    {
+        TotalSales  = s.Sales.TotalSales;
+        NetProfit   = s.Profit.NetProfit;
+        ClosingCash = s.CashBank.ClosingCash;
+        ClosingBank = s.CashBank.ClosingBank;
+        TotalBills  = s.Stats.TotalBills;
+        ProfitIsLoss = s.Profit.NetProfit < 0;
+
+        static string M(decimal v) => "₹ " + v.ToString("N0");
+
+        SalesSub  = $"Cash {M(s.Sales.CashSales)}  ·  Bank {M(s.Sales.BankSales)}  ·  Credit {M(s.Sales.CreditSales)}";
+        ProfitSub = $"Gross {M(s.Profit.GrossProfit)}  −  Expenses {M(s.Profit.Expenses)}  +  Other {M(s.Profit.OtherIncome)}";
+        CashSub   = $"Opening {M(s.CashBank.OpeningCash)}  ·  In {M(s.CashBank.CashReceived)}  ·  Out {M(s.CashBank.CashPaid)}";
+        BankSub   = $"Received {M(s.CashBank.BankReceived)}  ·  Paid {M(s.CashBank.BankPaid)}";
+        BillsSub  = $"Avg {M(s.Stats.AverageBillValue)}  ·  {s.Stats.TotalItemsSold} items  ·  {s.Stats.TotalCustomers} customers";
     }
 
     private static DayBookSection Section(string title, string accent, params DayBookMetric[] metrics)

@@ -275,9 +275,10 @@
                         </Grid>
                     </Button>
 
-                    <!-- Payments (A) — Slate card -->
+                    <!-- Day Book (A) — Slate ledger -->
                     <Button Style="{StaticResource SpeedLeftBtn}"
-                            Visibility="{Binding CanPayments, Converter={StaticResource BoolToVisibilityConverter}}">
+                            Command="{Binding OpenDayBookCommand}"
+                            Visibility="{Binding CanDayBook, Converter={StaticResource BoolToVisibilityConverter}}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="78"/>
@@ -285,12 +286,12 @@
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Background="#E0E4ED"
                                     Margin="7,6" CornerRadius="5">
-                                <TextBlock Text="💳" FontSize="30"
+                                <TextBlock Text="📒" FontSize="30"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock Grid.Column="1"
-                                       Text="Payments (A)"
+                                       Text="Day Book (A)"
                                        FontSize="22" FontWeight="Bold"
                                        FontFamily="Segoe UI"
                                        Foreground="#1A3055"

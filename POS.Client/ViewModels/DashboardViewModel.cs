@@ -27,8 +27,8 @@ public partial class DashboardViewModel : BaseViewModel
     public bool CanInventory      => _permissions.HasModule(AppModules.Inventory);
     public bool CanPurchase       => _permissions.CanCreate(AppModules.Purchases);
     public bool CanParties        => _permissions.HasModule(AppModules.Parties);
-    public bool CanPayments       => _permissions.HasModule(AppModules.Payments);
     public bool CanReports        => _permissions.HasModule(AppModules.Sales);
+    public bool CanDayBook        => _permissions.HasModule(AppModules.Sales);
     public bool CanTransfers      => _permissions.CanCreate(AppModules.Transfers);
     public bool CanReturns        => _permissions.HasModule(AppModules.Returns);        // Sale Return
     public bool CanFranchiseSale  => _permissions.CanCreate(AppModules.FranchiseSales);
@@ -201,6 +201,9 @@ public partial class DashboardViewModel : BaseViewModel
 
     [RelayCommand]
     public void OpenReports() => _navigationService.NavigateTo("Reports");
+
+    [RelayCommand]
+    public void OpenDayBook() => _navigationService.NavigateTo("DayBook");
 
     [RelayCommand]
     public void OpenStock() => _navigationService.NavigateTo("Inventory");

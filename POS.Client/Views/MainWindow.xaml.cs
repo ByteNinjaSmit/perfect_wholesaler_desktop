@@ -246,7 +246,7 @@ public partial class MainWindow : Window
                     e.Handled = true;
                     break;
                 case Key.A when onDashboard:
-                    _navigationService.NavigateTo("Payments");
+                    _navigationService.NavigateTo("DayBook");
                     e.Handled = true;
                     break;
                 case Key.R when onDashboard:

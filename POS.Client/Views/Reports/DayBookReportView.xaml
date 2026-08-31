@@ -4,19 +4,20 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:reports="clr-namespace:POS.Client.Views.Reports"
-             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="820"
              Background="{StaticResource SpeedWindowBgBrush}">
     <UserControl.Resources>
+
         <!-- One reusable row template for every metric (currency vs count, coloured by kind). -->
         <DataTemplate x:Key="DayBookMetricTemplate">
-            <Border Padding="0,3" >
+            <Border Padding="0,5">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsHighlight}" Value="True">
                                 <Setter Property="Background" Value="#F1F5F9"/>
-                                <Setter Property="Padding" Value="6,5"/>
-                                <Setter Property="Margin" Value="0,2"/>
+                                <Setter Property="Padding" Value="8,7"/>
+                                <Setter Property="Margin" Value="0,3"/>
                                 <Setter Property="CornerRadius" Value="3"/>
                             </DataTrigger>
                         </Style.Triggers>
@@ -24,7 +25,7 @@
                 </Border.Style>
                 <DockPanel LastChildFill="False">
                     <TextBlock DockPanel.Dock="Left" Text="{Binding Label}"
-                               FontFamily="{StaticResource AppFont}" FontSize="12"
+                               FontFamily="{StaticResource AppFont}" FontSize="13"
                                Foreground="#3A4658" VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -40,7 +41,7 @@
 
                     <!-- Currency value -->
                     <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource AppFont}"
-                               FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center">
+                               FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="#1A2330"/>
@@ -57,7 +58,7 @@
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsHighlight}" Value="True">
                                         <Setter Property="FontWeight" Value="Bold"/>
-                                        <Setter Property="FontSize" Value="14"/>
+                                        <Setter Property="FontSize" Value="15"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -67,7 +68,7 @@
 
                     <!-- Count value (no currency symbol) -->
                     <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource AppFont}"
-                               FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                               FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
                                Foreground="#1A2330" Text="{Binding Value, StringFormat=N0}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -78,7 +79,7 @@
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsHighlight}" Value="True">
                                         <Setter Property="FontWeight" Value="Bold"/>
-                                        <Setter Property="FontSize" Value="14"/>
+                                        <Setter Property="FontSize" Value="15"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -88,27 +89,59 @@
             </Border>
         </DataTemplate>
 
-        <!-- Reusable section card: accent header + metric list -->
+        <!-- Reusable section card: accent header + metric list, stretches to fill its cell -->
         <DataTemplate x:Key="DayBookSectionTemplate">
-            <Border Width="300" Margin="0,0,12,12" CornerRadius="4"
+            <Border Margin="7" CornerRadius="4"
                     Background="{StaticResource WhiteBrush}"
                     BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                    VerticalAlignment="Top">
-                <StackPanel>
-                    <Border CornerRadius="4,4,0,0" Padding="12,7"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" CornerRadius="4,4,0,0" Padding="14,9"
                             Background="{Binding Accent}">
                         <TextBlock Text="{Binding Title}" Foreground="White"
-                                   FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="Bold"/>
+                                   FontFamily="{StaticResource AppFont}" FontSize="14" FontWeight="Bold"/>
                     </Border>
-                    <ItemsControl ItemsSource="{Binding Metrics}" Margin="12,8,12,10"
+                    <ItemsControl ItemsSource="{Binding Metrics}" Margin="14,10,14,12"
+                                  VerticalAlignment="Top"
                                   ItemTemplate="{StaticResource DayBookMetricTemplate}"/>
-                </StackPanel>
+                </DockPanel>
             </Border>
         </DataTemplate>
+
+        <!-- Hero KPI tile -->
+        <Style x:Key="KpiTile" TargetType="Border">
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Background" Value="{StaticResource WhiteBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="7"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style x:Key="KpiLabel" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#6B7891"/>
+        </Style>
+        <Style x:Key="KpiValue" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+            <Setter Property="FontSize" Value="27"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#16233A"/>
+            <Setter Property="Margin" Value="0,4,0,3"/>
+        </Style>
+        <Style x:Key="KpiSub" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="Foreground" Value="#8A95A8"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
     </UserControl.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -130,21 +163,102 @@
         <!-- Filter bar (FY + date range + store scope; status/type/search hidden) -->
         <reports:ReportFilterBar Grid.Row="1"/>
 
-        <!-- Section cards -->
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="12,10">
-            <ItemsControl ItemsSource="{Binding Sections}"
-                          ItemTemplate="{StaticResource DayBookSectionTemplate}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel Orientation="Horizontal"/>
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
-        </ScrollViewer>
+        <!-- ═══ HERO KPI STRIP ═══ -->
+        <UniformGrid Grid.Row="2" Rows="1" Margin="5,10,5,2">
+            <!-- Total Sales -->
+            <Border Style="{StaticResource KpiTile}">
+                <Grid>
+                    <Border Width="4" HorizontalAlignment="Left" CornerRadius="4,0,0,4" Background="#0D2A4A"/>
+                    <StackPanel Margin="18,12,14,12">
+                        <TextBlock Style="{StaticResource KpiLabel}" Text="TOTAL SALES"/>
+                        <TextBlock Style="{StaticResource KpiValue}" Foreground="#0D2A4A">
+                            <Run Text="₹ "/><Run Text="{Binding TotalSales, StringFormat=N0, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource KpiSub}" Text="{Binding SalesSub}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Net Day Profit -->
+            <Border Style="{StaticResource KpiTile}">
+                <Grid>
+                    <Border x:Name="ProfitAccent" Width="4" HorizontalAlignment="Left" CornerRadius="4,0,0,4" Background="#1B8A4B"/>
+                    <StackPanel Margin="18,12,14,12">
+                        <TextBlock Style="{StaticResource KpiLabel}" Text="NET DAY PROFIT"/>
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource KpiValue}">
+                                    <Setter Property="Foreground" Value="#1B8A4B"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ProfitIsLoss}" Value="True">
+                                            <Setter Property="Foreground" Value="#C0392B"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                            <Run Text="₹ "/><Run Text="{Binding NetProfit, StringFormat=N0, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource KpiSub}" Text="{Binding ProfitSub}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Closing Cash -->
+            <Border Style="{StaticResource KpiTile}">
+                <Grid>
+                    <Border Width="4" HorizontalAlignment="Left" CornerRadius="4,0,0,4" Background="#0B6E99"/>
+                    <StackPanel Margin="18,12,14,12">
+                        <TextBlock Style="{StaticResource KpiLabel}" Text="CLOSING CASH"/>
+                        <TextBlock Style="{StaticResource KpiValue}" Foreground="#0B6E99">
+                            <Run Text="₹ "/><Run Text="{Binding ClosingCash, StringFormat=N0, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource KpiSub}" Text="{Binding CashSub}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Closing Bank -->
+            <Border Style="{StaticResource KpiTile}">
+                <Grid>
+                    <Border Width="4" HorizontalAlignment="Left" CornerRadius="4,0,0,4" Background="#6A4A9C"/>
+                    <StackPanel Margin="18,12,14,12">
+                        <TextBlock Style="{StaticResource KpiLabel}" Text="CLOSING BANK / UPI"/>
+                        <TextBlock Style="{StaticResource KpiValue}" Foreground="#6A4A9C">
+                            <Run Text="₹ "/><Run Text="{Binding ClosingBank, StringFormat=N0, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource KpiSub}" Text="{Binding BankSub}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Bills Today -->
+            <Border Style="{StaticResource KpiTile}">
+                <Grid>
+                    <Border Width="4" HorizontalAlignment="Left" CornerRadius="4,0,0,4" Background="#B45309"/>
+                    <StackPanel Margin="18,12,14,12">
+                        <TextBlock Style="{StaticResource KpiLabel}" Text="BILLS TODAY"/>
+                        <TextBlock Style="{StaticResource KpiValue}" Foreground="#B45309"
+                                   Text="{Binding TotalBills, StringFormat=N0, Mode=OneWay}"/>
+                        <TextBlock Style="{StaticResource KpiSub}" Text="{Binding BillsSub}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </UniformGrid>
+
+        <!-- ═══ SECTION CARDS — divide the remaining space into an even grid ═══ -->
+        <ItemsControl Grid.Row="3" Margin="5,6,5,4"
+                      ItemsSource="{Binding Sections}"
+                      ItemTemplate="{StaticResource DayBookSectionTemplate}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="4"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
 
         <!-- Footer -->
-        <Border Grid.Row="3" Background="{StaticResource WhiteBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
+        <Border Grid.Row="4" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="14,8">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
                            FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
