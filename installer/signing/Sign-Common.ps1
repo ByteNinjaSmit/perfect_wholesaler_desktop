@@ -7,9 +7,10 @@
     and build_release.ps1. Contains no side effects on load.
 #>
 
-# Certificate identity - keep in step with POS.Client.csproj <Company>.
-$script:PwSignSubjectCn = 'Perfect Wholesaler'
-$script:PwSignSubject   = 'CN=Perfect Wholesaler, O=Perfect Wholesaler, C=IN'
+# Certificate identity - the software publisher shown in the UAC prompt.
+# Twistark Technologies is the vendor; "Perfect Wholesaler POS" is the product.
+$script:PwSignSubjectCn = 'Twistark Technologies'
+$script:PwSignSubject   = 'CN=Twistark Technologies, O=Twistark Technologies, C=IN'
 
 # RFC-3161 timestamp authorities, tried in order. A timestamp lets signatures
 # stay valid after the signing certificate itself expires.

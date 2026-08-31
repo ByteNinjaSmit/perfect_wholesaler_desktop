@@ -19,7 +19,7 @@ param(
 )
 
 $AppName      = "Perfect Wholesaler POS"
-$Publisher    = "Perfect Wholesaler"
+$Publisher    = "Twistark Technologies"
 $ExeName      = "POS.Client.exe"
 $UninstallKey = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PerfectWholesalerPOS"
 $LogFile      = "$env:TEMP\PW_POS_Install.log"

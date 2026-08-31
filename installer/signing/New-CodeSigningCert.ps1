@@ -60,7 +60,7 @@ Write-Host "  Valid   : $YearsValid year(s)`n"
 $cert = New-SelfSignedCertificate `
     -Type CodeSigningCert `
     -Subject $script:PwSignSubject `
-    -FriendlyName 'Perfect Wholesaler POS Code Signing' `
+    -FriendlyName 'Twistark Technologies Code Signing' `
     -KeyAlgorithm RSA -KeyLength 3072 `
     -HashAlgorithm SHA256 `
     -KeyUsage DigitalSignature `

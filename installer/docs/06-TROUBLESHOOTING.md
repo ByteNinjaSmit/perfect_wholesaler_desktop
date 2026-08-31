@@ -34,7 +34,7 @@
 
 ## 2a. "Windows protected your PC" / "Unknown publisher"
 
-The installer is signed with the Perfect Wholesaler code-signing certificate.
+The installer is signed with the Twistark Technologies code-signing certificate.
 Two separate prompts can still appear:
 
 **"Unknown publisher" (UAC prompt shows no publisher name)**

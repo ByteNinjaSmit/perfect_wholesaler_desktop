@@ -7,7 +7,7 @@ free option chosen for a controlled fleet of store PCs the business owns.
 
 | Symptom | Self-signed result |
 |---|---|
-| UAC / installer: **"Unknown publisher"** | Fixed — shows `Perfect Wholesaler` **once the `.cer` is trusted on the PC** |
+| UAC / installer: **"Unknown publisher"** | Fixed — shows `Twistark Technologies` **once the `.cer` is trusted on the PC** |
 | `Get-AuthenticodeSignature` → `NotSigned` | Fixed — becomes `Valid` on trusted PCs |
 | AppLocker / Smart App Control publisher rules | Works — cert is in `TrustedPublisher` |
 | **"Windows protected your PC" — SmartScreen prevented an unrecognized app** | **NOT fixed by signing alone.** SmartScreen reputation is granted by Microsoft to a cert over many clean downloads; a self-signed cert can never earn it. Use one of the SmartScreen options below. |

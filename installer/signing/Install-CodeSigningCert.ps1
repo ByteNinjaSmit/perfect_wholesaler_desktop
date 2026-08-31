@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     Imports pw-codesign.cer (public key only) into the LocalMachine trust stores
-    so Windows accepts Authenticode signatures from Perfect Wholesaler:
+    so Windows accepts Authenticode signatures from Twistark Technologies:
 
       Cert:\LocalMachine\Root              -> chain trust (removes "Unknown publisher")
       Cert:\LocalMachine\TrustedPublisher  -> silent AppLocker / SmartAppControl allow
