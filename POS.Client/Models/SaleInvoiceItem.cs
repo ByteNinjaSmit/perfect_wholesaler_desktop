@@ -28,4 +28,7 @@ public partial class SaleInvoiceItem : ObservableObject
     [ObservableProperty] private decimal _gstAmount;
     [ObservableProperty] private decimal _cgstAmount;
     [ObservableProperty] private decimal _sgstAmount;
+
+    /// <summary>Only true when there's an actual markdown to explain on the printed row.</summary>
+    public bool HasMrp => Mrp > RateWithGst;
 }

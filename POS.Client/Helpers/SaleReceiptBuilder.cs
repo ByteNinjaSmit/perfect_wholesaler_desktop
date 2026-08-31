@@ -1,3 +1,4 @@
+using System.Linq;
 using POS.Client.Models;
 
 namespace POS.Client.Helpers;
@@ -13,7 +14,14 @@ public static class SaleReceiptBuilder
 
     public static SalesPrintData FromDetail(SaleDetail detail, string? firmName = null)
     {
-        var s = detail.Summary;
+        var s     = detail.Summary;
+        var items = BuildItems(detail);
+        // totalDiscountAmount is mrpDiscount + overallDiscountAmount (server) — split
+        // back into its two steps for the print model. Only shown when the MRP
+        // markdown is genuinely positive — a mix of MRP-tracked and untracked items
+        // can otherwise leave this negative, which is not a discount to print.
+        decimal overallDiscount = s?.OverallDiscountAmount ?? 0;
+        decimal mrpDiscount     = (s?.TotalDiscountAmount ?? 0) - overallDiscount;
         return new SalesPrintData
         {
             FirmName        = string.IsNullOrWhiteSpace(firmName) ? DefaultFirmName : firmName,
@@ -24,11 +32,13 @@ public static class SaleReceiptBuilder
             CustomerAddress = detail.Customer?.Address ?? string.Empty,
             CustomerMobile  = detail.Customer?.Mobile  ?? string.Empty,
             CustomerGstin   = detail.Customer?.Gstin   ?? string.Empty,
-            Items           = BuildItems(detail),
+            Items           = items,
             TaxableAmount   = s?.TaxableAmount ?? 0,
             Cgst            = s?.CgstAmount ?? 0,
             Sgst            = s?.SgstAmount ?? 0,
-            TotalDiscount   = s?.TotalDiscountAmount ?? 0,
+            MrpTotal        = mrpDiscount > 0 ? items.Sum(i => i.TotalMrp) : 0,
+            MrpDiscount     = mrpDiscount > 0 ? mrpDiscount : 0,
+            TotalDiscount   = overallDiscount,
             FreightCharges  = detail.FreightCharges,
             RoundOff        = s?.RoundOff ?? 0,
             GrandTotal      = s == null ? 0 : (s.GrandTotal > 0 ? s.GrandTotal : s.FinalAmount),

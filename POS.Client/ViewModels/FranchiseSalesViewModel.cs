@@ -871,6 +871,11 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     {
         decimal paidTotal  = paymentResult != null ? paymentResult.CashAmount + paymentResult.BankAmount : ReceivedAmount;
         decimal returnAmt  = Math.Max(0, GrandTotal - paidTotal);
+        // TotalDiscount (view-model) is mrpDiscount + lineDiscAmt (RecalculateTotals) —
+        // split back into its two steps for the print model. Only shown when the MRP
+        // markdown is genuinely positive — a mix of MRP-tracked and untracked items
+        // can otherwise leave this negative, which is not a discount to print.
+        decimal mrpDiscount = TotalDiscount - LineDiscountAmount;
         return new SalesPrintData
         {
             FirmName        = WarehouseName,
@@ -885,7 +890,9 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             TaxableAmount   = TaxableAmount,
             Cgst            = Cgst,
             Sgst            = Sgst,
-            TotalDiscount   = TotalDiscount,
+            MrpTotal        = mrpDiscount > 0 ? TotalMrp : 0,
+            MrpDiscount     = mrpDiscount > 0 ? mrpDiscount : 0,
+            TotalDiscount   = LineDiscountAmount,
             FreightCharges  = FreightCharges,
             RoundOff        = RoundOff,
             GrandTotal      = GrandTotal,

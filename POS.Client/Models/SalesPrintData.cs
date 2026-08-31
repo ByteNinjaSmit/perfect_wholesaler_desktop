@@ -23,6 +23,15 @@ public class SalesPrintData
     public decimal TaxableAmount  { get; set; }
     public decimal Cgst           { get; set; }
     public decimal Sgst           { get; set; }
+
+    /// <summary>Sum of line MRPs — only set when genuinely above the net total, so a
+    /// bill with no MRP tracked renders with no MRP row at all.</summary>
+    public decimal MrpTotal       { get; set; }
+    /// <summary>MRP markdown already priced into each line's rate (MrpTotal minus the
+    /// net total) — a separate step from <see cref="TotalDiscount"/> below.</summary>
+    public decimal MrpDiscount    { get; set; }
+    /// <summary>The bill-level discount actually subtracted from the net total — never
+    /// the MRP markdown, which is shown as the MRP Total row + MrpDiscount instead.</summary>
     public decimal TotalDiscount  { get; set; }
     public decimal FreightCharges { get; set; }
     public decimal RoundOff       { get; set; }
