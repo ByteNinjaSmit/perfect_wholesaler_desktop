@@ -183,6 +183,22 @@ public class SalesService : ISalesService
         }
     }
 
+    public async Task<SaleCustomerLookup?> LookupCustomerByMobileAsync(string mobile)
+    {
+        var digits = new string((mobile ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (digits.Length < 10) return null;
+        try
+        {
+            var resp = await _http.GetFromJsonAsync<ApiResponse<SaleCustomerLookup?>>(
+                $"sales/customer-lookup?mobile={Uri.EscapeDataString(digits)}");
+            return resp?.Data;
+        }
+        catch
+        {
+            return null;   // network/parse error — auto-fill is a convenience, not required
+        }
+    }
+
     public async Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null)
     {
         var today = DateTime.Today;

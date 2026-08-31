@@ -28,6 +28,9 @@ public interface ISalesService
     /// <summary>Resolve a salesman code/id within the store scope (null when not found).</summary>
     Task<SalesmanLookupResult?> LookupSalesmanAsync(string code, string? storeId = null);
 
+    /// <summary>Most recent real customer on file for a mobile number (null when none / walk-in only).</summary>
+    Task<SaleCustomerLookup?> LookupCustomerByMobileAsync(string mobile);
+
     Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null);
     Task<SaleForReturn?> GetSaleForReturnAsync(string saleId);
     Task<List<SaleForReturn>> GetEligibleSalesAsync(string search, int limit = 15);

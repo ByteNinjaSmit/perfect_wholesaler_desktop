@@ -625,10 +625,26 @@ public partial class SalesViewModel : BaseViewModel
             _ = LookupCustomerByMobileAsync(value);
     }
 
+    // Auto-fill the customer block from the most recent real customer on file for
+    // this mobile number. Skips "Walk-in"/blank placeholder bills (server also
+    // filters them). No match → leave the fields for the operator to type.
     private async Task LookupCustomerByMobileAsync(string mobile)
     {
-        var customer = await _customerService.GetByMobileAsync(mobile);
-        if (customer != null) PopulateCustomer(customer);
+        var match = await _salesService.LookupCustomerByMobileAsync(mobile);
+
+        // Mobile changed while the request was in flight → result is stale.
+        if (match == null || CustomerMobile != mobile) return;
+
+        var name = match.Name?.Trim() ?? string.Empty;
+        if (name.Length == 0 || string.Equals(name, "Walk-in", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        // Only fill blank fields — never clobber what the operator already typed.
+        if (string.IsNullOrWhiteSpace(CustomerEnglishName)) CustomerEnglishName = name;
+        if (string.IsNullOrWhiteSpace(CustomerAddress) && !string.IsNullOrWhiteSpace(match.Address))
+            CustomerAddress = match.Address.Trim();
+        if (string.IsNullOrWhiteSpace(CustomerGstin) && !string.IsNullOrWhiteSpace(match.Gstin))
+            CustomerGstin = match.Gstin.Trim();
     }
 
     partial void OnReceivedAmountChanged(decimal value)
