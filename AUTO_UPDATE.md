@@ -101,7 +101,7 @@ Reuses the same SSH deploy identity as the server repo.
 | Kind | Name | Value |
 |---|---|---|
 | Variable | `DEPLOY_ENABLED` | `true` to actually publish the feed |
-| Variable | `DESKTOP_FEED_PATH` | host dir bind-mounted into nginx, e.g. `/opt/pw-erp/updates` |
+| Variable | `DESKTOP_FEED_PATH` | `<server DEPLOY_PATH>/updates`, e.g. `/srv/pw-erp/updates` |
 | Variable | `DESKTOP_FEED_URL` | `https://billing.perfectwholesaler.in/updates` (optional; this is the default) |
 | Variable | `DESKTOP_API_URL` | `https://billing.perfectwholesaler.in/api/v1` (optional; default) |
 | Secret | `SSH_PRIVATE_KEY` | deploy key (same as server repo) |
@@ -109,15 +109,19 @@ Reuses the same SSH deploy identity as the server repo.
 | Secret | `SSH_KNOWN_HOSTS` | pinned host key (recommended) |
 
 `DESKTOP_FEED_PATH` **must** be the `updates` directory next to the ERP
-`docker-compose.yml` on the host (i.e. `$DEPLOY_PATH/updates`), so the bind mount
+`docker-compose.yml` on the host — that is the server repo's `DEPLOY_PATH`
+(`/srv/pw-erp`) **+ `/updates`** — so the bind mount
 `${ERP_UPDATES_DIR:-./updates}:/usr/share/nginx/updates:ro` picks it up.
+A path anywhere else uploads files nginx never sees (feed 404s / 403s).
 
 ### Deployment host
 
+The ERP `docker compose up` auto-creates the bind-mount source as **root**, so
+the SSH deploy user cannot rsync into it until it is chowned — once:
+
 ```bash
-# next to the ERP compose file; must be writable by the SSH deploy user
-mkdir -p /opt/pw-erp/updates
-chown "$DEPLOY_USER":"$DEPLOY_USER" /opt/pw-erp/updates
+sudo mkdir -p /srv/pw-erp/updates
+sudo chown -R "$DEPLOY_USER":"$DEPLOY_USER" /srv/pw-erp/updates
 ```
 
 ### Server repo (`perfect_wholesaler_server`) — already patched

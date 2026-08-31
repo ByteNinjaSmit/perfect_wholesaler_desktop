@@ -203,8 +203,14 @@ jobs:
           FEED_URL: ${{ vars.DESKTOP_FEED_URL || 'https://billing.perfectwholesaler.in/updates' }}
           CHANNEL: ${{ needs.build.outputs.channel }}
         run: |
-          curl -fsS "${FEED_URL}/releases.${CHANNEL}.json" | head -c 400
-          echo
+          set -euo pipefail
+          # Fetch to a file first — piping curl into head hides a non-zero curl
+          # exit unless pipefail is set, which previously masked a 404.
+          curl -fsS --retry 3 --retry-delay 5 \
+            "${FEED_URL}/releases.${CHANNEL}.json" -o manifest.json
+          echo "manifest: $(wc -c < manifest.json) bytes"
+          head -c 400 manifest.json; echo
+          grep -q '"Assets"' manifest.json
 
       - name: Clean up SSH key
         if: always()
