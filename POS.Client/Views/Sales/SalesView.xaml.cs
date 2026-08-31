@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Extensions.DependencyInjection;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 
@@ -47,6 +48,15 @@ public partial class SalesView : UserControl
         viewModel.BatchSelectRequested  += OnBatchSelectRequested;
 
         viewModel.SaleReturnRequested += OnSaleReturnRequested;
+
+        // Daily cash-session gate — no session opened today (or a stale one still
+        // open) for the store: warn and bounce back to the dashboard so the
+        // invoice never opens.
+        viewModel.CashSessionGateBlocked += message => Dispatcher.BeginInvoke(() =>
+        {
+            DialogService.Warning(message, "Cash Session Required");
+            _serviceProvider.GetService<INavigationService>()?.NavigateTo("Dashboard");
+        });
 
         Loaded += async (_, _) =>
         {

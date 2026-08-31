@@ -17,6 +17,15 @@ public partial class SalesViewModel : BaseViewModel
     private readonly ICustomerService _customerService;
     private readonly ISalesService   _salesService;
     private readonly IStoreService   _storeService;
+    private readonly ICashSessionService _cashSessionService;
+
+    // Daily cash-session gate: billing is allowed only when the selected store
+    // has a cash session opened *today* (IST). Re-evaluated on init, on store
+    // switch and as a save backstop. See CashSessionGate.
+    private bool _cashSessionGateOk;
+    // True once InitAsync has run its first gate check — suppresses a duplicate
+    // gate run from OnSelectedStoreChanged firing while stores are first loaded.
+    private bool _cashSessionGateInitialized;
 
     // ── Store / Firm ──────────────────────────────────────────────
     [ObservableProperty] private ObservableCollection<Store> _stores      = new();
@@ -146,13 +155,15 @@ public partial class SalesViewModel : BaseViewModel
         IProductService  productService,
         ICustomerService customerService,
         ISalesService    salesService,
-        IStoreService    storeService)
+        IStoreService    storeService,
+        ICashSessionService cashSessionService)
     {
         _authService     = authService;
         _productService  = productService;
         _customerService = customerService;
         _salesService    = salesService;
         _storeService    = storeService;
+        _cashSessionService = cashSessionService;
 
         var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clockTimer.Tick += (_, _) => BillDate = DateTime.Now;
@@ -179,6 +190,11 @@ public partial class SalesViewModel : BaseViewModel
         try
         {
             await LoadStoresAsync();
+
+            // Daily cash-session gate — block billing before the form loads when
+            // the store has no session opened today (or a stale one still open).
+            if (!await EnforceCashSessionGateAsync()) return;
+
             BillNo = await _salesService.GetNextBillNoAsync();
             if (string.IsNullOrEmpty(BillNo))
                 BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001";
@@ -279,7 +295,14 @@ public partial class SalesViewModel : BaseViewModel
     partial void OnSelectedStoreChanged(Store? value)
     {
         // Re-scope today's bills to the newly selected store.
-        if (value != null) _ = LoadTodaySalesAsync();
+        if (value != null)
+        {
+            _ = LoadTodaySalesAsync();
+            // Re-run the daily cash-session gate against the newly selected store
+            // (super admin switching firms in the invoice header). Skipped during
+            // the initial store load — InitAsync owns the first check.
+            if (_cashSessionGateInitialized) _ = EnforceCashSessionGateAsync();
+        }
     }
 
     private async Task LoadStoresAsync()
@@ -308,6 +331,54 @@ public partial class SalesViewModel : BaseViewModel
             SelectedStore = store;
             StoreComboEnabled = false;
         }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // DAILY CASH-SESSION GATE
+    // ═══════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Raised when the selected store cannot bill yet — no cash session opened
+    /// today, or a stale session from an earlier day is still open. The view
+    /// shows the message and navigates away (the invoice never opens).
+    /// </summary>
+    public event Action<string>? CashSessionGateBlocked;
+
+    /// <summary>
+    /// Checks the selected store's active cash session against the daily gate.
+    /// Returns true when billing is allowed. On block, raises
+    /// <see cref="CashSessionGateBlocked"/> with a user-facing message.
+    /// A transport error is not treated as a block (billing must not brick on a
+    /// network blip) but leaves the gate un-satisfied so save re-checks.
+    /// </summary>
+    private async Task<bool> EnforceCashSessionGateAsync()
+    {
+        _cashSessionGateOk = false;
+        _cashSessionGateInitialized = true;
+
+        var storeId = SelectedStore?.Id;
+        if (string.IsNullOrEmpty(storeId))
+        {
+            CashSessionGateBlocked?.Invoke("Select a store before creating a Sale Invoice.");
+            return false;
+        }
+
+        CashSession? active;
+        try
+        {
+            active = await _cashSessionService.GetActiveAsync(storeId);
+        }
+        catch
+        {
+            // Could not reach the API — allow the form to open; SaveCore re-checks.
+            _cashSessionGateOk = true;
+            return true;
+        }
+
+        var result = CashSessionGate.Evaluate(active, SelectedStore?.Name ?? string.Empty);
+        _cashSessionGateOk = result.Allowed;
+        if (!result.Allowed) CashSessionGateBlocked?.Invoke(result.Message);
+        return result.Allowed;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -956,6 +1027,11 @@ public partial class SalesViewModel : BaseViewModel
             return;
         }
 
+        // Daily cash-session gate backstop — the session may have been closed, or
+        // the day rolled over, while the invoice sat open.
+        if (!_cashSessionGateOk && !await EnforceCashSessionGateAsync())
+            return;
+
         SetBusy(true, asDraft ? "Holding bill…" : "Saving invoice…");
         try
         {
@@ -1005,6 +1081,11 @@ public partial class SalesViewModel : BaseViewModel
     {
         decimal paidTotal  = paymentResult != null ? paymentResult.CashAmount + paymentResult.BankAmount : ReceivedAmount;
         decimal returnAmt  = Math.Max(0, GrandTotal - paidTotal);
+        // TotalDiscount (view-model) is mrpDiscount + lineDiscAmt (RecalculateTotals) —
+        // split back into its two steps for the print model. Only shown when the MRP
+        // markdown is genuinely positive — a mix of MRP-tracked and untracked items
+        // can otherwise leave this negative, which is not a discount to print.
+        decimal mrpDiscount = TotalDiscount - LineDiscountAmount;
         return new SalesPrintData
         {
             FirmName        = SelectedStore?.Name ?? "Perfect Wholesaler",
@@ -1019,7 +1100,9 @@ public partial class SalesViewModel : BaseViewModel
             TaxableAmount   = TaxableAmount,
             Cgst            = Cgst,
             Sgst            = Sgst,
-            TotalDiscount   = TotalDiscount,
+            MrpTotal        = mrpDiscount > 0 ? TotalMrp : 0,
+            MrpDiscount     = mrpDiscount > 0 ? mrpDiscount : 0,
+            TotalDiscount   = LineDiscountAmount,
             FreightCharges  = FreightCharges,
             RoundOff        = RoundOff,
             GrandTotal      = GrandTotal,

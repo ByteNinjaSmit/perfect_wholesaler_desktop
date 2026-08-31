@@ -17,7 +17,12 @@ namespace POS.Client.Helpers;
 /// </summary>
 public static class CashSessionPolicy
 {
-    private static TimeZoneInfo IndiaTimeZone()
+    /// <summary>
+    /// IST time zone, with a fixed UTC+05:30 fallback for non-Windows / stripped
+    /// tz databases. Shared by every cash-session time rule (close gate, daily
+    /// session gate) so the fallback lives in one place.
+    /// </summary>
+    public static TimeZoneInfo IndiaTimeZone()
     {
         try
         {
