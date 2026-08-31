@@ -1,0 +1,8 @@
+# Private signing material — NEVER commit.
+*.pfx
+*.p12
+*.snk
+*.b64.txt
+pw-codesign.pfx*
+# Public cert IS committed so store PCs / GPO can pick it up:
+!pw-codesign.cer

@@ -92,6 +92,24 @@ cd perfect_wholesaler_desktop\installer
 
 ---
 
+## Code signing
+
+`Setup.exe`, `Update.exe`, the stub and the packaged `POS.Client.exe` are
+Authenticode-signed during `vpk pack` via `--signParams` (SHA-256 + RFC-3161
+timestamp). The cert is **self-signed** — see `installer/signing/README.md` for
+the full rationale, one-time setup and the SmartScreen caveat.
+
+- **CI**: signing turns on when the repo secrets `WINDOWS_CODESIGN_PFX_BASE64`
+  and `WINDOWS_CODESIGN_PFX_PASSWORD` are present. Missing → the workflow logs a
+  warning and ships an unsigned build (it does not fail).
+- **Local**: `.\pack_update.ps1 -Version x.y.z -SignCertPath .\signing\pw-codesign.pfx -SignCertPassword '…'`
+  (or set `PW_SIGN_PFX` / `PW_SIGN_PFX_PASSWORD`).
+- **Store PCs**: trust `installer/signing/pw-codesign.cer` once with
+  `Install-CodeSigningCert.ps1` (or GPO). Velopack's per-user install to
+  `%LocalAppData%` then updates silently as before.
+- **Cert rotation**: signatures are timestamped, so old feed packages stay valid
+  after the cert expires. Never delete old `*.nupkg` (unchanged rule).
+
 ## One-time infra setup
 
 ### GitHub → repo **Settings ▸ Secrets and variables ▸ Actions**
@@ -107,6 +125,8 @@ Reuses the same SSH deploy identity as the server repo.
 | Secret | `SSH_PRIVATE_KEY` | deploy key (same as server repo) |
 | Secret | `SSH_HOST` / `SSH_USER` / `SSH_PORT` | deployment host |
 | Secret | `SSH_KNOWN_HOSTS` | pinned host key (recommended) |
+| Secret | `WINDOWS_CODESIGN_PFX_BASE64` | base64 of `pw-codesign.pfx` (unset → unsigned build) |
+| Secret | `WINDOWS_CODESIGN_PFX_PASSWORD` | PFX password |
 
 `DESKTOP_FEED_PATH` **must** be the `updates` directory next to the ERP
 `docker-compose.yml` on the host — that is the server repo's `DEPLOY_PATH`

@@ -32,6 +32,35 @@
 
 ---
 
+## 2a. "Windows protected your PC" / "Unknown publisher"
+
+The installer is signed with the Perfect Wholesaler code-signing certificate.
+Two separate prompts can still appear:
+
+**"Unknown publisher" (UAC prompt shows no publisher name)**
+- The signing certificate is not yet trusted on this PC. Run
+  `signing\Install-CodeSigningCert.ps1` **as Administrator** once per machine
+  (domain fleets: push `pw-codesign.cer` to *Trusted Root* **and** *Trusted
+  Publishers* by Group Policy). The bundled `INSTALL.bat` does this automatically
+  when run as Administrator.
+- Confirm it worked: `Get-AuthenticodeSignature .\PerfectWholesalerPOS-*-Setup.exe`
+  → `Status` must read `Valid`.
+
+**"Windows protected your PC — SmartScreen prevented an unrecognized app"**
+- Expected on a file **downloaded** from a browser/email (Mark-of-the-Web). The
+  certificate is self-signed, so Microsoft SmartScreen does not recognise it.
+  Any one of these clears it:
+  1. Copy the installer to the PC over a **network share or USB** instead of
+     downloading it — those paths carry no Mark-of-the-Web.
+  2. `Unblock-File .\PerfectWholesalerPOS-*-Setup.exe` (or Right-click →
+     Properties → ✅ Unblock) before running it.
+  3. Domain fleet: set Group Policy *Configure Windows Defender SmartScreen* to
+     **Disabled** or **Warn** (not block).
+  4. One time, per user: on the prompt click **More info → Run anyway**.
+- Full detail: `signing\README.md`.
+
+---
+
 ## 3. Login Fails
 
 | Symptom | Cause | Fix |

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Build production release for Perfect Wholesaler POS.
     Creates a self-contained single-file exe, bundles the documentation set,
@@ -13,13 +13,32 @@ param(
     [string]$ApiUrl  = "https://billing.perfectwholesaler.in/api/v1",
     [string]$FeedUrl = "https://billing.perfectwholesaler.in/updates",
     [switch]$Package,
-    [switch]$SkipMsi
+    [switch]$SkipMsi,
+
+    # Code signing (optional). See installer\signing\README.md.
+    [string]$SignCertPath     = $env:PW_SIGN_PFX,
+    [string]$SignCertPassword = $env:PW_SIGN_PFX_PASSWORD,
+    [string]$SignThumbprint   = $env:PW_SIGN_THUMBPRINT
 )
 
 $ErrorActionPreference = "Stop"
 $root        = Split-Path $PSScriptRoot
 $projectDir  = Join-Path $root "POS.Client"
 $publishDir  = Join-Path $PSScriptRoot "publish"
+$signScript  = Join-Path $PSScriptRoot "signing\Sign-Artifacts.ps1"
+
+# Resolve signing args once; $signArgs is splatted into Sign-Artifacts.ps1.
+$signArgs = $null
+if ($SignThumbprint) {
+    $signArgs = @{ Thumbprint = $SignThumbprint }
+} elseif ($SignCertPath -and (Test-Path $SignCertPath)) {
+    $signArgs = @{ CertPath = $SignCertPath; CertPassword = $SignCertPassword }
+}
+function Invoke-Sign {
+    param([Parameter(Mandatory)] [string[]]$Path)
+    if (-not $signArgs) { Write-Host "  (signing skipped - no cert configured)" -ForegroundColor Yellow; return }
+    & $signScript @signArgs -Path $Path
+}
 $docsSrcDir  = Join-Path $PSScriptRoot "docs"
 $docsOutDir  = Join-Path $publishDir "Docs"
 $outZip      = Join-Path $PSScriptRoot "PerfectWholesalerPOS-v$Version-Setup.zip"
@@ -54,9 +73,13 @@ $publishArgs = @(
 & dotnet @publishArgs
 if ($LASTEXITCODE -ne 0) { Write-Host "  BUILD FAILED" -ForegroundColor Red; exit 1 }
 
-# Strip debug symbols — they are not shipped to clients.
+# Strip debug symbols - they are not shipped to clients.
 Step "Removing debug symbols..."
 Get-ChildItem $publishDir -Filter *.pdb -Recurse -File | Remove-Item -Force
+
+# Authenticode-sign the application before it is bundled / hashed.
+Step "Signing application binaries..."
+Invoke-Sign -Path @("$publishDir\POS.Client.exe")
 
 # Production appsettings
 Step "Writing production appsettings.json..."
@@ -82,6 +105,9 @@ Copy-Item "$publishDir\appsettings.json" "$publishDir\appsettings.Production.jso
 Step "Copying installer scripts..."
 Copy-Item "$PSScriptRoot\Install-PerfectWholesalerPOS.ps1"   $publishDir -Force
 Copy-Item "$PSScriptRoot\Uninstall-PerfectWholesalerPOS.ps1" $publishDir -Force
+# Ship the public code-signing cert so the installer can self-trust it.
+$cerSrc = Join-Path $PSScriptRoot "signing\pw-codesign.cer"
+if (Test-Path $cerSrc) { Copy-Item $cerSrc $publishDir -Force }
 
 # Documentation set
 Step "Bundling documentation set..."
@@ -204,6 +230,8 @@ if ($Package -and -not $SkipMsi) {
         "wix\Package.wxs"
     Pop-Location
     if ($LASTEXITCODE -ne 0) { Write-Host "  MSI BUILD FAILED" -ForegroundColor Red; exit 1 }
+    Step "Signing MSI..."
+    Invoke-Sign -Path @($outMsi)
     $msiMB = [math]::Round((Get-Item $outMsi).Length / 1MB, 1)
     Write-Host "  MSI: $outMsi ($msiMB MB)" -ForegroundColor Green
 }

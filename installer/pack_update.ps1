@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Build a Velopack release for Perfect Wholesaler POS auto-update.
 
@@ -22,7 +22,13 @@ param(
     [string]$ApiUrl   = "https://billing.perfectwholesaler.in/api/v1",
     [string]$FeedUrl  = "https://billing.perfectwholesaler.in/updates",
     [string]$Channel  = "stable",
-    [switch]$SkipFeedDownload
+    [switch]$SkipFeedDownload,
+
+    # Code signing (optional). Falls back to env vars so CI / a warmed shell can
+    # omit them. See installer\signing\README.md.
+    [string]$SignCertPath     = $env:PW_SIGN_PFX,
+    [string]$SignCertPassword = $env:PW_SIGN_PFX_PASSWORD,
+    [string]$SignThumbprint   = $env:PW_SIGN_THUMBPRINT
 )
 
 $ErrorActionPreference = "Stop"
@@ -31,6 +37,7 @@ $projectDir = Join-Path $root "POS.Client"
 $publishDir = Join-Path $PSScriptRoot "publish-velopack"
 $releaseDir = Join-Path $PSScriptRoot "Releases"
 $icon       = Join-Path $projectDir "Resources\Icons\app.ico"
+$signCommon = Join-Path $PSScriptRoot "signing\Sign-Common.ps1"
 
 function Step { param([string]$Msg) Write-Host "`n  >> $Msg" -ForegroundColor Cyan }
 
@@ -44,7 +51,31 @@ if (-not (Get-Command vpk -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
-# Clean publish dir (NOT Releases — that holds prior versions for delta patches)
+# Resolve code-signing identity (thumbprint in CurrentUser\My) so vpk can sign
+# Setup.exe, the update stub and the packaged app in one pass.
+$signParams   = $null
+$signTempCert = $null
+if ($SignThumbprint -or ($SignCertPath -and (Test-Path $SignCertPath))) {
+    . $signCommon
+    if ($SignThumbprint) {
+        $thumb = $SignThumbprint
+    } else {
+        Step "Importing signing certificate..."
+        $thumb = Import-PfxToUserStore -PfxPath $SignCertPath -PfxPassword $SignCertPassword
+        $signTempCert = $thumb
+    }
+    # vpk shells out to signtool.exe by name - make sure it is on PATH.
+    $signToolDir = Split-Path (Resolve-SignTool)
+    if ($env:PATH -notlike "*$signToolDir*") { $env:PATH = "$signToolDir;$env:PATH" }
+    $signParams = Get-SignParams -Thumbprint $thumb
+    Write-Host "  Signing enabled (cert $thumb)" -ForegroundColor Green
+} else {
+    Write-Host "  Signing DISABLED - no -SignCertPath / PW_SIGN_* set. Build will be unsigned." -ForegroundColor Yellow
+}
+
+try {
+
+# Clean publish dir (NOT Releases - that holds prior versions for delta patches)
 Step "Cleaning publish folder..."
 if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
 New-Item -ItemType Directory -Path $publishDir -Force | Out-Null
@@ -61,7 +92,7 @@ Step "Publishing (self-contained, framework folder)..."
     -p:AssemblyVersion="$Version.0" `
     -p:FileVersion="$Version.0" `
     -p:Version=$Version
-if ($LASTEXITCODE -ne 0) { Write-Host "  BUILD FAILED" -ForegroundColor Red; exit 1 }
+if ($LASTEXITCODE -ne 0) { throw "BUILD FAILED" }
 
 # Production configuration baked into the release.
 Step "Writing production appsettings.json..."
@@ -115,11 +146,22 @@ $packArgs = @(
     "--packAuthors"; "Perfect Wholesaler"
 )
 if (Test-Path $icon) { $packArgs += @("--icon", $icon) }
+if ($signParams)     { $packArgs += @("--signParams", $signParams) }
 & vpk @packArgs
-if ($LASTEXITCODE -ne 0) { Write-Host "  PACK FAILED" -ForegroundColor Red; exit 1 }
+if ($LASTEXITCODE -ne 0) { throw "PACK FAILED" }
 
 Write-Host "`n  Release packed." -ForegroundColor Green
 Write-Host "  Artifacts : $releaseDir"
 Write-Host "  Feed file : releases.$Channel.json"
+if ($signParams) { Write-Host "  Signed    : yes" -ForegroundColor Green }
+else             { Write-Host "  Signed    : NO (unsigned build)" -ForegroundColor Yellow }
 Write-Host "`n  Publish by copying the folder CONTENTS to the server's ./updates dir." -ForegroundColor Yellow
 Write-Host "  (CI does this automatically when you push a v$Version tag.)`n" -ForegroundColor Yellow
+
+}
+finally {
+    if ($signTempCert) {
+        . $signCommon
+        Remove-UserStoreCert -Thumbprint $signTempCert
+    }
+}
