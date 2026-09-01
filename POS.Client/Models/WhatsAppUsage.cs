@@ -8,10 +8,11 @@ namespace POS.Client.Models;
 /// <c>GET /whatsapp/usage/summary</c>.
 ///
 /// The ERP is send-only and sends exactly one template — the sale receipt.
-/// It gets no billing feed from Meta, so <see cref="Spend"/> is an estimate:
-/// every delivered receipt in scope is priced at its category's fixed India
-/// per-message rate. Scope-aware (warehouse / store / franchise / all-stores /
-/// company); store scope is enforced server-side from the token.
+/// Meta bills <b>per conversation</b> (a 24-hour session window), not per
+/// message, and the ERP gets no billing feed, so <see cref="Spend"/> is an
+/// estimate: delivered receipts are collapsed into (customer, 24-hour window)
+/// conversations and each is priced at the fixed India UTILITY conversation
+/// rate. Scope-aware; store scope is enforced server-side from the token.
 /// </summary>
 public class WhatsAppUsageSummary
 {
@@ -22,6 +23,7 @@ public class WhatsAppUsageSummary
     [JsonPropertyName("dispatchStatuses")] public List<WhatsAppDispatchStatusDoc> DispatchStatuses { get; set; } = new();
     [JsonPropertyName("rateCard")] public WhatsAppRateCard RateCard { get; set; } = new();
     [JsonPropertyName("counts")] public WhatsAppReceiptCounts Counts { get; set; } = new();
+    [JsonPropertyName("conversations")] public WhatsAppConversationCounts Conversations { get; set; } = new();
     [JsonPropertyName("skipReasons")] public List<WhatsAppSkipReasonCount> SkipReasons { get; set; } = new();
     [JsonPropertyName("spend")] public WhatsAppSpend Spend { get; set; } = new();
 }
@@ -47,16 +49,19 @@ public class WhatsAppIntegrationStatus
 public class WhatsAppRateLine
 {
     [JsonPropertyName("category")] public string Category { get; set; } = string.Empty;
-    [JsonPropertyName("ratePerMessageInr")] public decimal RatePerMessageInr { get; set; }
+    [JsonPropertyName("ratePerConversationInr")] public decimal RatePerConversationInr { get; set; }
 }
 
 public class WhatsAppRateCard
 {
     [JsonPropertyName("currency")] public string Currency { get; set; } = "INR";
     [JsonPropertyName("region")] public string Region { get; set; } = string.Empty;
+    [JsonPropertyName("pricingModel")] public string PricingModel { get; set; } = string.Empty;
     [JsonPropertyName("effectiveFrom")] public string EffectiveFrom { get; set; } = string.Empty;
     [JsonPropertyName("source")] public string Source { get; set; } = string.Empty;
     [JsonPropertyName("note")] public string Note { get; set; } = string.Empty;
+    [JsonPropertyName("conversationWindowHours")] public int ConversationWindowHours { get; set; } = 24;
+    [JsonPropertyName("freeTierConversationsPerMonth")] public int FreeTierConversationsPerMonth { get; set; }
     [JsonPropertyName("lines")] public List<WhatsAppRateLine> Lines { get; set; } = new();
 }
 
@@ -74,6 +79,16 @@ public class WhatsAppReceiptCounts
     public double DeliveryRatePercent => TotalBills == 0 ? 0 : System.Math.Round(100.0 * Sent / TotalBills, 1);
 }
 
+/// <summary>Sent receipts collapsed into billable 24-hour conversation windows.</summary>
+public class WhatsAppConversationCounts
+{
+    [JsonPropertyName("billable")] public int Billable { get; set; }
+    [JsonPropertyName("projected")] public int Projected { get; set; }
+    [JsonPropertyName("customers")] public int Customers { get; set; }
+    [JsonPropertyName("conversationsPerCustomer")] public decimal ConversationsPerCustomer { get; set; }
+    [JsonPropertyName("messagesPerConversation")] public decimal MessagesPerConversation { get; set; }
+}
+
 /// <summary>A skip reason and how many bills carry it.</summary>
 public class WhatsAppSkipReasonCount
 {
@@ -81,14 +96,21 @@ public class WhatsAppSkipReasonCount
     [JsonPropertyName("count")] public int Count { get; set; }
 }
 
-/// <summary>Derived spend for the range.</summary>
+/// <summary>Derived spend for the range — conversation-based.</summary>
 public class WhatsAppSpend
 {
     [JsonPropertyName("category")] public string Category { get; set; } = string.Empty;
-    [JsonPropertyName("ratePerMessageInr")] public decimal RatePerMessageInr { get; set; }
-    [JsonPropertyName("billableMessages")] public int BillableMessages { get; set; }
+    [JsonPropertyName("pricingModel")] public string PricingModel { get; set; } = string.Empty;
+    [JsonPropertyName("ratePerConversationInr")] public decimal RatePerConversationInr { get; set; }
+    [JsonPropertyName("billableConversations")] public int BillableConversations { get; set; }
     [JsonPropertyName("spentInr")] public decimal SpentInr { get; set; }
     [JsonPropertyName("projectedInr")] public decimal ProjectedInr { get; set; }
+
+    /// <summary>What a naive per-message reading would have shown (sent × rate).</summary>
+    [JsonPropertyName("ifPricedPerMessageInr")] public decimal IfPricedPerMessageInr { get; set; }
+
+    /// <summary>Amount conversation batching saved vs. a per-message reading.</summary>
+    public decimal ConversationSavingInr => System.Math.Max(0m, IfPricedPerMessageInr - SpentInr);
 }
 
 // ── Catalogue (static template documentation from the server) ───────────────────
@@ -134,5 +156,5 @@ public class WhatsAppDispatchStatusDoc
     [JsonPropertyName("meaning")] public string Meaning { get; set; } = string.Empty;
     [JsonPropertyName("billable")] public bool Billable { get; set; }
 
-    public string BillableLabel => Billable ? "Billed" : "Free";
+    public string BillableLabel => Billable ? "Billable" : "Free";
 }

@@ -33,7 +33,7 @@
             <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
             <Setter Property="FontSize" Value="10.5"/>
             <Setter Property="Foreground" Value="#8A95A8"/>
-            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
 
         <Style x:Key="WaCard" TargetType="Border">
@@ -198,7 +198,7 @@
         <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
             <StackPanel Margin="5,0,5,16">
 
-                <!-- ═══ SPEND KPI STRIP ═══ -->
+                <!-- ═══ SPEND KPI STRIP (conversation-based) ═══ -->
                 <UniformGrid Rows="1" Margin="0,4,0,2">
                     <Border Style="{StaticResource WaKpiTile}">
                         <Grid>
@@ -220,12 +220,14 @@
                         <Grid>
                             <Border Width="4" HorizontalAlignment="Left" CornerRadius="4,0,0,4" Background="#0D2A4A"/>
                             <StackPanel Margin="18,12,14,12">
-                                <TextBlock Style="{StaticResource WaKpiLabel}" Text="MESSAGES SENT"/>
+                                <TextBlock Style="{StaticResource WaKpiLabel}" Text="BILLABLE CONVERSATIONS"/>
                                 <TextBlock Style="{StaticResource WaKpiValue}" Foreground="#0D2A4A"
-                                           Text="{Binding MessagesSent, StringFormat=N0, Mode=OneWay}"/>
+                                           Text="{Binding BillableConversations, StringFormat=N0, Mode=OneWay}"/>
                                 <TextBlock Style="{StaticResource WaKpiSub}">
-                                    <Run Text="{Binding TotalBills, StringFormat=N0, Mode=OneWay}"/>
-                                    <Run Text=" confirmed invoices in range"/>
+                                    <Run Text="{Binding MessagesPerConversation, StringFormat=N2, Mode=OneWay}"/>
+                                    <Run Text=" receipts each · "/>
+                                    <Run Text="{Binding ConversationCustomers, StringFormat=N0, Mode=OneWay}"/>
+                                    <Run Text=" customers"/>
                                 </TextBlock>
                             </StackPanel>
                         </Grid>
@@ -235,13 +237,16 @@
                         <Grid>
                             <Border Width="4" HorizontalAlignment="Left" CornerRadius="4,0,0,4" Background="#0B6E99"/>
                             <StackPanel Margin="18,12,14,12">
-                                <TextBlock Style="{StaticResource WaKpiLabel}" Text="DELIVERY RATE"/>
-                                <TextBlock Style="{StaticResource WaKpiValue}" Foreground="#0B6E99">
-                                    <Run Text="{Binding DeliveryRatePercent, Mode=OneWay}"/><Run Text=" %"/>
-                                </TextBlock>
+                                <TextBlock Style="{StaticResource WaKpiLabel}" Text="MESSAGES SENT"/>
+                                <TextBlock Style="{StaticResource WaKpiValue}" Foreground="#0B6E99"
+                                           Text="{Binding MessagesSent, StringFormat=N0, Mode=OneWay}"/>
                                 <TextBlock Style="{StaticResource WaKpiSub}">
-                                    <Run Text="&#8377; "/><Run Text="{Binding RatePerMessage, StringFormat=N4, Mode=OneWay}"/>
-                                    <Run Text=" / "/><Run Text="{Binding BilledCategory, Mode=OneWay}"/><Run Text=" message"/>
+                                    <Run Text="{Binding TotalBills, StringFormat=N0, Mode=OneWay}"/>
+                                    <Run Text=" invoices · "/>
+                                    <Run Text="{Binding MessagesFailed, StringFormat=N0, Mode=OneWay}"/>
+                                    <Run Text=" failed · "/>
+                                    <Run Text="{Binding MessagesPending, StringFormat=N0, Mode=OneWay}"/>
+                                    <Run Text=" pending"/>
                                 </TextBlock>
                             </StackPanel>
                         </Grid>
@@ -249,14 +254,16 @@
 
                     <Border Style="{StaticResource WaKpiTile}">
                         <Grid>
-                            <Border Width="4" HorizontalAlignment="Left" CornerRadius="4,0,0,4" Background="#C0392B"/>
+                            <Border Width="4" HorizontalAlignment="Left" CornerRadius="4,0,0,4" Background="#6A4A9C"/>
                             <StackPanel Margin="18,12,14,12">
-                                <TextBlock Style="{StaticResource WaKpiLabel}" Text="FAILED"/>
-                                <TextBlock Style="{StaticResource WaKpiValue}" Foreground="#C0392B"
-                                           Text="{Binding MessagesFailed, StringFormat=N0, Mode=OneWay}"/>
+                                <TextBlock Style="{StaticResource WaKpiLabel}" Text="CONVERSATION RATE"/>
+                                <TextBlock Style="{StaticResource WaKpiValue}" Foreground="#6A4A9C">
+                                    <Run Text="&#8377; "/><Run Text="{Binding RatePerConversation, StringFormat=N4, Mode=OneWay}"/>
+                                </TextBlock>
                                 <TextBlock Style="{StaticResource WaKpiSub}">
-                                    <Run Text="{Binding MessagesPending, StringFormat=N0, Mode=OneWay}"/>
-                                    <Run Text=" pending / retrying"/>
+                                    <Run Text="per "/><Run Text="{Binding BilledCategory, Mode=OneWay}"/>
+                                    <Run Text=" conversation · "/><Run Text="{Binding ConversationWindowHours, Mode=OneWay}"/>
+                                    <Run Text="h window"/>
                                 </TextBlock>
                             </StackPanel>
                         </Grid>
@@ -275,6 +282,20 @@
                     </Border>
                 </UniformGrid>
 
+                <!-- Conversation-pricing explainer -->
+                <Border Margin="7,2,7,0" CornerRadius="4" Padding="12,8"
+                        Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <TextBlock FontFamily="{StaticResource AppFont}" FontSize="11.5"
+                               Foreground="#4A5666" TextWrapping="Wrap">
+                        <Run Text="Billed per conversation (a 24-hour session), not per message — repeat receipts to the same customer within the window are one conversation. "/>
+                        <Run Text="A flat per-message reading would be &#8377; "/>
+                        <Run Text="{Binding PerMessageEquivalent, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                        <Run Text="; conversation batching saves &#8377; "/>
+                        <Run Text="{Binding ConversationSaving, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                        <Run Text="."/>
+                    </TextBlock>
+                </Border>
+
                 <!-- ═══ TWO COLUMNS: catalogue | pricing + status ═══ -->
                 <Grid Margin="0,4,0,0">
                     <Grid.ColumnDefinitions>
@@ -292,7 +313,7 @@
                         <Border Style="{StaticResource WaCard}">
                             <DockPanel>
                                 <Border DockPanel.Dock="Top" CornerRadius="4,4,0,0" Padding="14,9" Background="#334155">
-                                    <TextBlock Text="Price Card" Style="{StaticResource WaCardHeader}"/>
+                                    <TextBlock Text="Price Card — per Conversation" Style="{StaticResource WaCardHeader}"/>
                                 </Border>
                                 <StackPanel Margin="14,10,14,12">
                                     <TextBlock Text="{Binding RateCardCaption}" FontFamily="{StaticResource AppFont}"
@@ -306,7 +327,7 @@
                                                                Foreground="#2A3648"/>
                                                     <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource AppFont}"
                                                                FontSize="12.5" FontWeight="SemiBold" Foreground="#16233A">
-                                                        <Run Text="&#8377; "/><Run Text="{Binding RatePerMessageInr, StringFormat=N4, Mode=OneWay}"/>
+                                                        <Run Text="&#8377; "/><Run Text="{Binding RatePerConversationInr, StringFormat=N4, Mode=OneWay}"/>
                                                     </TextBlock>
                                                 </DockPanel>
                                             </DataTemplate>
