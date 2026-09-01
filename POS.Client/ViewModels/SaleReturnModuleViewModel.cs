@@ -178,7 +178,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     // ── Option lists ────────────────────────────────────────────────────────────
     public List<string> ReturnTypes        { get; } = ["invoice", "estimate"];
     public List<string> ReasonCodes         { get; } = ["damaged", "size_issue", "manufacturing_defect", "wrong_product", "other"];
-    public List<string> DamageDispositions  { get; } = ["restock", "damage_stock", "supplier_return"];
+    public List<string> DamageDispositions  { get; } = ["restock", "damage_stock", "dead_stock", "supplier_return"];
     public List<string> SettlementTypes     { get; } = ["cash", "bank", "wallet", "adjust_next", "none"];
     public List<string> RefundModes         { get; } = ["cash", "upi", "card", "netbanking", "bank"];
 
@@ -191,6 +191,10 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     public event Action? FocusExchangeRequested;
     public event Action<SaleReturnPrintData, bool>? PrintRequested;
     public event Action<SaleReturnDetail>? ViewReturnRequested;
+    /// <summary>Ask the view to open the Payment &amp; Save dialog to collect the exchange difference. Returns null if cancelled.</summary>
+    public event Func<decimal, string?, PaymentSplitResult?>? CollectDialogRequested;
+    /// <summary>Ask the view to open the refund-account dialog. Returns null if cancelled.</summary>
+    public event Func<decimal, string?, RefundAccountResult?>? RefundDialogRequested;
 
     public SaleReturnModuleViewModel(
         ISalesService salesService,
@@ -241,8 +245,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
 
         if (IsSuperAdmin)
         {
+            // No "All" — every sale return must be bound to exactly one store/warehouse.
             ScopeOptions.Clear();
-            ScopeOptions.Add(new ReturnScopeOption { Label = "All Stores & Warehouse" });
             try
             {
                 var stores = await _storeService.GetAllAsync();
@@ -253,7 +257,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
                 if (wh != null && !string.IsNullOrEmpty(wh.Id))
                     ScopeOptions.Add(new ReturnScopeOption { Label = $"🏬 {wh.Name} (Wholesale)", SaleType = "wholesale", WarehouseId = wh.Id });
             }
-            catch { /* dropdowns degrade to All-only on failure */ }
+            catch { /* leaves the picker empty — search stays blocked until it loads */ }
             SelectedScope = ScopeOptions.FirstOrDefault();
         }
         else
@@ -268,6 +272,15 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         => (!IsSuperAdmin || SelectedScope == null)
             ? (null, null, null)
             : (SelectedScope.SaleType, SelectedScope.StoreId, SelectedScope.WarehouseId);
+
+    /// <summary>True once a concrete location is chosen. Store users are always ready (server-locked).</summary>
+    private bool ScopeReady =>
+        !IsSuperAdmin ||
+        (SelectedScope != null && (!string.IsNullOrEmpty(SelectedScope.StoreId) || !string.IsNullOrEmpty(SelectedScope.WarehouseId)));
+
+    /// <summary>The store id the return is scoped to — for store-scoped product/stock lookups. Null for warehouse scope.</summary>
+    private string? ScopedStoreId =>
+        IsSuperAdmin ? SelectedScope?.StoreId : _authService.CurrentUser?.StoreId;
 
     partial void OnSelectedScopeChanged(ReturnScopeOption? value)
     {
@@ -285,6 +298,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     {
         _saleSearchCts?.Cancel();
         if (value.Trim().Length < 1) { SearchResults.Clear(); IsSearchDropdownOpen = false; return; }
+        if (!ScopeReady) { StatusMessage = "Select a store or warehouse first."; return; }
         _saleSearchCts = new CancellationTokenSource();
         _ = LiveSaleSearchAsync(value.Trim(), _saleSearchCts.Token);
     }
@@ -308,6 +322,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     [RelayCommand]
     public async Task SearchAsync()
     {
+        if (!ScopeReady) { SetError("Select a store or warehouse before searching bills."); return; }
         IsSearching = true;
         try
         {
@@ -336,10 +351,12 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     public async Task LoadSaleAsync(string saleId)
     {
         if (string.IsNullOrEmpty(saleId)) return;
+        if (!ScopeReady) { SetError("Select a store or warehouse first."); return; }
         SetBusy(true, "Loading sale…");
         try
         {
-            var sale = await _salesService.GetSaleForReturnAsync(saleId);
+            var sale = await _salesService.GetSaleForReturnAsync(
+                saleId, SelectedScope?.StoreId, SelectedScope?.WarehouseId);
             if (sale == null) { SetError("Sale not found."); return; }
             if (string.Equals(sale.Status, "cancelled", StringComparison.OrdinalIgnoreCase))
             { SetError("This sale is cancelled and cannot be returned."); return; }
@@ -486,14 +503,48 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         _ = LiveExchangeSearchAsync(value.Trim(), _exchangeSearchCts.Token);
     }
 
+    // Store-scoped exchange stock — productId → available qty at the scoped store.
+    private readonly Dictionary<string, decimal> _storeAvail = new();
+
     private async Task LiveExchangeSearchAsync(string query, CancellationToken ct)
     {
         try
         {
             await Task.Delay(90, ct);
+            var storeId = ScopedStoreId;
+
+            if (!string.IsNullOrEmpty(storeId))
+            {
+                // Retail exchange — pull products + live qty from the SAME store only.
+                var lookups = await _productService.SearchInStoreAsync(storeId, query, 15, ct);
+                if (ct.IsCancellationRequested) return;
+                ExchangeSearchResults.Clear();
+                _storeAvail.Clear();
+                foreach (var l in lookups)
+                {
+                    if (l.Product == null || string.IsNullOrEmpty(l.Product.Id)) continue;
+                    _storeAvail[l.Product.Id] = l.AvailableQty;
+                    ExchangeSearchResults.Add(new Product
+                    {
+                        Id            = l.Product.Id,
+                        Name          = l.Product.Name,
+                        Unit          = l.Product.Unit,
+                        GstPercent    = l.Product.GstPercent,
+                        Stock         = (int)Math.Floor(l.AvailableQty),
+                        Mrp           = l.Pricing?.Mrp ?? 0,
+                        RetailRate    = l.Pricing?.RetailRate ?? 0,
+                        WholesaleRate = l.Pricing?.WholesaleRate ?? 0,
+                    });
+                }
+                IsExchangeDropdownOpen = ExchangeSearchResults.Count > 0;
+                return;
+            }
+
+            // Warehouse scope — global product search.
             var results = await _productService.SearchAsync(query);
             if (ct.IsCancellationRequested) return;
             ExchangeSearchResults.Clear();
+            _storeAvail.Clear();
             foreach (var r in results) ExchangeSearchResults.Add(r);
             IsExchangeDropdownOpen = ExchangeSearchResults.Count > 0;
         }
@@ -513,13 +564,14 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         if (existing != null) { existing.Qty += 1; RecalculateAll(); return; }
 
         decimal rate = IsWholesaleRate(product) ? product.WholesaleRate : product.RetailRate;
+        decimal avail = _storeAvail.TryGetValue(product.Id.ToString(), out var q) ? q : product.Stock;
         var line = new SaleReturnExchangeLine
         {
             No           = ExchangeLines.Count + 1,
             ProductId    = product.Id.ToString(),
             ProductName  = product.Name,
             Unit         = product.Unit,
-            AvailableQty = product.Stock,
+            AvailableQty = avail,
             Mrp          = product.Mrp,
             GstPercent   = product.GstPercent,
             RetailRate   = product.RetailRate,
@@ -597,12 +649,17 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     partial void OnReasonCodeChanged(string value)
     {
         if (_isLoading) return;
-        DamageDisposition = value is "damaged" or "manufacturing_defect" ? "damage_stock" : "restock";
+        DamageDisposition = value switch
+        {
+            "damaged"              => "damage_stock",
+            "manufacturing_defect" => "supplier_return",
+            _                      => "restock",
+        };
     }
 
-    /// <summary>True when the returned goods will be written off to damage / dead stock (not restocked).</summary>
+    /// <summary>True when the returned goods leave sellable stock for the store's Dead Stock Inventory.</summary>
     public bool IsDamageDisposition =>
-        DamageDisposition is "damage_stock" or "supplier_return";
+        DamageDisposition is "damage_stock" or "dead_stock" or "supplier_return";
 
     partial void OnDamageDispositionChanged(string value) => OnPropertyChanged(nameof(IsDamageDisposition));
 
@@ -686,6 +743,10 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     [RelayCommand] public async Task SaveAsync()         => await SaveCoreAsync(false);
     [RelayCommand] public async Task SaveAndPrintAsync() => await SaveCoreAsync(true);
 
+    // Settlement dialog outcomes captured for the current save.
+    private PaymentSplitResult?  _collectResult;
+    private RefundAccountResult? _refundResult;
+
     private async Task SaveCoreAsync(bool triggerPrint)
     {
         var err = Validate();
@@ -697,6 +758,34 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
             (IsExchangeMode ? $"Exchange value: Rs. {ExchangeFinal:N2}\n{SettlementSummary}" : SettlementSummary),
             "Confirm Sale Return", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
+
+        _collectResult = null;
+        _refundResult  = null;
+
+        // Money movement: 0 diff → straight save; positive → Payment & Save (collect);
+        // negative → withdraw from a Cash & Bank account (wallet / adjust-next skip both).
+        if (ComputedDirection == "collect_from_customer" && SettlementAmount > 0.5m)
+        {
+            var r = CollectDialogRequested?.Invoke(SettlementAmount, ScopedStoreId);
+            if (r == null) { StatusMessage = "Save cancelled — payment not collected."; return; }
+            decimal received = r.CashAmount + r.BankAmount;
+            if (received + 0.5m < SettlementAmount)
+            {
+                MessageBox.Show(
+                    $"The exchange difference (Rs. {SettlementAmount:N2}) must be collected in full via Cash / UPI.\n" +
+                    $"Credit / part payment is not allowed on an exchange.",
+                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            _collectResult = r;
+        }
+        else if (ComputedDirection == "refund_to_customer" && SettlementAmount > 0.5m
+                 && SettlementType is not ("wallet" or "adjust_next"))
+        {
+            var r = RefundDialogRequested?.Invoke(SettlementAmount, ScopedStoreId);
+            if (r == null) { StatusMessage = "Save cancelled — refund account not chosen."; return; }
+            _refundResult = r;
+        }
 
         SetBusy(true, "Saving sale return…");
         try
@@ -752,6 +841,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
             Reason          = string.IsNullOrWhiteSpace(Reason) ? null : Reason.Trim(),
             ReasonCode      = string.IsNullOrWhiteSpace(ReasonCode) ? null : ReasonCode,
             DamageDisposition = string.IsNullOrWhiteSpace(DamageDisposition) ? null : DamageDisposition,
+            ScopeStoreId     = SelectedScope?.StoreId,
+            ScopeWarehouseId = SelectedScope?.WarehouseId,
             OverallDiscountPercent = OverallDiscountPercent,
             OverallDiscountAmount  = OverallDiscountAmount,
             Status          = "completed",
@@ -772,20 +863,58 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
             req.ExchangeOverallDiscountAmount  = ExOverallDiscountAmount;
         }
 
-        if (ComputedDirection != "none" && SettlementAmount > 0)
+        string? notes = string.IsNullOrWhiteSpace(SettlementNotes) ? null : SettlementNotes.Trim();
+
+        if (ComputedDirection == "none" || SettlementAmount <= 0)
         {
+            // Even exchange / zero difference → save with no banking movement.
+            req.Settlement = new SaleReturnSettlementRequest { Type = "none", Direction = "none", Amount = 0 };
+        }
+        else if (_collectResult != null)
+        {
+            // Positive difference — customer paid via the Payment & Save dialog.
+            var splits = new List<CollectSplitRequest>();
+            if (_collectResult.CashAmount > 0)
+                splits.Add(new CollectSplitRequest { Method = "cash", AccountId = _collectResult.CashAccountId, Amount = _collectResult.CashAmount });
+            if (_collectResult.BankAmount > 0)
+                splits.Add(new CollectSplitRequest { Method = "upi", AccountId = _collectResult.BankAccountId, Amount = _collectResult.BankAmount });
+
+            bool cashDominant = _collectResult.CashAmount >= _collectResult.BankAmount;
+            req.Settlement = new SaleReturnSettlementRequest
+            {
+                Type      = cashDominant ? "cash" : "bank",
+                Direction = "collect_from_customer",
+                Amount    = _collectResult.CashAmount + _collectResult.BankAmount,
+                AccountId = cashDominant ? _collectResult.CashAccountId : _collectResult.BankAccountId,
+                RefundMode = cashDominant ? "cash" : "upi",
+                CollectSplits = splits.Count > 0 ? splits : null,
+                Notes     = notes,
+            };
+        }
+        else if (_refundResult != null)
+        {
+            // Negative difference — refund withdrawn from a chosen Cash & Bank account.
+            req.Settlement = new SaleReturnSettlementRequest
+            {
+                Type      = _refundResult.Method == "cash" ? "cash" : "bank",
+                Direction = "refund_to_customer",
+                Amount    = SettlementAmount,
+                AccountId = _refundResult.AccountId,
+                RefundMode = _refundResult.Method,
+                Notes     = notes,
+            };
+        }
+        else
+        {
+            // Wallet / adjust-next (linked customer) or fallback.
             req.Settlement = new SaleReturnSettlementRequest
             {
                 Type      = SettlementType,
                 Direction = ComputedDirection,
                 Amount    = SettlementAmount,
                 RefundMode = (SettlementType == "cash" || SettlementType == "bank") ? RefundMode : null,
-                Notes     = string.IsNullOrWhiteSpace(SettlementNotes) ? null : SettlementNotes.Trim(),
+                Notes     = notes,
             };
-        }
-        else
-        {
-            req.Settlement = new SaleReturnSettlementRequest { Type = "none", Direction = "none", Amount = 0 };
         }
 
         return req;
@@ -800,11 +929,14 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         ReturnMode     = ComputedReturnMode,
         ReasonCode     = ReasonCode,
         Reason         = Reason,
+        StoreName      = ResolveScopeName(),
+        Disposition    = DamageDisposition,
         CustomerName   = CustomerName,
         CustomerMobile = CustomerMobile,
         CustomerGstin  = CustomerGstin,
         SettlementType = SettlementType,
         SettlementDirection = ComputedDirection,
+        SettlementBreakdown = BuildSettlementBreakdown(),
         ReturnTotal     = ReturnFinal,
         ExchangeTotal   = ExchangeFinal,
         PriceDifference = PriceDifference,
@@ -819,6 +951,39 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
               { No = i + 1, ProductName = l.ProductName, Qty = l.Qty, Rate = l.Rate, Amount = l.Amount }).ToList()
             : new List<SaleReturnPrintRow>(),
     };
+
+    private string ResolveScopeName()
+    {
+        if (!IsSuperAdmin) return ScopeStoreName;
+        var label = SelectedScope?.Label ?? string.Empty;
+        return label.Replace("🏪", string.Empty).Replace("🏬", string.Empty).Trim();
+    }
+
+    /// <summary>Human-readable per-tender settlement lines for the printed credit note.</summary>
+    private List<string> BuildSettlementBreakdown()
+    {
+        var lines = new List<string>();
+        if (_collectResult != null)
+        {
+            if (_collectResult.CashAmount > 0)
+                lines.Add($"Cash Rs. {_collectResult.CashAmount:N2} → {_collectResult.CashAccountName}");
+            if (_collectResult.BankAmount > 0)
+                lines.Add($"UPI Rs. {_collectResult.BankAmount:N2} → {_collectResult.BankAccountName}");
+        }
+        else if (_refundResult != null)
+        {
+            lines.Add($"Refunded Rs. {SettlementAmount:N2} from {_refundResult.AccountName} ({_refundResult.Method})");
+        }
+        else if (ComputedDirection == "none" || SettlementAmount <= 0)
+        {
+            lines.Add("Even exchange — no settlement");
+        }
+        else
+        {
+            lines.Add($"{SettlementSummary}");
+        }
+        return lines;
+    }
 
     // ═══════════════════════════════════════════════════════════════════════════
     // RESET
@@ -946,6 +1111,33 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         finally { SetBusy(false, string.Empty); }
     }
 
+    private static List<string> BreakdownFromDetail(SaleReturnDetail d)
+    {
+        var s = d.Settlement;
+        var lines = new List<string>();
+        if (s.CollectSplits.Count > 0)
+        {
+            foreach (var sp in s.CollectSplits.Where(x => x.Amount > 0))
+                lines.Add($"{sp.Method.ToUpperInvariant()} Rs. {sp.Amount:N2} → {sp.Account?.Name ?? sp.Method}");
+        }
+        else if (s.Direction == "refund_to_customer" && s.Amount > 0)
+        {
+            var acct = s.Account?.Name;
+            lines.Add(string.IsNullOrWhiteSpace(acct)
+                ? $"Refunded Rs. {s.Amount:N2} ({(string.IsNullOrWhiteSpace(s.RefundMode) ? s.Type : s.RefundMode)})"
+                : $"Refunded Rs. {s.Amount:N2} from {acct} ({(string.IsNullOrWhiteSpace(s.RefundMode) ? s.Type : s.RefundMode)})");
+        }
+        else if (s.Direction == "collect_from_customer" && s.Amount > 0)
+        {
+            lines.Add($"Collected Rs. {s.Amount:N2} ({(string.IsNullOrWhiteSpace(s.RefundMode) ? s.Type : s.RefundMode)})");
+        }
+        else
+        {
+            lines.Add("Even exchange — no settlement");
+        }
+        return lines;
+    }
+
     private static SaleReturnPrintData BuildPrintFromDetail(SaleReturnDetail d) => new()
     {
         FirmName       = "Perfect Wholesaler",
@@ -955,11 +1147,14 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         ReturnMode     = d.ReturnMode,
         ReasonCode     = d.ReasonCode,
         Reason         = d.Reason,
+        StoreName      = d.Store?.Name ?? string.Empty,
+        Disposition    = d.DamageDisposition,
         CustomerName   = d.Customer?.Name   ?? "Walk-in",
         CustomerMobile = d.Customer?.Mobile ?? string.Empty,
         CustomerGstin  = d.Customer?.Gstin  ?? string.Empty,
         SettlementType = d.Settlement.Type,
         SettlementDirection = d.Settlement.Direction,
+        SettlementBreakdown = BreakdownFromDetail(d),
         ReturnTotal     = d.Summary.GrandTotal > 0 ? d.Summary.GrandTotal : d.Summary.FinalAmount,
         ExchangeTotal   = d.ExchangeSummary.FinalAmount,
         PriceDifference = d.PriceDifference,

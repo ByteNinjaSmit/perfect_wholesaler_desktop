@@ -117,6 +117,13 @@ public class CreateSaleReturnRequest
     [JsonPropertyName("settlement")]
     public SaleReturnSettlementRequest Settlement { get; set; } = new();
 
+    // Location scope — super admin sends one; store users leave null (server locks to their store).
+    [JsonPropertyName("scopeStoreId")]
+    public string? ScopeStoreId { get; set; }
+
+    [JsonPropertyName("scopeWarehouseId")]
+    public string? ScopeWarehouseId { get; set; }
+
     [JsonPropertyName("reason")]
     public string? Reason { get; set; }
 
@@ -176,7 +183,16 @@ public class SaleReturnSettlementRequest
     [JsonPropertyName("refundMode")] public string? RefundMode { get; set; }
     // Explicit Cash & Bank account to route the cash/bank movement to. Null → server auto-resolves by method.
     [JsonPropertyName("accountId")]  public string? AccountId { get; set; }
+    // collect_from_customer only — per-tender split (cash + UPI) from Payment & Save.
+    [JsonPropertyName("collectSplits")] public List<CollectSplitRequest>? CollectSplits { get; set; }
     [JsonPropertyName("notes")]      public string? Notes    { get; set; }
+}
+
+public class CollectSplitRequest
+{
+    [JsonPropertyName("method")]    public string Method    { get; set; } = "cash";  // cash | upi | card | bank
+    [JsonPropertyName("accountId")] public string? AccountId { get; set; }
+    [JsonPropertyName("amount")]    public decimal Amount    { get; set; }
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -208,7 +224,16 @@ public class SaleReturnSettlementInfo
     [JsonPropertyName("direction")] public string Direction { get; set; } = string.Empty;
     [JsonPropertyName("amount")]    public decimal Amount   { get; set; }
     [JsonPropertyName("refundMode")] public string RefundMode { get; set; } = string.Empty;
+    [JsonPropertyName("accountId")] public PopulatedRef? Account { get; set; }
+    [JsonPropertyName("collectSplits")] public List<SaleReturnCollectSplitInfo> CollectSplits { get; set; } = new();
     [JsonPropertyName("notes")]     public string Notes     { get; set; } = string.Empty;
+}
+
+public class SaleReturnCollectSplitInfo
+{
+    [JsonPropertyName("method")]    public string Method   { get; set; } = string.Empty;
+    [JsonPropertyName("accountId")] public PopulatedRef? Account { get; set; }
+    [JsonPropertyName("amount")]    public decimal Amount  { get; set; }
 }
 
 public class SaleReturnListItem
@@ -262,6 +287,7 @@ public class SaleReturnDetail
     [JsonPropertyName("reason")]        public string Reason         { get; set; } = string.Empty;
     [JsonPropertyName("reasonCode")]    public string ReasonCode     { get; set; } = string.Empty;
     [JsonPropertyName("damageDisposition")] public string DamageDisposition { get; set; } = string.Empty;
+    [JsonPropertyName("storeId")]       public PopulatedRef? Store   { get; set; }
     [JsonPropertyName("status")]        public string Status         { get; set; } = string.Empty;
     [JsonPropertyName("totalQty")]      public decimal TotalQty      { get; set; }
     [JsonPropertyName("exchangeTotalQty")] public decimal ExchangeTotalQty { get; set; }

@@ -209,10 +209,14 @@ public class SalesService : ISalesService
         return resp?.Data ?? [];
     }
 
-    public async Task<SaleForReturn?> GetSaleForReturnAsync(string saleId)
+    public async Task<SaleForReturn?> GetSaleForReturnAsync(string saleId, string? scopeStoreId = null, string? scopeWarehouseId = null)
     {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<SaleForReturn>>(
-            $"returns/sales/from-sale/{Uri.EscapeDataString(saleId)}");
+        var url = $"returns/sales/from-sale/{Uri.EscapeDataString(saleId)}";
+        var qs = new List<string>();
+        if (!string.IsNullOrWhiteSpace(scopeStoreId))     qs.Add($"scopeStoreId={Uri.EscapeDataString(scopeStoreId)}");
+        if (!string.IsNullOrWhiteSpace(scopeWarehouseId)) qs.Add($"scopeWarehouseId={Uri.EscapeDataString(scopeWarehouseId)}");
+        if (qs.Count > 0) url += "?" + string.Join("&", qs);
+        var resp = await _http.GetFromJsonAsync<ApiResponse<SaleForReturn>>(url);
         return resp?.Data;
     }
 

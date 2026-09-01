@@ -312,7 +312,7 @@
                     <ComboBox Grid.Row="0" Grid.Column="4" Style="{StaticResource SrCombo}" Margin="0,2" ItemsSource="{Binding ReasonCodes}" SelectedItem="{Binding ReasonCode}"/>
                     <TextBlock Grid.Row="0" Grid.Column="6" Text="Disposition:" Style="{StaticResource SrLbl}"/>
                     <ComboBox Grid.Row="0" Grid.Column="7" Style="{StaticResource SrCombo}" Margin="0,2" ItemsSource="{Binding DamageDispositions}" SelectedItem="{Binding DamageDisposition}"
-                              ToolTip="restock → goods return to sellable stock.&#x0a;damage_stock / supplier_return → goods are written off to the damage / dead-stock register and are NOT added back to inventory."/>
+                              ToolTip="restock → goods return to this store's sellable stock.&#x0a;damage_stock → this store's Dead Stock Inventory (damaged).&#x0a;dead_stock → this store's Dead Stock Inventory (obsolete / usable).&#x0a;supplier_return → held in this store's Dead Stock Inventory pending a supplier return.&#x0a;Non-restock goods are NOT added back to sellable inventory."/>
                     <TextBlock Grid.Row="0" Grid.Column="9" Text="Reason:" Style="{StaticResource SrLbl}"/>
                     <TextBox Grid.Row="0" Grid.Column="10" Style="{StaticResource SrInput}" Margin="0,2" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"/>
 

@@ -32,7 +32,7 @@ public interface ISalesService
     Task<SaleCustomerLookup?> LookupCustomerByMobileAsync(string mobile);
 
     Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null);
-    Task<SaleForReturn?> GetSaleForReturnAsync(string saleId);
+    Task<SaleForReturn?> GetSaleForReturnAsync(string saleId, string? scopeStoreId = null, string? scopeWarehouseId = null);
     Task<List<SaleForReturn>> GetEligibleSalesAsync(string search, int limit = 15);
     Task<ApiResponse<SaleReturnDetail>> CreateSaleReturnAsync(CreateSaleReturnRequest request);
 

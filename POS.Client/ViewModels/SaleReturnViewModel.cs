@@ -87,7 +87,7 @@ public partial class SaleReturnViewModel : BaseViewModel
 
     // ── Options ───────────────────────────────────────────────────────────────
     public List<string> ReasonCodes        { get; } = ["damaged", "size_issue", "manufacturing_defect", "wrong_product", "other"];
-    public List<string> DamageDispositions { get; } = ["restock", "damage_stock", "supplier_return"];
+    public List<string> DamageDispositions { get; } = ["restock", "damage_stock", "dead_stock", "supplier_return"];
     public List<string> SettlementTypes    { get; } = ["cash", "bank", "wallet", "adjust_next", "none"];
 
     // ── Events ────────────────────────────────────────────────────────────────

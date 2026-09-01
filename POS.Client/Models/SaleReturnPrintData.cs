@@ -16,6 +16,8 @@ public class SaleReturnPrintData
     public string   ReturnMode { get; set; } = string.Empty;
     public string   ReasonCode { get; set; } = string.Empty;
     public string   Reason     { get; set; } = string.Empty;
+    public string   StoreName  { get; set; } = string.Empty;
+    public string   Disposition { get; set; } = string.Empty;
 
     public string CustomerName    { get; set; } = string.Empty;
     public string CustomerMobile  { get; set; } = string.Empty;
@@ -23,6 +25,17 @@ public class SaleReturnPrintData
 
     public string SettlementType      { get; set; } = string.Empty;
     public string SettlementDirection { get; set; } = string.Empty;
+    /// <summary>Formatted per-tender settlement lines, e.g. "Cash Rs. 200 → HDFC Drawer".</summary>
+    public List<string> SettlementBreakdown { get; set; } = new();
+
+    public string DispositionLabel => Disposition switch
+    {
+        "restock"         => "Restocked to store",
+        "damage_stock"    => "Moved to Dead Stock (damaged)",
+        "dead_stock"      => "Moved to Dead Stock (obsolete)",
+        "supplier_return" => "Held for supplier return",
+        _                 => Disposition,
+    };
 
     public List<SaleReturnPrintRow> Items         { get; set; } = new();
     public List<SaleReturnPrintRow> ExchangeItems { get; set; } = new();

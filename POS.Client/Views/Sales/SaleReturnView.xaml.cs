@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using POS.Client.Models;
+using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 
 namespace POS.Client.Views.Sales;
@@ -9,12 +10,29 @@ namespace POS.Client.Views.Sales;
 public partial class SaleReturnView : UserControl
 {
     private readonly SaleReturnModuleViewModel _viewModel;
+    private readonly ICashBankService _cashBankService;
 
-    public SaleReturnView(SaleReturnModuleViewModel viewModel)
+    public SaleReturnView(SaleReturnModuleViewModel viewModel, ICashBankService cashBankService)
     {
         InitializeComponent();
         _viewModel = viewModel;
+        _cashBankService = cashBankService;
         DataContext = viewModel;
+
+        viewModel.CollectDialogRequested += (amount, storeId) =>
+        {
+            var dlg = new PaymentSplitDialog(amount, triggerPrint: false, cashBankService: _cashBankService,
+                storeId: storeId, billType: "Cash")
+            { Owner = Window.GetWindow(this) };
+            return dlg.ShowDialog() == true ? dlg.Result : null;
+        };
+
+        viewModel.RefundDialogRequested += (amount, storeId) =>
+        {
+            var dlg = new RefundAccountDialog(amount, _cashBankService, storeId)
+            { Owner = Window.GetWindow(this) };
+            return dlg.ShowDialog() == true ? dlg.Result : null;
+        };
 
         viewModel.FocusSearchRequested += () => Dispatcher.BeginInvoke(() => { RefSearchBox.Focus(); RefSearchBox.SelectAll(); });
 
