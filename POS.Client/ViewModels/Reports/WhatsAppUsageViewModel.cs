@@ -12,10 +12,9 @@ namespace POS.Client.ViewModels.Reports;
 /// rules that decide whether a bill earns a receipt, and how much has been spent
 /// on it over the selected scope + date range.
 ///
-/// The ERP sends exactly one template (the sale receipt). Meta bills per
-/// conversation — a 24-hour session window — not per message, so spend is
-/// derived by collapsing delivered receipts into (customer, 24-hour window)
-/// conversations and pricing each at the fixed India UTILITY conversation rate.
+/// The ERP sends exactly one template (the sale receipt) and gets no billing
+/// feed from Meta, so spend is derived: every delivered receipt is priced at the
+/// fixed India per-message UTILITY rate.
 ///
 /// Reuses the shared report filter bar (date range + financial year + store
 /// scope). No status / type / search filters — there is nothing to filter.
@@ -54,23 +53,16 @@ public partial class WhatsAppUsageViewModel : ReportListViewModel
     [ObservableProperty] private string _templateName = string.Empty;
     [ObservableProperty] private string _templateLanguage = string.Empty;
 
-    // ── Spend KPI strip (conversation-based) ──────────────────────────────────
+    // ── Spend KPI strip ──────────────────────────────────────────────────────
     [ObservableProperty] private decimal _amountSpent;
     [ObservableProperty] private decimal _projectedSpend;
-    [ObservableProperty] private decimal _perMessageEquivalent;
-    [ObservableProperty] private decimal _conversationSaving;
-    [ObservableProperty] private int _billableConversations;
-    [ObservableProperty] private int _projectedConversations;
-    [ObservableProperty] private decimal _messagesPerConversation;
-    [ObservableProperty] private int _conversationCustomers;
     [ObservableProperty] private int _messagesSent;
     [ObservableProperty] private int _messagesPending;
     [ObservableProperty] private int _messagesFailed;
     [ObservableProperty] private int _messagesSkipped;
     [ObservableProperty] private int _totalBills;
     [ObservableProperty] private double _deliveryRatePercent;
-    [ObservableProperty] private decimal _ratePerConversation;
-    [ObservableProperty] private int _conversationWindowHours;
+    [ObservableProperty] private decimal _ratePerMessage;
     [ObservableProperty] private string _billedCategory = string.Empty;
     [ObservableProperty] private bool _hasData;
 
@@ -89,15 +81,8 @@ public partial class WhatsAppUsageViewModel : ReportListViewModel
 
         AmountSpent = s.Spend.SpentInr;
         ProjectedSpend = s.Spend.ProjectedInr;
-        PerMessageEquivalent = s.Spend.IfPricedPerMessageInr;
-        ConversationSaving = s.Spend.ConversationSavingInr;
-        RatePerConversation = s.Spend.RatePerConversationInr;
+        RatePerMessage = s.Spend.RatePerMessageInr;
         BilledCategory = s.Spend.Category;
-
-        BillableConversations = s.Conversations.Billable;
-        ProjectedConversations = s.Conversations.Projected;
-        MessagesPerConversation = s.Conversations.MessagesPerConversation;
-        ConversationCustomers = s.Conversations.Customers;
 
         MessagesSent = s.Counts.Sent;
         MessagesPending = s.Counts.Pending;
@@ -106,8 +91,7 @@ public partial class WhatsAppUsageViewModel : ReportListViewModel
         TotalBills = s.Counts.TotalBills;
         DeliveryRatePercent = s.Counts.DeliveryRatePercent;
 
-        ConversationWindowHours = s.RateCard.ConversationWindowHours;
-        RateCardCaption = $"{s.RateCard.Region} · {s.RateCard.Currency} · {s.RateCard.PricingModel} · effective {s.RateCard.EffectiveFrom}";
+        RateCardCaption = $"{s.RateCard.Region} · {s.RateCard.Currency} · per message · effective {s.RateCard.EffectiveFrom}";
         RateCardNote = s.RateCard.Note;
 
         Templates.Clear();
@@ -126,7 +110,7 @@ public partial class WhatsAppUsageViewModel : ReportListViewModel
 
         // Summary report — no pagination.
         ResultTotal = s.Spend.SpentInr;
-        TotalCount = s.Conversations.Billable;
+        TotalCount = s.Counts.Sent;
         TotalPages = 1;
         Page = 1;
     }
