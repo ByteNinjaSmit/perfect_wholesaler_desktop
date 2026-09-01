@@ -4,16 +4,22 @@ name: Desktop Release
 # to the update feed (static files behind the billing edge) that installed
 # clients poll from Help > Check for Update.
 #
-# Trigger: push a version tag (v2.4.0), or run manually with a version input.
+# Triggers:
+#   * push to main  — AUTOMATIC. Releases when <Version> in POS.Client.csproj
+#     has been bumped to a value that has no matching `v<version>` tag yet.
+#     Bump the version, merge to main, and the release ships itself.
+#   * push a v* tag — releases that exact version.
+#   * manual run    — releases the version you type.
 
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to build, e.g. 2.4.0 (no leading v)'
-        required: true
+        description: 'Version to build, e.g. 2.4.0 (no leading v). Blank = use csproj <Version>.'
+        required: false
         type: string
       channel:
         description: 'Release channel'
@@ -27,19 +33,83 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write   # create the GitHub Release (archival copy)
+  contents: write   # create the version tag + GitHub Release (archival copy)
 
 jobs:
-  # ── Build + pack (Windows) ───────────────────────────────────────────────
-  build:
-    name: Build Velopack release
-    runs-on: windows-latest
-    timeout-minutes: 30
+  # ── Resolve version + decide whether there is anything to release ─────────
+  resolve:
+    name: Resolve version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.v.outputs.version }}
       channel: ${{ steps.v.outputs.channel }}
+      proceed: ${{ steps.v.outputs.proceed }}
+      is_tag:  ${{ steps.v.outputs.is_tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve
+        id: v
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          CSPROJ_VERSION="$(grep -oPm1 '(?<=<Version>)[^<]+' POS.Client/POS.Client.csproj)"
+          CHANNEL="${{ inputs.channel }}"; CHANNEL="${CHANNEL:-stable}"
+          IS_TAG=false
+          PROCEED=true
+
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            IS_TAG=true
+            V="${GITHUB_REF_NAME#v}"
+            # This workflow creates v<version> tags itself. If the release for
+            # this tag already exists, the tag-push that follows is our own —
+            # don't rebuild. A human cutting a release by tag has no release yet.
+            if gh release view "v${V}" >/dev/null 2>&1; then
+              echo "Release v${V} already exists — this tag push is self-triggered, skipping."
+              PROCEED=false
+            fi
+          elif [ -n "${{ inputs.version }}" ]; then
+            V="${{ inputs.version }}"
+          else
+            # push to main — release only if the csproj version is new.
+            V="$CSPROJ_VERSION"
+            if git ls-remote --exit-code --tags origin "refs/tags/v${V}" >/dev/null 2>&1; then
+              echo "Tag v${V} already exists — no version bump, nothing to release."
+              PROCEED=false
+            fi
+          fi
+
+          if [ -z "${V:-}" ]; then
+            echo "::error::Could not resolve a version."
+            exit 1
+          fi
+
+          {
+            echo "version=$V"
+            echo "channel=$CHANNEL"
+            echo "proceed=$PROCEED"
+            echo "is_tag=$IS_TAG"
+          } >> "$GITHUB_OUTPUT"
+          echo "Resolved version=$V channel=$CHANNEL proceed=$PROCEED is_tag=$IS_TAG (csproj=$CSPROJ_VERSION)"
+
+  # ── Build + pack (Windows) ───────────────────────────────────────────────
+  build:
+    name: Build Velopack release
+    needs: resolve
+    if: ${{ needs.resolve.outputs.proceed == 'true' }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ needs.resolve.outputs.version }}
+      channel: ${{ needs.resolve.outputs.channel }}
     env:
       VELOPACK_VERSION: '1.2.0'
+      VERSION: ${{ needs.resolve.outputs.version }}
+      CHANNEL: ${{ needs.resolve.outputs.channel }}
       FEED_URL: ${{ vars.DESKTOP_FEED_URL || 'https://billing.perfectwholesaler.in/updates' }}
       API_URL:  ${{ vars.DESKTOP_API_URL  || 'https://billing.perfectwholesaler.in/api/v1' }}
     steps:
@@ -48,21 +118,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '9.0.x'
-
-      - name: Resolve version + channel
-        id: v
-        shell: bash
-        run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            V="${{ github.event.inputs.version }}"
-          else
-            V="${GITHUB_REF_NAME#v}"
-          fi
-          C="${{ github.event.inputs.channel }}"
-          C="${C:-stable}"
-          echo "version=$V"  >> "$GITHUB_OUTPUT"
-          echo "channel=$C"  >> "$GITHUB_OUTPUT"
-          echo "Building $V ($C)"
 
       - name: Install Velopack CLI
         run: dotnet tool install --global vpk --version ${{ env.VELOPACK_VERSION }}
@@ -99,9 +154,9 @@ jobs:
             --self-contained true `
             --output publish `
             -p:PublishSingleFile=false `
-            -p:AssemblyVersion="${{ steps.v.outputs.version }}.0" `
-            -p:FileVersion="${{ steps.v.outputs.version }}.0" `
-            -p:Version="${{ steps.v.outputs.version }}"
+            -p:AssemblyVersion="${env:VERSION}.0" `
+            -p:FileVersion="${env:VERSION}.0" `
+            -p:Version="${env:VERSION}"
 
       - name: Write production config + build metadata
         shell: pwsh
@@ -109,18 +164,18 @@ jobs:
           $cfg = [ordered]@{
             ApiSettings    = [ordered]@{ BaseUrl = "${{ env.API_URL }}"; Timeout = 30 }
             AppSettings    = [ordered]@{
-              AppName = "Perfect Wholesaler POS"; Version = "${{ steps.v.outputs.version }}"
+              AppName = "Perfect Wholesaler POS"; Version = "${env:VERSION}"
               FirmName = "Perfect Wholesaler"; DefaultPrinter = "Thermal"; Environment = "Production"
             }
             UpdateSettings = [ordered]@{
-              FeedUrl = "${{ env.FEED_URL }}"; Channel = "${{ steps.v.outputs.channel }}"; CheckOnStartup = $true
+              FeedUrl = "${{ env.FEED_URL }}"; Channel = "${env:CHANNEL}"; CheckOnStartup = $true
             }
           }
           $cfg | ConvertTo-Json -Depth 5 | Out-File publish/appsettings.json -Encoding utf8 -Force
           Copy-Item publish/appsettings.json publish/appsettings.Production.json -Force
           [ordered]@{
-            product = "Perfect Wholesaler POS"; version = "${{ steps.v.outputs.version }}"
-            channel = "${{ steps.v.outputs.channel }}"; apiBaseUrl = "${{ env.API_URL }}"
+            product = "Perfect Wholesaler POS"; version = "${env:VERSION}"
+            channel = "${env:CHANNEL}"; apiBaseUrl = "${{ env.API_URL }}"
             feedUrl = "${{ env.FEED_URL }}"
             builtAtUtc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
             builtOn = "github-actions"
@@ -131,7 +186,7 @@ jobs:
         run: >
           vpk download http
           --url "${{ env.FEED_URL }}"
-          --channel "${{ steps.v.outputs.channel }}"
+          --channel "${{ env.CHANNEL }}"
           --outputDir Releases
 
       - name: Pack
@@ -140,11 +195,11 @@ jobs:
           $packArgs = @(
             'pack',
             '--packId',      'PerfectWholesalerPOS',
-            '--packVersion', '${{ steps.v.outputs.version }}',
+            '--packVersion', "${env:VERSION}",
             '--packDir',     'publish',
             '--mainExe',     'POS.Client.exe',
             '--outputDir',   'Releases',
-            '--channel',     '${{ steps.v.outputs.channel }}',
+            '--channel',     "${env:CHANNEL}",
             '--packTitle',   'Perfect Wholesaler POS',
             '--packAuthors', 'Perfect Wholesaler',
             '--icon',        'POS.Client/Resources/Icons/app.ico'
@@ -162,14 +217,14 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: velopack-${{ steps.v.outputs.version }}
+          name: velopack-${{ needs.resolve.outputs.version }}
           path: Releases/
           retention-days: 14
 
   # ── Publish to the update feed (rsync onto the billing host) ─────────────
   publish-feed:
     name: Publish to update feed
-    needs: build
+    needs: [resolve, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -188,7 +243,7 @@ jobs:
       - uses: actions/download-artifact@v4
         if: steps.gate.outputs.enabled == 'true'
         with:
-          name: velopack-${{ needs.build.outputs.version }}
+          name: velopack-${{ needs.resolve.outputs.version }}
           path: Releases
 
       - name: Configure SSH
@@ -236,7 +291,7 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         env:
           FEED_URL: ${{ vars.DESKTOP_FEED_URL || 'https://billing.perfectwholesaler.in/updates' }}
-          CHANNEL: ${{ needs.build.outputs.channel }}
+          CHANNEL: ${{ needs.resolve.outputs.channel }}
         run: |
           set -euo pipefail
           # Fetch to a file first — piping curl into head hides a non-zero curl
@@ -251,21 +306,29 @@ jobs:
         if: always()
         run: rm -f ~/.ssh/deploy_key
 
-  # ── Archival GitHub Release ──────────────────────────────────────────────
-  github-release:
-    name: Attach artifacts to GitHub Release
-    needs: build
+  # ── Tag + archival GitHub Release ───────────────────────────────────────
+  release:
+    name: Tag + GitHub Release
+    needs: [resolve, build, publish-feed]
+    # Runs once the build is in and the feed step has finished (or was skipped
+    # because DEPLOY_ENABLED is off). Feed failure blocks the tag on purpose.
+    if: ${{ always() && needs.build.result == 'success' && (needs.publish-feed.result == 'success' || needs.publish-feed.result == 'skipped') }}
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
+    timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: velopack-${{ needs.build.outputs.version }}
+          name: velopack-${{ needs.resolve.outputs.version }}
           path: Releases
-      - uses: softprops/action-gh-release@v2
+
+      - name: Create tag + release
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Perfect Wholesaler POS ${{ needs.build.outputs.version }}
+          # For a tag push this is the existing tag; for an automatic main-push
+          # release the action creates v<version> at this commit.
+          tag_name: v${{ needs.resolve.outputs.version }}
+          name: Perfect Wholesaler POS ${{ needs.resolve.outputs.version }}
+          make_latest: true
           files: |
             Releases/*Setup.exe
             Releases/*Portable.zip
