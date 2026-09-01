@@ -5,11 +5,12 @@ name: Desktop Release
 # clients poll from Help > Check for Update.
 #
 # Triggers:
-#   * push to main  — AUTOMATIC. Releases when <Version> in POS.Client.csproj
-#     has been bumped to a value that has no matching `v<version>` tag yet.
-#     Bump the version, merge to main, and the release ships itself.
+#   * push to main  — AUTOMATIC on EVERY push. The version is
+#     <major.minor from POS.Client.csproj>.<next patch>, where "next patch" is
+#     one past the highest existing v<major.minor>.N tag (never below the
+#     csproj patch), so every push ships a new, strictly-increasing build.
 #   * push a v* tag — releases that exact version.
-#   * manual run    — releases the version you type.
+#   * manual run    — releases the version you type (blank = same auto scheme).
 
 on:
   push:
@@ -58,9 +59,26 @@ jobs:
           set -euo pipefail
 
           CSPROJ_VERSION="$(grep -oPm1 '(?<=<Version>)[^<]+' POS.Client/POS.Client.csproj)"
+          MAJOR_MINOR="$(printf '%s' "$CSPROJ_VERSION" | grep -oE '^[0-9]+\.[0-9]+')"
+          CSPROJ_PATCH="$(printf '%s' "$CSPROJ_VERSION" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' | cut -d. -f3 || true)"
+          CSPROJ_PATCH="${CSPROJ_PATCH:-0}"
           CHANNEL="${{ inputs.channel }}"; CHANNEL="${CHANNEL:-stable}"
           IS_TAG=false
           PROCEED=true
+
+          # Highest existing v<major.minor>.N tag patch (-1 if none).
+          next_auto_version() {
+            local max next
+            # `|| true`: an empty match set makes the grep in this pipe exit 1,
+            # which under `set -e -o pipefail` would abort the whole script.
+            max="$( { git ls-remote --tags --refs origin "refs/tags/v${MAJOR_MINOR}.*" \
+              | awk -F/ '{print $NF}' | sed "s|^v${MAJOR_MINOR}\.||" \
+              | grep -E '^[0-9]+$' | sort -n | tail -1; } || true )"
+            max="${max:--1}"
+            next=$(( max + 1 ))
+            if [ "$next" -le "$CSPROJ_PATCH" ]; then next=$(( CSPROJ_PATCH + 1 )); fi
+            printf '%s.%s' "$MAJOR_MINOR" "$next"
+          }
 
           if [ "${{ github.ref_type }}" = "tag" ]; then
             IS_TAG=true
@@ -75,16 +93,12 @@ jobs:
           elif [ -n "${{ inputs.version }}" ]; then
             V="${{ inputs.version }}"
           else
-            # push to main — release only if the csproj version is new.
-            V="$CSPROJ_VERSION"
-            if git ls-remote --exit-code --tags origin "refs/tags/v${V}" >/dev/null 2>&1; then
-              echo "Tag v${V} already exists — no version bump, nothing to release."
-              PROCEED=false
-            fi
+            # push to main — every push ships. Version auto-increments.
+            V="$(next_auto_version)"
           fi
 
-          if [ -z "${V:-}" ]; then
-            echo "::error::Could not resolve a version."
+          if [ -z "${V:-}" ] || ! printf '%s' "$V" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Could not resolve a valid version (got '${V:-}')."
             exit 1
           fi
 
