@@ -477,6 +477,9 @@
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Purchase Return"
                             Command="{Binding OpenPurchaseReturnCommand}"
                             Visibility="{Binding CanPurchaseReturn, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Button Style="{StaticResource GreenBorderBtn}" Content="WhatsApp Messages"
+                            Command="{Binding OpenWhatsAppUsageCommand}"
+                            Visibility="{Binding CanWhatsAppUsage, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 </StackPanel>
             </Border>
 

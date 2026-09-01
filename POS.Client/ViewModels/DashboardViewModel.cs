@@ -29,6 +29,7 @@ public partial class DashboardViewModel : BaseViewModel
     public bool CanParties        => _permissions.HasModule(AppModules.Parties);
     public bool CanReports        => _permissions.HasModule(AppModules.Sales);
     public bool CanDayBook        => _permissions.HasModule(AppModules.Sales);
+    public bool CanWhatsAppUsage  => _permissions.HasModule(AppModules.Sales);
     public bool CanTransfers      => _permissions.CanCreate(AppModules.Transfers);
     public bool CanReturns        => _permissions.HasModule(AppModules.Returns);        // Sale Return
     public bool CanFranchiseSale  => _permissions.CanCreate(AppModules.FranchiseSales);
@@ -219,6 +220,11 @@ public partial class DashboardViewModel : BaseViewModel
 
     [RelayCommand]
     public void OpenSaleReturn() => _navigationService.NavigateTo("SaleReturn");
+
+    // WhatsApp Messages — read-only: template catalogue, purpose/usage/scope, and
+    // the derived spend on outbound sale receipts.
+    [RelayCommand]
+    public void OpenWhatsAppUsage() => _navigationService.NavigateTo("WhatsAppUsage");
 
     // Single label: pick one product, then open the single-product print screen.
     [RelayCommand]

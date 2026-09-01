@@ -181,6 +181,7 @@ public partial class App : Application
         services.AddTransient<IReportAnalyticsService, ReportAnalyticsService>();
         services.AddTransient<IInventoryReportService, InventoryReportService>();
         services.AddTransient<IDayBookReportService, DayBookReportService>();
+        services.AddTransient<IWhatsAppUsageService, WhatsAppUsageService>();
         services.AddTransient<IExportService, ExportService>();
 
         // ViewModels
@@ -223,6 +224,7 @@ public partial class App : Application
         services.AddTransient<FranchiseAnalyticsReportViewModel>();
         services.AddTransient<InventoryReportViewModel>();
         services.AddTransient<DayBookReportViewModel>();
+        services.AddTransient<WhatsAppUsageViewModel>();
 
         // Views
         services.AddSingleton<MainWindow>();
@@ -263,6 +265,7 @@ public partial class App : Application
         services.AddTransient<FranchiseAnalyticsReportView>();
         services.AddTransient<InventoryReportView>();
         services.AddTransient<DayBookReportView>();
+        services.AddTransient<WhatsAppUsageView>();
 
         services.AddSingleton<IServiceProvider>(sp => sp);
     }
