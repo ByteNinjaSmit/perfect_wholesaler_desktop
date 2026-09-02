@@ -129,22 +129,5 @@ public class RoleRequest
     public List<ModulePermission> Permissions { get; set; } = new();
 }
 
-// ── Financial Year ─────────────────────────────────────────────────────────
-public class FinancialYearRequest
-{
-    [JsonPropertyName("name")]
-    public string Name { get; set; } = string.Empty;
-
-    // ISO date strings (server zod expects non-empty strings → Date).
-    [JsonPropertyName("startDate")]
-    public string StartDate { get; set; } = string.Empty;
-
-    [JsonPropertyName("endDate")]
-    public string EndDate { get; set; } = string.Empty;
-}
-
-public class CloseFinancialYearRequest
-{
-    [JsonPropertyName("confirm")]
-    public bool Confirm { get; set; } = true;
-}
+// Financial years are read-only on the client — they roll over automatically on
+// the server (Indian calendar, 1 April). No request DTOs needed.

@@ -2,7 +2,10 @@ using System.Text.Json.Serialization;
 
 namespace POS.Client.Models;
 
-/// <summary>Financial year (GET/POST /financial-years, POST /:id/close).</summary>
+/// <summary>
+/// Financial year (GET /financial-years). Read-only — the server rolls the FY
+/// over automatically on 1 April (Indian calendar).
+/// </summary>
 public class FinancialYear
 {
     [JsonPropertyName("_id")]

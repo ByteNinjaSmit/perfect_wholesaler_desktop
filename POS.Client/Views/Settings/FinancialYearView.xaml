@@ -16,93 +16,42 @@
     </UserControl.Resources>
 
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*"/>
-            <ColumnDefinition Width="3*"/>
-        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
-        <!-- LEFT: Create form -->
-        <Border Grid.Column="0" Background="{StaticResource SetFormBg}"
-                BorderBrush="{StaticResource SetBorder}" BorderThickness="0,0,2,0">
+        <!-- HEADER -->
+        <Border Grid.Row="0" Background="{StaticResource SetTitleBg}" Padding="12,8">
             <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <Border Grid.Row="0" Style="{StaticResource SetSectionHdr}">
-                    <TextBlock Text="➕  New Financial Year" Style="{StaticResource SetSectionTitle}"/>
-                </Border>
-
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="12,10">
-                    <StackPanel>
-                        <TextBlock Text="Name*  (e.g. 2025-2026)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                        <TextBox Style="{StaticResource SetInput}"
-                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
-
-                        <TextBlock Text="Start Date*" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                        <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding StartDate}"/>
-
-                        <TextBlock Text="End Date*" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                        <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding EndDate}"/>
-
-                        <CheckBox Style="{StaticResource SetCheck}" Margin="0,14,0,0"
-                                  Content="Start new year (carry forward balances)"
-                                  IsChecked="{Binding CarryForward}"/>
-                        <TextBlock Text="When checked, closing balances from the current year are carried forward as opening balances."
-                                   FontFamily="Segoe UI" FontSize="11" Foreground="#777" TextWrapping="Wrap" Margin="0,3,0,0"/>
-
-                        <Border Margin="0,14,0,0" Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
-                                CornerRadius="3" Padding="8,5"
-                                Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828"
-                                       FontFamily="Segoe UI" FontSize="14" TextWrapping="Wrap"/>
-                        </Border>
-                        <Border Margin="0,8,0,0" Background="#E8F5E9" BorderBrush="#A5D6A7" BorderThickness="1"
-                                CornerRadius="3" Padding="8,5"
-                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding StatusMessage}" Foreground="#2E7D32"
-                                       FontFamily="Segoe UI" FontSize="14"/>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-
-                <Border Grid.Row="2" Background="{StaticResource SetFooterBg}"
-                        BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,10">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Button Content="💾  Save  (F2)" Style="{StaticResource SetSaveBtn}"
-                                Command="{Binding SaveCommand}" IsEnabled="{Binding CanCreate}" Margin="0,0,12,0"/>
-                        <Button Content="✖  Clear" Style="{StaticResource SetClearBtn}" Command="{Binding ClearFormCommand}"/>
-                    </StackPanel>
-                </Border>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="📅  Financial Years" Style="{StaticResource SetSectionTitle}"/>
+                <Button Grid.Column="1" Content="⟳ Refresh" Style="{StaticResource SetGenBtn}"
+                        Background="#388E3C" BorderBrush="#2E7D32" Command="{Binding InitCommand}"/>
             </Grid>
         </Border>
 
-        <!-- RIGHT: List -->
-        <Grid Grid.Column="1">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
+        <!-- AUTO-ROLLOVER NOTE -->
+        <Border Grid.Row="1" Background="#E8F1FB" BorderBrush="#A9C9EC" BorderThickness="1"
+                CornerRadius="3" Padding="10,7" Margin="12,10,12,4">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="🔄" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding AutoRolloverNote}" Foreground="#1B4E82"
+                           FontFamily="Segoe UI" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
 
-            <Border Grid.Row="0" Background="{StaticResource SetTitleBg}" Padding="12,8">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="📅  Financial Years" Style="{StaticResource SetSectionTitle}"/>
-                    <Button Grid.Column="1" Content="⟳ Refresh" Style="{StaticResource SetGenBtn}"
-                            Background="#388E3C" BorderBrush="#2E7D32" Command="{Binding InitCommand}"/>
-                </Grid>
-            </Border>
-
-            <DataGrid Grid.Row="1" ItemsSource="{Binding Years}" AutoGenerateColumns="False" IsReadOnly="True"
+        <!-- LIST -->
+        <Grid Grid.Row="2">
+            <DataGrid ItemsSource="{Binding Years}" AutoGenerateColumns="False" IsReadOnly="True"
                       SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#D0D8D0"
                       Background="White" RowBackground="White" AlternatingRowBackground="#F5F8F5"
                       BorderThickness="0" ColumnHeaderHeight="34" RowHeight="32"
-                      FontFamily="Segoe UI" FontSize="14"
+                      FontFamily="Segoe UI" FontSize="14" Margin="12,4,12,12"
                       ColumnHeaderStyle="{StaticResource SetGridColHeader}">
                 <DataGrid.RowStyle>
                     <Style TargetType="DataGridRow">
@@ -115,7 +64,7 @@
                     </Style>
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Name" Width="120" Binding="{Binding Name}">
+                    <DataGridTextColumn Header="Name" Width="140" Binding="{Binding Name}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="FontWeight" Value="SemiBold"/>
@@ -124,20 +73,21 @@
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
                     <DataGridTextColumn Header="Period" Width="*" Binding="{Binding PeriodLabel}"/>
-                    <DataGridTextColumn Header="Status" Width="130" Binding="{Binding StatusLabel}"/>
-                    <DataGridTemplateColumn Header="Actions" Width="110">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <Button Content="🔒 Close" HorizontalAlignment="Center" Margin="2,2"
-                                        Style="{StaticResource SetDelBtn}"
-                                        Command="{Binding DataContext.CloseYearCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}"
-                                        IsEnabled="{Binding IsClosed, Converter={StaticResource InverseBooleanConverter}}"/>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Status" Width="160" Binding="{Binding StatusLabel}"/>
                 </DataGrid.Columns>
             </DataGrid>
+
+            <Border Background="#E8F5E9" BorderBrush="#A5D6A7" BorderThickness="1"
+                    CornerRadius="3" Padding="8,5" Margin="12" VerticalAlignment="Top" HorizontalAlignment="Right"
+                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding StatusMessage}" Foreground="#2E7D32" FontFamily="Segoe UI" FontSize="13"/>
+            </Border>
+            <Border Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
+                    CornerRadius="3" Padding="8,5" Margin="12" VerticalAlignment="Top"
+                    Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828"
+                           FontFamily="Segoe UI" FontSize="13" TextWrapping="Wrap"/>
+            </Border>
         </Grid>
     </Grid>
 </UserControl>
