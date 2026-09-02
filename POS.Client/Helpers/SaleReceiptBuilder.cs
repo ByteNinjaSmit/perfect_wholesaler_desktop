@@ -22,6 +22,7 @@ public static class SaleReceiptBuilder
         // can otherwise leave this negative, which is not a discount to print.
         decimal overallDiscount = s?.OverallDiscountAmount ?? 0;
         decimal mrpDiscount     = (s?.TotalDiscountAmount ?? 0) - overallDiscount;
+        var (cashPaid, bankPaid) = ResolveTenderSplit(detail);
         return new SalesPrintData
         {
             FirmName        = string.IsNullOrWhiteSpace(firmName) ? DefaultFirmName : firmName,
@@ -44,7 +45,42 @@ public static class SaleReceiptBuilder
             GrandTotal      = s == null ? 0 : (s.GrandTotal > 0 ? s.GrandTotal : s.FinalAmount),
             ReceivedAmount  = detail.PaidAmount,
             ReturnAmount    = detail.ReturnAmount,
+            CashAmount      = cashPaid,
+            BankAmount      = bankPaid,
             Narration       = detail.Narration,
+        };
+    }
+
+    /// <summary>
+    /// Split the amount received into its Cash and Bank/UPI parts for the
+    /// receipt. Uses the persisted payment legs when present (multi-tender),
+    /// otherwise routes the single paid amount by <see cref="SaleDetail.PaymentMethod"/>.
+    /// Credit sales settle nothing at the counter → both zero.
+    /// </summary>
+    public static (decimal cash, decimal bank) ResolveTenderSplit(SaleDetail detail)
+    {
+        var legs = detail.PaymentSplits
+            .Where(p => string.IsNullOrEmpty(p.Status)
+                        || p.Status.Equals("completed", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (legs.Count > 0)
+        {
+            decimal cash = legs
+                .Where(l => l.Method.Equals("cash", StringComparison.OrdinalIgnoreCase))
+                .Sum(l => l.Amount);
+            decimal bank = legs
+                .Where(l => !l.Method.Equals("cash", StringComparison.OrdinalIgnoreCase)
+                            && !l.Method.Equals("credit", StringComparison.OrdinalIgnoreCase))
+                .Sum(l => l.Amount);
+            return (cash, bank);
+        }
+
+        return detail.PaymentMethod?.ToLowerInvariant() switch
+        {
+            "credit" => (0m, 0m),
+            "upi" or "bank" or "card" or "online" => (0m, detail.PaidAmount),
+            _ => (detail.PaidAmount, 0m),
         };
     }
 

@@ -46,6 +46,13 @@ public class SaleDetail
     [JsonPropertyName("paidAmount")]
     public decimal PaidAmount { get; set; }
 
+    /// <summary>
+    /// Settled payment legs (cash / upi / credit). Empty for a single-tender
+    /// sale — fall back to <see cref="PaymentMethod"/> + <see cref="PaidAmount"/>.
+    /// </summary>
+    [JsonPropertyName("paymentSplits")]
+    public List<SalePaymentSplit> PaymentSplits { get; set; } = new();
+
     [JsonPropertyName("returnAmount")]
     public decimal ReturnAmount { get; set; }
 

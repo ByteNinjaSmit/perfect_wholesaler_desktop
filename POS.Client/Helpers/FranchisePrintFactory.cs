@@ -53,6 +53,7 @@ public static class FranchisePrintFactory
     public static SalesPrintData BuildSalePrint(SaleDetail detail, string warehouseName, string storeName)
     {
         var s = detail.Summary;
+        var (cashPaid, bankPaid) = SaleReceiptBuilder.ResolveTenderSplit(detail);
         return new SalesPrintData
         {
             FirmName        = warehouseName,
@@ -73,6 +74,8 @@ public static class FranchisePrintFactory
             GrandTotal      = s == null ? 0 : (s.GrandTotal > 0 ? s.GrandTotal : s.FinalAmount),
             ReceivedAmount  = detail.PaidAmount,
             ReturnAmount    = detail.ReturnAmount,
+            CashAmount      = cashPaid,
+            BankAmount      = bankPaid,
             Narration       = detail.Narration,
         };
     }

@@ -252,6 +252,11 @@ public class SalePaymentSplit
     [JsonPropertyName("amount")]
     public decimal Amount { get; set; }
 
+    /// <summary>Server leg state: pending | completed | failed. Empty on write.</summary>
+    [JsonPropertyName("status")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string Status { get; set; } = string.Empty;
+
     /// <summary>
     /// Cash &amp; Bank account this leg settles into. Omitted from the payload
     /// when null — the server then auto-routes (cash → store drawer).
