@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -11,6 +12,7 @@ namespace POS.Client.ViewModels;
 public partial class BusinessSettingsViewModel : BaseViewModel
 {
     private readonly IBusinessService _businessService;
+    private readonly IUploadService _uploadService;
     private readonly IPermissionService _permissions;
 
     // ── Profile ───────────────────────────────────────────────────────
@@ -39,12 +41,56 @@ public partial class BusinessSettingsViewModel : BaseViewModel
 
     public IReadOnlyList<string> TemplateOptions => PrintTemplates.All;
 
+    // ── Authorised Signatory image ───────────────────────────────────
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSignature))]
+    private string _signatureUrl = string.Empty;
+
+    public bool HasSignature => !string.IsNullOrWhiteSpace(SignatureUrl);
+
     public bool CanEdit => _permissions.CanUpdate(AppModules.Business);
 
-    public BusinessSettingsViewModel(IBusinessService businessService, IPermissionService permissions)
+    public BusinessSettingsViewModel(
+        IBusinessService businessService,
+        IUploadService uploadService,
+        IPermissionService permissions)
     {
         _businessService = businessService;
+        _uploadService = uploadService;
         _permissions = permissions;
+    }
+
+    [RelayCommand]
+    private async Task UploadSignatureAsync()
+    {
+        if (!CanEdit) { SetError("You don't have permission to update business settings."); return; }
+        var path = DialogService.PickImage("Select the Authorised Signatory image");
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        SetBusy(true, "Uploading signature…");
+        try
+        {
+            var result = await _uploadService.UploadImageAsync(path, "signatures");
+            if (!result.Success || result.Data == null || string.IsNullOrWhiteSpace(result.Data.Url))
+            {
+                SetError(result.Message.Length > 0 ? result.Message : "Upload failed.");
+                return;
+            }
+            SignatureUrl = result.Data.Url;
+            await PersistAsync("Signature uploaded.");
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, StatusMessage); }
+    }
+
+    [RelayCommand]
+    private async Task RemoveSignatureAsync()
+    {
+        if (!CanEdit) { SetError("You don't have permission to update business settings."); return; }
+        if (!HasSignature) return;
+        if (!DialogService.Confirm("Remove the Authorised Signatory image?", "Remove Signature")) return;
+        SignatureUrl = string.Empty;
+        await PersistAsync("Signature removed.");
     }
 
     [RelayCommand]
@@ -74,15 +120,21 @@ public partial class BusinessSettingsViewModel : BaseViewModel
             return;
         }
 
+        await PersistAsync("Business settings saved.");
+    }
+
+    /// <summary>Push the current form (incl. signature URL) to the server.</summary>
+    private async Task PersistAsync(string okMessage)
+    {
         SetBusy(true, "Saving business settings…");
         try
         {
-            var request = BuildRequest();
-            var result = await _businessService.UpdateAsync(request);
+            var result = await _businessService.UpdateAsync(BuildRequest());
             if (result.Success)
             {
                 if (result.Data != null) Populate(result.Data);
-                SetBusy(false, "Business settings saved.");
+                PrintBranding.SetBusinessSignature(SignatureUrl);
+                SetBusy(false, okMessage);
             }
             else
             {
@@ -103,6 +155,7 @@ public partial class BusinessSettingsViewModel : BaseViewModel
         City        = b.Address?.City ?? string.Empty;
         Pincode     = b.Address?.Pincode ?? string.Empty;
         FullAddress = b.Address?.FullAddress ?? string.Empty;
+        SignatureUrl = b.Signature ?? string.Empty;
 
         var s = b.Settings ?? new BusinessSettings();
         EnableGST          = s.EnableGST;
@@ -128,6 +181,7 @@ public partial class BusinessSettingsViewModel : BaseViewModel
         Gstin = Gstin.Trim(),
         Phone = Phone.Trim(),
         Email = string.IsNullOrWhiteSpace(Email) ? null : Email.Trim(),
+        Signature = SignatureUrl.Trim(),
         Address = new EntityAddress
         {
             State       = State.Trim(),

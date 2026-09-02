@@ -1,4 +1,5 @@
 using System.Windows;
+using Microsoft.Win32;
 
 namespace POS.Client.Services;
 
@@ -31,6 +32,28 @@ public static class DialogService
         return dispatcher.Invoke(() =>
             MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Question)
             == MessageBoxResult.Yes);
+    }
+
+    /// <summary>
+    /// Prompt the user to pick an image file (JPEG / PNG / WebP). Returns the
+    /// chosen path, or null if cancelled. Marshals to the UI thread.
+    /// </summary>
+    public static string? PickImage(string title = "Select an image")
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher == null) return null;
+
+        return dispatcher.Invoke(() =>
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = title,
+                Filter = "Images (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp",
+                CheckFileExists = true,
+                Multiselect = false,
+            };
+            return dlg.ShowDialog() == true ? dlg.FileName : null;
+        });
     }
 
     private static void Show(string message, string title, MessageBoxImage icon)

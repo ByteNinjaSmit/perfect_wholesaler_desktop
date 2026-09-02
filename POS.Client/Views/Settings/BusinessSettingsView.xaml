@@ -144,6 +144,31 @@
                                ItemsSource="{Binding TemplateOptions}" SelectedItem="{Binding PurchaseReturnTemplate}"/>
                 </Grid>
 
+                <!-- Authorised Signatory -->
+                <TextBlock Text="Authorised Signatory" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold"
+                           Foreground="#1C3A5C" Margin="0,18,0,4"/>
+                <TextBlock Text="Uploaded once here and printed on every store's bills. A store can override it with its own image in Store Management."
+                           FontFamily="Segoe UI" FontSize="11" Foreground="#777" TextWrapping="Wrap" Margin="0,0,0,8" MaxWidth="560" HorizontalAlignment="Left"/>
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="180" Height="72" Background="White" BorderBrush="#CCCCCC" BorderThickness="1" CornerRadius="3">
+                        <Grid>
+                            <TextBlock Text="No signature" FontFamily="Segoe UI" FontSize="12" Foreground="#999"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding HasSignature, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                            <Image Source="{Binding SignatureUrl, Converter={StaticResource UrlToImageConverter}}"
+                                   Stretch="Uniform" Margin="6"
+                                   Visibility="{Binding HasSignature, Converter={StaticResource BoolToVis}}"/>
+                        </Grid>
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <Button Content="⬆  Upload image" Style="{StaticResource SetGenBtn}"
+                                Command="{Binding UploadSignatureCommand}" IsEnabled="{Binding CanEdit}" Margin="0,0,0,6"/>
+                        <Button Content="🗑  Remove" Style="{StaticResource SetGenBtn}" Background="#C62828" BorderBrush="#B71C1C"
+                                Command="{Binding RemoveSignatureCommand}"
+                                Visibility="{Binding HasSignature, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </StackPanel>
+
                 <!-- Banners -->
                 <Border Margin="0,16,0,0" Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
                         CornerRadius="3" Padding="8,5"

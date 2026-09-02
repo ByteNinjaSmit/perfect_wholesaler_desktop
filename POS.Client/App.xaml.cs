@@ -169,6 +169,7 @@ public partial class App : Application
         services.AddTransient<ITransferService, TransferService>();
         services.AddTransient<IBusinessService, BusinessService>();
         services.AddTransient<IWarehouseService, WarehouseService>();
+        services.AddTransient<IUploadService, UploadService>();
         services.AddTransient<IUserService, UserService>();
         services.AddTransient<IRoleService, RoleService>();
         services.AddTransient<IFinancialYearService, FinancialYearService>();

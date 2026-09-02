@@ -16,6 +16,7 @@
             <helpers:NegativeStockColorConverter x:Key="NegativeStockColorConverter"/>
             <helpers:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
             <helpers:StringToBrushConverter x:Key="StringToBrushConverter"/>
+            <helpers:UrlToImageConverter x:Key="UrlToImageConverter"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

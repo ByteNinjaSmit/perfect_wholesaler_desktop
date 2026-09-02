@@ -1,6 +1,7 @@
 using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
+using POS.Client.Helpers;
 using POS.Client.Models;
 
 namespace POS.Client.Views.Sales;
@@ -15,6 +16,9 @@ public partial class SalesInvoicePrintWindow : Window
         InitializeComponent();
         _data      = data;
         _autoPrint = autoPrint;
+        // Stamp the authorised-signatory image (store override → business default).
+        if (string.IsNullOrWhiteSpace(data.SignatureUrl))
+            data.SignatureUrl = PrintBranding.ResolveSignature(data.FirmName);
         DataContext = data;
 
         // Save + Print (F3): open the printer dialog automatically once laid out.

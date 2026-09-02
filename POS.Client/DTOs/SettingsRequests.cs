@@ -25,6 +25,12 @@ public class BusinessUpdateRequest
 
     [JsonPropertyName("settings")]
     public BusinessSettings Settings { get; set; } = new();
+
+    // Public URL of the uploaded "Authorised Signatory" image; "" clears it.
+    // Omitted from the payload when null so a plain profile save leaves it alone.
+    [JsonPropertyName("signature")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Signature { get; set; }
 }
 
 // ── Warehouse ──────────────────────────────────────────────────────────────
@@ -70,6 +76,11 @@ public class StoreRequest
     // 'company' = own retail store · 'franchise' = billed at wholesale via franchise sales.
     [JsonPropertyName("storeType")]
     public string StoreType { get; set; } = "company";
+
+    // Public URL of this store's "Authorised Signatory" image; "" clears it.
+    [JsonPropertyName("signature")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Signature { get; set; }
 }
 
 // ── User ───────────────────────────────────────────────────────────────────

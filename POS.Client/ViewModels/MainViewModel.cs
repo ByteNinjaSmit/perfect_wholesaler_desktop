@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -122,7 +123,12 @@ public partial class MainViewModel : BaseViewModel
         _connectivity.Start();
 
         // Re-evaluate menu access whenever the signed-in user changes (login / re-login).
-        _authService.AuthStateChanged += (_, _) => RefreshAccess();
+        _authService.AuthStateChanged += (_, _) =>
+        {
+            RefreshAccess();
+            _ = RefreshPrintBrandingAsync();
+        };
+        if (authService.CurrentUser != null) _ = RefreshPrintBrandingAsync();
 
         if (authService.CurrentUser != null)
             CurrentUser = authService.CurrentUser.FullName.Length > 0
@@ -136,6 +142,30 @@ public partial class MainViewModel : BaseViewModel
             CurrentDate = DateTime.Now.ToString("dd-MMM-yyyy");
         };
         timer.Start();
+    }
+
+    /// <summary>
+    /// Load the business + per-store "Authorised Signatory" images into
+    /// <see cref="PrintBranding"/> so every print window can stamp them.
+    /// Best-effort — a failure just means bills print without a signature.
+    /// </summary>
+    public async Task RefreshPrintBrandingAsync()
+    {
+        if (_authService.CurrentUser == null) return;
+        try
+        {
+            var businessService = (IBusinessService)_serviceProvider.GetService(typeof(IBusinessService))!;
+            var storeService = (IStoreService)_serviceProvider.GetService(typeof(IStoreService))!;
+            var business = await businessService.GetAsync();
+            IReadOnlyList<Store> stores;
+            try { stores = (await storeService.GetAllAsync()).ToList(); }
+            catch { stores = new List<Store>(); }
+            PrintBranding.Load(business, stores);
+        }
+        catch
+        {
+            // ignore — prints fall back to no signature
+        }
     }
 
     // Maps a connectivity snapshot to the navbar indicator (text, color, tooltip).

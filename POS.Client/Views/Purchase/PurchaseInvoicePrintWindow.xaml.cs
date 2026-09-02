@@ -2,6 +2,7 @@ using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using POS.Client.Helpers;
 using POS.Client.Models;
 
 namespace POS.Client.Views.Purchase;
@@ -16,6 +17,8 @@ public partial class PurchaseInvoicePrintWindow : Window
         InitializeComponent();
         _data      = data;
         _autoPrint = autoPrint;
+        if (string.IsNullOrWhiteSpace(data.SignatureUrl))
+            data.SignatureUrl = PrintBranding.ResolveSignature(data.FirmName);
         DataContext = data;
 
         if (autoPrint)

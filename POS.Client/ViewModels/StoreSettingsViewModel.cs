@@ -3,7 +3,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels;
@@ -12,6 +14,7 @@ public partial class StoreSettingsViewModel : BaseViewModel
 {
     private readonly IStoreService _storeService;
     private readonly IUserService _userService;
+    private readonly IUploadService _uploadService;
     private readonly IPermissionService _permissions;
 
     private const int PageSize = 30;
@@ -30,6 +33,12 @@ public partial class StoreSettingsViewModel : BaseViewModel
     [ObservableProperty] private bool   _isFranchise;
     [ObservableProperty] private bool   _isActive    = true;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSignature))]
+    private string _signatureUrl = string.Empty;
+
+    public bool HasSignature => !string.IsNullOrWhiteSpace(SignatureUrl);
+
     // ── List / search / pagination ────────────────────────────────────
     [ObservableProperty] private string _searchQuery = string.Empty;
     [ObservableProperty] private int    _currentPage = 1;
@@ -44,11 +53,76 @@ public partial class StoreSettingsViewModel : BaseViewModel
     public bool CanCreate => _permissions.CanCreate(AppModules.Stores);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.Stores);
 
-    public StoreSettingsViewModel(IStoreService storeService, IUserService userService, IPermissionService permissions)
+    public StoreSettingsViewModel(
+        IStoreService storeService,
+        IUserService userService,
+        IUploadService uploadService,
+        IPermissionService permissions)
     {
         _storeService = storeService;
         _userService = userService;
+        _uploadService = uploadService;
         _permissions = permissions;
+    }
+
+    [RelayCommand]
+    private async Task UploadSignatureAsync()
+    {
+        if (!IsEditing || string.IsNullOrEmpty(EditingId))
+        {
+            SetError("Open a store for editing before uploading its signature.");
+            return;
+        }
+        if (!CanUpdate) { SetError("You don't have permission to update stores."); return; }
+
+        var path = DialogService.PickImage("Select this store's Authorised Signatory image");
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        SetBusy(true, "Uploading signature…");
+        try
+        {
+            var result = await _uploadService.UploadImageAsync(path, "signatures");
+            if (!result.Success || result.Data == null || string.IsNullOrWhiteSpace(result.Data.Url))
+            {
+                SetError(result.Message.Length > 0 ? result.Message : "Upload failed.");
+                return;
+            }
+            SignatureUrl = result.Data.Url;
+            await PersistSignatureAsync("Store signature uploaded.");
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, StatusMessage); }
+    }
+
+    [RelayCommand]
+    private async Task RemoveSignatureAsync()
+    {
+        if (!IsEditing || !HasSignature) return;
+        if (!CanUpdate) { SetError("You don't have permission to update stores."); return; }
+        if (!DialogService.Confirm("Remove this store's Authorised Signatory image?", "Remove Signature")) return;
+        SignatureUrl = string.Empty;
+        await PersistSignatureAsync("Store signature removed.");
+    }
+
+    /// <summary>Patch just the signature so it takes effect without a full form save.</summary>
+    private async Task PersistSignatureAsync(string okMessage)
+    {
+        SetBusy(true, "Saving…");
+        try
+        {
+            var request = BuildRequest();
+            request.Signature = SignatureUrl.Trim();
+            var result = await _storeService.UpdateAsync(EditingId, request);
+            if (result.Success)
+            {
+                PrintBranding.SetStoreSignature(EditingId, Name.Trim(), SignatureUrl);
+                await LoadStoresAsync();
+                SetBusy(false, okMessage);
+            }
+            else { SetError(result.Message.Length > 0 ? result.Message : "Save failed."); }
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, StatusMessage); }
     }
 
     [RelayCommand]
@@ -95,6 +169,8 @@ public partial class StoreSettingsViewModel : BaseViewModel
 
             if (result.Success)
             {
+                if (IsEditing && !string.IsNullOrEmpty(EditingId))
+                    PrintBranding.SetStoreSignature(EditingId, Name.Trim(), SignatureUrl);
                 SetBusy(false, IsEditing ? "Store updated." : "Store created.");
                 ClearForm();
                 await LoadStoresAsync();
@@ -123,6 +199,7 @@ public partial class StoreSettingsViewModel : BaseViewModel
         FullAddress = store.Address?.FullAddress ?? string.Empty;
         IsFranchise = store.IsFranchise;
         IsActive    = store.IsActive;
+        SignatureUrl = store.Signature ?? string.Empty;
         SelectedManager = store.Manager != null && store.Manager.HasValue
             ? Managers.FirstOrDefault(m => m.Id == store.Manager.Id)
             : Managers.FirstOrDefault(m => m.Id == string.Empty);
@@ -143,6 +220,7 @@ public partial class StoreSettingsViewModel : BaseViewModel
         FullAddress     = string.Empty;
         IsFranchise     = false;
         IsActive        = true;
+        SignatureUrl    = string.Empty;
         SelectedManager = Managers.FirstOrDefault(m => m.Id == string.Empty);
         ClearError();
     }
@@ -230,5 +308,6 @@ public partial class StoreSettingsViewModel : BaseViewModel
         },
         ManagerId = string.IsNullOrWhiteSpace(SelectedManager?.Id) ? null : SelectedManager!.Id,
         StoreType = IsFranchise ? "franchise" : "company",
+        Signature = SignatureUrl.Trim(),
     };
 }

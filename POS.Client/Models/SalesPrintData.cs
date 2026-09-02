@@ -43,5 +43,9 @@ public class SalesPrintData
     public string  Narration       { get; set; } = string.Empty;
     public int     PrintCount      { get; set; } = 1;
 
+    /// <summary>Public URL of the "Authorised Signatory" image (store or business).</summary>
+    public string  SignatureUrl    { get; set; } = string.Empty;
+    public bool    HasSignature => !string.IsNullOrWhiteSpace(SignatureUrl);
+
     public string AmountInWords => AmountToWords.Convert(GrandTotal);
 }

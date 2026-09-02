@@ -400,9 +400,13 @@
                                    TextAlignment="Center" Margin="0,0,0,15"/>
 
                         <!-- ── Authorized Signatory ───────────────────────── -->
-                        <TextBlock Text="For Perfect Wholesaler"
+                        <TextBlock Text="{Binding FirmName, StringFormat='For {0}'}"
                                    FontFamily="Arial" FontSize="9" FontWeight="Bold"
-                                   TextAlignment="Right" Margin="0,0,10,25"/>
+                                   TextAlignment="Right" Margin="0,0,10,4"/>
+                        <Image Source="{Binding SignatureUrl, Converter={StaticResource UrlToImageConverter}}"
+                               Visibility="{Binding HasSignature, Converter={StaticResource BoolToVisibilityConverter}}"
+                               Height="40" HorizontalAlignment="Right" Stretch="Uniform"
+                               Margin="0,0,10,2"/>
                         <TextBlock Text="Auth. Signatory"
                                    FontFamily="Arial" FontSize="8" FontWeight="SemiBold"
                                    TextAlignment="Right" Margin="0,0,10,10"/>

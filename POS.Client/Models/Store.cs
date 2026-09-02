@@ -30,6 +30,11 @@ public class Store
     [JsonPropertyName("isActive")]
     public bool IsActive { get; set; } = true;
 
+    // Public URL of this store's "Authorised Signatory" image (falls back to
+    // the business-level signature on printed bills). Empty = not set.
+    [JsonPropertyName("signature")]
+    public string Signature { get; set; } = string.Empty;
+
     // Convenience for list display (City, State).
     [JsonIgnore]
     public string LocationLabel =>

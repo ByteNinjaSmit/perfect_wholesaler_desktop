@@ -52,6 +52,10 @@ public class SaleReturnPrintData
         : SettlementDirection == "refund_to_customer"  ? $"Refund to customer: Rs. {SettlementAmount:N2}"
         : "No settlement (even exchange)";
 
+    /// <summary>Public URL of the "Authorised Signatory" image (store or business).</summary>
+    public string SignatureUrl { get; set; } = string.Empty;
+    public bool   HasSignature => !string.IsNullOrWhiteSpace(SignatureUrl);
+
     public string AmountInWords => AmountToWords.Convert(SettlementAmount > 0 ? SettlementAmount : ReturnTotal);
 }
 

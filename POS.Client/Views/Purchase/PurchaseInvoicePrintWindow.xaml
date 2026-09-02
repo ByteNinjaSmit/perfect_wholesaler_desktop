@@ -232,8 +232,13 @@
                                 <Rectangle Grid.Row="0" VerticalAlignment="Bottom" Height="1" Fill="Black"/>
 
                                 <Grid Grid.Row="1" Margin="5,5,5,5">
-                                    <TextBlock Text="Authorised Signature" FontSize="11" HorizontalAlignment="Left"/>
-                                    <TextBlock Text="Page 1 of 1" FontSize="11" HorizontalAlignment="Right"/>
+                                    <StackPanel HorizontalAlignment="Left">
+                                        <Image Source="{Binding SignatureUrl, Converter={StaticResource UrlToImageConverter}}"
+                                               Visibility="{Binding HasSignature, Converter={StaticResource BoolToVisibilityConverter}}"
+                                               Height="38" HorizontalAlignment="Left" Stretch="Uniform" Margin="0,0,0,2"/>
+                                        <TextBlock Text="Authorised Signature" FontSize="11"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Page 1 of 1" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
                                 </Grid>
                             </Grid>
                         </Grid>

@@ -33,6 +33,10 @@ public class PurchaseReturnPrintData
     public decimal GrandTotal    { get; set; }
     public decimal TotalQty      { get; set; }
 
+    /// <summary>Public URL of the "Authorised Signatory" image (store or business).</summary>
+    public string SignatureUrl { get; set; } = string.Empty;
+    public bool   HasSignature => !string.IsNullOrWhiteSpace(SignatureUrl);
+
     public string AmountInWords => AmountToWords.Convert(GrandTotal);
 }
 
