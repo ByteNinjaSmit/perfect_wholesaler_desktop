@@ -36,6 +36,16 @@ public partial class CashSessionViewModel : BaseViewModel
     [ObservableProperty] private CashSession? _activeSession;
     [ObservableProperty] private bool _hasActiveSession;
 
+    // Today's (IST) session, open or closed — drives the "one session per day"
+    // rule: once today's session is closed, Open Session stays locked until
+    // the next calendar day (mirrors the server guard).
+    [ObservableProperty] private CashSession? _todaySession;
+    [ObservableProperty] private bool _dayExhausted;
+    public string DayExhaustedMessage =>
+        TodaySession == null ? string.Empty
+        : $"Today's cash session ({TodaySession.SessionDateDisplay}) is already closed. " +
+          "A new session can only be opened tomorrow.";
+
     // Close-gate state (7:00 PM IST rule for store users; super admin bypasses).
     [ObservableProperty] private bool _canCloseNow = true;
     [ObservableProperty] private bool _showCloseBlockedNote;
@@ -144,7 +154,7 @@ public partial class CashSessionViewModel : BaseViewModel
 
     private async Task ReloadAsync()
     {
-        await Task.WhenAll(LoadActiveAsync(), LoadHistoryAsync());
+        await Task.WhenAll(LoadActiveAsync(), LoadTodayAsync(), LoadHistoryAsync());
     }
 
     private async Task LoadActiveAsync()
@@ -156,6 +166,19 @@ public partial class CashSessionViewModel : BaseViewModel
             RecomputeCloseGate();
         }
         catch (Exception ex) { SetError($"Failed to load active session: {ex.Message}"); }
+    }
+
+    // One session per calendar day: if today already has a session and it's
+    // closed, Open Session stays locked until tomorrow — the open one (if any)
+    // is already surfaced via ActiveSession/HasActiveSession.
+    private async Task LoadTodayAsync()
+    {
+        try
+        {
+            TodaySession = await _sessions.GetTodayAsync(ScopedStoreId());
+            DayExhausted = TodaySession != null && !TodaySession.IsOpen;
+        }
+        catch (Exception ex) { SetError($"Failed to load today's session: {ex.Message}"); }
     }
 
     private async Task LoadHistoryAsync()
@@ -208,6 +231,11 @@ public partial class CashSessionViewModel : BaseViewModel
         if (HasActiveSession)
         {
             DialogService.Warning("A session is already open for this store. Close it first.", "Cash Tally");
+            return;
+        }
+        if (DayExhausted)
+        {
+            DialogService.Warning(DayExhaustedMessage, "Cash Tally");
             return;
         }
         var storeId = ScopedStoreId();

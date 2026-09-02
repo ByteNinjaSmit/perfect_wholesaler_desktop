@@ -10,6 +10,8 @@ namespace POS.Client.Services.Interfaces;
 public interface ICashSessionService
 {
     Task<CashSession?> GetActiveAsync(string? storeId = null);
+    /// <summary>Today's (IST) session for the store, open or already closed — null if none yet.</summary>
+    Task<CashSession?> GetTodayAsync(string? storeId = null);
     Task<CashSession?> OpenAsync(OpenSessionRequest request);
     Task<PagedResponse<CashSession>> ListAsync(
         string? storeId = null, string? status = null, int page = 1, int limit = 30);

@@ -24,6 +24,13 @@ public class CashSessionService : ICashSessionService
         return resp?.Data;
     }
 
+    public async Task<CashSession?> GetTodayAsync(string? storeId = null)
+    {
+        var url = HttpQuery.Build("cash-sessions/today", new Dictionary<string, object?> { ["storeId"] = storeId });
+        var resp = await _http.GetFromJsonAsync<ApiResponse<CashSession>>(url);
+        return resp?.Data;
+    }
+
     public async Task<CashSession?> OpenAsync(OpenSessionRequest request)
     {
         var resp = await _http.PostAsJsonAsync("cash-sessions", request);

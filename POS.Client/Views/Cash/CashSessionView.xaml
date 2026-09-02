@@ -114,13 +114,24 @@
 
                 <!-- When no open session -->
                 <Border Visibility="{Binding HasActiveSession, Converter={StaticResource InverseBoolToVisibilityConverter}}"
-                        Background="#FBFBFB" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Padding="14,12">
+                        Background="#FBFBFB" BorderBrush="#E0E0E0"
+                        BorderThickness="1" CornerRadius="4" Padding="14,12">
                     <Grid>
-                        <TextBlock Text="No open cash session for this selection." FontSize="13.5"
-                                   Foreground="#666" VerticalAlignment="Center"/>
+                        <StackPanel>
+                            <TextBlock Text="No open cash session for this selection." FontSize="13.5"
+                                       Foreground="#666" VerticalAlignment="Center"
+                                       Visibility="{Binding DayExhausted, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                            <StackPanel Orientation="Horizontal"
+                                        Visibility="{Binding DayExhausted, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <TextBlock Text="🔒" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding DayExhaustedMessage}" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="#8A6D00" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </StackPanel>
                         <Button Content="🔓 Open Session" Style="{StaticResource BtnGreen}"
                                 HorizontalAlignment="Right"
                                 Command="{Binding OpenSessionCommand}"
+                                IsEnabled="{Binding DayExhausted, Converter={StaticResource InverseBooleanConverter}}"
                                 Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </Grid>
                 </Border>
