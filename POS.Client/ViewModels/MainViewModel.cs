@@ -161,6 +161,7 @@ public partial class MainViewModel : BaseViewModel
             try { stores = (await storeService.GetAllAsync()).ToList(); }
             catch { stores = new List<Store>(); }
             PrintBranding.Load(business, stores);
+            PrintTemplateSettings.Load(business);
         }
         catch
         {

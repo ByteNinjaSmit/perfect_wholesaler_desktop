@@ -65,6 +65,35 @@ public class StringFormatConverter : IValueConverter
         => throw new NotImplementedException();
 }
 
+/// <summary>
+/// Renders a numeric value as an editable string, but shows an empty box when the
+/// value is zero so the user never has to delete a leading "0" before typing.
+/// Blank / partial input round-trips to 0 (or is ignored while mid-edit).
+/// </summary>
+public class ZeroToEmptyConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var format = parameter as string;
+        return value switch
+        {
+            decimal d => d == 0 ? string.Empty : d.ToString(format ?? "0.####", culture),
+            int i     => i == 0 ? string.Empty : i.ToString(culture),
+            double db => db == 0 ? string.Empty : db.ToString(format ?? "0.####", culture),
+            _         => string.Empty,
+        };
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var text = value?.ToString()?.Trim();
+        if (string.IsNullOrEmpty(text)) return 0m;
+        if (decimal.TryParse(text, NumberStyles.Any, culture, out var d)) return d;
+        // Partial input such as "." — keep the source untouched until it is valid.
+        return Binding.DoNothing;
+    }
+}
+
 public class NegativeStockColorConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)

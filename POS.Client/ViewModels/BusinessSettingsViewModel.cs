@@ -134,6 +134,7 @@ public partial class BusinessSettingsViewModel : BaseViewModel
             {
                 if (result.Data != null) Populate(result.Data);
                 PrintBranding.SetBusinessSignature(SignatureUrl);
+                PrintTemplateSettings.Set(BuildRequest().Settings?.PrintSettings);
                 SetBusy(false, okMessage);
             }
             else

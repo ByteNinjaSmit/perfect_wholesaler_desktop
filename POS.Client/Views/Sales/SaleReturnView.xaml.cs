@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 
@@ -11,13 +13,23 @@ public partial class SaleReturnView : UserControl
 {
     private readonly SaleReturnModuleViewModel _viewModel;
     private readonly ICashBankService _cashBankService;
+    private readonly INavigationService _navigation;
 
-    public SaleReturnView(SaleReturnModuleViewModel viewModel, ICashBankService cashBankService)
+    public SaleReturnView(SaleReturnModuleViewModel viewModel, ICashBankService cashBankService, INavigationService navigation)
     {
         InitializeComponent();
         _viewModel = viewModel;
         _cashBankService = cashBankService;
+        _navigation = navigation;
         DataContext = viewModel;
+
+        // Daily cash-session gate — no session opened today (or a stale one still
+        // open) for the scoped store: warn and bounce to the dashboard.
+        viewModel.CashSessionGateBlocked += message => Dispatcher.BeginInvoke(() =>
+        {
+            DialogService.Warning(message, "Cash Session Required");
+            _navigation.NavigateTo("Dashboard");
+        });
 
         viewModel.CollectDialogRequested += (amount, storeId) =>
         {
@@ -59,6 +71,46 @@ public partial class SaleReturnView : UserControl
         };
     }
 
+    // Enter inside a Return-Qty cell commits and jumps to the next line's qty box
+    // so a whole bill can be keyed without touching the mouse.
+    private void ReturnQtyBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter && e.Key != Key.Return) return;
+        if (sender is not TextBox box) return;
+        e.Handled = true;
+
+        var lines = _viewModel.ReturnLines;
+        if (box.DataContext is not SaleReturnLine current) return;
+
+        int idx = lines.IndexOf(current);
+        if (idx < 0 || idx + 1 >= lines.Count) { box.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)); return; }
+
+        var next = lines[idx + 1];
+        ItemsGrid.SelectedItem = next;
+        ItemsGrid.ScrollIntoView(next);
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (ItemsGrid.ItemContainerGenerator.ContainerFromItem(next) is DataGridRow row &&
+                FindDescendant<TextBox>(row) is { } nextBox)
+            {
+                nextBox.Focus();
+                nextBox.SelectAll();
+            }
+        }, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T hit) return hit;
+            if (FindDescendant<T>(child) is { } nested) return nested;
+        }
+        return null;
+    }
+
     private void CommitGridEdits()
     {
         try
@@ -93,7 +145,6 @@ public partial class SaleReturnView : UserControl
         else if (key == Key.F6)   { _viewModel.FocusBillSearchCommand.Execute(null);    e.Handled = true; }
         else if (key == Key.F7)   { CommitGridEdits(); _viewModel.SelectAllCommand.Execute(null); e.Handled = true; }
         else if (key == Key.F8)   { CommitGridEdits(); _viewModel.ClearAllCommand.Execute(null);  e.Handled = true; }
-        else if (key == Key.F9)   { _viewModel.CycleSettlementCommand.Execute(null);     e.Handled = true; }
         else if (key == Key.F10)  { _viewModel.FocusExchangeSearchCommand.Execute(null); e.Handled = true; }
         else if (key == Key.Escape)
         {

@@ -12,7 +12,9 @@ public class SaleReturnPrintData
 
     public string   ReturnNo   { get; set; } = string.Empty;
     public DateTime ReturnDate { get; set; } = DateTime.Now;
-    public string   OriginalBillNo { get; set; } = string.Empty;
+    public string   OriginalBillNo   { get; set; } = string.Empty;
+    public string   OriginalBillDate { get; set; } = string.Empty;
+    public decimal  OriginalBillTotal { get; set; }
     public string   ReturnMode { get; set; } = string.Empty;
     public string   ReasonCode { get; set; } = string.Empty;
     public string   Reason     { get; set; } = string.Empty;
@@ -37,9 +39,12 @@ public class SaleReturnPrintData
         _                 => Disposition,
     };
 
+    /// <summary>Every line of the original sale bill (context for the return).</summary>
+    public List<SaleReturnPrintRow> OriginalItems { get; set; } = new();
     public List<SaleReturnPrintRow> Items         { get; set; } = new();
     public List<SaleReturnPrintRow> ExchangeItems { get; set; } = new();
     public bool HasExchange => ExchangeItems.Count > 0;
+    public bool HasOriginal => OriginalItems.Count > 0;
 
     public decimal ReturnTotal     { get; set; }
     public decimal ExchangeTotal   { get; set; }

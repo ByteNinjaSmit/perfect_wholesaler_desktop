@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -81,11 +82,18 @@ public sealed class ReturnScopeOption
 
 public partial class SaleReturnModuleViewModel : BaseViewModel
 {
-    private readonly ISalesService     _salesService;
-    private readonly IProductService   _productService;
-    private readonly IAuthService      _authService;
-    private readonly IStoreService     _storeService;
-    private readonly IWarehouseService _warehouseService;
+    private readonly ISalesService       _salesService;
+    private readonly IProductService     _productService;
+    private readonly IAuthService        _authService;
+    private readonly IStoreService       _storeService;
+    private readonly IWarehouseService   _warehouseService;
+    private readonly ICashSessionService _cashSessionService;
+
+    // Daily cash-session gate — a store may only raise a Sale Return when it has
+    // a cash session opened *today* (IST). See CashSessionGate. Warehouse-scoped
+    // returns are exempt (no cash drawer).
+    private bool _cashSessionGateOk;
+    private bool _cashSessionGateInitialized;
 
     // ── Live clock ────────────────────────────────────────────────────────────
     [ObservableProperty] private string _currentDateTime = DateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
@@ -128,6 +136,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     [ObservableProperty] private string    _referenceNumber  = string.Empty;
 
     // ── Settlement ──────────────────────────────────────────────────────────────
+    // Cash / bank + exact account are chosen at save time in the Payment / Refund
+    // dialog; these hold the resolved values for the payload + history display.
     [ObservableProperty] private string  _settlementType  = "cash";
     [ObservableProperty] private string  _refundMode      = "cash";
     [ObservableProperty] private string  _settlementNotes = string.Empty;
@@ -179,8 +189,6 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     public List<string> ReturnTypes        { get; } = ["invoice", "estimate"];
     public List<string> ReasonCodes         { get; } = ["damaged", "size_issue", "manufacturing_defect", "wrong_product", "other"];
     public List<string> DamageDispositions  { get; } = ["restock", "damage_stock", "dead_stock", "supplier_return"];
-    public List<string> SettlementTypes     { get; } = ["cash", "bank", "wallet", "adjust_next", "none"];
-    public List<string> RefundModes         { get; } = ["cash", "upi", "card", "netbanking", "bank"];
 
     private bool _isLoading;
     private CancellationTokenSource? _saleSearchCts;
@@ -195,19 +203,27 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     public event Func<decimal, string?, PaymentSplitResult?>? CollectDialogRequested;
     /// <summary>Ask the view to open the refund-account dialog. Returns null if cancelled.</summary>
     public event Func<decimal, string?, RefundAccountResult?>? RefundDialogRequested;
+    /// <summary>
+    /// Raised when the scoped store cannot raise a return yet — no cash session
+    /// opened today, or a stale prior-day session still open. The view warns and
+    /// navigates away (the screen never opens).
+    /// </summary>
+    public event Action<string>? CashSessionGateBlocked;
 
     public SaleReturnModuleViewModel(
         ISalesService salesService,
         IProductService productService,
         IAuthService authService,
         IStoreService storeService,
-        IWarehouseService warehouseService)
+        IWarehouseService warehouseService,
+        ICashSessionService cashSessionService)
     {
-        _salesService     = salesService;
-        _productService   = productService;
-        _authService      = authService;
-        _storeService     = storeService;
-        _warehouseService = warehouseService;
+        _salesService       = salesService;
+        _productService     = productService;
+        _authService        = authService;
+        _storeService       = storeService;
+        _warehouseService   = warehouseService;
+        _cashSessionService = cashSessionService;
 
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clock.Tick += (_, _) =>
@@ -227,8 +243,63 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         ResetForm();
         IsPastReturnsPanelVisible = true;
         await LoadScopeAsync();
+
+        // Daily cash-session gate — bounce out before the screen is usable when
+        // the scoped store has no session opened today (or a stale one still open).
+        if (!await EnforceCashSessionGateAsync()) return;
+
         await LoadTodayAsync();
         FocusSearchRequested?.Invoke();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // DAILY CASH-SESSION GATE
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Checks the scoped store's active cash session against the daily gate.
+    /// Returns true when a return is allowed. Warehouse-scoped returns are exempt.
+    /// A transport error is not treated as a block (must not brick on a network
+    /// blip) but leaves the gate un-satisfied so save re-checks.
+    /// </summary>
+    private async Task<bool> EnforceCashSessionGateAsync()
+    {
+        _cashSessionGateOk = false;
+        _cashSessionGateInitialized = true;
+
+        // Warehouse (wholesale) scope has no cash drawer — nothing to gate.
+        if (IsSuperAdmin && SelectedScope != null
+            && string.IsNullOrEmpty(SelectedScope.StoreId)
+            && !string.IsNullOrEmpty(SelectedScope.WarehouseId))
+        {
+            _cashSessionGateOk = true;
+            return true;
+        }
+
+        var storeId = ScopedStoreId;
+        if (string.IsNullOrEmpty(storeId))
+        {
+            // No concrete store yet (super admin before scope resolves) — don't
+            // hard-block; the save backstop re-checks once a store is chosen.
+            _cashSessionGateOk = true;
+            return true;
+        }
+
+        CashSession? active;
+        try
+        {
+            active = await _cashSessionService.GetActiveAsync(storeId);
+        }
+        catch
+        {
+            _cashSessionGateOk = true;
+            return true;
+        }
+
+        var result = CashSessionGate.Evaluate(active, ResolveScopeName(), "Sale Return");
+        _cashSessionGateOk = result.Allowed;
+        if (!result.Allowed) CashSessionGateBlocked?.Invoke(result.Message);
+        return result.Allowed;
     }
 
     /// <summary>
@@ -284,6 +355,9 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
 
     partial void OnSelectedScopeChanged(ReturnScopeOption? value)
     {
+        // Re-check the daily cash-session gate for the newly picked store.
+        if (_cashSessionGateInitialized) _ = EnforceCashSessionGateAsync();
+
         // Re-run the live search under the new scope when a query is present.
         if (string.IsNullOrWhiteSpace(SearchQuery)) { SearchResults.Clear(); IsSearchDropdownOpen = false; return; }
         _saleSearchCts?.Cancel();
@@ -433,18 +507,6 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     /// <summary>F4 — flip refund ⇄ exchange.</summary>
     [RelayCommand]
     public void ToggleMode() => Mode = Mode == "refund" ? "exchange" : "refund";
-
-    /// <summary>F9 — cycle the settlement channel. Wallet/adjust-next only when a customer is linked.</summary>
-    [RelayCommand]
-    public void CycleSettlement()
-    {
-        if (ComputedDirection == "none") return;
-        var order = _hasCustomer
-            ? new[] { "cash", "bank", "wallet", "adjust_next" }
-            : new[] { "cash", "bank" };
-        int idx = Array.IndexOf(order, SettlementType);
-        SettlementType = order[(idx + 1) % order.Length];
-    }
 
     /// <summary>F6 — jump back to the bill search box (clears the loaded bill).</summary>
     [RelayCommand]
@@ -639,8 +701,6 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         RecalculateAll();
     }
 
-    partial void OnSettlementTypeChanged(string value) => UpdateSettlementSummary();
-
     /// <summary>
     /// Real-world default: goods returned as damaged or defective should NOT re-enter
     /// sellable stock — pre-select "damage_stock" so the server routes them to the
@@ -731,8 +791,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     {
         SettlementSummary = ComputedDirection switch
         {
-            "collect_from_customer" => $"Collect from customer: Rs. {SettlementAmount:N2}  ({SettlementType})",
-            "refund_to_customer"    => $"Refund to customer: Rs. {SettlementAmount:N2}  ({SettlementType})",
+            "collect_from_customer" => $"Collect from customer: Rs. {SettlementAmount:N2} (choose account on save)",
+            "refund_to_customer"    => $"Refund to customer: Rs. {SettlementAmount:N2} (choose account on save)",
             _                       => "Even exchange — no settlement",
         };
     }
@@ -751,6 +811,16 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     {
         var err = Validate();
         if (err != null) { MessageBox.Show(err, "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+
+        // Daily cash-session gate backstop — the store must have today's session open.
+        if (!_cashSessionGateOk && !await EnforceCashSessionGateAsync())
+        {
+            MessageBox.Show(
+                "This store has no cash session opened today. Open today's session " +
+                "(Cash Management ▸ Cash Tally) before saving this return.",
+                "Cash Session Required", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
 
         var confirm = MessageBox.Show(
             $"Create sale return ({ComputedReturnMode.Replace('_', ' ')}) for bill #{OriginalBillNo}?\n" +
@@ -779,8 +849,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
             }
             _collectResult = r;
         }
-        else if (ComputedDirection == "refund_to_customer" && SettlementAmount > 0.5m
-                 && SettlementType is not ("wallet" or "adjust_next"))
+        else if (ComputedDirection == "refund_to_customer" && SettlementAmount > 0.5m)
         {
             var r = RefundDialogRequested?.Invoke(SettlementAmount, ScopedStoreId);
             if (r == null) { StatusMessage = "Save cancelled — refund account not chosen."; return; }
@@ -816,11 +885,6 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
             if (ExchangeLines.Count == 0) return "Add at least one exchange product.";
             if (ExchangeLines.Any(l => l.Qty <= 0)) return "Exchange items must have qty > 0.";
             if (ExchangeLines.Any(l => l.Qty > l.AvailableQty)) return "Exchange item exceeds available stock.";
-        }
-        if (ComputedDirection != "none")
-        {
-            if (SettlementType == "wallet" && !_hasCustomer) return "Wallet settlement needs a linked customer.";
-            if (SettlementType == "adjust_next" && !_hasCustomer) return "Adjust-next settlement needs a linked customer.";
         }
         return null;
     }
@@ -906,13 +970,13 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         }
         else
         {
-            // Wallet / adjust-next (linked customer) or fallback.
+            // Fallback — save-time dialog was skipped (e.g. no handler). Default to cash.
             req.Settlement = new SaleReturnSettlementRequest
             {
-                Type      = SettlementType,
+                Type      = "cash",
                 Direction = ComputedDirection,
                 Amount    = SettlementAmount,
-                RefundMode = (SettlementType == "cash" || SettlementType == "bank") ? RefundMode : null,
+                RefundMode = "cash",
                 Notes     = notes,
             };
         }
@@ -925,7 +989,9 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         FirmName       = "Perfect Wholesaler",
         ReturnNo       = returnNo,
         ReturnDate     = ReturnDate,
-        OriginalBillNo = OriginalBillNo,
+        OriginalBillNo   = OriginalBillNo,
+        OriginalBillDate = OriginalBillDate,
+        OriginalBillTotal = OriginalTotal,
         ReturnMode     = ComputedReturnMode,
         ReasonCode     = ReasonCode,
         Reason         = Reason,
@@ -942,6 +1008,11 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         PriceDifference = PriceDifference,
         SettlementAmount = SettlementAmount,
         TotalQty        = ReturnTotalQty,
+        OriginalItems = ReturnLines.Select((l, i) => new SaleReturnPrintRow
+        {
+            No = i + 1, ProductName = l.ProductName, Qty = l.SoldQty, Rate = l.PerUnitTotal,
+            Amount = Math.Round(l.PerUnitTotal * l.SoldQty, 2),
+        }).ToList(),
         Items = ReturnLines.Where(l => l.ReturnQty > 0).Select((l, i) => new SaleReturnPrintRow
         {
             No = i + 1, ProductName = l.ProductName, Qty = l.ReturnQty, Rate = l.PerUnitTotal, Amount = l.ReturnAmount,

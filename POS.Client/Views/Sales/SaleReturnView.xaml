@@ -3,11 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
              mc:Ignorable="d"
              Background="White">
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <helpers:ZeroToEmptyConverter x:Key="ZeroToEmpty"/>
 
         <!-- Sale Invoice palette (mirrors SalesView) -->
         <SolidColorBrush x:Key="SrFormBg"       Color="#F0F0F0"/>
@@ -243,7 +245,7 @@
                         <!-- Shortcut legend -->
                         <TextBlock Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0"
                                    FontFamily="Segoe UI" FontSize="11" Foreground="#5C2D6E" TextTrimming="CharacterEllipsis"
-                                   Text="F2 Save · F3 Print · F4 Mode · F6 Bill · F7 All · F8 Clear · F9 Settle · F10 Exch · Esc New"/>
+                                   Text="F2 Save · F3 Print · F4 Mode · F6 Bill · F7 All · F8 Clear · F10 Exch · Esc New"/>
                     </Grid>
 
                     <!-- Mode toggle -->
@@ -318,11 +320,6 @@
 
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Return Type:" Style="{StaticResource SrLbl}"/>
                     <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource SrCombo}" Margin="0,2" ItemsSource="{Binding ReturnTypes}" SelectedItem="{Binding ReturnType}"/>
-                    <TextBlock Grid.Row="1" Grid.Column="3" Text="Settlement:" Style="{StaticResource SrLbl}"/>
-                    <StackPanel Grid.Row="1" Grid.Column="4" Orientation="Horizontal">
-                        <ComboBox Style="{StaticResource SrCombo}" Width="80" Margin="0,2,4,2" ItemsSource="{Binding SettlementTypes}" SelectedItem="{Binding SettlementType}"/>
-                        <ComboBox Style="{StaticResource SrCombo}" Width="56" Margin="0,2" ItemsSource="{Binding RefundModes}" SelectedItem="{Binding RefundMode}"/>
-                    </StackPanel>
                     <TextBlock Grid.Row="1" Grid.Column="6" Text="Ref No:" Style="{StaticResource SrLbl}"/>
                     <TextBox Grid.Row="1" Grid.Column="7" Style="{StaticResource SrInput}" Margin="0,2" Text="{Binding ReferenceNumber, UpdateSourceTrigger=PropertyChanged}" ToolTip="Blank → auto"/>
                     <TextBlock Grid.Row="1" Grid.Column="9" Text="Settle Note:" Style="{StaticResource SrLbl}"/>
@@ -380,13 +377,21 @@
                         <DataGridTextColumn Header="Sold" Binding="{Binding SoldQty, StringFormat=N0}" Width="56" IsReadOnly="True"/>
                         <DataGridTextColumn Header="Ret'd" Binding="{Binding ReturnedQty, StringFormat=N0}" Width="56" IsReadOnly="True"/>
                         <DataGridTextColumn Header="Remain" Binding="{Binding RemainingQty, StringFormat=N0}" Width="62" IsReadOnly="True"/>
-                        <DataGridTemplateColumn Header="Return Qty" Width="86">
+                        <DataGridTemplateColumn Header="Return Qty" Width="100">
+                            <DataGridTemplateColumn.CellStyle>
+                                <Style TargetType="DataGridCell"><Setter Property="Padding" Value="0"/></Style>
+                            </DataGridTemplateColumn.CellStyle>
                             <DataGridTemplateColumn.CellTemplate><DataTemplate>
-                                <TextBlock Text="{Binding ReturnQty, StringFormat=N0}" FontWeight="Bold" Foreground="#004422" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <TextBox Text="{Binding ReturnQty, Converter={StaticResource ZeroToEmpty}, ConverterParameter=0.####, UpdateSourceTrigger=PropertyChanged}"
+                                         helpers:TextBoxHelper.SelectAllOnFocus="True"
+                                         helpers:TextBoxHelper.DigitsOnly="True"
+                                         KeyDown="ReturnQtyBox_KeyDown"
+                                         MinHeight="26" Margin="2" Padding="4,2"
+                                         BorderBrush="#9DAAF0" BorderThickness="1"
+                                         FontWeight="Bold" FontSize="15" Foreground="#004422" Background="#FFFDF0"
+                                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                         ToolTip="Type quantity — Enter jumps to the next line"/>
                             </DataTemplate></DataGridTemplateColumn.CellTemplate>
-                            <DataGridTemplateColumn.CellEditingTemplate><DataTemplate>
-                                <TextBox Text="{Binding ReturnQty, UpdateSourceTrigger=PropertyChanged}" BorderBrush="#9DAAF0" BorderThickness="1" FontWeight="Bold" Foreground="#004422" HorizontalContentAlignment="Center" Padding="2"/>
-                            </DataTemplate></DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Rate" Binding="{Binding PerUnitTotal, StringFormat=N2}" Width="72" IsReadOnly="True"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="Margin" Value="0,0,5,0"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
                         <DataGridTextColumn Header="GST%" Binding="{Binding GstPercent, StringFormat=N0}" Width="48" IsReadOnly="True"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
