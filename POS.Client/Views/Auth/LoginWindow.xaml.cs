@@ -16,7 +16,25 @@ public partial class LoginWindow : Window
         DataContext = viewModel;
 
         viewModel.LoginSuccess += OnLoginSuccess;
-        Loaded += (_, _) => EmailBox.Focus();
+        // PasswordBox.Password is not bindable — mirror VM changes (saved-login autofill) into it.
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(LoginViewModel.Password) && PasswordBox.Password != viewModel.Password)
+                PasswordBox.Password = viewModel.Password;
+        };
+        Loaded += (_, _) =>
+        {
+            PasswordBox.Password = viewModel.Password;
+            // Prefilled login → jump straight to the button flow; otherwise start on email.
+            if (string.IsNullOrEmpty(viewModel.Password)) EmailBox.Focus();
+            else PasswordBox.Focus();
+        };
+    }
+
+    private void SavedItem_Click(object sender, RoutedEventArgs e)
+    {
+        SavedPopup.IsOpen = false;
+        PasswordBox.Focus();
     }
 
     private void OnLoginSuccess(object? sender, UserInfo user)
@@ -28,6 +46,14 @@ public partial class LoginWindow : Window
     private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
     {
         _viewModel.Password = PasswordBox.Password;
+    }
+
+    // Trim on blur (not per keystroke — resetting the box mid-typing would jump the caret).
+    private void PasswordBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        var trimmed = PasswordBox.Password.Trim();
+        if (trimmed != PasswordBox.Password)
+            PasswordBox.Password = trimmed;
     }
 
     private void Border_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

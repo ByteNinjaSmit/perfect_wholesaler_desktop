@@ -1,6 +1,8 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels;
@@ -15,11 +17,53 @@ public partial class LoginViewModel : BaseViewModel
     [ObservableProperty] private bool _isLoginEnabled = true;
     [ObservableProperty] private string _appVersion = "v1.0.0";
 
+    [ObservableProperty] private bool _rememberMe;
+    [ObservableProperty] private bool _hasSavedLogins;
+
+    public ObservableCollection<string> SavedEmails { get; } = new();
+
     public event EventHandler<UserInfo>? LoginSuccess;
 
     public LoginViewModel(IAuthService authService)
     {
         _authService = authService;
+        RefreshSavedLogins();
+
+        // Prefill most recently used login to speed up sign-in.
+        var last = SavedLoginStore.LoadAll().FirstOrDefault();
+        if (last != null)
+        {
+            Email = last.Email;
+            Password = last.Password;
+            RememberMe = true;
+        }
+    }
+
+    private void RefreshSavedLogins()
+    {
+        SavedEmails.Clear();
+        foreach (var l in SavedLoginStore.LoadAll())
+            SavedEmails.Add(l.Email);
+        HasSavedLogins = SavedEmails.Count > 0;
+    }
+
+    [RelayCommand]
+    private void SelectSavedLogin(string? email)
+    {
+        var saved = string.IsNullOrWhiteSpace(email) ? null : SavedLoginStore.Find(email);
+        if (saved == null) return;
+        Email = saved.Email;
+        Password = saved.Password;
+        RememberMe = true;
+        ClearError();
+    }
+
+    [RelayCommand]
+    private void RemoveSavedLogin(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return;
+        SavedLoginStore.Remove(email);
+        RefreshSavedLogins();
     }
 
     [RelayCommand]
@@ -30,7 +74,8 @@ public partial class LoginViewModel : BaseViewModel
             SetError("Email address is required.");
             return;
         }
-        if (string.IsNullOrWhiteSpace(Password))
+        Password = Password.Trim();
+        if (string.IsNullOrEmpty(Password))
         {
             SetError("Password is required.");
             return;
@@ -50,6 +95,9 @@ public partial class LoginViewModel : BaseViewModel
 
             if (result.Success && result.User != null)
             {
+                if (RememberMe) SavedLoginStore.Save(Email, Password);
+                else SavedLoginStore.Remove(Email);
+
                 LoginSuccess?.Invoke(this, result.User);
             }
             else
