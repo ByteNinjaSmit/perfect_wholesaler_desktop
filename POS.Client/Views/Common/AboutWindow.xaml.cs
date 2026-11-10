@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Windows;
 using POS.Client.Services.Interfaces;
@@ -28,6 +29,11 @@ public partial class AboutWindow : Window
         var meta = ReadVersionMetadata();
         BuildDateText.Text = meta.BuildDate ?? "—";
         ServerText.Text = meta.ApiBaseUrl ?? updateService.FeedUrl;
+
+        // Support contact comes from the business profile (Settings > Business), not a hard-coded address.
+        var contact = string.Join("  |  ", new[] { Helpers.PrintBranding.BusinessEmail, Helpers.PrintBranding.BusinessPhone }
+            .Where(x => !string.IsNullOrWhiteSpace(x)));
+        SupportText.Text = contact.Length > 0 ? contact : "Contact your system administrator";
     }
 
     private void Check_Click(object sender, RoutedEventArgs e)

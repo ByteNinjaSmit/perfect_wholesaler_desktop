@@ -185,7 +185,7 @@ public class PurchaseService : IPurchaseService
         {
             Id              = d.Id,
             BillNo          = d.ReferenceNumber,
-            BillDate        = d.BillDate.ToLocalTime(),
+            BillDate        = d.BillDate,
             BillType        = string.Equals(d.PaymentMethod, "credit", StringComparison.OrdinalIgnoreCase) ? "Credit" : "Cash",
             Status          = string.IsNullOrEmpty(d.Status) ? "confirmed" : d.Status,
             StateType       = string.IsNullOrEmpty(d.GstStateType) ? "Within State" : d.GstStateType,
@@ -239,7 +239,7 @@ public class PurchaseService : IPurchaseService
         {
             Id              = d.Id,
             BillNo          = d.ReferenceNumber,
-            BillDate        = d.BillDate.ToLocalTime(),
+            BillDate        = d.BillDate,
             BillType        = string.Equals(d.PaymentMethod, "credit", StringComparison.OrdinalIgnoreCase) ? "Credit" : "Cash",
             Status          = string.IsNullOrEmpty(d.Status) ? "confirmed" : d.Status,
             StateType       = string.IsNullOrEmpty(d.GstStateType) ? "Within State" : d.GstStateType,
@@ -276,7 +276,7 @@ public class PurchaseService : IPurchaseService
         {
             Id               = d.Id,
             BillNo           = d.ReferenceNumber,
-            BillDate         = d.BillDate.ToLocalTime(),
+            BillDate         = d.BillDate,
             BillType         = string.Equals(d.PaymentMethod, "credit", StringComparison.OrdinalIgnoreCase) ? "Credit" : "Cash",
             Status           = string.IsNullOrEmpty(d.Status) ? "confirmed" : d.Status,
             StateType        = string.IsNullOrEmpty(d.GstStateType) ? "Within State" : d.GstStateType,

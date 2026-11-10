@@ -24,9 +24,10 @@ public partial class LoginViewModel : BaseViewModel
 
     public event EventHandler<UserInfo>? LoginSuccess;
 
-    public LoginViewModel(IAuthService authService)
+    public LoginViewModel(IAuthService authService, IUpdateService updateService)
     {
         _authService = authService;
+        AppVersion = $"v{updateService.CurrentVersion}";
         RefreshSavedLogins();
 
         // Prefill most recently used login to speed up sign-in.

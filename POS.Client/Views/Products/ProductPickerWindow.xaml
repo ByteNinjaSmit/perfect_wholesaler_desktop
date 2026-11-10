@@ -51,7 +51,6 @@
                 <DataGridTextColumn Header="Name"    Binding="{Binding Name}"      Width="*"/>
                 <DataGridTextColumn Header="Barcode" Binding="{Binding Barcode}"   Width="160"/>
                 <DataGridTextColumn Header="Rate"    Binding="{Binding PriceText}" Width="90"/>
-                <DataGridTextColumn Header="Stock"   Binding="{Binding Stock}"     Width="70"/>
             </DataGrid.Columns>
         </DataGrid>
 

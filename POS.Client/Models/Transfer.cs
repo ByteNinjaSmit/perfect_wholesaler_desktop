@@ -11,6 +11,8 @@ public class Warehouse
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    public override string ToString() => Name;
+
     // Populated on the warehouse settings screen; ignored by transfer callers.
     [JsonPropertyName("address")]
     public EntityAddress Address { get; set; } = new();
@@ -90,6 +92,8 @@ public class TransferCreateResult
 }
 
 // Populated reference { _id, name } used for storeId / warehouseId on list rows.
+// Also accepts a bare id string (create/update responses) via NamedRefConverter.
+[System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.NamedRefConverter))]
 public class NamedRef
 {
     [JsonPropertyName("_id")]

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels.Reports;
@@ -19,6 +20,7 @@ namespace POS.Client.ViewModels.Reports;
 public partial class FranchiseReportViewModel : ReportListViewModel
 {
     private readonly IFranchiseSalesService _franchise;
+    private readonly ICashBankService _cashBank;
     private string _warehouseName = "Warehouse (Central)";
 
     public ObservableCollection<FranchiseSaleListItem> Rows { get; } = new();
@@ -31,6 +33,12 @@ public partial class FranchiseReportViewModel : ReportListViewModel
 
     /// <summary>Raised so the view can open the read-only franchise-sale viewer.</summary>
     public event Action<SaleDetail, string, string>? ViewFranchiseRequested;
+
+    /// <summary>Raised so the view can open the receive-payment window for a credit franchise bill.</summary>
+    public event Action<SaleSettlementViewModel>? ReceivePaymentRequested;
+
+    /// <summary>Money-in on franchise credit belongs to head office (the seller), not the buying store.</summary>
+    public bool CanReceivePayment => IsSuperAdmin;
 
     /// <summary>Raised to print the warehouse SALE copy (super admin only).</summary>
     public event Action<SalesPrintData>? PrintSaleRequested;
@@ -47,6 +55,7 @@ public partial class FranchiseReportViewModel : ReportListViewModel
 
     public FranchiseReportViewModel(
         IFranchiseSalesService franchise,
+        ICashBankService cashBank,
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
@@ -54,6 +63,7 @@ public partial class FranchiseReportViewModel : ReportListViewModel
         : base(financialYearService, storeService, auth, permissions)
     {
         _franchise = franchise;
+        _cashBank = cashBank;
     }
 
     protected override async Task LoadAsync()
@@ -92,6 +102,32 @@ public partial class FranchiseReportViewModel : ReportListViewModel
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
+    }
+
+    /// <summary>Receive a payment (split across accounts if needed) against the selected credit bill.</summary>
+    [RelayCommand]
+    private async Task ReceivePaymentAsync()
+    {
+        if (!CanReceivePayment) return;
+        var detail = await LoadSelectedDetailAsync();
+        if (detail == null) return;
+        if (!detail.HasPendingDue)
+        {
+            DialogService.Info("This bill has no outstanding balance.", "Receive Payment");
+            return;
+        }
+
+        // Franchise money lands in the warehouse's (business-level) Cash & Bank accounts.
+        var settlement = new SaleSettlementViewModel(
+            async req =>
+            {
+                var r = await _franchise.SettleAsync(detail.Id, req);
+                return (r.Success, r.Message);
+            },
+            _cashBank, detail,
+            accountStoreId: null,
+            accountFilter: a => string.IsNullOrEmpty(a.ScopeStoreId));
+        ReceivePaymentRequested?.Invoke(settlement);
     }
 
     /// <summary>Print the warehouse SALE copy of the selected bill (super admin only).</summary>

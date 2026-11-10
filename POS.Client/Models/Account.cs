@@ -49,6 +49,9 @@ public class Account
     [JsonPropertyName("isSystem")]
     public bool IsSystem { get; set; }
 
+    // Combo boxes / UI Automation read this when no DisplayMemberPath is set (B-14).
+    public override string ToString() => Name;
+
     [JsonPropertyName("isActive")]
     public bool IsActive { get; set; } = true;
 

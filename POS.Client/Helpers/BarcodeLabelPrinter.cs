@@ -107,8 +107,8 @@ public static class BarcodeLabelPrinter
     }
 
     /// <summary>
-    /// Shows the system print dialog and prints every item's labels (qty respected),
-    /// laid out in a grid for the chosen <paramref name="size"/>.
+    /// Prints every item's labels (qty respected), laid out in a grid for the chosen
+    /// <paramref name="size"/> - through the system print dialog, or as a PDF when no printer is available.
     /// Returns false if there is nothing to print or the user cancels.
     /// </summary>
     public static bool Print(
@@ -123,9 +123,6 @@ public static class BarcodeLabelPrinter
                 "Barcode", MessageBoxButton.OK, MessageBoxImage.Information);
             return false;
         }
-
-        var dlg = new PrintDialog();
-        if (dlg.ShowDialog() != true) return false;
 
         double labelWidth = size.WidthMm * MmToPx;
         double labelHeight = size.HeightMm * MmToPx;
@@ -195,14 +192,18 @@ public static class BarcodeLabelPrinter
         table.RowGroups.Add(rowGroup);
         doc.Blocks.Add(table);
 
-        // Force the print ticket to A4 so the driver uses the full 210 × 297 mm sheet.
-        try { dlg.PrintTicket.PageMediaSize = new PageMediaSize(PageMediaSizeName.ISOA4); }
-        catch { /* driver without explicit A4 entry — page geometry above still applies */ }
-
         var paginator = ((IDocumentPaginatorSource)doc).DocumentPaginator;
         paginator.PageSize = new Size(pageWidth, pageHeight);
-        dlg.PrintDocument(paginator, "Print Barcode Labels");
-        return true;
+
+        // Printer dialog (A4 ticket) - or a PDF of the label sheets when no printer is available.
+        var result = PrintOutput.Print(new PrintJob
+        {
+            Title     = "Print Barcode Labels",
+            FileStem  = "BarcodeLabels",
+            Paper     = PrintPaper.A4,
+            Paginator = paginator,
+        });
+        return result.Done;
     }
 
     /// <summary>Builds one label sticker: business name, barcode image, then product name + price.</summary>

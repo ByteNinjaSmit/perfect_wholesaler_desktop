@@ -204,19 +204,19 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Style="{StaticResource RowBtn}" Content="📄" ToolTip="Statement"
+                                        <Button Style="{StaticResource RowBtn}" Content="📄" ToolTip="Statement" AutomationProperties.Name="Statement"
                                                 Command="{Binding DataContext.ViewStatementCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"/>
-                                        <Button Style="{StaticResource RowBtn}" Content="₹±" ToolTip="Add / Reduce money"
+                                        <Button Style="{StaticResource RowBtn}" Content="₹±" ToolTip="Add / Reduce money" AutomationProperties.Name="Add or reduce money"
                                                 Foreground="#1565C0"
                                                 Visibility="{Binding DataContext.CanUpdate, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"
                                                 Command="{Binding DataContext.AdjustMoneyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"/>
-                                        <Button Style="{StaticResource RowBtn}" Content="✎" ToolTip="Edit"
+                                        <Button Style="{StaticResource RowBtn}" Content="✎" ToolTip="Edit" AutomationProperties.Name="Edit account"
                                                 Visibility="{Binding DataContext.CanUpdate, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"
                                                 Command="{Binding DataContext.EditAccountCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"/>
-                                        <Button Style="{StaticResource RowBtn}" Content="🗑" ToolTip="Deactivate"
+                                        <Button Style="{StaticResource RowBtn}" Content="🗑" ToolTip="Deactivate" AutomationProperties.Name="Deactivate account"
                                                 Foreground="#B71C1C"
                                                 Visibility="{Binding DataContext.CanDelete, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"
                                                 Command="{Binding DataContext.DeleteAccountCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"

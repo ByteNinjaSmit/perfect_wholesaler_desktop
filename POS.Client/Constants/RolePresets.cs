@@ -56,6 +56,9 @@ public static class RolePresets
             RW(AppModules.Transfers),
             RO(AppModules.Purchases),
             RO(AppModules.DeadStock),
+            RW(AppModules.InventoryLoss),
+            RW(AppModules.StockAudit),
+            RW(AppModules.BranchRequests),   // warehouse side: approve / reject / fulfil
         }),
 
         new("Accountant", new List<PresetPermission>
@@ -64,6 +67,8 @@ public static class RolePresets
             RW(AppModules.Payments),
             RW(AppModules.Expenses),
             RW(AppModules.OtherIncome),
+            RO(AppModules.InventoryLoss),
+            RO(AppModules.StockAudit),
             RO(AppModules.Sales),
             RO(AppModules.Purchases),
             RO(AppModules.Parties),
@@ -88,6 +93,16 @@ public static class RolePresets
             RO(AppModules.CashBank),
             RO(AppModules.Stores),
             RO(AppModules.Users),
+            // Day-to-day store operations: a store cannot bill without an open cash session.
+            RW(AppModules.CashSessions),
+            RW(AppModules.CashAdvances),
+            RW(AppModules.CashExchanges),
+            RW(AppModules.StaffAttendance),
+            RW(AppModules.DeadStock),
+            RW(AppModules.OtherIncome),
+            RW(AppModules.InventoryLoss),
+            RW(AppModules.StockAudit),
+            RW(AppModules.BranchRequests),   // raise + cancel own requests
             // NO Parties module → Suppliers/Customers screen hidden (no purchasing = no
             // supplier management; sale customers are entered inline, not from Parties).
         }),
@@ -106,6 +121,9 @@ public static class RolePresets
             RO(AppModules.CashBank),
             RO(AppModules.OtherIncome),
             RO(AppModules.DeadStock),
+            RO(AppModules.InventoryLoss),
+            RO(AppModules.StockAudit),
+            RO(AppModules.BranchRequests),
         }),
     };
 }

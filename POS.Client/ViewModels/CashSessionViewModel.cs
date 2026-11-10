@@ -117,6 +117,8 @@ public partial class CashSessionViewModel : BaseViewModel
             }
             catch (Exception ex) { SetError($"Failed to load stores: {ex.Message}"); }
             Stores.Add(new Store { Id = string.Empty, Name = "Central (No Store)" });
+            // Read-only overview of every store's sessions (B-39). Opening/closing needs a specific store.
+            Stores.Add(new Store { Id = AllStoresId, Name = "All Stores" });
             SelectedStore = Stores.Count > 0 ? Stores[0] : null;
         }
         else
@@ -142,6 +144,9 @@ public partial class CashSessionViewModel : BaseViewModel
         _ = LoadHistoryAsync();
     }
 
+    private const string AllStoresId = "*";
+    private bool IsAllStores => IsSuperAdmin && SelectedStore?.Id == AllStoresId;
+
     // null when the super-admin picks "Central"; own store for store users.
     private string? ScopedStoreId()
     {
@@ -161,6 +166,7 @@ public partial class CashSessionViewModel : BaseViewModel
     {
         try
         {
+            if (IsAllStores) { ActiveSession = null; HasActiveSession = false; RecomputeCloseGate(); return; }
             ActiveSession = await _sessions.GetActiveAsync(ScopedStoreId());
             HasActiveSession = ActiveSession != null;
             RecomputeCloseGate();
@@ -175,6 +181,7 @@ public partial class CashSessionViewModel : BaseViewModel
     {
         try
         {
+            if (IsAllStores) { TodaySession = null; DayExhausted = false; return; }
             TodaySession = await _sessions.GetTodayAsync(ScopedStoreId());
             DayExhausted = TodaySession != null && !TodaySession.IsOpen;
         }
@@ -187,7 +194,7 @@ public partial class CashSessionViewModel : BaseViewModel
         try
         {
             var result = await _sessions.ListAsync(
-                storeId: ScopedStoreId(),
+                storeId: IsAllStores ? null : ScopedStoreId(),
                 status: SelectedStatusFilter?.Value,
                 page: CurrentPage,
                 limit: PageSize);
@@ -228,6 +235,11 @@ public partial class CashSessionViewModel : BaseViewModel
     private async Task OpenSessionAsync()
     {
         if (!CanCreate) { DialogService.Warning("You don't have permission.", "Access Denied"); return; }
+        if (IsAllStores)
+        {
+            DialogService.Warning("Select a specific store (or Central) to open a session.", "Cash Tally");
+            return;
+        }
         if (HasActiveSession)
         {
             DialogService.Warning("A session is already open for this store. Close it first.", "Cash Tally");

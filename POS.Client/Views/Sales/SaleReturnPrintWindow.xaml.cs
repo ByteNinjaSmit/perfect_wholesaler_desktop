@@ -47,31 +47,21 @@ public partial class SaleReturnPrintWindow : Window
 
     private void Print_Click(object sender, RoutedEventArgs e) => DoPrint();
 
+    private PrintJob BuildJob() => new()
+    {
+        Title    = $"Sale Return - {_data.ReturnNo}",
+        FileStem = $"SaleReturn-{_data.ReturnNo}",
+        Paper    = _isA5 ? PrintPaper.A5 : PrintPaper.Thermal80,
+        Root     = _printRoot,
+    };
+
     private void DoPrint()
     {
-        var dlg = new PrintDialog();
-        if (dlg.ShowDialog() != true)
-        {
-            if (_autoPrint) Close();
-            return;
-        }
-        try
-        {
-            if (_isA5)
-            {
-                dlg.PrintTicket.PageMediaSize = new PageMediaSize(PageMediaSizeName.ISOA5);
-            }
-            else
-            {
-                // 80mm wide thermal: 302 WPF units (80 mm at 96 DPI). Height = actual content.
-                dlg.PrintTicket.PageMediaSize = new PageMediaSize(302, _printRoot.ActualHeight);
-            }
-            dlg.PrintTicket.PageOrientation = PageOrientation.Portrait;
-        }
-        catch { }
-        dlg.PrintVisual(_printRoot, $"Sale Return - {_data.ReturnNo}");
-        Close();
+        var result = PrintOutput.Print(BuildJob());
+        if (result.Done || _autoPrint) Close();
     }
+
+    private void SavePdf_Click(object sender, RoutedEventArgs e) => PrintOutput.SavePdf(BuildJob());
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }

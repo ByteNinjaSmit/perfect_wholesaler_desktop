@@ -20,6 +20,8 @@ public class ExpenseAccount
     [JsonPropertyName("totalExpense")] public decimal TotalExpense { get; set; }
     [JsonPropertyName("totalPaid")] public decimal TotalPaid { get; set; }
     [JsonPropertyName("currentOutstanding")] public decimal CurrentOutstanding { get; set; }
+    /// <summary>Vendor credit (goods exchanged above what was owed); consumed by new expenses.</summary>
+    [JsonPropertyName("advanceBalance")] public decimal AdvanceBalance { get; set; }
     [JsonPropertyName("status")] public string Status { get; set; } = "no_due";
     [JsonPropertyName("isActive")] public bool IsActive { get; set; } = true;
     [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;

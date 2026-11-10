@@ -1,0 +1,13 @@
+<Window x:Class="POS.Client.Views.Common.SettlementWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:common="clr-namespace:POS.Client.Views.Common"
+        Title="Receive Payment"
+        Width="640" Height="600"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanMinimize"
+        Background="#EEF3FA">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12">
+        <common:SettlementPanel x:Name="Panel"/>
+    </ScrollViewer>
+</Window>

@@ -24,6 +24,8 @@ public class PartyService : IPartyService
         var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<Party>>(url);
         if (resp == null) return new PagedResponse<Party>();
 
+        await ApplyLedgerBalancesAsync(resp.Data);
+
         return new PagedResponse<Party>
         {
             Items      = resp.Data,
@@ -31,6 +33,28 @@ public class PartyService : IPartyService
             Page       = resp.Pagination.Page,
             PageSize   = resp.Pagination.Limit,
         };
+    }
+
+    // The list's Balance column must show what is actually owed, not the static
+    // opening seed. Falls back to the opening balance if the ledger is unreachable.
+    private async Task ApplyLedgerBalancesAsync(IEnumerable<Party> parties)
+    {
+        var list = parties.ToList();
+        foreach (var p in list) p.LedgerBalance = p.OpeningBalance;
+        try
+        {
+            var resp = await _http.GetFromJsonAsync<ApiResponse<List<LedgerBalanceRow>>>("ledger/parties");
+            var byId = (resp?.Data ?? new List<LedgerBalanceRow>()).ToDictionary(r => r.PartyId, r => r.Balance);
+            foreach (var p in list)
+                if (byId.TryGetValue(p.Id, out var bal)) p.LedgerBalance = bal;
+        }
+        catch (HttpRequestException) { /* keep opening-balance fallback */ }
+    }
+
+    private sealed class LedgerBalanceRow
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("partyId")]  public string PartyId { get; set; } = string.Empty;
+        [System.Text.Json.Serialization.JsonPropertyName("balance")]  public decimal Balance { get; set; }
     }
 
     public async Task<Party?> GetByIdAsync(string id)

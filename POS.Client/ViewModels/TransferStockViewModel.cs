@@ -177,7 +177,13 @@ public partial class TransferStockViewModel : BaseViewModel
         var existing = Cart.FirstOrDefault(c => c.ProductId == item.Product.Id);
         if (existing != null)
         {
-            if (existing.Qty < existing.AvailableQty) existing.Qty += 1;
+            // Tell the operator the line already exists so a stray extra click is not silent (B-04).
+            if (existing.Qty < existing.AvailableQty)
+            {
+                existing.Qty += 1;
+                StatusMessage = $"\"{existing.ProductName}\" is already added - quantity increased to {existing.Qty}.";
+            }
+            else SetError($"\"{existing.ProductName}\": only {existing.AvailableQty} available in the warehouse.");
             return;
         }
 

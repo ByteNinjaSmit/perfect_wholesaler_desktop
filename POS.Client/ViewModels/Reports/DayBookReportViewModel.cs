@@ -95,6 +95,7 @@ public partial class DayBookReportViewModel : ReportListViewModel
         Sections.Add(Section("Profit", "#1B8A4B",
             Positive("Sales Profit (Gross)", s.Profit.GrossProfit),
             Negative("Expenses", s.Profit.Expenses),
+            Negative("Staff Salary Paid", s.Profit.SalaryPaid),
             Positive("Other Income", s.Profit.OtherIncome),
             Money("Net Day Profit", s.Profit.NetProfit, highlight: true)));
 
@@ -139,7 +140,7 @@ public partial class DayBookReportViewModel : ReportListViewModel
         static string M(decimal v) => "₹ " + v.ToString("N0");
 
         SalesSub  = $"Cash {M(s.Sales.CashSales)}  ·  Bank {M(s.Sales.BankSales)}  ·  Credit {M(s.Sales.CreditSales)}";
-        ProfitSub = $"Gross {M(s.Profit.GrossProfit)}  −  Expenses {M(s.Profit.Expenses)}  +  Other {M(s.Profit.OtherIncome)}";
+        ProfitSub = $"Gross {M(s.Profit.GrossProfit)}  −  Expenses {M(s.Profit.Expenses)}  −  Salary {M(s.Profit.SalaryPaid)}  +  Other {M(s.Profit.OtherIncome)}";
         CashSub   = $"Opening {M(s.CashBank.OpeningCash)}  ·  In {M(s.CashBank.CashReceived)}  ·  Out {M(s.CashBank.CashPaid)}";
         BankSub   = $"Received {M(s.CashBank.BankReceived)}  ·  Paid {M(s.CashBank.BankPaid)}";
         BillsSub  = $"Avg {M(s.Stats.AverageBillValue)}  ·  {s.Stats.TotalItemsSold} items  ·  {s.Stats.TotalCustomers} customers";

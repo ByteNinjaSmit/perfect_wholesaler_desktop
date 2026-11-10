@@ -1,0 +1,50 @@
+<Window x:Class="POS.Client.Views.BranchRequests.BranchRequestWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:common="clr-namespace:POS.Client.Views.Common"
+        Title="New Branch Request" Height="640" Width="620"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="#F5F6F8" FontFamily="Segoe UI">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#1B7A33" Padding="16,12">
+            <TextBlock Text="📨  New Branch Request — ask the warehouse for stock" Foreground="White" FontSize="16" FontWeight="Bold"/>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="16,4,16,4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Row="0" Grid.Column="0">
+                <TextBlock Text="Store *" Style="{StaticResource OpsFormLbl}"/>
+                <ComboBox x:Name="StoreCombo" Style="{StaticResource OpsCmb}" DisplayMemberPath="Name"/>
+            </StackPanel>
+            <StackPanel Grid.Row="0" Grid.Column="2">
+                <TextBlock Text="Priority" Style="{StaticResource OpsFormLbl}"/>
+                <ComboBox x:Name="PriorityCombo" Style="{StaticResource OpsCmb}" DisplayMemberPath="Label"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Grid.ColumnSpan="3">
+                <TextBlock Text="Notes" Style="{StaticResource OpsFormLbl}"/>
+                <TextBox x:Name="NotesBox" Style="{StaticResource OpsInp}" MaxLength="300"/>
+                <TextBlock Text="Products needed *  (scan a barcode or search, then set the quantity)" Style="{StaticResource OpsFormLbl}"/>
+            </StackPanel>
+
+            <common:ProductQtyLinesControl x:Name="LinesControl" Grid.Row="2" Grid.ColumnSpan="3"/>
+        </Grid>
+
+        <Border Grid.Row="2" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" Padding="16,12">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Style="{StaticResource OpsBtnGrey}" Height="34" Margin="0,0,10,0" Click="Cancel_Click"/>
+                <Button x:Name="SaveBtn" Content="Send Request" Style="{StaticResource OpsBtnGreen}" Height="34" Click="Save_Click"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -132,21 +132,21 @@
                             <Border Grid.Column="0" BorderBrush="Black" BorderThickness="1">
                                 <StackPanel>
                                     <Grid Background="#F0F0F0">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="60*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="Earnings" FontFamily="Arial" FontSize="10.5" FontWeight="Bold" Foreground="Black" Padding="8,4"/>
                                         <TextBlock Grid.Column="1" Text="Amount" FontFamily="Arial" FontSize="10.5" FontWeight="Bold" Foreground="Black" Padding="8,4" HorizontalAlignment="Right"/>
                                     </Grid>
                                     <ItemsControl ItemsSource="{Binding Earnings}">
                                         <ItemsControl.ItemTemplate><DataTemplate>
                                             <Grid>
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="60*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Text="{Binding Label}" FontFamily="Arial" FontSize="10.5" Foreground="Black" Padding="8,3"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding Amount, StringFormat=N2}" FontFamily="Arial" FontSize="10.5" Foreground="Black" Padding="8,3" HorizontalAlignment="Right"/>
                                             </Grid>
                                         </DataTemplate></ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <Grid Background="#F7F7F7">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="60*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="Gross Earnings" FontFamily="Arial" FontSize="10.5" FontWeight="Bold" Foreground="Black" Padding="8,4"/>
                                         <TextBlock Grid.Column="1" Text="{Binding GrossEarnings, StringFormat=N2}" FontFamily="Arial" FontSize="10.5" FontWeight="Bold" Foreground="Black" Padding="8,4" HorizontalAlignment="Right"/>
                                     </Grid>
@@ -156,21 +156,21 @@
                             <Border Grid.Column="2" BorderBrush="Black" BorderThickness="1">
                                 <StackPanel>
                                     <Grid Background="#F0F0F0">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="60*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="Deductions" FontFamily="Arial" FontSize="10.5" FontWeight="Bold" Foreground="Black" Padding="8,4"/>
                                         <TextBlock Grid.Column="1" Text="Amount" FontFamily="Arial" FontSize="10.5" FontWeight="Bold" Foreground="Black" Padding="8,4" HorizontalAlignment="Right"/>
                                     </Grid>
                                     <ItemsControl ItemsSource="{Binding Deductions}">
                                         <ItemsControl.ItemTemplate><DataTemplate>
                                             <Grid>
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="60*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Text="{Binding Label}" FontFamily="Arial" FontSize="10.5" Foreground="Black" Padding="8,3"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding Amount, StringFormat=N2}" FontFamily="Arial" FontSize="10.5" Foreground="Black" Padding="8,3" HorizontalAlignment="Right"/>
                                             </Grid>
                                         </DataTemplate></ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <Grid Background="#F7F7F7">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="60*"/><ColumnDefinition Width="40*"/></Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="Total Deductions" FontFamily="Arial" FontSize="10.5" FontWeight="Bold" Foreground="Black" Padding="8,4"/>
                                         <TextBlock Grid.Column="1" Text="{Binding TotalDeductions, StringFormat=N2}" FontFamily="Arial" FontSize="10.5" FontWeight="Bold" Foreground="Black" Padding="8,4" HorizontalAlignment="Right"/>
                                     </Grid>
@@ -245,6 +245,7 @@
         <Border Grid.Row="1" Background="#F5F5F5" BorderBrush="#DDD" BorderThickness="0,1,0,0">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
                 <Button Content="Print  (F2)" Width="96" Height="30" Margin="0,0,8,0" Click="Print_Click" Background="#411A42" Foreground="White" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"/>
+                <Button Content="Save PDF" Width="84" Height="30" Margin="0,0,8,0" Click="SavePdf_Click" Background="#2E7D32" Foreground="White" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" ToolTip="Save this document as a PDF (no printer needed)"/>
                 <Button Content="Close" Width="68" Height="30" Click="Close_Click" Background="#E0E0E0" Foreground="#333" FontFamily="Segoe UI" FontSize="11" BorderThickness="0" Cursor="Hand"/>
             </StackPanel>
         </Border>

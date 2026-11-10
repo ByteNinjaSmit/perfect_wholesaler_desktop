@@ -25,6 +25,8 @@ public class Party
     public string PartyCode { get; set; } = string.Empty;
 
     public string Name { get; set; } = string.Empty;
+
+    public override string ToString() => Name;
     public string Mobile { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
 
@@ -44,6 +46,14 @@ public class Party
 
     /// <summary>"to_collect" (receivable) or "to_pay" (payable).</summary>
     public string BalanceType { get; set; } = "to_collect";
+
+    /// <summary>
+    /// Live ledger balance (invoices − payments − returns, signed). Read-only display
+    /// value filled from GET /ledger/parties; the stored OpeningBalance stays the
+    /// editable seed. Never sent back to the API.
+    /// </summary>
+    [JsonIgnore]
+    public decimal LedgerBalance { get; set; }
 
     public bool IsActive { get; set; } = true;
 }

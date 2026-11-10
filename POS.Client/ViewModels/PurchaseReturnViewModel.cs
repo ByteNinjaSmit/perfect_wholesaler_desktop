@@ -240,7 +240,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel
 
             OriginalPurchaseId = purchase.Id;
             OriginalBillNo     = purchase.ReferenceNumber;
-            OriginalBillDate   = purchase.BillDate.ToLocalTime().ToString("dd/MM/yyyy");
+            OriginalBillDate   = purchase.BillDate.ToString("dd/MM/yyyy");
             SupplierName       = purchase.SupplierName;
             SupplierMobile     = purchase.SupplierMobile;
             SupplierGstin      = purchase.SupplierGstin;
@@ -657,13 +657,13 @@ public partial class PurchaseReturnViewModel : BaseViewModel
             OriginalPurchaseId = detail.OriginalPurchase?.Id ?? string.Empty;
             OriginalBillNo     = detail.OriginalPurchase?.ReferenceNumber ?? string.Empty;
             OriginalBillDate   = detail.OriginalPurchase != null
-                ? detail.OriginalPurchase.BillDate.ToLocalTime().ToString("dd/MM/yyyy") : string.Empty;
+                ? detail.OriginalPurchase.BillDate.ToString("dd/MM/yyyy") : string.Empty;
             SupplierName    = detail.Supplier?.Name   ?? string.Empty;
             SupplierMobile  = detail.Supplier?.Mobile ?? string.Empty;
             SupplierGstin   = detail.Supplier?.Gstin  ?? string.Empty;
 
             ReferenceNumber = detail.ReferenceNumber;
-            ReturnDate      = detail.ReturnDate.ToLocalTime();
+            ReturnDate      = detail.ReturnDate;
             ReturnType      = string.IsNullOrEmpty(detail.ReturnType) ? "invoice" : detail.ReturnType;
             ReturnCategory  = string.IsNullOrEmpty(detail.ReturnCategory) ? "partial_return" : detail.ReturnCategory;
             HeaderReasonCode = string.IsNullOrEmpty(detail.ReasonCode) ? "other" : detail.ReasonCode;
@@ -736,7 +736,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel
     {
         FirmName       = "Perfect Wholesaler",
         ReturnNo       = d.ReferenceNumber,
-        ReturnDate     = d.ReturnDate.ToLocalTime(),
+        ReturnDate     = d.ReturnDate,
         OriginalBillNo = d.OriginalPurchase?.ReferenceNumber ?? string.Empty,
         ReturnCategory = d.ReturnCategory,
         ReasonCode     = d.ReasonCode,

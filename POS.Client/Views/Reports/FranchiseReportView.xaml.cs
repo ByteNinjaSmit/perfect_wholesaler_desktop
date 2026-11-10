@@ -27,6 +27,19 @@ public partial class FranchiseReportView : UserControl
             win.ShowDialog();
         };
 
+        // Receive payment against a credit franchise bill; refresh the list after a receipt.
+        _vm.ReceivePaymentRequested += settlement =>
+        {
+            bool settled = false;
+            settlement.Settled += () => settled = true;
+            var win = new Common.SettlementWindow(settlement, "Receive Franchise Payment")
+            {
+                Owner = Window.GetWindow(this)
+            };
+            win.ShowDialog();
+            if (settled) _ = _vm.RefreshAsync();
+        };
+
         // Warehouse Sale copy (Thermal 80mm) — super admin only, gated in the VM.
         _vm.PrintSaleRequested += sale =>
             new SalesInvoicePrintWindow(sale, autoPrint: true)

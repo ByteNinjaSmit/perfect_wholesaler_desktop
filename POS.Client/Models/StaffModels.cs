@@ -20,6 +20,7 @@ public class StaffRef
 {
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+
     public string StaffCode { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public string Mobile { get; set; } = string.Empty;
@@ -124,6 +125,8 @@ public class Staff
 
     [JsonPropertyName("staffCode")] public string StaffCode { get; set; } = string.Empty;
     [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+
+    public override string ToString() => Name;
     [JsonPropertyName("mobile")] public string Mobile { get; set; } = string.Empty;
     [JsonPropertyName("email")] public string Email { get; set; } = string.Empty;
     [JsonPropertyName("role")] public string Role { get; set; } = "salesman";

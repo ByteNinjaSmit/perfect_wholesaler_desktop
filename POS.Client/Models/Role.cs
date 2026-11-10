@@ -11,6 +11,8 @@ public class Role
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    public override string ToString() => Name;
+
     // Reuses ModulePermission (defined in Auth.cs) — same { module, c,r,u,d } shape.
     [JsonPropertyName("permissions")]
     public List<ModulePermission> Permissions { get; set; } = new();

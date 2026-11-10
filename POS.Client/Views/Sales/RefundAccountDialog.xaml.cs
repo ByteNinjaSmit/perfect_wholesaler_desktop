@@ -44,6 +44,13 @@ public partial class RefundAccountDialog : Window
         {
             var accounts = await _cashBankService.GetAccountsAsync(_storeId);
             _accounts = accounts.Where(a => a.IsActive).ToList();
+            // A store pays refunds out of its OWN drawer / bank - not head-office money.
+            // (Falls back to the full list only if the store has no account of its own.)
+            if (!string.IsNullOrWhiteSpace(_storeId))
+            {
+                var own = _accounts.Where(a => a.ScopeStoreId == _storeId).ToList();
+                if (own.Count > 0) _accounts = own;
+            }
             ApplyMethodFilter();
         }
         catch

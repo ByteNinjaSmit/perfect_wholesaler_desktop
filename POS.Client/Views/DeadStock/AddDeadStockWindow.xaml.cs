@@ -53,6 +53,7 @@ public partial class AddDeadStockWindow : Window
         _preferWarehouse = preferWarehouse;
 
         ReasonCombo.ItemsSource = DeadStockEnums.ReasonOptions;
+        ReasonCombo.SelectionChanged += (_, _) => ApplyDeductDefault();
         ReasonCombo.SelectedIndex = 0;
         ConditionCombo.ItemsSource = DeadStockEnums.ConditionOptions;
         ConditionCombo.SelectedIndex = 0;
@@ -109,8 +110,8 @@ public partial class AddDeadStockWindow : Window
             ProductBox.Text = string.IsNullOrWhiteSpace(_selectedProduct.Barcode)
                 ? _selectedProduct.Name
                 : $"{_selectedProduct.Name}  ({_selectedProduct.Barcode})";
-            if (decimal.TryParse(CostBox.Text, out var c) && c == 0 && _selectedProduct.WholesaleRate > 0)
-                CostBox.Text = _selectedProduct.WholesaleRate.ToString("0.##");
+            // Cost is left for the server to default (warehouse FIFO/average cost) —
+            // the product master only carries selling rates, never purchase cost.
         }
     }
 
@@ -161,6 +162,17 @@ public partial class AddDeadStockWindow : Window
             DialogService.Error(ex.Message, "Add Dead Stock");
             SaveBtn.IsEnabled = true;
         }
+    }
+
+    /// <summary>
+    /// Goods that are physically unfit for sale (damaged, expired, defective...) must also leave
+    /// sellable stock, otherwise they can still be billed. Pre-tick the box for those reasons;
+    /// the user can still untick it (e.g. an obsolete-but-sellable line).
+    /// </summary>
+    private void ApplyDeductDefault()
+    {
+        var reason = (ReasonCombo.SelectedItem as DeadStockEnums.Option)?.Value;
+        DeductCheck.IsChecked = DeadStockEnums.UnsellableReasons.Contains(reason ?? string.Empty);
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => Close();

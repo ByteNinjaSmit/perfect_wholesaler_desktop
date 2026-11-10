@@ -95,7 +95,7 @@
 
         <!-- KPI -->
         <Border Grid.Row="1" Background="White" BorderBrush="#D5D5D5" BorderThickness="0,0,0,1" Padding="14,12">
-            <UniformGrid Rows="1" Columns="4">
+            <UniformGrid Rows="1" Columns="5">
                 <Border Style="{StaticResource Kpi}">
                     <StackPanel>
                         <TextBlock Text="TOTAL EXPENSE" FontSize="10.5" Foreground="#888" FontWeight="SemiBold"/>
@@ -112,6 +112,13 @@
                     <StackPanel>
                         <TextBlock Text="OUTSTANDING" FontSize="10.5" Foreground="#888" FontWeight="SemiBold"/>
                         <TextBlock x:Name="KpiOutstanding" FontSize="17" FontWeight="Bold" Foreground="#C62828" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Kpi}">
+                    <StackPanel>
+                        <TextBlock Text="ADVANCE (CREDIT)" FontSize="10.5" Foreground="#888" FontWeight="SemiBold"
+                                   ToolTip="Money we hold with this vendor (e.g. after an exchange worth more than the payable). New expenses are covered from it first."/>
+                        <TextBlock x:Name="KpiAdvance" FontSize="17" FontWeight="Bold" Foreground="#1565C0" Margin="0,3,0,0"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Kpi}" Margin="0">

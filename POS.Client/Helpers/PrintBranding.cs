@@ -16,6 +16,12 @@ namespace POS.Client.Helpers;
 public static class PrintBranding
 {
     private static string _businessSignatureUrl = string.Empty;
+
+    /// <summary>Business letterhead used as the default firm details on prints (blank until loaded).</summary>
+    public static string BusinessAddress { get; private set; } = string.Empty;
+    public static string BusinessPhone   { get; private set; } = string.Empty;
+    public static string BusinessEmail   { get; private set; } = string.Empty;
+    public static string BusinessGstin   { get; private set; } = string.Empty;
     // storeId -> signature url, and store name -> signature url (prints often
     // only know the store by name because FirmName = the store's name).
     private static readonly Dictionary<string, string> _byStoreId = new();
@@ -26,6 +32,10 @@ public static class PrintBranding
     public static void Load(Business? business, IEnumerable<Store>? stores)
     {
         _businessSignatureUrl = business?.Signature?.Trim() ?? string.Empty;
+        BusinessAddress = business?.Address?.FullAddress?.Trim() ?? string.Empty;
+        BusinessPhone   = business?.Phone?.Trim() ?? string.Empty;
+        BusinessEmail   = business?.Email?.Trim() ?? string.Empty;
+        BusinessGstin   = business?.Gstin?.Trim() ?? string.Empty;
         _byStoreId.Clear();
         _byStoreName.Clear();
         foreach (var s in stores ?? Enumerable.Empty<Store>())

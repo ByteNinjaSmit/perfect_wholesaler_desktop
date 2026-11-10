@@ -24,9 +24,11 @@ public partial class SettlementLeg : ObservableObject
 /// </summary>
 public partial class SaleSettlementViewModel : BaseViewModel
 {
-    private readonly ISalesService _sales;
+    private readonly Func<SettleSaleRequest, Task<(bool Success, string Message)>> _settleCall;
     private readonly ICashBankService _cashBank;
     private readonly SaleDetail _sale;
+    private readonly Func<Account, bool>? _accountFilter;
+    private readonly string? _accountStoreId;
 
     /// <summary>Raised after a successful settlement so the host can refresh + close.</summary>
     public event Action? Settled;
@@ -54,11 +56,35 @@ public partial class SaleSettlementViewModel : BaseViewModel
     /// <summary>A second+ leg can be added only while there is still due left to allocate.</summary>
     public bool CanAddLeg => Remaining > 0.01m;
 
+    /// <summary>Retail sale settlement: posts to <c>sales/{id}/settle</c>, accounts of the sale's store.</summary>
     public SaleSettlementViewModel(ISalesService sales, ICashBankService cashBank, SaleDetail sale)
+        : this(async req =>
+               {
+                   var r = await sales.SettleAsync(sale.Id, req);
+                   return (r.Success, r.Message);
+               },
+               cashBank, sale,
+               string.IsNullOrWhiteSpace(sale.StoreId) ? null : sale.StoreId,
+               accountFilter: null)
     {
-        _sales = sales;
+    }
+
+    /// <summary>
+    /// Generic settlement (e.g. franchise credit): the caller supplies the server call and which
+    /// Cash &amp; Bank accounts may receive the money.
+    /// </summary>
+    public SaleSettlementViewModel(
+        Func<SettleSaleRequest, Task<(bool Success, string Message)>> settleCall,
+        ICashBankService cashBank,
+        SaleDetail sale,
+        string? accountStoreId,
+        Func<Account, bool>? accountFilter)
+    {
+        _settleCall = settleCall;
         _cashBank = cashBank;
         _sale = sale;
+        _accountStoreId = accountStoreId;
+        _accountFilter = accountFilter;
         AmountDue = sale.AmountDue;
         Legs.CollectionChanged += (_, _) => RecalcTotals();
     }
@@ -69,15 +95,15 @@ public partial class SaleSettlementViewModel : BaseViewModel
         SetBusy(true, "Loading accounts…");
         try
         {
-            var storeId = string.IsNullOrWhiteSpace(_sale.StoreId) ? null : _sale.StoreId;
-            var accounts = await _cashBank.GetAccountsAsync(storeId);
+            var accounts = await _cashBank.GetAccountsAsync(_accountStoreId);
             Accounts.Clear();
-            foreach (var a in accounts.Where(a => a.IsActive))
+            foreach (var a in accounts.Where(a => a.IsActive && (_accountFilter?.Invoke(a) ?? true)))
                 Accounts.Add(a);
 
             // Seed a single leg defaulted to the cash drawer for the full due.
             Legs.Clear();
-            AddLeg(Accounts.FirstOrDefault(a => a.IsCash) ?? Accounts.FirstOrDefault(), AmountDue);
+            AddLeg(Accounts.FirstOrDefault(a => a.IsCash && !string.IsNullOrWhiteSpace(_accountStoreId) && a.ScopeStoreId == _accountStoreId)
+                   ?? Accounts.FirstOrDefault(a => a.IsCash) ?? Accounts.FirstOrDefault(), AmountDue);
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
@@ -158,7 +184,7 @@ public partial class SaleSettlementViewModel : BaseViewModel
                     AccountId = l.Account.Id,
                 }).ToList(),
             };
-            var result = await _sales.SettleAsync(_sale.Id, request);
+            var result = await _settleCall(request);
             if (result.Success)
             {
                 SetBusy(false, string.Empty);

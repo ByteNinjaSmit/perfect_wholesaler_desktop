@@ -10,6 +10,8 @@ public class Store
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    public override string ToString() => Name;
+
     [JsonPropertyName("address")]
     public EntityAddress Address { get; set; } = new();
 

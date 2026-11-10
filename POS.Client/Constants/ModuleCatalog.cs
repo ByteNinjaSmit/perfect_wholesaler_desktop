@@ -38,6 +38,9 @@ public static class ModuleCatalog
         new(AppModules.StaffIncentive,  "Staff Incentive"),
         new(AppModules.DeadStock,       "Dead Stock"),
         new(AppModules.OtherIncome,     "Other Income"),
+        new(AppModules.InventoryLoss,   "Inventory Loss"),
+        new(AppModules.StockAudit,      "Stock Audit"),
+        new(AppModules.BranchRequests,  "Branch Requests"),
     };
 }
 

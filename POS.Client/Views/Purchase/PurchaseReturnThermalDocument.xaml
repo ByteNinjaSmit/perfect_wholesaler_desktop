@@ -1,0 +1,102 @@
+<UserControl x:Class="POS.Client.Views.Purchase.PurchaseReturnThermalDocument"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 80 mm thermal Purchase Return / debit note (302 units wide). DataContext = PurchaseReturnPrintData.
+         Used when Settings > Business > Print Templates > Purchase Return is the thermal template. -->
+    <UserControl.Resources>
+        <Style x:Key="ThTxt" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Arial"/>
+            <Setter Property="FontSize" Value="8"/>
+            <Setter Property="Foreground" Value="Black"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Border x:Name="PrintRoot" Width="302" Background="White" BorderBrush="#9E9E9E" BorderThickness="0.5">
+        <Border.Effect>
+            <DropShadowEffect Color="#222" BlurRadius="10" ShadowDepth="3" Opacity="0.3"/>
+        </Border.Effect>
+        <StackPanel Margin="6,8,6,10">
+            <TextBlock Text="{Binding FirmName}" FontFamily="Arial" FontSize="16" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,2"/>
+            <TextBlock Text="{Binding FirmAddress}" Style="{StaticResource ThTxt}" FontSize="7.5" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,1"/>
+            <TextBlock Style="{StaticResource ThTxt}" FontSize="7.5" TextAlignment="Center" Margin="0,0,0,4">
+                <Run Text="Ph: "/><Run Text="{Binding FirmPhone}"/><Run Text="   GSTIN: "/><Run Text="{Binding FirmGstin}"/>
+            </TextBlock>
+            <Rectangle Height="1" Fill="Black" Margin="0,0,0,3"/>
+            <TextBlock Text="PURCHASE RETURN (DEBIT NOTE)" Style="{StaticResource ThTxt}" FontSize="11" FontWeight="Bold" TextAlignment="Center" Margin="0,0,0,3"/>
+            <Rectangle Height="1" Fill="Black" Margin="0,0,0,4"/>
+
+            <TextBlock Style="{StaticResource ThTxt}" Margin="0,0,0,2"><Run Text="Return No : " FontWeight="SemiBold"/><Run Text="{Binding ReturnNo}" FontWeight="Bold"/></TextBlock>
+            <TextBlock Style="{StaticResource ThTxt}" Margin="0,0,0,2"><Run Text="Date      : " FontWeight="SemiBold"/><Run Text="{Binding ReturnDate, StringFormat='dd/MM/yy HH:mm'}"/></TextBlock>
+            <TextBlock Style="{StaticResource ThTxt}" Margin="0,0,0,2"><Run Text="Orig. Bill : " FontWeight="SemiBold"/><Run Text="{Binding OriginalBillNo}"/></TextBlock>
+            <TextBlock Style="{StaticResource ThTxt}" TextWrapping="Wrap" Margin="0,0,0,2"><Run Text="Supplier  : " FontWeight="SemiBold"/><Run Text="{Binding SupplierName}"/></TextBlock>
+            <TextBlock Style="{StaticResource ThTxt}" Margin="0,0,0,2"><Run Text="Mobile    : " FontWeight="SemiBold"/><Run Text="{Binding SupplierMobile}"/></TextBlock>
+            <TextBlock Style="{StaticResource ThTxt}" TextWrapping="Wrap" Margin="0,0,0,2"><Run Text="Reason    : " FontWeight="SemiBold"/><Run Text="{Binding Reason}"/></TextBlock>
+            <TextBlock Style="{StaticResource ThTxt}" Margin="0,0,0,4"><Run Text="Settlement: " FontWeight="SemiBold"/><Run Text="{Binding SettlementType}"/></TextBlock>
+
+            <Rectangle Height="1" Fill="Black" Margin="0,0,0,2"/>
+            <Grid Margin="0,0,0,1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="28"/>
+                    <ColumnDefinition Width="50"/><ColumnDefinition Width="55"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="No" Style="{StaticResource ThTxt}" FontWeight="Bold" TextAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="Item" Style="{StaticResource ThTxt}" FontWeight="Bold" Margin="2,0"/>
+                <TextBlock Grid.Column="2" Text="Qty" Style="{StaticResource ThTxt}" FontWeight="Bold" TextAlignment="Center"/>
+                <TextBlock Grid.Column="3" Text="Rate" Style="{StaticResource ThTxt}" FontWeight="Bold" TextAlignment="Right"/>
+                <TextBlock Grid.Column="4" Text="Amount" Style="{StaticResource ThTxt}" FontWeight="Bold" TextAlignment="Right" Margin="2,0"/>
+            </Grid>
+            <Rectangle Height="1" Fill="Black" Margin="0,0,0,1"/>
+
+            <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="#BBBBBB" BorderThickness="0,0,0,0.5">
+                            <Grid Margin="0,1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="28"/>
+                                    <ColumnDefinition Width="50"/><ColumnDefinition Width="55"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding No}" Style="{StaticResource ThTxt}" TextAlignment="Center" VerticalAlignment="Top"/>
+                                <TextBlock Grid.Column="1" Text="{Binding ProductName}" Style="{StaticResource ThTxt}" TextWrapping="Wrap" Margin="2,0"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Qty, StringFormat=N0}" Style="{StaticResource ThTxt}" TextAlignment="Center" VerticalAlignment="Top"/>
+                                <TextBlock Grid.Column="3" Text="{Binding Rate, StringFormat=N2}" Style="{StaticResource ThTxt}" TextAlignment="Right" VerticalAlignment="Top"/>
+                                <TextBlock Grid.Column="4" Text="{Binding Amount, StringFormat=N2}" Style="{StaticResource ThTxt}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Top" Margin="2,0"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Rectangle Height="1" Fill="Black" Margin="0,2,0,3"/>
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="Total Qty" Style="{StaticResource ThTxt}"/>
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding TotalQty, StringFormat=N0}" Style="{StaticResource ThTxt}"/>
+                <TextBlock Grid.Row="1" Text="Taxable" Style="{StaticResource ThTxt}"/>
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TaxableAmount, StringFormat='₹ #,##0.00'}" Style="{StaticResource ThTxt}"/>
+                <TextBlock Grid.Row="2" Text="CGST" Style="{StaticResource ThTxt}"/>
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Cgst, StringFormat='₹ #,##0.00'}" Style="{StaticResource ThTxt}"/>
+                <TextBlock Grid.Row="3" Text="SGST" Style="{StaticResource ThTxt}"/>
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Sgst, StringFormat='₹ #,##0.00'}" Style="{StaticResource ThTxt}"/>
+                <TextBlock Grid.Row="4" Text="Round off" Style="{StaticResource ThTxt}"/>
+                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding RoundOff, StringFormat='₹ #,##0.00'}" Style="{StaticResource ThTxt}"/>
+                <TextBlock Grid.Row="5" Text="TOTAL" Style="{StaticResource ThTxt}" FontSize="11" FontWeight="Bold" Margin="0,3,0,0"/>
+                <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding GrandTotal, StringFormat='₹ #,##0.00'}" Style="{StaticResource ThTxt}" FontSize="11" FontWeight="Bold" Margin="0,3,0,0"/>
+            </Grid>
+            <Rectangle Height="1" Fill="Black" Margin="0,4,0,3"/>
+            <TextBlock Text="{Binding AmountInWords}" Style="{StaticResource ThTxt}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,6"/>
+
+            <StackPanel HorizontalAlignment="Right">
+                <TextBlock Text="{Binding FirmName, StringFormat='For {0}'}" Style="{StaticResource ThTxt}" FontWeight="Bold" TextAlignment="Right"/>
+                <Image Source="{Binding SignatureUrl, Converter={StaticResource UrlToImageConverter}}"
+                       Visibility="{Binding HasSignature, Converter={StaticResource BoolToVisibilityConverter}}"
+                       Height="32" HorizontalAlignment="Right" Stretch="Uniform" Margin="0,2"/>
+                <TextBlock Text="Authorised Signature" Style="{StaticResource ThTxt}" TextAlignment="Right"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

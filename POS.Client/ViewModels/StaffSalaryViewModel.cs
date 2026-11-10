@@ -156,6 +156,7 @@ public partial class StaffSalaryViewModel : BaseViewModel
             return;
         }
         if (PeriodEnd < PeriodStart) { SetError("Period end cannot be before start."); return; }
+        if ((PeriodEnd - PeriodStart).TotalDays > 31) { SetError("Salary period cannot be longer than one month (31 days)."); return; }
 
         var request = new GenerateSalaryRequest
         {
@@ -186,6 +187,7 @@ public partial class StaffSalaryViewModel : BaseViewModel
     {
         if (!CanCreate) { SetError("You don't have permission to generate payroll."); return; }
         if (PeriodEnd < PeriodStart) { SetError("Period end cannot be before start."); return; }
+        if ((PeriodEnd - PeriodStart).TotalDays > 31) { SetError("Salary period cannot be longer than one month (31 days)."); return; }
         if (!DialogService.Confirm(
                 $"Generate payroll for all active staff ({BatchStore?.Name}) for {PeriodStart:dd-MMM} – {PeriodEnd:dd-MMM-yyyy}?",
                 "Batch Payroll"))

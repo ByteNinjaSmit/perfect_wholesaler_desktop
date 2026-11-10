@@ -1,4 +1,4 @@
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -58,14 +58,28 @@ public class PurchaseReturnService : IPurchaseReturnService
         }
 
         // 201 — return IS saved. Body parse best-effort only.
+        var body = await resp.Content.ReadAsStringAsync();
         try
         {
-            var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<PurchaseReturnDetail>>();
+            var parsed = System.Text.Json.JsonSerializer.Deserialize<ApiResponse<PurchaseReturnDetail>>(body, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
             if (parsed != null) { parsed.Success = true; return parsed; }
         }
-        catch { /* fall through */ }
+        catch { /* the create response is not the full detail shape (e.g. unpopulated supplierId) - read just the number */ }
 
-        return new ApiResponse<PurchaseReturnDetail> { Success = true, StatusCode = (int)resp.StatusCode };
+        // Fallback: keep the saved return number so the printed debit note shows it instead of "Saved".
+        var fallback = new ApiResponse<PurchaseReturnDetail> { Success = true, StatusCode = (int)resp.StatusCode };
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("data", out var data) &&
+                data.TryGetProperty("referenceNumber", out var refNo) &&
+                refNo.ValueKind == System.Text.Json.JsonValueKind.String)
+            {
+                fallback.Data = new PurchaseReturnDetail { ReferenceNumber = refNo.GetString() ?? string.Empty };
+            }
+        }
+        catch { /* non-JSON body - number stays unknown */ }
+        return fallback;
     }
 
     public async Task<PagedResponse<PurchaseReturnListItem>> GetAllAsync(DateTime? from = null, DateTime? to = null, int page = 1, int pageSize = 50)

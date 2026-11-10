@@ -36,6 +36,48 @@
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="12,10">
                     <StackPanel>
+                        <!-- Payment panel + status (selected salary) - kept at the TOP so it is never below the fold -->
+                        <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                            <Border Margin="0,16,0,0" Background="#FFF3E0" CornerRadius="3" Padding="8,4">
+                                <TextBlock Text="💳  Record Payment" FontFamily="Segoe UI" FontWeight="Bold"
+                                           FontSize="14" Foreground="#E65100"/>
+                            </Border>
+                            <TextBlock Margin="0,6,0,0" FontFamily="Segoe UI" FontSize="13" Foreground="#333" TextWrapping="Wrap">
+                                <Run Text="{Binding SelectedSalary.StaffName, Mode=OneWay}" FontWeight="Bold"/>
+                                <Run Text=" • "/>
+                                <Run Text="{Binding SelectedSalary.PeriodLabel, Mode=OneWay}"/>
+                                <Run Text=" • Due ₹"/>
+                                <Run Text="{Binding SelectedSalary.AmountDue, Mode=OneWay, StringFormat=N2}" FontWeight="Bold" Foreground="#C62828"/>
+                            </TextBlock>
+
+                            <TextBlock Text="Payment Mode" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                            <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding PayModeOptions}"
+                                      SelectedItem="{Binding PayMode}" DisplayMemberPath="Label"/>
+                            <TextBlock Text="Amount (₹)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                            <TextBox Style="{StaticResource SetInput}" Text="{Binding PayAmount, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="Note" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                            <TextBox Style="{StaticResource SetInput}" Text="{Binding PayNote, UpdateSourceTrigger=PropertyChanged}"/>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="💳  Pay" Style="{StaticResource SetSaveBtn}" Background="#E65100" BorderBrush="#BF360C"
+                                        Command="{Binding PayCommand}" Margin="0,0,10,0"/>
+                                <Button Content="🔒 Lock / Unlock" Style="{StaticResource SetClearBtn}"
+                                        Command="{Binding ToggleLockCommand}" CommandParameter="{Binding SelectedSalary}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Border Margin="0,12,0,0" Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
+                                CornerRadius="3" Padding="8,5"
+                                Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828"
+                                       FontFamily="Segoe UI" FontSize="14" TextWrapping="Wrap"/>
+                        </Border>
+                        <Border Margin="0,8,0,12" Background="#E8F5E9" BorderBrush="#A5D6A7" BorderThickness="1"
+                                CornerRadius="3" Padding="8,5"
+                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding StatusMessage}" Foreground="#2E7D32"
+                                       FontFamily="Segoe UI" FontSize="14"/>
+                        </Border>
                         <!-- Period (shared by single + batch) -->
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -117,48 +159,6 @@
                         <Button Content="🏭  Generate Batch Payroll" Style="{StaticResource SetGenBtn}" Margin="0,10,0,0"
                                 Height="36" FontSize="15" Command="{Binding GenerateBatchCommand}"/>
 
-                        <!-- Payment panel (selected salary) -->
-                        <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
-                            <Border Margin="0,16,0,0" Background="#FFF3E0" CornerRadius="3" Padding="8,4">
-                                <TextBlock Text="💳  Record Payment" FontFamily="Segoe UI" FontWeight="Bold"
-                                           FontSize="14" Foreground="#E65100"/>
-                            </Border>
-                            <TextBlock Margin="0,6,0,0" FontFamily="Segoe UI" FontSize="13" Foreground="#333" TextWrapping="Wrap">
-                                <Run Text="{Binding SelectedSalary.StaffName, Mode=OneWay}" FontWeight="Bold"/>
-                                <Run Text=" • "/>
-                                <Run Text="{Binding SelectedSalary.PeriodLabel, Mode=OneWay}"/>
-                                <Run Text=" • Due ₹"/>
-                                <Run Text="{Binding SelectedSalary.AmountDue, Mode=OneWay, StringFormat=N2}" FontWeight="Bold" Foreground="#C62828"/>
-                            </TextBlock>
-
-                            <TextBlock Text="Payment Mode" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                            <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding PayModeOptions}"
-                                      SelectedItem="{Binding PayMode}" DisplayMemberPath="Label"/>
-                            <TextBlock Text="Amount (₹)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                            <TextBox Style="{StaticResource SetInput}" Text="{Binding PayAmount, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="Note" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                            <TextBox Style="{StaticResource SetInput}" Text="{Binding PayNote, UpdateSourceTrigger=PropertyChanged}"/>
-
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button Content="💳  Pay" Style="{StaticResource SetSaveBtn}" Background="#E65100" BorderBrush="#BF360C"
-                                        Command="{Binding PayCommand}" Margin="0,0,10,0"/>
-                                <Button Content="🔒 Lock / Unlock" Style="{StaticResource SetClearBtn}"
-                                        Command="{Binding ToggleLockCommand}" CommandParameter="{Binding SelectedSalary}"/>
-                            </StackPanel>
-                        </StackPanel>
-
-                        <Border Margin="0,12,0,0" Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
-                                CornerRadius="3" Padding="8,5"
-                                Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828"
-                                       FontFamily="Segoe UI" FontSize="14" TextWrapping="Wrap"/>
-                        </Border>
-                        <Border Margin="0,8,0,12" Background="#E8F5E9" BorderBrush="#A5D6A7" BorderThickness="1"
-                                CornerRadius="3" Padding="8,5"
-                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding StatusMessage}" Foreground="#2E7D32"
-                                       FontFamily="Segoe UI" FontSize="14"/>
-                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
@@ -205,7 +205,7 @@
                     <DataGridTextColumn Header="Paid (₹)" Width="90" Binding="{Binding AmountPaid, StringFormat=N2}"/>
                     <DataGridTextColumn Header="Due (₹)" Width="90" Binding="{Binding AmountDue, StringFormat=N2}"/>
                     <DataGridTextColumn Header="Status" Width="100" Binding="{Binding StatusLabel}"/>
-                    <DataGridTemplateColumn Header="Lock" Width="40">
+                    <DataGridTemplateColumn Header="Lock" Width="56">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="🔒" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -213,7 +213,7 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Slip" Width="70">
+                    <DataGridTemplateColumn Header="Slip" Width="96">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Button Content="🖨 Slip" HorizontalAlignment="Center" Style="{StaticResource SetGenBtn}"

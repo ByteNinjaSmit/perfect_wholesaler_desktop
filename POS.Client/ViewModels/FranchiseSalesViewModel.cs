@@ -101,7 +101,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
 
     // ── UI state ──────────────────────────────────────────────────
     [ObservableProperty] private bool    _isPastBillsPanelVisible;
-    [ObservableProperty] private string  _printerStatus     = "Connected";
+    [ObservableProperty] private string  _printerStatus     = Helpers.PrintOutput.StatusText();
     [ObservableProperty] private string  _internetStatus    = "Online";
     [ObservableProperty] private bool    _isTodaySalesLoading;
     [ObservableProperty] private int     _todayBillCount;
@@ -150,11 +150,20 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     {
         try
         {
-            var warehouse = await _franchiseService.GetWarehouseAsync();
-            if (warehouse != null && !string.IsNullOrWhiteSpace(warehouse.Id))
+            // Warehouse lookup is permission-gated (Warehouse > Read). A role without it must
+            // not lose the whole screen — the store list below does not depend on it.
+            try
             {
-                _warehouseId  = warehouse.Id;
-                WarehouseName = string.IsNullOrWhiteSpace(warehouse.Name) ? "Warehouse (Central)" : warehouse.Name;
+                var warehouse = await _franchiseService.GetWarehouseAsync();
+                if (warehouse != null && !string.IsNullOrWhiteSpace(warehouse.Id))
+                {
+                    _warehouseId  = warehouse.Id;
+                    WarehouseName = string.IsNullOrWhiteSpace(warehouse.Name) ? "Warehouse (Central)" : warehouse.Name;
+                }
+            }
+            catch (Exception ex)
+            {
+                SetStatus($"Warehouse could not be loaded: {ex.Message}");
             }
 
             await LoadStoresAsync();
@@ -546,6 +555,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             PurchaseRate       = _currentPurchaseRate,
             // In the franchise context, we now map WholesaleRate directly to the wholesale rate.
             WholesaleRate      = _currentWholesaleRate,
+            RetailRate         = _currentRetailRate,
             ProductName        = _currentProductName,
             Unit               = _currentProductUnit,
             Qty                = EntryQty,
@@ -655,7 +665,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         _currentProductId     = item.ProductId;
         _currentBatchId       = item.BatchId;
         _currentPurchaseRate  = item.PurchaseRate;
-        _currentRetailRate    = item.WholesaleRate;
+        _currentRetailRate    = item.RetailRate > 0 ? item.RetailRate : item.WholesaleRate;
         _currentWholesaleRate = item.WholesaleRate;
         _currentProductName   = item.ProductName;
         _currentProductUnit   = item.Unit;
@@ -1002,8 +1012,8 @@ public partial class FranchiseSalesViewModel : BaseViewModel
                 Rate            = item.TaxableRate,
                 // Store purchase cost = the wholesale rate billed (GST-inclusive sell rate).
                 WholesaleRate   = item.RateWithGst,
-                // Store's customer-facing rate = product retail (carried in WholesaleRate field).
-                RetailRate      = item.WholesaleRate,
+                // Store's customer-facing rate = product retail (NOT the wholesale rate the store pays).
+                RetailRate      = item.RetailRate > 0 ? item.RetailRate : item.WholesaleRate,
                 PurchaseRate    = item.PurchaseRate,
                 Mrp             = item.Mrp,
                 ProductName     = item.ProductName,

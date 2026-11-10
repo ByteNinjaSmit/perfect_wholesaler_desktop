@@ -442,6 +442,10 @@
                         Background="#411A42" Foreground="White"
                         FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold"
                         BorderThickness="0" Cursor="Hand"/>
+                <Button Content="Save PDF" Width="84" Height="30" Margin="0,0,8,0" Click="SavePdf_Click"
+                        Background="#2E7D32" Foreground="White" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold"
+                        BorderThickness="0" Cursor="Hand"
+                        ToolTip="Save this document as a PDF (no printer needed)"/>
                 <Button Content="Close" Width="66" Height="30"
                         Click="Close_Click"
                         Background="#E0E0E0" Foreground="#333"

@@ -548,7 +548,7 @@
                     </DataGridTextColumn>
 
                     <DataGridTextColumn Header="Balance" Width="90"
-                                        Binding="{Binding OpeningBalance, StringFormat='{}{0:0.00}'}">
+                                        Binding="{Binding LedgerBalance, StringFormat='{}{0:0.00}'}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="HorizontalAlignment" Value="Right"/>

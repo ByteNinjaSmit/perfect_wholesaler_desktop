@@ -13,6 +13,7 @@ public partial class StaffListViewModel : BaseViewModel
     private readonly IStaffService _staffService;
     private readonly IStoreService _storeService;
     private readonly IPermissionService _permissions;
+    private readonly IAuthService _authService;
 
     private const int PageSize = 30;
 
@@ -64,8 +65,9 @@ public partial class StaffListViewModel : BaseViewModel
     public bool CanCreate => _permissions.CanCreate(AppModules.Staff);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.Staff);
 
-    public StaffListViewModel(IStaffService staffService, IStoreService storeService, IPermissionService permissions)
+    public StaffListViewModel(IStaffService staffService, IStoreService storeService, IPermissionService permissions, IAuthService authService)
     {
+        _authService = authService;
         _staffService = staffService;
         _storeService = storeService;
         _permissions = permissions;
@@ -95,8 +97,18 @@ public partial class StaffListViewModel : BaseViewModel
         {
             var stores = await _storeService.GetAllAsync();
             Stores.Clear();
-            Stores.Add(new Store { Id = string.Empty, Name = "— Central (no store) —" });
-            foreach (var s in stores) Stores.Add(s);
+            // A store user can only add/edit staff of their own store; only head office
+            // (no store on the user) sees every store plus the Central option.
+            var ownStoreId = _authService.CurrentUser?.StoreId;
+            if (string.IsNullOrEmpty(ownStoreId))
+            {
+                Stores.Add(new Store { Id = string.Empty, Name = "— Central (no store) —" });
+                foreach (var s in stores) Stores.Add(s);
+            }
+            else
+            {
+                foreach (var s in stores.Where(x => x.Id == ownStoreId)) Stores.Add(s);
+            }
             SelectedStore ??= Stores.FirstOrDefault();
         }
         catch { /* store list optional */ }
@@ -223,7 +235,7 @@ public partial class StaffListViewModel : BaseViewModel
         SelectedRole = RoleOptions.FirstOrDefault(o => o.Value == "salesman");
         SelectedFrequency = FrequencyOptions.FirstOrDefault();
         SelectedStatus = StatusOptions.FirstOrDefault();
-        SelectedStore = Stores.FirstOrDefault(s => s.Id == string.Empty);
+        SelectedStore = Stores.FirstOrDefault(s => s.Id == string.Empty) ?? Stores.FirstOrDefault();
         SalaryAmount = 0;
         DailyRate = 0;
         OvertimeAllowed = false;

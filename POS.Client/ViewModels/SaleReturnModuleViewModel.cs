@@ -439,7 +439,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
 
             OriginalSaleId   = sale.Id;
             OriginalBillNo   = sale.BillNo;
-            OriginalBillDate = sale.BillDate.ToLocalTime().ToString("dd/MM/yyyy");
+            OriginalBillDate = sale.BillDate.ToString("dd/MM/yyyy");
             CustomerName     = sale.Customer?.Name    ?? "Walk-in";
             CustomerMobile   = sale.Customer?.Mobile  ?? string.Empty;
             CustomerGstin    = sale.Customer?.Gstin   ?? string.Empty;
@@ -1213,7 +1213,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     {
         FirmName       = "Perfect Wholesaler",
         ReturnNo       = d.ReferenceNumber,
-        ReturnDate     = d.ReturnDate.ToLocalTime(),
+        ReturnDate     = d.ReturnDate,
         OriginalBillNo = d.BillNo > 0 ? d.BillNo.ToString() : (d.OriginalSale?.BillNo.ToString() ?? string.Empty),
         ReturnMode     = d.ReturnMode,
         ReasonCode     = d.ReasonCode,

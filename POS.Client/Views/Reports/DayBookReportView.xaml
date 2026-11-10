@@ -266,7 +266,7 @@
                 </TextBlock>
                 <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
                            FontFamily="{StaticResource AppFont}" FontSize="11" Foreground="#7A8699"
-                           Text="Sales Profit − Expenses + Other Income · net of GST · net of returns"/>
+                           Text="Sales Profit − Expenses − Staff Salary + Other Income · net of GST · net of returns"/>
             </DockPanel>
         </Border>
     </Grid>

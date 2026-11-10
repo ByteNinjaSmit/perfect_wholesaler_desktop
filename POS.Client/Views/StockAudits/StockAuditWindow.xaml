@@ -1,0 +1,88 @@
+<Window x:Class="POS.Client.Views.StockAudits.StockAuditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="New Stock Audit" Height="720" Width="1080"
+        WindowStartupLocation="CenterOwner" Background="#F5F6F8" FontFamily="Segoe UI">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#1565C0" Padding="16,12">
+            <TextBlock Text="🧾  New Stock Audit — count the shelf, enter what you find" Foreground="White" FontSize="16" FontWeight="Bold"/>
+        </Border>
+
+        <Border Grid.Row="1" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Padding="16,10">
+            <WrapPanel Orientation="Horizontal">
+                <TextBlock Text="Location:" Style="{StaticResource OpsLbl}"/>
+                <ComboBox x:Name="LocationCombo" Style="{StaticResource OpsCmb}" Width="250" DisplayMemberPath="Display" Margin="0,0,10,0"/>
+                <Button x:Name="LoadBtn" Content="📋 Load Stock Sheet" Style="{StaticResource OpsBtnLight}" Margin="0,0,20,0" Click="Load_Click"/>
+                <TextBlock Text="Find:" Style="{StaticResource OpsLbl}"/>
+                <TextBox x:Name="FilterBox" Style="{StaticResource OpsInp}" Width="200" Margin="0,0,10,0"
+                         ToolTip="Filter the sheet by product name or barcode" TextChanged="FilterBox_TextChanged"/>
+                <Button Content="Fill blanks = system" Style="{StaticResource OpsBtn}" Margin="0,0,8,0"
+                        ToolTip="Mark every product you have not counted as matching system stock" Click="FillBlanks_Click"/>
+                <Button Content="Clear counts" Style="{StaticResource OpsBtnGrey}" Click="ClearCounts_Click"/>
+            </WrapPanel>
+        </Border>
+
+        <DataGrid Grid.Row="2" x:Name="SheetGrid" Style="{StaticResource OpsGrid}" IsReadOnly="False" Margin="16,12,16,0"
+                  SelectionUnit="FullRow" CellEditEnding="SheetGrid_CellEditEnding">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Product" Binding="{Binding Name}" IsReadOnly="True" Width="*" ElementStyle="{StaticResource OpsCell}"/>
+                <DataGridTextColumn Header="Barcode" Binding="{Binding Barcode}" IsReadOnly="True" Width="130" ElementStyle="{StaticResource OpsCell}"/>
+                <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" IsReadOnly="True" Width="60" ElementStyle="{StaticResource OpsCell}"/>
+                <DataGridTextColumn Header="System Qty" Binding="{Binding SystemQty, StringFormat={}{0:0.##}}" IsReadOnly="True" Width="100"
+                                    ElementStyle="{StaticResource OpsRightCell}"/>
+                <DataGridTextColumn Header="Counted Qty ✎" Binding="{Binding CountedQty, UpdateSourceTrigger=LostFocus, TargetNullValue='', StringFormat={}{0:0.##}}" Width="120">
+                    <DataGridTextColumn.CellStyle>
+                        <Style TargetType="DataGridCell">
+                            <Setter Property="Background" Value="#FFF9E1"/>
+                        </Style>
+                    </DataGridTextColumn.CellStyle>
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource OpsRightCell}"/>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Variance" Binding="{Binding VarianceText}" IsReadOnly="True" Width="90">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource OpsRightCell}">
+                            <Setter Property="Foreground" Value="{Binding VarianceColor}"/>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Value ₹" Binding="{Binding VarianceValueText}" IsReadOnly="True" Width="100">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource OpsRightCell}">
+                            <Setter Property="Foreground" Value="{Binding VarianceColor}"/>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Border Grid.Row="3" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="16,8">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock x:Name="TotalsText" FontSize="13" VerticalAlignment="Center"/>
+                <CheckBox Grid.Column="1" x:Name="ApplyCheck" IsChecked="True" VerticalAlignment="Center" FontSize="13"
+                          Content="Correct system stock to match the count"/>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="4" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" Padding="16,12">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Notes:" Style="{StaticResource OpsLbl}"/>
+                    <TextBox x:Name="NotesBox" Style="{StaticResource OpsInp}" Width="380" MaxLength="500"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="Cancel" Style="{StaticResource OpsBtnGrey}" Height="34" Margin="0,0,10,0" Click="Cancel_Click"/>
+                    <Button x:Name="SaveBtn" Content="Save Audit" Style="{StaticResource OpsBtnGreen}" Height="34" Click="Save_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

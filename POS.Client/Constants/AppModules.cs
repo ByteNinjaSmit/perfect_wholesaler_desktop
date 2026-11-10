@@ -34,6 +34,9 @@ public static class AppModules
     public const string StaffIncentive  = "staff_incentive";
     public const string DeadStock       = "dead_stock";
     public const string OtherIncome     = "other_income";
+    public const string InventoryLoss   = "inventory_loss";
+    public const string StockAudit      = "stock_audit";
+    public const string BranchRequests  = "branch_requests";
 }
 
 /// <summary>CRUD actions checked against a module permission.</summary>

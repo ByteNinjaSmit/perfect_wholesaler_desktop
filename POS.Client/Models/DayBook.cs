@@ -36,6 +36,7 @@ public class DayBookProfit
 {
     [JsonPropertyName("grossProfit")] public decimal GrossProfit { get; set; }
     [JsonPropertyName("expenses")] public decimal Expenses { get; set; }
+    [JsonPropertyName("salaryPaid")] public decimal SalaryPaid { get; set; }
     [JsonPropertyName("otherIncome")] public decimal OtherIncome { get; set; }
     [JsonPropertyName("netProfit")] public decimal NetProfit { get; set; }
 }

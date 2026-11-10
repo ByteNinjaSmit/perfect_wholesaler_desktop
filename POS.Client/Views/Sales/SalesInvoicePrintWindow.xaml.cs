@@ -10,6 +10,8 @@ public partial class SalesInvoicePrintWindow : Window
 {
     private readonly SalesPrintData _data;
     private readonly bool           _autoPrint;
+    private readonly FrameworkElement _printRoot;
+    private readonly PrintPaper     _paper;
 
     public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false)
     {
@@ -21,6 +23,24 @@ public partial class SalesInvoicePrintWindow : Window
             data.SignatureUrl = PrintBranding.ResolveSignature(data.FirmName);
         DataContext = data;
 
+        // Layout follows Settings > Business > Print Templates > Sale Invoice.
+        if (PrintTemplateSettings.IsA5(PrintTemplateSettings.SaleInvoice))
+        {
+            var doc = new SaleInvoiceA5Document();
+            AltHost.Child = doc;
+            AltHost.Visibility = Visibility.Visible;
+            DefaultHost.Visibility = Visibility.Collapsed;
+            Width = 610; Height = 880;
+            Title = "Print Preview — Sale Invoice (A5)";
+            _printRoot = doc.Root;
+            _paper = PrintPaper.A5;
+        }
+        else
+        {
+            _printRoot = PrintRoot;
+            _paper = PrintPaper.Thermal80;   // 80 mm roll: height = actual content
+        }
+
         // Save + Print (F3): open the printer dialog automatically once laid out.
         if (autoPrint)
             Loaded += (_, _) => Dispatcher.BeginInvoke(
@@ -30,27 +50,22 @@ public partial class SalesInvoicePrintWindow : Window
 
     private void Print_Click(object sender, RoutedEventArgs e) => ShowPrintDialog();
 
+    private PrintJob BuildJob() => new()
+    {
+        Title    = $"Sale Invoice - {_data.BillNo}",
+        FileStem = $"SaleInvoice-{_data.BillNo}",
+        Paper    = _paper,
+        Root     = _printRoot,
+    };
+
     private void ShowPrintDialog()
     {
-        var dlg = new PrintDialog();
-        if (dlg.ShowDialog() != true)
-        {
-            // User cancelled the printer dialog — close only on auto-print flow.
-            if (_autoPrint) Close();
-            return;
-        }
-
-        try
-        {
-            // 80mm wide thermal: 302 WPF units (80 mm at 96 DPI). Height = actual content.
-            dlg.PrintTicket.PageMediaSize   = new PageMediaSize(302, PrintRoot.ActualHeight);
-            dlg.PrintTicket.PageOrientation = PageOrientation.Portrait;
-        }
-        catch { }
-
-        dlg.PrintVisual(PrintRoot, $"Sale Invoice - {_data.BillNo}");
-        Close();
+        var result = PrintOutput.Print(BuildJob());
+        // Close once the document left the app; on cancel keep the preview (auto-print flow closes).
+        if (result.Done || _autoPrint) Close();
     }
+
+    private void SavePdf_Click(object sender, RoutedEventArgs e) => PrintOutput.SavePdf(BuildJob());
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }

@@ -99,25 +99,44 @@ public partial class PaymentSplitDialog : Window
         var (lastCashId, lastBankId) = DepositAccountPreferenceStore.Get(_storeId);
 
         CashAccountCombo.ItemsSource = cashAccounts;
-        SelectAccountOrFirst(CashAccountCombo, cashAccounts, lastCashId);
+        SelectAccountOrFirst(CashAccountCombo, cashAccounts, lastCashId, _storeId);
 
         BankAccountCombo.ItemsSource = bankAccounts;
-        SelectAccountOrFirst(BankAccountCombo, bankAccounts, lastBankId);
+        SelectAccountOrFirst(BankAccountCombo, bankAccounts, lastBankId, _storeId);
     }
 
     /// <summary>
     /// Select the account matching <paramref name="preferredId"/> if it is still
     /// in the list, otherwise the first account (nothing when the list is empty).
     /// </summary>
-    private static void SelectAccountOrFirst(ComboBox combo, List<Account> accounts, string? preferredId)
+    private static void SelectAccountOrFirst(ComboBox combo, List<Account> accounts, string? preferredId, string? storeId = null)
     {
         if (accounts.Count == 0) { combo.SelectedIndex = -1; return; }
 
+        // A remembered account is only honoured while it is still valid for this scope:
+        // central / warehouse bills (no store) must not default to a store's own drawer,
+        // and a store must not default to another store's drawer. Head-office accounts
+        // (no store) are valid everywhere.
+        bool InScope(Account a) => string.IsNullOrWhiteSpace(storeId)
+            ? string.IsNullOrEmpty(a.ScopeStoreId)
+            : string.IsNullOrEmpty(a.ScopeStoreId) || a.ScopeStoreId == storeId;
+
         var match = string.IsNullOrWhiteSpace(preferredId)
             ? null
-            : accounts.FirstOrDefault(a => a.Id == preferredId);
+            : accounts.FirstOrDefault(a => a.Id == preferredId && InScope(a));
 
-        combo.SelectedItem = match ?? accounts[0];
+        // No memory yet: prefer the account that belongs to THIS store (its own drawer / UPI)
+        // over whichever account sorts first (often a head-office account).
+        var storeOwn = string.IsNullOrWhiteSpace(storeId)
+            ? null
+            : accounts.FirstOrDefault(a => a.ScopeStoreId == storeId);
+
+        // Central / warehouse scope with no memory: prefer a head-office account.
+        var headOffice = string.IsNullOrWhiteSpace(storeId)
+            ? accounts.FirstOrDefault(a => string.IsNullOrEmpty(a.ScopeStoreId))
+            : null;
+
+        combo.SelectedItem = match ?? storeOwn ?? headOffice ?? accounts[0];
     }
 
     private void UpdateTotals()
@@ -140,47 +159,50 @@ public partial class PaymentSplitDialog : Window
 
     private void Amount_TextChanged(object sender, TextChangedEventArgs e)
     {
-        // Validation: cash + UPI + credit can never exceed the bill total. Cap the box
-        // being edited at (grandTotal − the sum of the other two tenders).
+        // The three tenders always add up to the bill total. Whichever box is edited is
+        // capped at the bill total; the other tenders are rebalanced automatically so
+        // the amount typed is never silently reset (B-10):
+        //   - edit Cash or UPI  -> the other paid tender shrinks if needed, Credit = remainder
+        //   - edit Credit       -> Cash (then UPI) shrinks to make room
         if (!_suppressUpdate && sender is TextBox tb)
         {
-            decimal typed      = ParseDecimal(tb.Text);
-            decimal otherTwo   = SumExcept(tb);
-            decimal maxAllowed = Math.Max(0m, _grandTotal - otherTwo);
-
-            if (typed > maxAllowed)
+            _suppressUpdate = true;
+            try
             {
-                _suppressUpdate = true;
-                tb.Text = maxAllowed.ToString("F2");
-                tb.CaretIndex = tb.Text.Length;
-                _suppressUpdate = false;
-            }
+                decimal typed = Math.Min(Math.Max(0m, ParseDecimal(tb.Text)), _grandTotal);
+                if (typed != ParseDecimal(tb.Text))
+                {
+                    tb.Text = typed.ToString("F2");
+                    tb.CaretIndex = tb.Text.Length;
+                }
 
-            // Editing a paid tender (cash/UPI) pushes the unpaid remainder onto Credit,
-            // so the customer's outstanding balance stays consistent automatically.
-            if (!ReferenceEquals(tb, CreditAmountBox))
-            {
                 decimal cash   = ParseDecimal(CashAmountBox?.Text);
                 decimal bank   = ParseDecimal(BankAmountBox?.Text);
-                decimal credit = Math.Max(0m, _grandTotal - cash - bank);
+                decimal credit = ParseDecimal(CreditAmountBox?.Text);
 
-                _suppressUpdate = true;
-                CreditAmountBox.Text = credit.ToString("F2");
-                _suppressUpdate = false;
+                if (ReferenceEquals(tb, CreditAmountBox))
+                {
+                    decimal room = _grandTotal - typed;
+                    if (cash + bank > room)
+                    {
+                        cash = Math.Max(0m, Math.Min(cash, room - bank));
+                        bank = Math.Max(0m, Math.Min(bank, room - cash));
+                    }
+                    CashAmountBox!.Text = cash.ToString("F2");
+                    BankAmountBox!.Text = bank.ToString("F2");
+                }
+                else
+                {
+                    if (ReferenceEquals(tb, CashAmountBox)) { cash = typed; bank = Math.Min(bank, _grandTotal - cash); BankAmountBox!.Text = bank.ToString("F2"); }
+                    else                                    { bank = typed; cash = Math.Min(cash, _grandTotal - bank); CashAmountBox!.Text = cash.ToString("F2"); }
+                    // Unpaid remainder lands on Credit so the customer's due stays consistent.
+                    CreditAmountBox!.Text = Math.Max(0m, _grandTotal - cash - bank).ToString("F2");
+                }
             }
+            finally { _suppressUpdate = false; }
         }
 
         UpdateTotals();
-    }
-
-    /// <summary>Sum of the two tender boxes other than the one being edited.</summary>
-    private decimal SumExcept(TextBox edited)
-    {
-        decimal sum = 0m;
-        if (!ReferenceEquals(edited, CashAmountBox))   sum += ParseDecimal(CashAmountBox?.Text);
-        if (!ReferenceEquals(edited, BankAmountBox))   sum += ParseDecimal(BankAmountBox?.Text);
-        if (!ReferenceEquals(edited, CreditAmountBox)) sum += ParseDecimal(CreditAmountBox?.Text);
-        return sum;
     }
 
     private void AmountBox_GotFocus(object sender, RoutedEventArgs e)

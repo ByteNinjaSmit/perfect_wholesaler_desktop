@@ -87,7 +87,7 @@ public partial class PurchaseViewModel : BaseViewModel
     [ObservableProperty] private PurchaseInvoiceItem? _selectedInvoiceItem;
 
     // ── UI state ──────────────────────────────────────────────────
-    [ObservableProperty] private string _printerStatus  = "Connected";
+    [ObservableProperty] private string _printerStatus  = Helpers.PrintOutput.StatusText();
     [ObservableProperty] private string _pendingPayment = "0.00";
 
     // ── Loaded-for-view state ─────────────────────────────────────

@@ -283,6 +283,24 @@
                     </MenuItem>
                 </Menu>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"
+                      Visibility="{Binding CanBusinessOps, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <MenuItem Header="Business Ops" Style="{StaticResource SpeedTopMenuItemStyle}">
+                        <MenuItem Header="📨  Branch Requests" FontWeight="Bold"
+                                  Command="{Binding NavigateToBranchRequestsCommand}"
+                                  Visibility="{Binding CanBranchRequests, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🧾  Stock Audit" FontWeight="Bold"
+                                  Command="{Binding NavigateToStockAuditCommand}"
+                                  Visibility="{Binding CanStockAudit, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="📉  Inventory Loss" FontWeight="Bold"
+                                  Command="{Binding NavigateToInventoryLossCommand}"
+                                  Visibility="{Binding CanInventoryLoss, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="💰  Other Income" FontWeight="Bold"
+                                  Command="{Binding NavigateToOtherIncomeCommand}"
+                                  Visibility="{Binding CanOtherIncome, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    </MenuItem>
+                </Menu>
+                <Menu Style="{StaticResource SpeedNavMenuStyle}"
                       Visibility="{Binding CanReportsMenu, Converter={StaticResource BoolToVisibilityConverter}}">
                     <MenuItem Header="Reports" Style="{StaticResource SpeedTopMenuItemStyle}">
                         <MenuItem Header="📓  Day Book" FontWeight="Bold"
@@ -373,7 +391,7 @@
                 BorderThickness="0,1,0,0">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left"
-                           Text="Sale Bill=>Alt+1 | Purchase Bill=>Alt+2 | Receipt=>Alt+3 | Item Add/List=>F9 | Account Add/List=>F10 | Save=>F2"
+                           Text="Sale Bill=>Alt+1 | Purchase Bill=>Alt+2 | Dues &amp; Receipts=>Alt+3 | Stock=>F9 | Reports=>F10 | Save=>F2"
                            Foreground="{StaticResource SpeedStatusTextBrush}"
                            FontSize="11" FontFamily="Segoe UI"
                            VerticalAlignment="Center" Margin="6,0"/>

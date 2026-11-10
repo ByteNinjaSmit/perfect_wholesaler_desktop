@@ -55,6 +55,12 @@ public class FranchiseSalesService : IFranchiseSalesService
         return await ReadResponseAsync(resp);
     }
 
+    public async Task<ApiResponse<FranchiseSaleCreateResult>> SettleAsync(string id, SettleSaleRequest request)
+    {
+        var resp = await _http.PostAsJsonAsync($"franchise-sales/{Uri.EscapeDataString(id)}/settle", request, WriteOpts);
+        return await ReadResponseAsync(resp);
+    }
+
     public async Task<string> GetNextBillNoAsync()
     {
         var resp = await _http.GetFromJsonAsync<ApiResponse<string>>("franchise-sales/next-billno");

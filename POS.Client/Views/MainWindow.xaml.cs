@@ -9,13 +9,17 @@ using POS.Client.Views.Dashboard;
 using POS.Client.Views.DeadStock;
 using POS.Client.Views.Expenses;
 using POS.Client.Views.FranchiseSales;
+using POS.Client.Views.BranchRequests;
 using POS.Client.Views.Inventory;
+using POS.Client.Views.InventoryLoss;
+using POS.Client.Views.OtherIncome;
 using POS.Client.Views.Parties;
 using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
 using POS.Client.Views.Settings;
 using POS.Client.Views.Staff;
+using POS.Client.Views.StockAudits;
 using POS.Client.Views.Transfers;
 
 namespace POS.Client.Views;
@@ -39,6 +43,10 @@ public partial class MainWindow : Window
             ["SaleReturn"]     = AppModules.Returns,
             ["Inventory"]      = AppModules.Inventory,
             ["DeadStock"]      = AppModules.DeadStock,
+            ["OtherIncome"]    = AppModules.OtherIncome,
+            ["InventoryLoss"]  = AppModules.InventoryLoss,
+            ["StockAudit"]     = AppModules.StockAudit,
+            ["BranchRequests"] = AppModules.BranchRequests,
             ["Expenses"]       = AppModules.Expenses,
             ["TransferStock"]  = AppModules.Transfers,
             ["Products"]       = AppModules.Products,
@@ -143,6 +151,10 @@ public partial class MainWindow : Window
             "SaleReturn" => _serviceProvider.GetService(typeof(SaleReturnView)),
             "Inventory" => _serviceProvider.GetService(typeof(InventoryView)),
             "DeadStock" => _serviceProvider.GetService(typeof(DeadStockView)),
+            "OtherIncome"    => _serviceProvider.GetService(typeof(OtherIncomeView)),
+            "InventoryLoss"  => _serviceProvider.GetService(typeof(InventoryLossView)),
+            "StockAudit"     => _serviceProvider.GetService(typeof(StockAuditView)),
+            "BranchRequests" => _serviceProvider.GetService(typeof(BranchRequestView)),
             "Expenses"  => _serviceProvider.GetService(typeof(ExpenseView)),
             "SalesReport"     => _serviceProvider.GetService(typeof(Reports.SalesReportView)),
             "PurchaseReport"  => _serviceProvider.GetService(typeof(Reports.PurchaseReportView)),
@@ -208,7 +220,15 @@ public partial class MainWindow : Window
                         && MainContent.Content is not SaleReturnView
                         && MainContent.Content is not ProductView
                         && MainContent.Content is not PartyView
-                        && MainContent.Content is not TransferStockView)
+                        && MainContent.Content is not TransferStockView
+                        && MainContent.Content is not StaffListView
+                        && MainContent.Content is not StaffAttendanceView
+                        && MainContent.Content is not StaffIncentiveView
+                        && MainContent.Content is not BusinessSettingsView
+                        && MainContent.Content is not WarehouseSettingsView
+                        && MainContent.Content is not StoreSettingsView
+                        && MainContent.Content is not UserSettingsView
+                        && MainContent.Content is not RoleSettingsView)
                     {
                         _navigationService.NavigateTo("Sales");
                         e.Handled = true;
@@ -220,6 +240,20 @@ public partial class MainWindow : Window
                     break;
                 case Key.F10:
                     _navigationService.NavigateTo("Reports");
+                    e.Handled = true;
+                    break;
+                // Status-bar hints: Alt+1 Sale Bill, Alt+2 Purchase Bill, Alt+3 Dues & Receipts
+                // (Sales List - open a credit bill - Settlement tab). Navigation is RBAC-guarded.
+                case Key.System when e.SystemKey == Key.D1:
+                    _navigationService.NavigateTo("Sales");
+                    e.Handled = true;
+                    break;
+                case Key.System when e.SystemKey == Key.D2:
+                    _navigationService.NavigateTo("Purchase");
+                    e.Handled = true;
+                    break;
+                case Key.System when e.SystemKey == Key.D3:
+                    _navigationService.NavigateTo("SalesReport");
                     e.Handled = true;
                     break;
                 case Key.System when e.SystemKey == Key.F4:

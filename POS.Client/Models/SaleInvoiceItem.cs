@@ -14,6 +14,7 @@ public partial class SaleInvoiceItem : ObservableObject
     [ObservableProperty] private decimal _availableQty;
     [ObservableProperty] private decimal _purchaseRate;    // batch cost (for profit display)
     [ObservableProperty] private decimal _wholesaleRate;   // batch wholesale snapshot
+    [ObservableProperty] private decimal _retailRate;      // customer-facing rate carried to the buying store (franchise sale)
     [ObservableProperty] private decimal _mrp;
     [ObservableProperty] private decimal _discountPercent;     // extra sale discount % (user entered)
     [ObservableProperty] private decimal _discountAmount;      // extra sale discount amount

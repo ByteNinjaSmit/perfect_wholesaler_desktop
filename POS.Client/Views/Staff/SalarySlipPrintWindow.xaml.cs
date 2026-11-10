@@ -2,6 +2,7 @@ using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using POS.Client.Helpers;
 using POS.Client.Models;
 
 namespace POS.Client.Views.Staff;
@@ -28,29 +29,18 @@ public partial class SalarySlipPrintWindow : Window
     private void Print_Click(object sender, RoutedEventArgs e) => DoPrint();
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
+    private PrintJob BuildJob() => new()
+    {
+        Title    = $"Salary Slip - {_data.StaffName} - {_data.PeriodLabel}",
+        FileStem = $"SalarySlip-{_data.StaffName}-{_data.PeriodLabel}",
+        Paper    = PrintPaper.A4,
+        Root     = PrintRoot,
+    };
+
     private void DoPrint()
     {
-        var dlg = new PrintDialog();
-        if (dlg.ShowDialog() != true) return;
-        try
-        {
-            dlg.PrintTicket.PageMediaSize = new PageMediaSize(PageMediaSizeName.ISOA4);
-            dlg.PrintTicket.PageOrientation = PageOrientation.Portrait;
-        }
-        catch { }
-
-        // Scale the slip to the printable area width so nothing clips on A4.
-        var area = dlg.PrintableAreaWidth;
-        var original = PrintRoot.LayoutTransform;
-        if (area > 0 && PrintRoot.ActualWidth > 0)
-        {
-            var scale = Math.Min(1.0, area / PrintRoot.ActualWidth);
-            if (scale < 1.0) PrintRoot.LayoutTransform = new System.Windows.Media.ScaleTransform(scale, scale);
-        }
-
-        PrintRoot.UpdateLayout();
-        dlg.PrintVisual(PrintRoot, $"Salary Slip - {_data.StaffName} - {_data.PeriodLabel}");
-        PrintRoot.LayoutTransform = original;
-        Close();
+        if (PrintOutput.Print(BuildJob()).Done) Close();
     }
+
+    private void SavePdf_Click(object sender, RoutedEventArgs e) => PrintOutput.SavePdf(BuildJob());
 }

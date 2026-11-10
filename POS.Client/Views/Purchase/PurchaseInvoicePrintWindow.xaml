@@ -13,7 +13,11 @@
             <RowDefinition Height="46"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <ScrollViewer x:Name="AltScroll" Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed" Padding="0,12,0,12">
+            <Border x:Name="AltHost" HorizontalAlignment="Center"/>
+        </ScrollViewer>
+
+        <Border x:Name="DefaultHost" Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center">
             <Border x:Name="PrintRoot"
                     Width="559" Height="794"
                     Background="White"
@@ -61,7 +65,7 @@
                             <Rectangle Grid.Row="0" VerticalAlignment="Bottom" Height="1" Fill="Black"/>
 
                             <!-- 1 Bill Info -->
-                            <Grid Background="Transparent" Margin="0,0,0,3">
+                            <Grid Grid.Row="1" Background="Transparent" Margin="0,3,0,3">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="*"/>
@@ -259,6 +263,10 @@
                         Background="#411A42" Foreground="White"
                         FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
                         BorderThickness="0" Cursor="Hand"/>
+                <Button Content="Save PDF" Width="84" Height="30" Margin="0,0,8,0" Click="SavePdf_Click"
+                        Background="#2E7D32" Foreground="White" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
+                        BorderThickness="0" Cursor="Hand"
+                        ToolTip="Save this document as a PDF (no printer needed)"/>
                 <Button Content="Close" Width="68" Height="30"
                         Click="Close_Click"
                         Background="#E0E0E0" Foreground="#333"

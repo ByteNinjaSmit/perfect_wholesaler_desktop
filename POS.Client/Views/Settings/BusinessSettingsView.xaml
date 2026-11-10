@@ -110,7 +110,9 @@
 
                 <!-- Print templates -->
                 <TextBlock Text="Print Templates" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold"
-                           Foreground="#1C3A5C" Margin="0,18,0,8"/>
+                           Foreground="#1C3A5C" Margin="0,18,0,4"/>
+                <TextBlock Text="Applied on this desktop app to Sale Invoice, Purchase, Sale Return and Purchase Return (thermal 80 mm or A5; the KOT template prints as A5). Sale Estimate has no desktop print."
+                           FontFamily="Segoe UI" FontSize="11" Foreground="#B26A00" TextWrapping="Wrap" Margin="0,0,0,8" MaxWidth="560" HorizontalAlignment="Left"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="130"/>
@@ -142,6 +144,42 @@
                     <TextBlock Grid.Row="4" Grid.Column="0" Text="Purchase Return" Style="{StaticResource SetLbl}"/>
                     <ComboBox  Grid.Row="4" Grid.Column="1" Style="{StaticResource SetCombo}"
                                ItemsSource="{Binding TemplateOptions}" SelectedItem="{Binding PurchaseReturnTemplate}"/>
+                </Grid>
+
+                <!-- Printer & PDF (per PC) -->
+                <TextBlock Text="Printer &amp; PDF (this PC)" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold"
+                           Foreground="#1C3A5C" Margin="0,18,0,4"/>
+                <TextBlock Text="Bills print to the chosen printer. With no printer installed (or 'Always save as PDF' ticked) they are saved as PDF files instead. Applies to this computer only."
+                           FontFamily="Segoe UI" FontSize="11" Foreground="#777" TextWrapping="Wrap" Margin="0,0,0,8" MaxWidth="560" HorizontalAlignment="Left"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="130"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="130"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="10"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="10"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Printer" Style="{StaticResource SetLbl}"/>
+                    <ComboBox  Grid.Row="0" Grid.Column="1" Style="{StaticResource SetCombo}" AutomationProperties.Name="Printer"
+                               ItemsSource="{Binding PrinterOptions}" SelectedItem="{Binding SelectedPrinter}"/>
+                    <CheckBox  Grid.Row="0" Grid.Column="3" Grid.ColumnSpan="2" Content="Always save as PDF (never open the printer dialog)"
+                               FontFamily="Segoe UI" FontSize="13" VerticalAlignment="Center"
+                               IsChecked="{Binding AlwaysSavePdf}"/>
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="PDF folder" Style="{StaticResource SetLbl}"/>
+                    <TextBox   Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="4" Style="{StaticResource SetInput}" AutomationProperties.Name="PDF folder"
+                               Text="{Binding PdfFolder, UpdateSourceTrigger=PropertyChanged}"/>
+                    <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5" Orientation="Horizontal">
+                        <Button Content="Save" Style="{StaticResource SetGenBtn}" Command="{Binding SavePrinterSettingsCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Test print" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Open PDF folder" Style="{StaticResource SetGenBtn}" Command="{Binding OpenPdfFolderCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Refresh printers" Style="{StaticResource SetGenBtn}" Command="{Binding RefreshPrintersCommand}" Margin="0,0,12,0"/>
+                        <TextBlock Text="{Binding PrinterInfo}" FontFamily="Segoe UI" FontSize="12" Foreground="#555" VerticalAlignment="Center"/>
+                    </StackPanel>
                 </Grid>
 
                 <!-- Authorised Signatory -->

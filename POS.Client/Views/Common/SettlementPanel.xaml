@@ -1,0 +1,124 @@
+<UserControl x:Class="POS.Client.Views.Common.SettlementPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Receive-payment form shared by the Sale viewer (credit sale) and the Franchise
+         receive-payment window. DataContext = SaleSettlementViewModel. -->
+    <UserControl.Resources>
+        <Style x:Key="Lbl" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#666"/><Setter Property="Margin" Value="0,0,0,1"/>
+        </Style>
+        <Style x:Key="TotLbl" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#444"/><Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,1"/>
+        </Style>
+    </UserControl.Resources>
+            <StackPanel MaxWidth="560" HorizontalAlignment="Left">
+
+                <!-- Outstanding summary -->
+                <Border Background="#FFF7E6" BorderBrush="#E8C46B" BorderThickness="1" CornerRadius="3" Padding="14,10" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="Outstanding on this bill" Style="{StaticResource Lbl}"/>
+                            <TextBlock FontFamily="Segoe UI" FontSize="24" FontWeight="Bold" Foreground="#B26A00">
+                                <Run Text="Rs. "/><Run Text="{Binding AmountDue, StringFormat=N2, Mode=OneWay}"/>
+                            </TextBlock>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                            <TextBlock Style="{StaticResource TotLbl}">
+                                <Run Text="Bill Total: Rs. "/><Run Text="{Binding BillTotal, StringFormat=N2, Mode=OneWay}"/>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource TotLbl}">
+                                <Run Text="Already Paid: Rs. "/><Run Text="{Binding PaidAmount, StringFormat=N2, Mode=OneWay}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Receive form -->
+                <Border Background="White" BorderBrush="#B7CFE6" BorderThickness="1" CornerRadius="3" Padding="14,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,4">
+                            <TextBlock Text="Receive Payment Into" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                            <Button Content="＋ Add Split" HorizontalAlignment="Right" Height="26" Padding="10,0"
+                                    Command="{Binding AddLegCommand}"
+                                    Background="#E8F0FA" Foreground="#2D5A7E" BorderBrush="#B7CFE6" BorderThickness="1"
+                                    Cursor="Hand" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold"/>
+                        </Grid>
+
+                        <!-- One row per payment leg (account + amount). -->
+                        <ItemsControl ItemsSource="{Binding Legs}" Margin="0,2,0,6">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="6"/>
+                                            <ColumnDefinition Width="32"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Grid.Column="0" Height="30" FontFamily="Segoe UI" FontSize="13"
+                                                  ItemsSource="{Binding DataContext.Accounts, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                  SelectedItem="{Binding Account}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding TypeLabel}" FontWeight="Bold" Foreground="#2D5A7E" Width="70"/>
+                                                        <TextBlock Text="{Binding DisplayName}"/>
+                                                        <TextBlock Text="  ·  Bal: " Foreground="#888"/>
+                                                        <TextBlock Text="{Binding CurrentBalance, StringFormat=N2}" Foreground="#888"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBox Grid.Column="2" Height="30" FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold"
+                                                 VerticalContentAlignment="Center" Padding="8,0" TextAlignment="Right"
+                                                 Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged, StringFormat=N2}"/>
+                                        <Button Grid.Column="4" Height="30" Content="✕" ToolTip="Remove split"
+                                                Command="{Binding DataContext.RemoveLegCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                Background="#FBE9E7" Foreground="#C0392B" BorderThickness="0" Cursor="Hand"
+                                                FontFamily="Segoe UI" FontSize="13" FontWeight="Bold"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Running total vs due -->
+                        <Border Background="#F2F8FF" BorderBrush="#B7CFE6" BorderThickness="1" CornerRadius="3" Padding="10,6" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Total Entered" Style="{StaticResource Lbl}"/>
+                                    <TextBlock FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="#1E8E4E">
+                                        <Run Text="Rs. "/><Run Text="{Binding TotalEntered, StringFormat=N2, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                    <TextBlock Text="Remaining" Style="{StaticResource Lbl}" HorizontalAlignment="Right"/>
+                                    <TextBlock FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="#B26A00" HorizontalAlignment="Right">
+                                        <Run Text="Rs. "/><Run Text="{Binding Remaining, StringFormat=N2, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Text="Note (optional)" Style="{StaticResource Lbl}"/>
+                        <TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="30" Margin="0,2,0,12" FontFamily="Segoe UI" FontSize="13"
+                                 VerticalContentAlignment="Center" Padding="8,0"/>
+
+                        <Button Content="✔  Receive &amp; Save" Height="38" HorizontalAlignment="Stretch"
+                                Command="{Binding ReceiveCommand}"
+                                Background="#1E8E4E" Foreground="White" BorderThickness="0" Cursor="Hand"
+                                FontFamily="Segoe UI" FontSize="14" FontWeight="Bold"/>
+
+                        <TextBlock Text="{Binding StatusMessage}" Foreground="#2D5A7E" FontFamily="Segoe UI" FontSize="12"
+                                   Margin="0,8,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+</UserControl>

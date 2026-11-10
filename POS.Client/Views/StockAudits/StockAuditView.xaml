@@ -1,0 +1,63 @@
+<UserControl x:Class="POS.Client.Views.StockAudits.StockAuditView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
+             Background="#F5F6F8">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <common:OpsTitleBar Grid.Row="0" Icon="🧾" Title="Stock Audit"/>
+
+        <Border Grid.Row="1" Background="White" BorderBrush="#D5D5D5" BorderThickness="1" Padding="12,10">
+            <WrapPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0"
+                            Visibility="{Binding IsSuperAdmin, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="Store:" Style="{StaticResource OpsLbl}"/>
+                    <ComboBox Style="{StaticResource OpsCmb}" Width="200" ItemsSource="{Binding Stores}"
+                              SelectedItem="{Binding SelectedStore}" DisplayMemberPath="Name"/>
+                </StackPanel>
+                <Button Content="↻ Refresh" Style="{StaticResource OpsBtnLight}" Margin="0,0,8,0" Command="{Binding RefreshCommand}"/>
+                <Button Content="🔍 View" Style="{StaticResource OpsBtn}" Margin="0,0,8,0" Command="{Binding ViewAuditCommand}"/>
+                <Button Content="➕ New Audit" Style="{StaticResource OpsBtnGreen}" Command="{Binding NewAuditCommand}"
+                        Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibilityConverter}}"/>
+            </WrapPanel>
+        </Border>
+
+        <Border Grid.Row="2" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0">
+            <Grid>
+                <DataGrid Style="{StaticResource OpsGrid}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                          MouseDoubleClick="Grid_DoubleClick">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Date" Binding="{Binding DateDisplay}" Width="110" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Ref" Binding="{Binding RefNo}" Width="170" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Location" Binding="{Binding LocationName}" Width="*" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="System Qty" Binding="{Binding TotalSystemQty, StringFormat={}{0:0.##}}" Width="100" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTextColumn Header="Counted" Binding="{Binding TotalCountedQty, StringFormat={}{0:0.##}}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTextColumn Header="Variance" Binding="{Binding TotalVarianceQty, StringFormat={}{0:+0.##;-0.##;0}}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTextColumn Header="Shortage ₹" Binding="{Binding ShortageValue, StringFormat={}{0:N2}}" Width="110" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTextColumn Header="Excess ₹" Binding="{Binding ExcessValue, StringFormat={}{0:N2}}" Width="110" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTextColumn Header="Result" Binding="{Binding AppliedLabel}" Width="120" ElementStyle="{StaticResource OpsCell}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="🧾" FontSize="40" HorizontalAlignment="Center" Opacity="0.4"/>
+                    <TextBlock Text="No stock audits yet" FontSize="14" Foreground="#888888" Margin="0,8,0,0" HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <Border Background="#88FFFFFF" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="14" FontWeight="SemiBold" Foreground="#1C3A5C"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+            </Grid>
+        </Border>
+
+        <common:OpsPagerBar Grid.Row="3" Noun="audits"/>
+    </Grid>
+</UserControl>

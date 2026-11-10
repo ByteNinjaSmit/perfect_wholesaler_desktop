@@ -120,7 +120,7 @@ public partial class SalesViewModel : BaseViewModel
 
     // ── UI state ──────────────────────────────────────────────────
     [ObservableProperty] private bool    _isPastBillsPanelVisible;
-    [ObservableProperty] private string  _printerStatus     = "Connected";
+    [ObservableProperty] private string  _printerStatus     = Helpers.PrintOutput.StatusText();
     [ObservableProperty] private string  _internetStatus    = "Online";
     [ObservableProperty] private bool    _isTodaySalesLoading;
     [ObservableProperty] private int     _todayBillCount;
@@ -220,8 +220,10 @@ public partial class SalesViewModel : BaseViewModel
             _allTodaySales.Clear();
             _allTodaySales.AddRange(sales.OrderByDescending(s => s.BillDate));
             // Header totals always reflect the full day, not the filtered view.
-            TodayBillCount  = _allTodaySales.Count;
-            TodayGrandTotal = _allTodaySales.Sum(s => s.GrandTotal);
+            // Held (draft) bills moved no stock or money yet, so they are not counted as sales.
+            var finalised = _allTodaySales.Where(s => !string.Equals(s.Status, "draft", StringComparison.OrdinalIgnoreCase)).ToList();
+            TodayBillCount  = finalised.Count;
+            TodayGrandTotal = finalised.Sum(s => s.GrandTotal);
             ApplyTodayFilter();
         }
         catch { /* silently ignore — panel shows empty state */ }
@@ -1028,6 +1030,18 @@ public partial class SalesViewModel : BaseViewModel
     [RelayCommand]
     public async Task HoldBillAsync() => await SaveCoreAsync(asDraft: true);
 
+    // True when the bill leaves money owed (credit tender or pending amount) but no
+    // identifiable customer (name + mobile) is entered. B-09/B-26.
+    private bool IsDueWithoutCustomer(PaymentSplitResult pay)
+    {
+        decimal paid = pay.CashAmount + pay.BankAmount;
+        bool hasDue = pay.CreditAmount > 0m || GrandTotal - paid > 0.005m;
+        if (!hasDue) return false;
+        string name = (CustomerEnglishName ?? string.Empty).Trim();
+        int digits = (CustomerMobile ?? string.Empty).Count(char.IsDigit);
+        return name.Length == 0 || string.Equals(name, "Walk-in", StringComparison.OrdinalIgnoreCase) || digits < 10;
+    }
+
     private async Task SaveCoreAsync(bool triggerPrint = false, bool asDraft = false, PaymentSplitResult? paymentResult = null)
     {
         if (InvoiceItems.Count == 0)
@@ -1040,6 +1054,15 @@ public partial class SalesViewModel : BaseViewModel
         {
             MessageBox.Show("Select a store first.", "Validation",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        // Unpaid balance (credit tender or an amount left pending) is a customer
+        // receivable - it can only be collected later if we know who owes it.
+        if (!asDraft && paymentResult != null && IsDueWithoutCustomer(paymentResult))
+        {
+            MessageBox.Show("This bill has an unpaid balance. Enter the customer's name and 10-digit mobile number so the due can be tracked and collected later.",
+                "Customer required", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -1302,9 +1325,18 @@ public partial class SalesViewModel : BaseViewModel
     [RelayCommand]
     public async Task SearchCustomerListAsync()
     {
-        var results = await _customerService.SearchAsync(CustomerEnglishName);
-        CustomerSuggestions.Clear();
-        foreach (var c in results) CustomerSuggestions.Add(c);
+        try
+        {
+            var results = await _customerService.SearchAsync(CustomerEnglishName);
+            CustomerSuggestions.Clear();
+            foreach (var c in results) CustomerSuggestions.Add(c);
+        }
+        catch (Exception)
+        {
+            // The server has no customer-list endpoint; never let a failed lookup crash the POS.
+            CustomerSuggestions.Clear();
+            MessageBox.Show("Customer list is not available. Type the customer's mobile number to auto-fill the details from the last bill.", "User List", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
     }
 
     [RelayCommand]

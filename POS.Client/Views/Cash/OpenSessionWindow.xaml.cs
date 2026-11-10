@@ -37,11 +37,25 @@ public partial class OpenSessionWindow : Window
         try
         {
             var all = await _accounts.GetAccountsAsync(_storeId);
-            _cashAccounts = all.Where(a => a.IsCash).ToList();
+            // A store session must tally the store's OWN drawer (the server rejects shared
+            // accounts); only a central session may use a business-level cash account.
+            _cashAccounts = all
+                .Where(a => a.IsCash && (string.IsNullOrEmpty(_storeId)
+                    ? string.IsNullOrEmpty(a.ScopeStoreId)
+                    : a.ScopeStoreId == _storeId))
+                .ToList();
             AccountCombo.ItemsSource = _cashAccounts;
 
             // Default to the store's auto-managed system drawer, else the first cash account.
-            var preferred = _cashAccounts.FirstOrDefault(a => a.IsSystem) ?? _cashAccounts.FirstOrDefault();
+            // The real drawer is the account that actually holds the cash; an empty
+            // auto-created "Cash in Hand" must not win just because it is a system row.
+            // Accounts owned by the selected store always win over shared (business-level / warehouse)
+            // cash accounts that the server also returns for a store scope.
+            var preferred = _cashAccounts
+                .OrderByDescending(a => !string.IsNullOrEmpty(_storeId) && a.ScopeStoreId == _storeId)
+                .ThenByDescending(a => a.CurrentBalance)
+                .ThenByDescending(a => a.IsSystem)
+                .FirstOrDefault();
             AccountCombo.SelectedItem = preferred;
         }
         catch (Exception ex)

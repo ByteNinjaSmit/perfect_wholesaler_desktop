@@ -45,6 +45,7 @@ public partial class ExpenseAccountDetailWindow : Window
         KpiExpense.Text = $"₹ {_account.TotalExpense:N2}";
         KpiPaid.Text = $"₹ {_account.TotalPaid:N2}";
         KpiOutstanding.Text = $"₹ {_account.CurrentOutstanding:N2}";
+        KpiAdvance.Text     = $"₹ {_account.AdvanceBalance:N2}";
         KpiContact.Text = _account.ContactDisplay;
         StatusText.Text = _account.StatusLabel;
         try { StatusBadge.Background = (Brush)new BrushConverter().ConvertFromString(_account.StatusColor)!; }

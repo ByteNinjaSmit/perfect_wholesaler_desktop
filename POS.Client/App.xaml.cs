@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
@@ -13,7 +14,10 @@ using POS.Client.Views.Dashboard;
 using POS.Client.Views.DeadStock;
 using POS.Client.Views.Expenses;
 using POS.Client.Views.FranchiseSales;
+using POS.Client.Views.BranchRequests;
 using POS.Client.Views.Inventory;
+using POS.Client.Views.InventoryLoss;
+using POS.Client.Views.OtherIncome;
 using POS.Client.Views.Parties;
 using POS.Client.Views.Products;
 using POS.Client.Views.Purchase;
@@ -21,6 +25,7 @@ using POS.Client.Views.Reports;
 using POS.Client.Views.Sales;
 using POS.Client.Views.Settings;
 using POS.Client.Views.Staff;
+using POS.Client.Views.StockAudits;
 using POS.Client.Views.Transfers;
 
 namespace POS.Client;
@@ -45,6 +50,7 @@ public partial class App : Application
         configBuilder.AddJsonFile("appsettings.Production.json", optional: true);
 #endif
         var config = configBuilder.Build();
+        PrintOutputSettings.Load(config);   // printer name / PDF folder / always-PDF
 
         var services = new ServiceCollection();
         ConfigureServices(services, config);
@@ -166,6 +172,12 @@ public partial class App : Application
         services.AddTransient<ICashBankService, CashBankService>();
         services.AddTransient<ICashSessionService, CashSessionService>();
         services.AddTransient<ICashExchangeService, CashExchangeService>();
+        services.AddTransient<OpsApiClient>();
+        services.AddTransient<IOtherIncomeService, OtherIncomeService>();
+        services.AddTransient<IInventoryLossService, InventoryLossService>();
+        services.AddTransient<IStockAuditService, StockAuditService>();
+        services.AddTransient<IBranchRequestService, BranchRequestService>();
+        services.AddTransient<IStockLocationProvider, StockLocationProvider>();
         services.AddTransient<ITransferService, TransferService>();
         services.AddTransient<IBusinessService, BusinessService>();
         services.AddTransient<IWarehouseService, WarehouseService>();
@@ -213,6 +225,10 @@ public partial class App : Application
         services.AddTransient<CashBankViewModel>();
         services.AddTransient<CashSessionViewModel>();
         services.AddTransient<CashExchangeViewModel>();
+        services.AddTransient<OtherIncomeViewModel>();
+        services.AddTransient<InventoryLossViewModel>();
+        services.AddTransient<StockAuditViewModel>();
+        services.AddTransient<BranchRequestViewModel>();
         services.AddTransient<DeadStockViewModel>();
         services.AddTransient<ExpenseViewModel>();
         services.AddTransient<SalesReportViewModel>();
@@ -254,6 +270,10 @@ public partial class App : Application
         services.AddTransient<CashBankView>();
         services.AddTransient<CashSessionView>();
         services.AddTransient<CashExchangeView>();
+        services.AddTransient<OtherIncomeView>();
+        services.AddTransient<InventoryLossView>();
+        services.AddTransient<StockAuditView>();
+        services.AddTransient<BranchRequestView>();
         services.AddTransient<DeadStockView>();
         services.AddTransient<ExpenseView>();
         services.AddTransient<SalesReportView>();

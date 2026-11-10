@@ -10,6 +10,8 @@ public interface IFranchiseSalesService
     Task<ApiResponse<FranchiseSaleCreateResult>> UpdateWithPayloadAsync(string id, CreateFranchiseSaleRequest request);
     Task<SaleDetail?> GetDetailAsync(string id);
     Task<ApiResponse<FranchiseSaleCreateResult>> CancelAsync(string id);
+    /// <summary>Receive a payment (one or more Cash &amp; Bank legs) against a credit franchise sale.</summary>
+    Task<ApiResponse<FranchiseSaleCreateResult>> SettleAsync(string id, SettleSaleRequest request);
     Task<string> GetNextBillNoAsync();
     Task<List<FranchiseSaleListItem>> GetTodayListAsync(string? storeId = null);
 

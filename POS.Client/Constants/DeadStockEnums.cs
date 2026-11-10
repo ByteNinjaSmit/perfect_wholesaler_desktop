@@ -24,6 +24,12 @@ public static class DeadStockEnums
     public const string LocationStore = "store";
 
     // ── Reason ──────────────────────────────────────────────────────
+    /// <summary>Reasons meaning the goods can no longer be sold - deducted from sellable stock by default.</summary>
+    public static readonly IReadOnlySet<string> UnsellableReasons = new HashSet<string>
+    {
+        "damaged", "expired", "supplier_defect", "breakage", "quality_issue",
+    };
+
     public static readonly IReadOnlyList<Option> ReasonOptions = new[]
     {
         Opt("damaged", "Damaged"),

@@ -263,8 +263,9 @@ public partial class DeadStockViewModel : BaseViewModel
 
         if (dialog.ShowDialog() == true)
         {
-            DialogService.Info("Dead stock entry added.", "Dead Stock");
+            // Refresh first so the new row and the count tiles are already live behind the message.
             await ReloadAsync();
+            DialogService.Info("Dead stock entry added.", "Dead Stock");
         }
     }
 

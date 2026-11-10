@@ -105,13 +105,15 @@ public partial class SettlementWindow : Window
             DialogService.Warning("Enter a valid amount greater than zero.", "Settlement");
             return;
         }
-        if (amount > _outstanding + 0.001m)
+        var type = CurrentType();
+
+        // Cash / bank / UPI / cheque can't exceed what is owed. Goods (exchange) can: the
+        // excess becomes vendor advance, capped by the linked sale invoice on the server.
+        if (type != ExpenseEnums.SettlementExchange && amount > _outstanding + 0.001m)
         {
             DialogService.Warning($"Amount cannot exceed the outstanding ₹ {_outstanding:N2}.", "Settlement");
             return;
         }
-
-        var type = CurrentType();
         if (type == ExpenseEnums.SettlementExchange && string.IsNullOrWhiteSpace(InvoiceNoBox.Text))
         {
             DialogService.Warning("Exchange settlement needs a sale invoice number.", "Settlement");

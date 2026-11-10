@@ -6,9 +6,9 @@ namespace POS.Client.Models;
 public class PurchaseReturnPrintData
 {
     public string FirmName    { get; set; } = "Perfect Wholesaler";
-    public string FirmAddress { get; set; } = "123, Main Market Road, Pune, Maharashtra 411001";
-    public string FirmPhone   { get; set; } = "+91 98765 43210";
-    public string FirmGstin   { get; set; } = "27AADCB2230M1Z4";
+    public string FirmAddress { get; set; } = PrintBranding.BusinessAddress;
+    public string FirmPhone   { get; set; } = PrintBranding.BusinessPhone;
+    public string FirmGstin   { get; set; } = PrintBranding.BusinessGstin;
 
     public string   ReturnNo   { get; set; } = string.Empty;
     public DateTime ReturnDate { get; set; } = DateTime.Now;

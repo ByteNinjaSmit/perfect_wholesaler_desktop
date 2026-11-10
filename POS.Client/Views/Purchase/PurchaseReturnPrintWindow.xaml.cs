@@ -11,6 +11,8 @@ public partial class PurchaseReturnPrintWindow : Window
 {
     private readonly PurchaseReturnPrintData _data;
     private readonly bool _autoPrint;
+    private readonly FrameworkElement _printRoot;
+    private readonly PrintPaper _paper;
 
     public PurchaseReturnPrintWindow(PurchaseReturnPrintData data, bool autoPrint = false)
     {
@@ -20,6 +22,24 @@ public partial class PurchaseReturnPrintWindow : Window
         if (string.IsNullOrWhiteSpace(data.SignatureUrl))
             data.SignatureUrl = PrintBranding.ResolveSignature(data.FirmName);
         DataContext = data;
+
+        // Layout follows Settings > Business > Print Templates > Purchase Return.
+        if (PrintTemplateSettings.IsA5(PrintTemplateSettings.PurchaseReturn))
+        {
+            _printRoot = PrintRoot;
+            _paper = PrintPaper.A5;
+        }
+        else
+        {
+            var doc = new PurchaseReturnThermalDocument();
+            AltHost.Child = doc;
+            AltScroll.Visibility = Visibility.Visible;
+            DefaultHost.Visibility = Visibility.Collapsed;
+            Width = 340; Height = 750;
+            Title = "Print Preview — Purchase Return (80mm)";
+            _printRoot = doc.Root;
+            _paper = PrintPaper.Thermal80;
+        }
 
         if (autoPrint)
             Loaded += (_, _) => DoPrint();
@@ -34,21 +54,20 @@ public partial class PurchaseReturnPrintWindow : Window
 
     private void Print_Click(object sender, RoutedEventArgs e) => DoPrint();
 
+    private PrintJob BuildJob() => new()
+    {
+        Title    = $"Purchase Return - {_data.ReturnNo}",
+        FileStem = $"PurchaseReturn-{_data.ReturnNo}",
+        Paper    = _paper,
+        Root     = _printRoot,
+    };
+
     private void DoPrint()
     {
-        var dlg = new PrintDialog();
-        if (dlg.ShowDialog() != true) return;
-
-        try
-        {
-            dlg.PrintTicket.PageMediaSize   = new PageMediaSize(PageMediaSizeName.ISOA5);
-            dlg.PrintTicket.PageOrientation = PageOrientation.Portrait;
-        }
-        catch { /* printer may not support A5 ticket — proceed anyway */ }
-
-        dlg.PrintVisual(PrintRoot, $"Purchase Return - {_data.ReturnNo}");
-        Close();
+        if (PrintOutput.Print(BuildJob()).Done) Close();
     }
+
+    private void SavePdf_Click(object sender, RoutedEventArgs e) => PrintOutput.SavePdf(BuildJob());
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }

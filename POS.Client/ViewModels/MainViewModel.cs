@@ -59,6 +59,14 @@ public partial class MainViewModel : BaseViewModel
     // Expenses — top-level navbar entry (payable accounts / settlements).
     public bool CanExpenses => _permissions.HasModule(AppModules.Expenses);
 
+    // ── "Business Ops" dropdown access (module-scoped) ──
+    public bool CanOtherIncome    => _permissions.HasModule(AppModules.OtherIncome);
+    public bool CanInventoryLoss  => _permissions.HasModule(AppModules.InventoryLoss);
+    public bool CanStockAudit     => _permissions.HasModule(AppModules.StockAudit);
+    public bool CanBranchRequests => _permissions.HasModule(AppModules.BranchRequests);
+    // The "Business Ops" button shows if any of its children are accessible.
+    public bool CanBusinessOps    => CanOtherIncome || CanInventoryLoss || CanStockAudit || CanBranchRequests;
+
     // ── "Menu" dropdown sub-item access (transaction screens) ────────────────────
     // Transaction-creating screens are gated on CREATE (not just read): a role may
     // read a module's reports without being allowed to raise its documents.
@@ -218,6 +226,11 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanInventoryReport));
         OnPropertyChanged(nameof(CanDayBook));
         OnPropertyChanged(nameof(CanDeadStock));
+        OnPropertyChanged(nameof(CanBusinessOps));
+        OnPropertyChanged(nameof(CanOtherIncome));
+        OnPropertyChanged(nameof(CanInventoryLoss));
+        OnPropertyChanged(nameof(CanStockAudit));
+        OnPropertyChanged(nameof(CanBranchRequests));
         OnPropertyChanged(nameof(CanExpenses));
         OnPropertyChanged(nameof(CanMenu));
         OnPropertyChanged(nameof(CanSale));
@@ -269,6 +282,10 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToDayBook() => _navigationService.NavigateTo("DayBook");
     [RelayCommand] public void NavigateToDeadStock() => _navigationService.NavigateTo("DeadStock");
     [RelayCommand] public void NavigateToExpenses() => _navigationService.NavigateTo("Expenses");
+    [RelayCommand] public void NavigateToOtherIncome() => _navigationService.NavigateTo("OtherIncome");
+    [RelayCommand] public void NavigateToInventoryLoss() => _navigationService.NavigateTo("InventoryLoss");
+    [RelayCommand] public void NavigateToStockAudit() => _navigationService.NavigateTo("StockAudit");
+    [RelayCommand] public void NavigateToBranchRequests() => _navigationService.NavigateTo("BranchRequests");
     [RelayCommand] public void NavigateToSettings() => _navigationService.NavigateTo("BusinessSettings");
 
     // ── Settings sub-menu navigation ────────────────────────────────────────────
