@@ -149,6 +149,11 @@ public class OpenSessionRequest
     [JsonPropertyName("notes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Notes { get; set; }
+
+    // Set only after the user confirmed the "counted 0 vs book balance" warning; omitted otherwise.
+    [JsonPropertyName("acknowledgeVariance")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? AcknowledgeVariance { get; set; }
 }
 
 public class CloseSessionRequest

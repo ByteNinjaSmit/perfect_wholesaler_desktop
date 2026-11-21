@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
+using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
@@ -89,7 +90,24 @@ public partial class OpenSessionWindow : Window
 
     private async void Open_Click(object sender, RoutedEventArgs e)
     {
-        var delta = Denom.Total() - (SelectedAccount?.CurrentBalance ?? 0m);
+        var book = SelectedAccount?.CurrentBalance ?? 0m;
+        var counted = Denom.Total();
+        var delta = counted - book;
+
+        // Opening with an empty count while the books hold cash creates a false variance
+        // (and a wrong opening balance) — make the user confirm it explicitly.
+        bool? acknowledgeVariance = null;
+        if (counted <= 0m && book > 0m)
+        {
+            var proceed = DialogService.Confirm(
+                $"Counted cash is ₹0.00 but the book balance is ₹{book:N2}.\n\n" +
+                "Opening the session like this will record a variance of the full amount. " +
+                "Count the drawer first, or confirm to open anyway.\n\nOpen with ₹0.00 counted?",
+                "Open Session - Variance");
+            if (!proceed) return;
+            acknowledgeVariance = true;
+        }
+
         var req = new OpenSessionRequest
         {
             StoreId = _storeId,
@@ -97,12 +115,34 @@ public partial class OpenSessionWindow : Window
             OpeningDenomination = Denom.GetPayload(),
             SyncOpeningBalance = delta != 0m && SyncCheck.IsChecked == true,
             Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : NotesBox.Text.Trim(),
+            AcknowledgeVariance = acknowledgeVariance,
         };
 
         OpenBtn.IsEnabled = false;
         try
         {
-            await _sessions.OpenAsync(req);
+            try
+            {
+                await _sessions.OpenAsync(req);
+            }
+            catch (ApiException ex) when (ex.Code == CashEnums.OpeningVarianceCode && req.AcknowledgeVariance != true)
+            {
+                // Server compared the count with the book balance and wants an explicit OK.
+                var serverBook = ex.DetailNumber("bookBalance") ?? book;
+                var diff = counted - serverBook;
+                var proceed = DialogService.Confirm(
+                    $"Counted cash ₹{counted:N2} differs from the book balance ₹{serverBook:N2} " +
+                    $"({(diff > 0 ? "excess" : "short")} ₹{Math.Abs(diff):N2}).\n\n" +
+                    "Open the session with this variance?",
+                    "Open Session - Variance");
+                if (!proceed)
+                {
+                    OpenBtn.IsEnabled = true;
+                    return;
+                }
+                req.AcknowledgeVariance = true;
+                await _sessions.OpenAsync(req);
+            }
             DialogResult = true;
         }
         catch (Exception ex)

@@ -18,6 +18,7 @@
             <Setter Property="HorizontalContentAlignment" Value="Right"/>
             <Setter Property="BorderBrush" Value="#B5B5B5"/>
             <Setter Property="AllowDecimal" Value="False"/>
+            <Setter Property="AllowNegative" Value="False"/>
         </Style>
         <Style x:Key="DenSub" TargetType="TextBlock">
             <Setter Property="FontSize" Value="13"/>

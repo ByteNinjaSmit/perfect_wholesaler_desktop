@@ -50,8 +50,9 @@ public partial class DenominationControl : UserControl
     private Controls.NumericTextBox[] AllBoxes() =>
         new[] { TbN2000, TbN500, TbN200, TbN100, TbN50, TbN20, TbN10, TbCoins };
 
-    private static int I(TextBox tb) => int.TryParse(tb.Text, out var v) ? v : 0;
-    private static decimal D(TextBox tb) => decimal.TryParse(tb.Text, out var v) ? v : 0m;
+    // Counts can never be negative (guards pasted values that bypass the key filter).
+    private static int I(TextBox tb) => int.TryParse(tb.Text, out var v) ? Math.Max(0, v) : 0;
+    private static decimal D(TextBox tb) => decimal.TryParse(tb.Text, out var v) ? Math.Max(0m, v) : 0m;
 
     private void Recompute()
     {
