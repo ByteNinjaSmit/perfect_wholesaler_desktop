@@ -106,6 +106,9 @@ public partial class DashboardViewModel : BaseViewModel
     [RelayCommand]
     public async Task LoadAsync()
     {
+        // Logout navigates back here with the token already cleared: nothing to load.
+        if (!_authService.IsAuthenticated) return;
+
         SetBusy(true, "Loading dashboard...");
         try
         {
@@ -129,6 +132,7 @@ public partial class DashboardViewModel : BaseViewModel
         }
         catch (Exception ex)
         {
+            if (!_authService.IsAuthenticated) { SetBusy(false); return; }
             SetError($"Failed to load dashboard: {ex.Message}");
             LoadMockData();
         }
@@ -172,6 +176,7 @@ public partial class DashboardViewModel : BaseViewModel
     // Super admin → the selected store; scoped user → null (backend uses own scope).
     private async Task LoadStockRowsAsync()
     {
+        if (!_authService.IsAuthenticated) return;
         try
         {
             string? storeId = StoreComboEnabled ? SelectedStore?.Id : null;
@@ -184,6 +189,8 @@ public partial class DashboardViewModel : BaseViewModel
         }
         catch (Exception ex)
         {
+            // A 401 caused by logout (token cleared mid-flight) must stay silent.
+            if (!_authService.IsAuthenticated) return;
             SetError($"Failed to load stock: {ex.Message}");
         }
     }
