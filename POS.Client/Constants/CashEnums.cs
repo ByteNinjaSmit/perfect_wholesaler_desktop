@@ -84,6 +84,9 @@ public static class CashEnums
     public const int SessionCloseCutoffHourIst = 19; // 7:00 PM IST
     public const string IndiaTimeZoneId = "India Standard Time";
 
+    // Server 409 code: counted opening cash differs from the book balance; resend with acknowledgeVariance.
+    public const string OpeningVarianceCode = "CASH_SESSION_OPENING_VARIANCE";
+
     // "7:00 PM" — derived from the cutoff hour so nothing is hardcoded twice.
     public static string SessionCloseCutoffLabel()
     {

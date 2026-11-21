@@ -98,13 +98,17 @@ public class CashBankService : ICashBankService
 
         var raw = await resp.Content.ReadAsStringAsync();
         var message = $"Server returned {(int)resp.StatusCode}.";
+        string? code = null;
+        System.Text.Json.JsonElement? details = null;
         try
         {
             var err = System.Text.Json.JsonSerializer.Deserialize<ApiResponse<object>>(raw);
             if (!string.IsNullOrWhiteSpace(err?.Message)) message = err!.Message;
+            code = err?.Code;
+            details = err?.RawDetails;
         }
         catch { /* non-JSON body — keep generic message */ }
 
-        throw new HttpRequestException(message);
+        throw new ApiException(message, resp.StatusCode, code, details);
     }
 }
