@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
              mc:Ignorable="d">
     <!-- Reusable filter bar for every report screen. Binds to the report view
          model (ReportListViewModel) via the inherited DataContext, so a single
@@ -161,12 +162,8 @@
                     <Button Content="Clear" Width="70" Height="28" Margin="0,0,8,0"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding ClearFiltersCommand}"/>
-                    <!-- Only visible when the role has export permission AND the module has a
-                         live server-side export registry entry (see ExportableModules). -->
-                    <Button Content="⬇  Export" Width="90" Height="28"
-                            Style="{StaticResource ActionButtonStyle}"
-                            Command="{Binding ExportCommand}"
-                            Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <!-- Export dropdown (Excel / PDF / Choose fields...); hidden without export permission. -->
+                    <common:ExportMenuButton/>
                 </StackPanel>
             </WrapPanel>
         </StackPanel>

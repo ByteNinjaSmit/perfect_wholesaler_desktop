@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using POS.Client.Constants;
+using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels.Reports;
@@ -55,8 +57,9 @@ public partial class DayBookReportViewModel : ReportListViewModel
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
-        IPermissionService permissions)
-        : base(financialYearService, storeService, auth, permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(financialYearService, storeService, auth, permissions, exporter)
     {
         _dayBook = dayBook;
     }
@@ -81,25 +84,25 @@ public partial class DayBookReportViewModel : ReportListViewModel
     }
 
     /// <summary>Flatten the summary DTO into the reusable section/metric cards.</summary>
-    private void BuildSections(DayBookSummary s)
+    private static List<DayBookSection> BuildSectionList(DayBookSummary s)
     {
-        Sections.Clear();
+        var list = new List<DayBookSection>();
 
-        Sections.Add(Section("Sales", "#0D2A4A",
+        list.Add(Section("Sales", "#0D2A4A",
             Money("Total Sales", s.Sales.TotalSales, highlight: true),
             Positive("Cash Sales", s.Sales.CashSales),
             Positive("Bank / UPI / Card Sales", s.Sales.BankSales),
             Money("Credit Sales", s.Sales.CreditSales),
             Negative("Sales Return", s.Sales.SalesReturn)));
 
-        Sections.Add(Section("Profit", "#1B8A4B",
+        list.Add(Section("Profit", "#1B8A4B",
             Positive("Sales Profit (Gross)", s.Profit.GrossProfit),
             Negative("Expenses", s.Profit.Expenses),
             Negative("Staff Salary Paid", s.Profit.SalaryPaid),
             Positive("Other Income", s.Profit.OtherIncome),
             Money("Net Day Profit", s.Profit.NetProfit, highlight: true)));
 
-        Sections.Add(Section("Cash & Bank", "#0B6E99",
+        list.Add(Section("Cash & Bank", "#0B6E99",
             Money("Opening Cash", s.CashBank.OpeningCash),
             Positive("Cash Received", s.CashBank.CashReceived),
             Negative("Cash Paid", s.CashBank.CashPaid),
@@ -108,24 +111,53 @@ public partial class DayBookReportViewModel : ReportListViewModel
             Negative("Bank Paid", s.CashBank.BankPaid),
             Money("Closing Bank", s.CashBank.ClosingBank)));
 
-        Sections.Add(Section("Collections", "#6A4A9C",
+        list.Add(Section("Collections", "#6A4A9C",
             Positive("Customer Collections", s.Collections.CustomerCollections),
             Positive("Customer Advance Received", s.Collections.CustomerAdvance)));
 
-        Sections.Add(Section("Payments", "#B45309",
+        list.Add(Section("Payments", "#B45309",
             Negative("Supplier Payments", s.Payments.SupplierPayments),
             Negative("Supplier Advance Paid", s.Payments.SupplierAdvance)));
 
-        Sections.Add(Section("Expenses", "#9A2C2C",
+        list.Add(Section("Expenses", "#9A2C2C",
             Negative("Total Expenses", s.Expenses.TotalExpenses, highlight: true)));
 
-        Sections.Add(Section("Statistics", "#334155",
+        list.Add(Section("Statistics", "#334155",
             Count("Total Bills", s.Stats.TotalBills),
             Count("Total Customers", s.Stats.TotalCustomers),
             Count("Total Items Sold", s.Stats.TotalItemsSold),
             Count("Total Quantity Sold", s.Stats.TotalQtySold),
             Money("Average Bill Value", s.Stats.AverageBillValue, highlight: true)));
+
+        return list;
     }
+
+    private void BuildSections(DayBookSummary s)
+    {
+        Sections.Clear();
+        foreach (var section in BuildSectionList(s)) Sections.Add(section);
+    }
+
+    // -- Export (Excel / PDF): sections only, no row table --
+    private IReadOnlyList<ExportSection> _exportSections = Array.Empty<ExportSection>();
+
+    public override string ExportTitle => "Day Book";
+    public override IReadOnlyList<ExportSection> ExportSections() => _exportSections;
+
+    protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
+    {
+        var summary = await _dayBook.GetSummaryAsync(query);
+        _exportSections = BuildSectionList(summary)
+            .Select(sec => new ExportSection(sec.Title, sec.Metrics.Select(m => (m.Label, FormatMetric(m))).ToList()))
+            .ToList();
+        return new ExportPage(Array.Empty<object>(), 0);
+    }
+
+    private const string CountFormat = "#,##0.##";
+
+    private static string FormatMetric(DayBookMetric m) => m.IsCount
+        ? m.Value.ToString(CountFormat, ExportFormatting.Indian)
+        : ExportFormatting.FormatInr(m.Value);
 
     /// <summary>Populate the top KPI strip from the same summary payload.</summary>
     private void BuildHeroTiles(DayBookSummary s)

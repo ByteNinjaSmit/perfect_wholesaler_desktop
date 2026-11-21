@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using POS.Client.Constants;
+using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels.Reports;
@@ -40,8 +42,9 @@ public partial class ProfitReportViewModel : ReportListViewModel
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
-        IPermissionService permissions)
-        : base(financialYearService, storeService, auth, permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(financialYearService, storeService, auth, permissions, exporter)
     {
         _profit = profit;
     }
@@ -53,22 +56,7 @@ public partial class ProfitReportViewModel : ReportListViewModel
         var products = await _profit.GetByProductAsync(query);
 
         Cards.Clear();
-
-        if (summary.Company != null)
-            Cards.Add(MakeCard("Company Total", "All entities", summary.Company, isTotal: true));
-
-        if (summary.Warehouse != null)
-        {
-            var direct = summary.Warehouse.FromDirectSales?.Profit ?? 0m;
-            var franchise = summary.Warehouse.FromFranchiseSales?.Profit ?? 0m;
-            Cards.Add(MakeCard(
-                summary.Warehouse.Name,
-                $"Direct {direct:N0}  •  Franchise {franchise:N0}",
-                summary.Warehouse));
-        }
-
-        foreach (var store in summary.Stores)
-            Cards.Add(MakeCard(store.Name, "Store retail", store));
+        foreach (var card in BuildCardList(summary)) Cards.Add(card);
 
         ProductRows.Clear();
         foreach (var p in products) ProductRows.Add(p);
@@ -81,6 +69,64 @@ public partial class ProfitReportViewModel : ReportListViewModel
         TotalCount = ProductRows.Count;
         TotalPages = 1;
         Page = 1;
+    }
+
+    private static List<ProfitCardItem> BuildCardList(ProfitSummary summary)
+    {
+        var cards = new List<ProfitCardItem>();
+
+        if (summary.Company != null)
+            cards.Add(MakeCard("Company Total", "All entities", summary.Company, isTotal: true));
+
+        if (summary.Warehouse != null)
+        {
+            var direct = summary.Warehouse.FromDirectSales?.Profit ?? 0m;
+            var franchise = summary.Warehouse.FromFranchiseSales?.Profit ?? 0m;
+            cards.Add(MakeCard(
+                summary.Warehouse.Name,
+                $"Direct {direct:N0}  •  Franchise {franchise:N0}",
+                summary.Warehouse));
+        }
+
+        foreach (var store in summary.Stores)
+            cards.Add(MakeCard(store.Name, "Store retail", store));
+
+        return cards;
+    }
+
+    // -- Export (Excel / PDF): per-product grid as rows, entity profit cards as sections --
+    private static readonly IReadOnlyList<ExportColumn> ExportCols = ExportColumnBuilder.For<ProfitProductRow>()
+        .Text("Product", r => r.Name)
+        .Decimal("Qty Sold", r => r.QtySold, ExportTotal.Sum)
+        .Currency("Revenue", r => r.Revenue, ExportTotal.Sum)
+        .Currency("Cost", r => r.Cost, ExportTotal.Sum)
+        .Currency("Profit", r => r.Profit, ExportTotal.Sum)
+        .Percent("Margin", r => r.MarginPct)
+        .Build();
+
+    private IReadOnlyList<ExportSection> _exportSections = Array.Empty<ExportSection>();
+
+    public override string ExportTitle => "Profit Report";
+    public override IReadOnlyList<ExportColumn> ExportColumns => ExportCols;
+    public override IReadOnlyList<ExportSection> ExportSections() => _exportSections;
+
+    protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
+    {
+        var summary = await _profit.GetSummaryAsync(query);
+        var products = await _profit.GetByProductAsync(query);
+
+        _exportSections = BuildCardList(summary)
+            .Select(c => new ExportSection(c.Title, new List<(string, string)>
+            {
+                ("Basis", c.Subtitle),
+                ("Revenue", ExportFormatting.FormatInr(c.Revenue)),
+                ("Cost", ExportFormatting.FormatInr(c.Cost)),
+                ("Profit", ExportFormatting.FormatInr(c.Profit)),
+                ("Margin", ExportFormatting.FormatCell(ExportCellKind.Percent, c.MarginPct)),
+            }))
+            .ToList();
+
+        return new ExportPage(products.Cast<object>().ToList(), products.Count);
     }
 
     private static ProfitCardItem MakeCard(string title, string subtitle, ProfitFigure figure, bool isTotal = false) => new()

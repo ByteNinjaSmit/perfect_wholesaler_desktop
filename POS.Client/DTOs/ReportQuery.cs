@@ -54,4 +54,7 @@ public class ReportQuery
 
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 50;
+
+    /// <summary>Shallow copy (all members are value types / strings) - used to freeze filters for an export.</summary>
+    public ReportQuery Clone() => (ReportQuery)MemberwiseClone();
 }

@@ -4,7 +4,9 @@ using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels.Reports;
 
@@ -47,12 +49,13 @@ public sealed class ScopeOption
 ///   • the selected FY id is sent as the X-Financial-Year-Id header and its date
 ///     range seeds the From/To range, so the report always stays within one FY.
 /// </summary>
-public abstract partial class ReportListViewModel : BaseViewModel
+public abstract partial class ReportListViewModel : BaseViewModel, IExportableList
 {
     private readonly IFinancialYearService _financialYearService;
     private readonly IStoreService _storeService;
     protected readonly IAuthService Auth;
     protected readonly IPermissionService Permissions;
+    private readonly ITabularExportService _exporter;
 
     // ── Date range ─────────────────────────────────────────────
     [ObservableProperty] private DateTime _dateFrom = DateTime.Today.AddMonths(-1);
@@ -215,10 +218,10 @@ public abstract partial class ReportListViewModel : BaseViewModel
     public string ModuleLabel => ModuleCatalog.All.FirstOrDefault(m => m.Key == ModuleKey)?.Label ?? ModuleKey;
 
     /// <summary>
-    /// Visible only when the role has export permission AND the module has a
-    /// live server-side export registry entry — see <see cref="ExportableModules"/>.
+    /// "Choose fields..." (server-registry dialog) is offered only when the role has export
+    /// permission AND the module has a live server-side export registry entry.
     /// </summary>
-    public bool CanExport => Permissions.CanExport(ModuleKey) && ExportableModules.IsSupported(ModuleKey);
+    public bool CanChooseFields => Permissions.CanExport(ModuleKey) && ExportableModules.IsSupported(ModuleKey);
 
     /// <summary>
     /// Raised so the concrete report's View can open the export dialog (which owns
@@ -230,7 +233,7 @@ public abstract partial class ReportListViewModel : BaseViewModel
     [RelayCommand]
     private async Task ExportAsync()
     {
-        if (!CanExport || ExportRequested == null) return;
+        if (!CanChooseFields || ExportRequested == null) return;
         var q = BuildQuery();
         var filters = new Dictionary<string, string?>
         {
@@ -246,12 +249,84 @@ public abstract partial class ReportListViewModel : BaseViewModel
         await ExportRequested.Invoke(ModuleKey, ModuleLabel, filters, q.FinancialYearId);
     }
 
+    // ── Excel / PDF export (IExportableList) ──────────────────────
+    private ReportQuery? _exportQuery;
+
+    /// <summary>Button + commands are visible only for roles holding the export permission.</summary>
+    public bool CanExport => Permissions.CanExport(ModuleKey);
+
+    public virtual string ExportTitle => ModuleLabel;
+
+    /// <summary>Row columns of the export table; reports declare them once (static builder). Empty = sections only.</summary>
+    public virtual IReadOnlyList<ExportColumn> ExportColumns => Array.Empty<ExportColumn>();
+
+    /// <summary>Card-style blocks (valid after the first page was fetched).</summary>
+    public virtual IReadOnlyList<ExportSection> ExportSections() => Array.Empty<ExportSection>();
+
+    /// <summary>Fetch one page for an export. Reports map their service result to <see cref="ExportPage"/>.</summary>
+    protected virtual Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct) =>
+        throw new NotSupportedException($"{GetType().Name} does not support export.");
+
+    /// <summary>Freezes the filter-bar state so later edits cannot change a running export.</summary>
+    public void BeginExport() => _exportQuery = BuildQuery();
+
+    public Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var query = (_exportQuery ?? BuildQuery()).Clone();
+        query.Page = page;
+        query.PageSize = pageSize;
+        return FetchPageAsync(query, ct);
+    }
+
+    public string? ExportScope => ExportScopeLabel();
+
+    public (DateTime From, DateTime To)? ExportPeriod => (DateFrom, SingleDayMode ? DateFrom : DateTo);
+
+    private string ExportScopeLabel()
+    {
+        var store = string.IsNullOrEmpty(SelectedStore?.Id) ? null : SelectedStore!.Name;
+        if (!Permissions.IsSuperAdmin) return LockedStoreName;
+        if (!SupportsScope) return store ?? "All Stores";
+        return SelectedScope?.Value == "store" && store != null ? store : SelectedScope?.Label ?? "Entire Company";
+    }
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var items = new List<(string, string)>();
+        items.Add(SingleDayMode
+            ? ("Date", ExportFormatting.FormatDate(DateFrom))
+            : ("Period", $"{ExportFormatting.FormatDate(DateFrom)} to {ExportFormatting.FormatDate(DateTo)}"));
+        if (SelectedFinancialYear != null) items.Add(("Financial Year", SelectedFinancialYear.Name));
+        items.Add((SupportsScope && Permissions.IsSuperAdmin ? "Scope" : "Store", ExportScopeLabel()));
+
+        void AddOption(bool visible, string label, FilterOption? option)
+        {
+            if (visible && !string.IsNullOrEmpty(option?.Value)) items.Add((label, option!.Label));
+        }
+        AddOption(ShowStatusFilter, "Status", SelectedStatus);
+        AddOption(ShowTypeFilters, "Type", SelectedBillType);
+        AddOption(ShowTypeFilters, "Payment", SelectedPayment);
+        AddOption(ShowPaymentStatusFilter, "Payment Status", SelectedPaymentStatus);
+        AddOption(ShowStockStatusFilter, "Stock", SelectedStockStatus);
+        if (ShowCategoryFilter && !string.IsNullOrEmpty(SelectedCategory?.Id)) items.Add(("Category", SelectedCategory!.Name));
+        if (ShowSearch && !string.IsNullOrWhiteSpace(SearchText)) items.Add(("Search", SearchText.Trim()));
+        return items;
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
+
     protected ReportListViewModel(
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
-        IPermissionService permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
     {
+        _exporter = exporter;
         _financialYearService = financialYearService;
         _storeService = storeService;
         Auth = auth;

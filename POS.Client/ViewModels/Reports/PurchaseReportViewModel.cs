@@ -3,7 +3,9 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels.Reports;
@@ -39,10 +41,34 @@ public partial class PurchaseReportViewModel : ReportListViewModel
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
-        IPermissionService permissions)
-        : base(financialYearService, storeService, auth, permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(financialYearService, storeService, auth, permissions, exporter)
     {
         _purchases = purchases;
+    }
+
+    // -- Export (Excel / PDF) --
+    private static readonly IReadOnlyList<ExportColumn> PurchaseColumns = ExportColumnBuilder.For<PurchaseInvoice>()
+        .Text("Bill No", r => r.BillNo)
+        .DateTime("Date", r => r.BillDate)
+        .Text("Supplier", r => r.SupplierName)
+        .Text("Store", r => r.StoreDisplayName)
+        .Text("Type", r => r.BillType)
+        .Text("Status", r => r.Status)
+        .Currency("Taxable", r => r.TaxableAmount, ExportTotal.Sum)
+        .Currency("GST", r => r.GstAmount, ExportTotal.Sum)
+        .Currency("Discount", r => r.TotalDiscount, ExportTotal.Sum)
+        .Currency("Grand Total", r => r.GrandTotal, ExportTotal.Sum)
+        .Build();
+
+    public override string ExportTitle => "Purchase Report";
+    public override IReadOnlyList<ExportColumn> ExportColumns => PurchaseColumns;
+
+    protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
+    {
+        var paged = await _purchases.GetReportAsync(query);
+        return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
     }
 
     protected override async Task LoadAsync()

@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using POS.Client.Constants;
+using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels.Reports;
@@ -35,8 +37,9 @@ public partial class WhatsAppUsageViewModel : ReportListViewModel
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
-        IPermissionService permissions)
-        : base(financialYearService, storeService, auth, permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(financialYearService, storeService, auth, permissions, exporter)
     {
         _service = service;
     }
@@ -69,6 +72,40 @@ public partial class WhatsAppUsageViewModel : ReportListViewModel
     // ── Rate card footnote ───────────────────────────────────────────────────
     [ObservableProperty] private string _rateCardCaption = string.Empty;
     [ObservableProperty] private string _rateCardNote = string.Empty;
+
+    // -- Export (Excel / PDF): sections only, no row table --
+    private IReadOnlyList<ExportSection> _exportSections = Array.Empty<ExportSection>();
+
+    public override string ExportTitle => "WhatsApp Usage Report";
+    public override IReadOnlyList<ExportSection> ExportSections() => _exportSections;
+
+    protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
+    {
+        var s = await _service.GetSummaryAsync(query);
+        var sections = new List<ExportSection>
+        {
+            new("Spend", new List<(string, string)>
+            {
+                ("Amount spent", ExportFormatting.FormatInr(s.Spend.SpentInr)),
+                ("Projected spend", ExportFormatting.FormatInr(s.Spend.ProjectedInr)),
+                ("Rate per message", ExportFormatting.FormatInr(s.Spend.RatePerMessageInr)),
+                ("Billed category", s.Spend.Category),
+            }),
+            new("Receipts", new List<(string, string)>
+            {
+                ("Sent", s.Counts.Sent.ToString()),
+                ("Pending", s.Counts.Pending.ToString()),
+                ("Failed", s.Counts.Failed.ToString()),
+                ("Skipped", s.Counts.Skipped.ToString()),
+                ("Total bills", s.Counts.TotalBills.ToString()),
+                ("Delivery rate", ExportFormatting.FormatCell(ExportCellKind.Percent, s.Counts.DeliveryRatePercent)),
+            }),
+        };
+        if (s.SkipReasons.Count > 0)
+            sections.Add(new ExportSection("Skip reasons", s.SkipReasons.Select(r => (r.Reason, r.Count.ToString())).ToList()));
+        _exportSections = sections;
+        return new ExportPage(Array.Empty<object>(), 0);
+    }
 
     protected override async Task LoadAsync()
     {

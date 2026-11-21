@@ -2,9 +2,11 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.DTOs;
 using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels.Reports;
@@ -59,11 +61,32 @@ public partial class FranchiseReportViewModel : ReportListViewModel
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
-        IPermissionService permissions)
-        : base(financialYearService, storeService, auth, permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(financialYearService, storeService, auth, permissions, exporter)
     {
         _franchise = franchise;
         _cashBank = cashBank;
+    }
+
+    // -- Export (Excel / PDF) --
+    private static readonly IReadOnlyList<ExportColumn> FranchiseColumns = ExportColumnBuilder.For<FranchiseSaleListItem>()
+        .Text("Bill No", r => r.BillNo)
+        .DateTime("Date", r => r.BillDate)
+        .Text("Franchise / Store (Buyer)", r => r.FranchiseName)
+        .Text("Type", r => r.BillType)
+        .Text("Payment", r => r.PaymentMethod)
+        .Text("Status", r => r.Status)
+        .Currency("Grand Total", r => r.GrandTotal, ExportTotal.Sum)
+        .Build();
+
+    public override string ExportTitle => "Franchise Sales Report";
+    public override IReadOnlyList<ExportColumn> ExportColumns => FranchiseColumns;
+
+    protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
+    {
+        var paged = await _franchise.GetReportAsync(query);
+        return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
     }
 
     protected override async Task LoadAsync()

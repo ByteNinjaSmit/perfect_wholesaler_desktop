@@ -3,8 +3,10 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.DTOs;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels.Reports;
@@ -42,8 +44,9 @@ public partial class SalesReportViewModel : ReportListViewModel
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
-        IPermissionService permissions)
-        : base(financialYearService, storeService, auth, permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(financialYearService, storeService, auth, permissions, exporter)
     {
         _sales = sales;
         _cashBank = cashBank;
@@ -56,6 +59,32 @@ public partial class SalesReportViewModel : ReportListViewModel
     /// </summary>
     public SaleSettlementViewModel? CreateSettlement(SaleDetail detail) =>
         detail.HasPendingDue ? new SaleSettlementViewModel(_sales, _cashBank, detail) : null;
+
+    // -- Export (Excel / PDF) --
+    private static readonly IReadOnlyList<ExportColumn> SalesColumns = ExportColumnBuilder.For<SaleInvoice>()
+        .Text("Bill No", r => r.BillNo)
+        .DateTime("Date", r => r.BillDate)
+        .Text("Customer", r => r.CustomerEnglishName)
+        .Text("Store", r => r.StoreDisplayName)
+        .Text("Type", r => r.BillType)
+        .Text("Payment", r => r.PaymentMethod)
+        .Text("Status", r => r.Status)
+        .Currency("Taxable", r => r.TaxableAmount, ExportTotal.Sum)
+        .Currency("GST", r => r.GstAmount, ExportTotal.Sum)
+        .Currency("Grand Total", r => r.GrandTotal, ExportTotal.Sum)
+        .Currency("Paid", r => r.PaidAmount, ExportTotal.Sum)
+        .Currency("Due", r => r.AmountDue, ExportTotal.Sum)
+        .Build();
+
+    public override string ExportTitle => "Sales Report";
+    public override IReadOnlyList<ExportColumn> ExportColumns => SalesColumns;
+
+    protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
+    {
+        var paged = await _sales.GetReportAsync(query);
+        foreach (var s in paged.Items) s.StoreDisplayName = ResolveStoreName(s.StoreId);
+        return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
+    }
 
     protected override async Task LoadAsync()
     {

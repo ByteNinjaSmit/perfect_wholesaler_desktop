@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using POS.Client.Constants;
+using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels.Reports;
@@ -51,8 +53,9 @@ public partial class InventoryReportViewModel : ReportListViewModel
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
-        IPermissionService permissions)
-        : base(financialYearService, storeService, auth, permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(financialYearService, storeService, auth, permissions, exporter)
     {
         _inventory = inventory;
         _products = products;
@@ -102,34 +105,93 @@ public partial class InventoryReportViewModel : ReportListViewModel
 
     private void BuildTiles(InventorySummary s)
     {
+        var (qty, val) = BuildStatTiles(s);
+        QtyTiles.Clear();
+        foreach (var t in qty) QtyTiles.Add(t);
+        ValueTiles.Clear();
+        foreach (var t in val) ValueTiles.Add(t);
+    }
+
+    private static (List<InventoryStatTile> Qty, List<InventoryStatTile> Value) BuildStatTiles(InventorySummary s)
+    {
         var q = s.Quantity;
         var v = s.Value;
 
-        QtyTiles.Clear();
-        QtyTiles.Add(Qty("Total Products", q.TotalProducts, primary: true));
-        QtyTiles.Add(Qty("Current Stock", q.CurrentStockQty, primary: true));
-        QtyTiles.Add(Qty("Available", q.AvailableQty, primary: true));
-        QtyTiles.Add(Qty("Purchased", q.PurchasedQty));
-        QtyTiles.Add(Qty("Sold", q.SoldQty));
-        QtyTiles.Add(Qty("Transfer In", q.TransferInQty));
-        QtyTiles.Add(Qty("Transfer Out", q.TransferOutQty));
-        QtyTiles.Add(Qty("Franchise Sale", q.FranchiseSaleQty));
-        QtyTiles.Add(Qty("Sales Return", q.SalesReturnQty));
-        QtyTiles.Add(Qty("Purchase Return", q.PurchaseReturnQty));
-        QtyTiles.Add(Qty("Damaged / Loss", q.DamagedQty));
-        QtyTiles.Add(Qty("Adjusted", q.AdjustedQty));
+        var qty = new List<InventoryStatTile>
+        {
+            Qty("Total Products", q.TotalProducts, primary: true),
+            Qty("Current Stock", q.CurrentStockQty, primary: true),
+            Qty("Available", q.AvailableQty, primary: true),
+            Qty("Purchased", q.PurchasedQty),
+            Qty("Sold", q.SoldQty),
+            Qty("Transfer In", q.TransferInQty),
+            Qty("Transfer Out", q.TransferOutQty),
+            Qty("Franchise Sale", q.FranchiseSaleQty),
+            Qty("Sales Return", q.SalesReturnQty),
+            Qty("Purchase Return", q.PurchaseReturnQty),
+            Qty("Damaged / Loss", q.DamagedQty),
+            Qty("Adjusted", q.AdjustedQty),
+        };
 
-        ValueTiles.Clear();
-        ValueTiles.Add(Val("Current Inventory Value", v.CurrentInventoryValue, primary: true));
-        ValueTiles.Add(Val("Purchase Value", v.PurchaseValue));
-        ValueTiles.Add(Val("Sales Value", v.SalesValue));
-        ValueTiles.Add(Val("Transfer In Value", v.TransferInValue));
-        ValueTiles.Add(Val("Transfer Out Value", v.TransferOutValue));
-        ValueTiles.Add(Val("Franchise Sale Value", v.FranchiseSaleValue));
-        ValueTiles.Add(Val("Sales Return Value", v.SalesReturnValue));
-        ValueTiles.Add(Val("Purchase Return Value", v.PurchaseReturnValue));
-        ValueTiles.Add(Val("Damaged Value", v.DamagedValue));
-        ValueTiles.Add(Val("Adjustment Value", v.AdjustmentValue));
+        var val = new List<InventoryStatTile>
+        {
+            Val("Current Inventory Value", v.CurrentInventoryValue, primary: true),
+            Val("Purchase Value", v.PurchaseValue),
+            Val("Sales Value", v.SalesValue),
+            Val("Transfer In Value", v.TransferInValue),
+            Val("Transfer Out Value", v.TransferOutValue),
+            Val("Franchise Sale Value", v.FranchiseSaleValue),
+            Val("Sales Return Value", v.SalesReturnValue),
+            Val("Purchase Return Value", v.PurchaseReturnValue),
+            Val("Damaged Value", v.DamagedValue),
+            Val("Adjustment Value", v.AdjustmentValue),
+        };
+        return (qty, val);
+    }
+
+    // -- Export (Excel / PDF): by-product grid as rows, the stat tiles + location cards as sections --
+    private static readonly IReadOnlyList<ExportColumn> ExportCols = ExportColumnBuilder.For<InventoryProductRow>()
+        .Text("Product", r => r.Name)
+        .Text("Barcode", r => r.Barcode)
+        .Text("Unit", r => r.Unit)
+        .Decimal("Current Stock", r => r.CurrentStockQty, ExportTotal.Sum)
+        .Decimal("Available", r => r.AvailableQty, ExportTotal.Sum)
+        .Currency("Cost", r => r.InventoryCost)
+        .Currency("Value", r => r.CurrentValue, ExportTotal.Sum)
+        .Decimal("Purchased", r => r.PurchasedQty, ExportTotal.Sum)
+        .Decimal("Sold", r => r.SoldQty, ExportTotal.Sum)
+        .Decimal("Sales Return", r => r.SalesReturnQty, ExportTotal.Sum)
+        .Decimal("Purchase Return", r => r.PurchaseReturnQty, ExportTotal.Sum)
+        .Decimal("Transfer In", r => r.TransferInQty, ExportTotal.Sum)
+        .Decimal("Transfer Out", r => r.TransferOutQty, ExportTotal.Sum)
+        .Decimal("Franchise Sale", r => r.FranchiseSaleQty, ExportTotal.Sum)
+        .Text("Stock Status", r => r.StockStatus)
+        .Build();
+
+    private IReadOnlyList<ExportSection> _exportSections = Array.Empty<ExportSection>();
+
+    public override string ExportTitle => "Inventory / Stock Report";
+    public override IReadOnlyList<ExportColumn> ExportColumns => ExportCols;
+    public override IReadOnlyList<ExportSection> ExportSections() => _exportSections;
+
+    protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
+    {
+        var summary = await _inventory.GetSummaryAsync(query);
+        var products = await _inventory.GetByProductAsync(query);
+
+        var (qty, val) = BuildStatTiles(summary);
+        var sections = new List<ExportSection>
+        {
+            new("Quantity Statistics", qty.Select(t => (t.Label, t.Value)).ToList()),
+            new("Value Statistics", val.Select(t => (t.Label, t.Value)).ToList()),
+        };
+        if (summary.Cards.Count > 0)
+            sections.Add(new ExportSection("Stock by Location", summary.Cards
+                .Select(c => (c.Name, $"{ExportFormatting.FormatCell(ExportCellKind.Decimal, c.CurrentStockQty)} qty  |  {ExportFormatting.FormatInr(c.CurrentInventoryValue)}"))
+                .ToList()));
+        _exportSections = sections;
+
+        return new ExportPage(products.Cast<object>().ToList(), products.Count);
     }
 
     private static InventoryStatTile Qty(string label, decimal value, bool primary = false) => new()

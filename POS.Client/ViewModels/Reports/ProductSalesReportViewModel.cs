@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using POS.Client.Constants;
+using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels.Reports;
@@ -26,10 +28,31 @@ public partial class ProductSalesReportViewModel : ReportListViewModel
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
-        IPermissionService permissions)
-        : base(financialYearService, storeService, auth, permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(financialYearService, storeService, auth, permissions, exporter)
     {
         _reports = reports;
+    }
+
+    // -- Export (Excel / PDF) --
+    private static readonly IReadOnlyList<ExportColumn> ExportCols = ExportColumnBuilder.For<ProductSalesRow>()
+        .Text("Product", r => r.Name)
+        .Decimal("Qty Sold", r => r.QtySold, ExportTotal.Sum)
+        .Currency("Revenue", r => r.Revenue, ExportTotal.Sum)
+        .Currency("Cost", r => r.Cost, ExportTotal.Sum)
+        .Currency("Profit", r => r.Profit, ExportTotal.Sum)
+        .Currency("Avg Selling Price", r => r.AvgSellingPrice)
+        .Percent("Avg Margin", r => r.AvgMarginPct)
+        .Build();
+
+    public override string ExportTitle => "Product-wise Sales Report";
+    public override IReadOnlyList<ExportColumn> ExportColumns => ExportCols;
+
+    protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
+    {
+        var rows = await _reports.GetProductSalesAsync(query);
+        return new ExportPage(rows.Cast<object>().ToList(), rows.Count);
     }
 
     protected override async Task LoadAsync()
