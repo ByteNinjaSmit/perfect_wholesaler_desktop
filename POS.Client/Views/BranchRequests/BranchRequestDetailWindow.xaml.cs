@@ -89,6 +89,7 @@ public partial class BranchRequestDetailWindow : Window
             return;
         }
 
+        if (!DialogService.Confirm("Approve this request with the quantities shown?", "Branch Request")) return;
         await RunAsync(() => _requests.ApproveAsync(_request.Id, new ApproveBranchRequestRequest
         {
             Items = _request.Items.Select(i => new ApproveBranchRequestLine
@@ -108,6 +109,7 @@ public partial class BranchRequestDetailWindow : Window
     private async void Fulfil_Click(object sender, RoutedEventArgs e)
     {
         var transferId = (TransferCombo.SelectedItem as TransferChoice)?.Id;
+        if (!DialogService.Confirm("Mark this request as fulfilled? Stock movement follows the linked transfer.", "Branch Request")) return;
         await RunAsync(() => _requests.FulfilAsync(_request.Id, new FulfilBranchRequestRequest
         {
             TransferId = string.IsNullOrEmpty(transferId) ? null : transferId,

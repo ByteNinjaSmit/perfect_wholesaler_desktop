@@ -258,7 +258,7 @@
                         <DatePicker SelectedDate="{Binding DueDate}" Style="{StaticResource DatePickerStyle}" Width="110" BorderBrush="#81C784" BorderThickness="1"/>
                     </StackPanel>
 
-                    <Button Grid.Row="1" Grid.Column="6" Content="Reset Bill" Style="{StaticResource SaleResetBtnStyle}" Height="24" Margin="0,2" Command="{Binding ResetBillCommand}"/>
+                    <Button Grid.Row="1" Grid.Column="6" Content="Reset Bill" Style="{StaticResource SaleResetBtnStyle}" Height="24" Margin="0,2" Command="{Binding ConfirmResetBillCommand}"/>
                 </Grid>
             </Border>
 

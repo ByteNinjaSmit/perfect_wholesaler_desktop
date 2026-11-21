@@ -807,7 +807,10 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     private PaymentSplitResult?  _collectResult;
     private RefundAccountResult? _refundResult;
 
-    private async Task SaveCoreAsync(bool triggerPrint)
+    private Task SaveCoreAsync(bool triggerPrint)
+        => RunExclusiveAsync(() => PostSaleReturnAsync(triggerPrint));
+
+    private async Task PostSaleReturnAsync(bool triggerPrint)
     {
         var err = Validate();
         if (err != null) { MessageBox.Show(err, "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }

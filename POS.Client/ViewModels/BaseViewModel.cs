@@ -17,6 +17,21 @@ public abstract partial class BaseViewModel : ObservableObject
     [ObservableProperty]
     private string _errorMessage = string.Empty;
 
+    private bool _exclusiveRunning;
+
+    /// <summary>
+    /// Runs a posting action (save / pay / post) at most once at a time. A second call while the
+    /// first is still awaiting the server is ignored, so a double-click or a repeated hotkey can
+    /// never post the same document twice (command.ExecuteAsync bypasses CanExecute).
+    /// </summary>
+    protected async Task RunExclusiveAsync(Func<Task> action)
+    {
+        if (_exclusiveRunning) return;
+        _exclusiveRunning = true;
+        try { await action(); }
+        finally { _exclusiveRunning = false; }
+    }
+
     protected void SetBusy(bool busy, string message = "")
     {
         IsBusy = busy;

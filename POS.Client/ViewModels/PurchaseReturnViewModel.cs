@@ -376,7 +376,10 @@ public partial class PurchaseReturnViewModel : BaseViewModel
     [RelayCommand]
     public async Task SaveAndPrintAsync() => await SaveCoreAsync(triggerPrint: true);
 
-    private async Task SaveCoreAsync(bool triggerPrint)
+    private Task SaveCoreAsync(bool triggerPrint)
+        => RunExclusiveAsync(() => PostReturnAsync(triggerPrint));
+
+    private async Task PostReturnAsync(bool triggerPrint)
     {
         if (IsEditMode)
         {
