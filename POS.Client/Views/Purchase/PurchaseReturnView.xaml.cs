@@ -16,6 +16,9 @@ public partial class PurchaseReturnView : UserControl
         _viewModel = viewModel;
         DataContext = viewModel;
 
+        // USB reader chars always land in the bill-find box, whatever has focus.
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, RefSearchBox, () => !viewModel.IsBusy);
+
         viewModel.FocusSearchRequested += () => Dispatcher.BeginInvoke(() =>
         {
             RefSearchBox.Focus();

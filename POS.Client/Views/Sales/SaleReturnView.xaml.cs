@@ -23,6 +23,10 @@ public partial class SaleReturnView : UserControl
         _navigation = navigation;
         DataContext = viewModel;
 
+        // USB reader chars land in the exchange scan box (when shown), else the bill-find box.
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, ExchangeSearchBox, () => !viewModel.IsBusy);
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, RefSearchBox, () => !viewModel.IsBusy && !ExchangeSearchBox.IsVisible);
+
         // Daily cash-session gate — no session opened today (or a stale one still
         // open) for the scoped store: warn and bounce to the dashboard.
         viewModel.CashSessionGateBlocked += message => Dispatcher.BeginInvoke(() =>

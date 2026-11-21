@@ -14,6 +14,9 @@ public partial class SaleReturnWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
 
+        // USB reader chars always land in the bill-search box, whatever has focus.
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, SearchBox, () => !viewModel.IsBusy);
+
         viewModel.ReturnSubmitted += () => Dispatcher.BeginInvoke(Close);
     }
 
