@@ -16,6 +16,9 @@ public partial class TransferStockView : UserControl
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        // USB reader chars always land in the warehouse stock search box.
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, ProductSearchBox, () => !viewModel.IsBusy);
+
         Loaded += async (_, _) => await _viewModel.InitCommand.ExecuteAsync(null);
     }
 

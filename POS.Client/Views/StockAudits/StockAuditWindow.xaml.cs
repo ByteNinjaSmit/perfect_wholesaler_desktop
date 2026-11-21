@@ -50,6 +50,9 @@ public partial class StockAuditWindow : Window
     public StockAuditWindow(IStockAuditService audits, IStockLocationProvider locations, string? preStore)
     {
         InitializeComponent();
+        // USB reader chars always land in the count-sheet filter (barcode / name).
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, FilterBox);
+
         _audits = audits;
         _locations = locations;
         _preStore = preStore;

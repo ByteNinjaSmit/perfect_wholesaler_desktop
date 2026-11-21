@@ -47,6 +47,8 @@ public partial class ProductQtyLinesControl : UserControl
     {
         Lines = new ObservableCollection<ProductLine>();
         InitializeComponent();
+        // USB reader chars always land in the scan / search box (Branch Request, Inventory Loss).
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, SearchBox);
         Loaded += (_, _) => SearchBox.Focus();
     }
 

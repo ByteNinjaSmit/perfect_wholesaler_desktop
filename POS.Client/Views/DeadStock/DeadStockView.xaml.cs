@@ -13,6 +13,9 @@ public partial class DeadStockView : UserControl
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        // Reader bursts land in the search box (list screen: only a detected scan is redirected).
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, SearchBox, () => !viewModel.IsBusy, burstOnly: true);
+
 
         Loaded += async (_, _) => await _viewModel.InitCommand.ExecuteAsync(null);
     }

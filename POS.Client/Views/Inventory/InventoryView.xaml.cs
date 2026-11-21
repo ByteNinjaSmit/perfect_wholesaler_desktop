@@ -15,6 +15,9 @@ public partial class InventoryView : UserControl
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        // Reader bursts land in the search box (list screen: only a detected scan is redirected).
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, SearchBox, () => !viewModel.IsBusy, burstOnly: true);
+
 
         if (!permissions.IsSuperAdmin)
             ColWholesale.Visibility = Visibility.Collapsed;
