@@ -19,6 +19,13 @@ namespace POS.Client.Services;
 /// </summary>
 public class AuthenticatedHttpHandler : DelegatingHandler
 {
+    private const string ClientHeaderName = "X-Client";
+    private const string ClientName = "desktop";
+
+    // "desktop/2.4.2" - lets the server's request context (audit log) tell clients apart.
+    private static readonly string ClientHeaderValue =
+        $"{ClientName}/{typeof(AuthenticatedHttpHandler).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"}";
+
     private readonly IAuthService _authService;
 
     public AuthenticatedHttpHandler(IAuthService authService)
@@ -33,6 +40,9 @@ public class AuthenticatedHttpHandler : DelegatingHandler
         var tokenUsed = _authService.Token;
         if (!string.IsNullOrEmpty(tokenUsed))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenUsed);
+
+        request.Headers.Remove(ClientHeaderName);
+        request.Headers.TryAddWithoutValidation(ClientHeaderName, ClientHeaderValue);
 
         // Buffer a replayable copy before the body is consumed by the first send.
         var retryClone = await CloneRequestAsync(request).ConfigureAwait(false);

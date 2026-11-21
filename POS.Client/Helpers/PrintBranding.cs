@@ -18,6 +18,7 @@ public static class PrintBranding
     private static string _businessSignatureUrl = string.Empty;
 
     /// <summary>Business letterhead used as the default firm details on prints (blank until loaded).</summary>
+    public static string BusinessName    { get; private set; } = string.Empty;
     public static string BusinessAddress { get; private set; } = string.Empty;
     public static string BusinessPhone   { get; private set; } = string.Empty;
     public static string BusinessEmail   { get; private set; } = string.Empty;
@@ -32,6 +33,7 @@ public static class PrintBranding
     public static void Load(Business? business, IEnumerable<Store>? stores)
     {
         _businessSignatureUrl = business?.Signature?.Trim() ?? string.Empty;
+        BusinessName    = business?.Name?.Trim() ?? string.Empty;
         BusinessAddress = business?.Address?.FullAddress?.Trim() ?? string.Empty;
         BusinessPhone   = business?.Phone?.Trim() ?? string.Empty;
         BusinessEmail   = business?.Email?.Trim() ?? string.Empty;

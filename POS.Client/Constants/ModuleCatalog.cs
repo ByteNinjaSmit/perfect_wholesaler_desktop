@@ -41,6 +41,8 @@ public static class ModuleCatalog
         new(AppModules.InventoryLoss,   "Inventory Loss"),
         new(AppModules.StockAudit,      "Stock Audit"),
         new(AppModules.BranchRequests,  "Branch Requests"),
+        new(AppModules.AuditLogs,       "Audit Log"),
+        new(AppModules.GstReports,      "GST Returns"),
     };
 }
 

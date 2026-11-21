@@ -37,6 +37,8 @@ public static class AppModules
     public const string InventoryLoss   = "inventory_loss";
     public const string StockAudit      = "stock_audit";
     public const string BranchRequests  = "branch_requests";
+    public const string AuditLogs       = "audit_logs";
+    public const string GstReports      = "gst_reports";
 }
 
 /// <summary>CRUD actions checked against a module permission.</summary>
