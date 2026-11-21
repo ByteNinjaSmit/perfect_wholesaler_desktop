@@ -1,0 +1,21 @@
+<UserControl x:Class="POS.Client.Views.Common.ExportMenuButton"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Reusable "Export" dropdown for any screen whose DataContext implements IExportableList
+         (and exposes ExportExcelCommand / ExportPdfCommand). Hidden when the user lacks the
+         export permission. "Choose fields..." only appears when the screen exposes
+         CanChooseFields + ExportCommand (the server-registry dialog). -->
+    <Button x:Name="Trigger" Content="⬇  Export ▾" MinWidth="100" Height="28"
+            Style="{StaticResource ActionButtonStyle}"
+            Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"
+            Click="OnTriggerClick">
+        <Button.ContextMenu>
+            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                <MenuItem Header="Excel (.xlsx)" Command="{Binding ExportExcelCommand}"/>
+                <MenuItem Header="PDF" Command="{Binding ExportPdfCommand}"/>
+                <MenuItem Header="Choose fields..." Command="{Binding ExportCommand}"
+                          Visibility="{Binding CanChooseFields, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"/>
+            </ContextMenu>
+        </Button.ContextMenu>
+    </Button>
+</UserControl>

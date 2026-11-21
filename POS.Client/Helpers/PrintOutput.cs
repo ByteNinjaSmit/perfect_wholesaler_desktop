@@ -137,6 +137,7 @@ public static class PrintOutput
 {
     private const double Dpi = 96.0;
     private const double RenderDpi = 192.0;            // 2x - crisp text in the PDF
+    private const double ExportRenderDpi = 150.0;      // table exports: readable text, smaller files
     private const double PtPerUnit = 72.0 / Dpi;
     private const double ThermalWidthUnits = 302;      // 80 mm @ 96 dpi
     private const double A5W = 148 / 25.4 * 72, A5H = 210 / 25.4 * 72;
@@ -179,10 +180,9 @@ public static class PrintOutput
     {
         try
         {
-            var pages = RenderPages(job);
             var folder = Path.Combine(PrintOutputSettings.PdfFolder, DateTime.Now.ToString("yyyy-MM-dd"));
             var path = Path.Combine(folder, $"{SafeName(job.FileStem)}_{DateTime.Now:HHmmss}.pdf");
-            SimplePdfWriter.Save(path, job.Title, pages);
+            SavePdfTo(job, path, RenderDpi);
             DialogService.Info($"The document was saved as a PDF:\n\n{path}", "Saved as PDF");
             return new PrintResult(PrintOutcome.SavedPdf, path);
         }
@@ -191,6 +191,16 @@ public static class PrintOutput
             DialogService.Error($"Could not save the PDF.\n\n{ex.Message}", "Print");
             return new PrintResult(PrintOutcome.NotPrinted);
         }
+    }
+
+    /// <summary>
+    /// Renders the job to a PDF at <paramref name="path"/> with no dialog and no folder logic
+    /// (the caller picked the location). Throws on failure; returns the written path.
+    /// </summary>
+    public static string SavePdfTo(PrintJob job, string path, double renderDpi = ExportRenderDpi)
+    {
+        SimplePdfWriter.Save(path, job.Title, RenderPages(job, renderDpi));
+        return path;
     }
 
     /// <summary>True when at least one non-virtual print queue exists (PDF / XPS / OneNote writers do not count).</summary>
@@ -287,7 +297,7 @@ public static class PrintOutput
 
     // ── PDF rendering ───────────────────────────────────────────────
 
-    private static List<PdfPageImage> RenderPages(PrintJob job)
+    private static List<PdfPageImage> RenderPages(PrintJob job, double renderDpi = RenderDpi)
     {
         var pages = new List<PdfPageImage>();
         if (job.Paginator != null)
@@ -297,7 +307,7 @@ public static class PrintOutput
             for (int i = 0; i < pag.PageCount; i++)
             {
                 using var page = pag.GetPage(i);
-                var bmp = RenderVisual(page.Visual, page.Size.Width, page.Size.Height, fromBounds: false);
+                var bmp = RenderVisual(page.Visual, page.Size.Width, page.Size.Height, fromBounds: false, renderDpi);
                 pages.Add(new PdfPageImage
                 {
                     Bitmap = bmp,
@@ -312,7 +322,7 @@ public static class PrintOutput
         var root = job.Root ?? throw new InvalidOperationException("Print job has no content.");
         root.UpdateLayout();
         double w = root.ActualWidth, h = job.Paper == PrintPaper.Thermal80 ? ContentHeight(root) : root.ActualHeight;
-        var image = RenderVisual(root, w, h, fromBounds: true);
+        var image = RenderVisual(root, w, h, fromBounds: true, renderDpi);
 
         double imgWidthPt = w * PtPerUnit;
         switch (job.Paper)
@@ -332,9 +342,9 @@ public static class PrintOutput
         return pages;
     }
 
-    private static BitmapSource RenderVisual(Visual visual, double width, double height, bool fromBounds)
+    private static BitmapSource RenderVisual(Visual visual, double width, double height, bool fromBounds, double renderDpi)
     {
-        double scale = RenderDpi / Dpi;
+        double scale = renderDpi / Dpi;
         int pw = Math.Max(1, (int)Math.Ceiling(width * scale));
         int ph = Math.Max(1, (int)Math.Ceiling(height * scale));
 
@@ -364,7 +374,7 @@ public static class PrintOutput
             }
         }
 
-        var rtb = new RenderTargetBitmap(pw, ph, RenderDpi, RenderDpi, PixelFormats.Pbgra32);
+        var rtb = new RenderTargetBitmap(pw, ph, renderDpi, renderDpi, PixelFormats.Pbgra32);
         rtb.Render(dv);
         rtb.Freeze();
         return rtb;
