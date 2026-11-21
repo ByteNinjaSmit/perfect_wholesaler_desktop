@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
              mc:Ignorable="d"
              Background="#EFE7D8">
 
@@ -672,12 +673,14 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <TextBlock FontFamily="Segoe UI" FontSize="18" FontWeight="Bold" Foreground="White" TextAlignment="Right">
-                                <Run Text="₹"/><Run Text="{Binding TodayGrandTotal, StringFormat=N2}"/>
+                                <Run Text="₹"/><Run Text="{Binding TodayGrandTotal, Mode=OneWay, StringFormat=N2}"/>
                             </TextBlock>
-                            <Button Content="Refresh" Background="#9E2A2A" Foreground="White" BorderThickness="0"
-                                    FontFamily="Segoe UI" FontSize="10" Height="18" Padding="6,0" Cursor="Hand"
-                                    HorizontalAlignment="Right" Margin="0,2,0,0"
-                                    Command="{Binding RefreshTodayReturnsCommand}"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,2,0,0">
+                                <common:ExportMenuButton Height="18" Margin="0,0,4,0"/>
+                                <Button Content="Refresh" Background="#9E2A2A" Foreground="White" BorderThickness="0"
+                                        FontFamily="Segoe UI" FontSize="10" Height="18" Padding="6,0" Cursor="Hand"
+                                        Command="{Binding RefreshTodayReturnsCommand}"/>
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </Border>

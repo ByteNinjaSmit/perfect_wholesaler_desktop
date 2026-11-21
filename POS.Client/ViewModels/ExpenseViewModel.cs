@@ -4,7 +4,9 @@ using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 using POS.Client.Views.Expenses;
 
 namespace POS.Client.ViewModels;
@@ -15,13 +17,14 @@ namespace POS.Client.ViewModels;
 ///   Super admin -> store filter (All + Business-level + each store).
 ///   Store user  -> pinned to own store (own accounts + business-level).
 /// </summary>
-public partial class ExpenseViewModel : BaseViewModel
+public partial class ExpenseViewModel : BaseViewModel, IExportableList
 {
     private readonly IExpenseService _expenses;
     private readonly ICashBankService _cashBank;
     private readonly IStoreService _storeService;
     private readonly IAuthService _authService;
     private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     private bool _initialized;
 
@@ -47,13 +50,15 @@ public partial class ExpenseViewModel : BaseViewModel
         ICashBankService cashBank,
         IStoreService storeService,
         IAuthService authService,
-        IPermissionService permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
     {
         _expenses = expenses;
         _cashBank = cashBank;
         _storeService = storeService;
         _authService = authService;
         _permissions = permissions;
+        _exporter = exporter;
         _selectedStatus = ExpenseEnums.AccountStatusFilterOptions[0];
     }
 
@@ -208,4 +213,57 @@ public partial class ExpenseViewModel : BaseViewModel
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    private string? _exportStoreId;
+    private string? _exportStatus;
+    private string? _exportSearch;
+    private string? _exportStoreName;
+
+    public bool CanExport => _permissions.CanExport(AppModules.Expenses);
+
+    public string ExportTitle => "Expense Accounts";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<ExpenseAccount>()
+        .Text("Name", r => r.Name)
+        .Text("Category", r => r.Category)
+        .Text("Contact", r => r.ContactDisplay)
+        .Currency("Opening Bal", r => r.OpeningBalance)
+        .Currency("Total Expense", r => r.TotalExpense, ExportTotal.Sum)
+        .Currency("Total Paid", r => r.TotalPaid, ExportTotal.Sum)
+        .Currency("Outstanding", r => r.CurrentOutstanding, ExportTotal.Sum)
+        .Currency("Advance Bal", r => r.AdvanceBalance, ExportTotal.Sum)
+        .Text("Status", r => r.StatusLabel)
+        .Text("Store", r => r.ScopeLabel)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var summary = new List<(string, string)>();
+        if (!string.IsNullOrWhiteSpace(_exportStoreName)) summary.Add(("Store", _exportStoreName));
+        if (!string.IsNullOrWhiteSpace(_exportStatus)) summary.Add(("Status", _exportStatus));
+        if (!string.IsNullOrWhiteSpace(_exportSearch)) summary.Add(("Search", _exportSearch));
+        return summary;
+    }
+
+    public void BeginExport()
+    {
+        _exportStoreId = ScopedStoreId();
+        _exportStatus = SelectedStatus?.Value;
+        _exportSearch = string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim();
+        _exportStoreName = IsSuperAdmin ? SelectedStore?.Name : ScopeLabel;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        if (page > 1) return new ExportPage(Array.Empty<object>(), 0);
+        var result = await _expenses.GetAccountsAsync(_exportStoreId, _exportStatus, _exportSearch, activeOnly: true);
+        return new ExportPage(result.Data.Cast<object>().ToList(), result.Data.Count);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }

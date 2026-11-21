@@ -3,9 +3,12 @@ using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
@@ -80,7 +83,7 @@ public sealed class ReturnScopeOption
     public string? WarehouseId { get; init; }
 }
 
-public partial class SaleReturnModuleViewModel : BaseViewModel
+public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
 {
     private readonly ISalesService       _salesService;
     private readonly IProductService     _productService;
@@ -88,6 +91,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
     private readonly IStoreService       _storeService;
     private readonly IWarehouseService   _warehouseService;
     private readonly ICashSessionService _cashSessionService;
+    private readonly IPermissionService  _permissions;
+    private readonly ITabularExportService _exporter;
 
     // Daily cash-session gate — a store may only raise a Sale Return when it has
     // a cash session opened *today* (IST). See CashSessionGate. Warehouse-scoped
@@ -216,7 +221,9 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         IAuthService authService,
         IStoreService storeService,
         IWarehouseService warehouseService,
-        ICashSessionService cashSessionService)
+        ICashSessionService cashSessionService,
+        IPermissionService permissions,
+        ITabularExportService exporter)
     {
         _salesService       = salesService;
         _productService     = productService;
@@ -224,6 +231,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         _storeService       = storeService;
         _warehouseService   = warehouseService;
         _cashSessionService = cashSessionService;
+        _permissions        = permissions;
+        _exporter           = exporter;
 
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clock.Tick += (_, _) =>
@@ -1264,4 +1273,34 @@ public partial class SaleReturnModuleViewModel : BaseViewModel
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    public bool CanExport => _permissions.CanExport(AppModules.Sales);
+
+    public string ExportTitle => "Sale Returns";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<SaleReturnListItem>()
+        .Text("Return #", r => r.ReferenceNumber)
+        .Integer("Bill #", r => r.BillNo)
+        .Date("Date", r => r.ReturnDate)
+        .Text("Customer", r => r.CustomerName)
+        .Currency("Total", r => r.GrandTotal, ExportTotal.Sum)
+        .Text("Mode", r => r.ReturnMode)
+        .Text("Status", r => r.Status)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary() =>
+        new[] { ("Date", DateTime.Today.ToString("dd-MM-yyyy")) };
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var result = await _salesService.GetSaleReturnsAsync(DateTime.Today, DateTime.Today, page, pageSize);
+        return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }

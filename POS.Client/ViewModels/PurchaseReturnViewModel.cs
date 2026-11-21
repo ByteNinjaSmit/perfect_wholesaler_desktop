@@ -3,8 +3,11 @@ using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
@@ -56,9 +59,11 @@ public partial class PurchaseReturnItem : ObservableObject
 }
 
 // ── PurchaseReturnViewModel ───────────────────────────────────────────────────
-public partial class PurchaseReturnViewModel : BaseViewModel
+public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
 {
     private readonly IPurchaseReturnService _service;
+    private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     // ── Live clock (header date + time, ticking each second) ──────────────────
     [ObservableProperty] private string _currentDateTime = DateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
@@ -138,9 +143,14 @@ public partial class PurchaseReturnViewModel : BaseViewModel
     public event Action? FocusSearchRequested;
     public event Action<PurchaseReturnPrintData, bool>? PrintRequested;
 
-    public PurchaseReturnViewModel(IPurchaseReturnService service)
+    public PurchaseReturnViewModel(
+        IPurchaseReturnService service,
+        IPermissionService permissions,
+        ITabularExportService exporter)
     {
         _service = service;
+        _permissions = permissions;
+        _exporter = exporter;
 
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clock.Tick += (_, _) =>
@@ -807,4 +817,33 @@ public partial class PurchaseReturnViewModel : BaseViewModel
     }
 
     private void SetStatus(string msg) => StatusMessage = msg;
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    public bool CanExport => _permissions.CanExport(AppModules.Purchases);
+
+    public string ExportTitle => "Purchase Returns";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<PurchaseReturnListItem>()
+        .Text("Return #", r => r.ReferenceNumber)
+        .Text("Original Bill #", r => r.OriginalPurchase?.ReferenceNumber ?? string.Empty)
+        .Date("Date", r => r.ReturnDate)
+        .Text("Supplier", r => r.SupplierName)
+        .Currency("Total", r => r.GrandTotal, ExportTotal.Sum)
+        .Text("Status", r => r.Status)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary() =>
+        new[] { ("Date", DateTime.Today.ToString("dd-MM-yyyy")) };
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var result = await _service.GetAllAsync(DateTime.Today, DateTime.Today, page: page, pageSize: pageSize);
+        return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }
