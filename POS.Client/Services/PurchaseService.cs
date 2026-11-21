@@ -55,7 +55,7 @@ file class PurchaseListItemDto
 {
     [JsonPropertyName("_id")]             public string Id              { get; set; } = string.Empty;
     [JsonPropertyName("referenceNumber")] public string ReferenceNumber { get; set; } = string.Empty;
-    [JsonPropertyName("billDate")]        public DateTime BillDate      { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] [JsonPropertyName("billDate")]        public DateTime BillDate      { get; set; }
     [JsonPropertyName("billType")]        public string BillType        { get; set; } = string.Empty;
     [JsonPropertyName("paymentMethod")]   public string PaymentMethod   { get; set; } = string.Empty;
     [JsonPropertyName("status")]          public string Status          { get; set; } = string.Empty;
@@ -95,7 +95,7 @@ file class PurchaseDetailDto
 {
     [JsonPropertyName("_id")]                 public string Id              { get; set; } = string.Empty;
     [JsonPropertyName("referenceNumber")]     public string ReferenceNumber { get; set; } = string.Empty;
-    [JsonPropertyName("billDate")]            public DateTime BillDate      { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] [JsonPropertyName("billDate")]            public DateTime BillDate      { get; set; }
     [JsonPropertyName("billType")]            public string BillType        { get; set; } = string.Empty;
     [JsonPropertyName("paymentMethod")]       public string PaymentMethod   { get; set; } = string.Empty;
     [JsonPropertyName("status")]              public string Status          { get; set; } = string.Empty;
