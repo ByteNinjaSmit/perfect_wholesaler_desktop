@@ -4,6 +4,7 @@ using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.Views.InventoryLoss;
 
@@ -22,12 +23,30 @@ public partial class InventoryLossViewModel : ScopedPagedListViewModel<Inventory
 
     public IReadOnlyList<BusinessOpsEnums.Option> TypeFilters => BusinessOpsEnums.LossTypeFilterOptions;
 
+    // -- Export (Excel / PDF) --
+    private static readonly IReadOnlyList<ExportColumn> ExportCols = ExportColumnBuilder.For<InventoryLossEntry>()
+        .Date("Date", r => r.Date)
+        .Text("Loss Type", r => r.LossTypeLabel)
+        .Text("Location", r => r.LocationName)
+        .Text("Items", r => r.ItemsSummary)
+        .Decimal("Qty", r => r.TotalQty, ExportTotal.Sum)
+        .Currency("Value", r => r.TotalValue, ExportTotal.Sum)
+        .Text("Reason", r => r.Reason)
+        .Build();
+
+    public override string ExportTitle => "Inventory Loss";
+    public override IReadOnlyList<ExportColumn> ExportColumns => ExportCols;
+
+    protected override IEnumerable<(string, string)> ExtraExportFilters() =>
+        string.IsNullOrEmpty(SelectedTypeFilter?.Value) ? Enumerable.Empty<(string, string)>() : new[] { ("Loss Type", SelectedTypeFilter!.Label) };
+
     protected override string EntityLabel => "inventory losses";
 
     public InventoryLossViewModel(
         IInventoryLossService losses, IProductService products, IStockLocationProvider locations,
-        IStoreService storeService, IAuthService authService, IPermissionService permissions)
-        : base(storeService, authService, permissions, AppModules.InventoryLoss)
+        IStoreService storeService, IAuthService authService, IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(storeService, authService, permissions, AppModules.InventoryLoss, exporter)
     {
         _losses = losses;
         _products = products;

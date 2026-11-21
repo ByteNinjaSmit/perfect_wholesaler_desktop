@@ -4,6 +4,7 @@ using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.Views.BranchRequests;
 
@@ -24,6 +25,25 @@ public partial class BranchRequestViewModel : ScopedPagedListViewModel<BranchReq
 
     public IReadOnlyList<BusinessOpsEnums.Option> StatusFilters => BusinessOpsEnums.RequestStatusFilterOptions;
 
+    // -- Export (Excel / PDF) --
+    private static readonly IReadOnlyList<ExportColumn> ExportCols = ExportColumnBuilder.For<BranchRequest>()
+        .Text("Ref No", r => r.RefNo)
+        .Date("Date", r => r.CreatedAt)
+        .Text("Store", r => r.StoreName)
+        .Text("Requested By", r => r.RequestedByName)
+        .Text("Priority", r => r.PriorityLabel)
+        .Text("Status", r => r.StatusLabel)
+        .Decimal("Total Qty", r => r.TotalQty, ExportTotal.Sum)
+        .Text("Items", r => r.ItemsSummary)
+        .Text("Notes", r => r.Notes)
+        .Build();
+
+    public override string ExportTitle => "Branch Requests";
+    public override IReadOnlyList<ExportColumn> ExportColumns => ExportCols;
+
+    protected override IEnumerable<(string, string)> ExtraExportFilters() =>
+        string.IsNullOrEmpty(SelectedStatusFilter?.Value) ? Enumerable.Empty<(string, string)>() : new[] { ("Status", SelectedStatusFilter!.Label) };
+
     protected override string EntityLabel => "branch requests";
 
     /// <summary>Only warehouse-side users (no store scope) may action requests.</summary>
@@ -31,8 +51,9 @@ public partial class BranchRequestViewModel : ScopedPagedListViewModel<BranchReq
 
     public BranchRequestViewModel(
         IBranchRequestService requests, IProductService products, ITransferService transfers,
-        IStoreService storeService, IAuthService authService, IPermissionService permissions)
-        : base(storeService, authService, permissions, AppModules.BranchRequests)
+        IStoreService storeService, IAuthService authService, IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(storeService, authService, permissions, AppModules.BranchRequests, exporter)
     {
         _requests = requests;
         _products = products;

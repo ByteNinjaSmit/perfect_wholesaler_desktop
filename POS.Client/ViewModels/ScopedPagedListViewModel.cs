@@ -3,7 +3,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
@@ -14,7 +16,7 @@ namespace POS.Client.ViewModels;
 ///   Store user  -> pinned to their own store (read-only label).
 /// Subclasses supply <see cref="FetchAsync"/> and the module key used for RBAC.
 /// </summary>
-public abstract partial class ScopedPagedListViewModel<T> : BaseViewModel
+public abstract partial class ScopedPagedListViewModel<T> : BaseViewModel, IExportableList
 {
     private const int PageSize = 25;
     private bool _initialized;
@@ -23,6 +25,7 @@ public abstract partial class ScopedPagedListViewModel<T> : BaseViewModel
     protected readonly IAuthService AuthService;
     protected readonly IPermissionService Permissions;
     private readonly string _moduleKey;
+    private readonly ITabularExportService _exporter;
 
     [ObservableProperty] private bool _isSuperAdmin;
     [ObservableProperty] private string _scopeLabel = string.Empty;
@@ -43,8 +46,10 @@ public abstract partial class ScopedPagedListViewModel<T> : BaseViewModel
     public bool CanUpdate => Permissions.CanUpdate(_moduleKey);
 
     protected ScopedPagedListViewModel(
-        IStoreService storeService, IAuthService authService, IPermissionService permissions, string moduleKey)
+        IStoreService storeService, IAuthService authService, IPermissionService permissions, string moduleKey,
+        ITabularExportService exporter)
     {
+        _exporter = exporter;
         StoreService = storeService;
         AuthService = authService;
         Permissions = permissions;
@@ -134,6 +139,49 @@ public abstract partial class ScopedPagedListViewModel<T> : BaseViewModel
         }
         finally { SetBusy(false, string.Empty); }
     }
+
+    // -- Excel / PDF export (IExportableList): subclasses only declare ExportTitle + ExportColumns --
+    private bool _exportScoped;
+    private string? _exportStoreId;
+
+    public bool CanExport => Permissions.CanExport(_moduleKey);
+
+    public virtual string ExportTitle => EntityLabel;
+
+    public virtual IReadOnlyList<ExportColumn> ExportColumns => Array.Empty<ExportColumn>();
+
+    /// <summary>Screen-specific filters (type / source / status) to print under the title.</summary>
+    protected virtual IEnumerable<(string, string)> ExtraExportFilters() => Enumerable.Empty<(string, string)>();
+
+    public string? ExportScope => ScopeName();
+
+    private string ScopeName() => IsSuperAdmin ? (SelectedStore?.Name ?? "All Stores") : ScopeLabel;
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var items = new List<(string, string)> { ("Store", ScopeName()) };
+        items.AddRange(ExtraExportFilters());
+        return items;
+    }
+
+    /// <summary>Freezes the store scope so a mid-export combo change cannot alter the result.</summary>
+    public void BeginExport()
+    {
+        _exportStoreId = ScopedStoreId();
+        _exportScoped = true;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var result = await FetchAsync(_exportScoped ? _exportStoreId : ScopedStoreId(), page, pageSize);
+        return new ExportPage(result.Items.Select(i => (object)i!).ToList(), result.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 
     [RelayCommand]
     public async Task NextPageAsync()

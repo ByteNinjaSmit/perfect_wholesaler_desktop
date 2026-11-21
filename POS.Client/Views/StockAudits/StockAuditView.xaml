@@ -22,6 +22,7 @@
                               SelectedItem="{Binding SelectedStore}" DisplayMemberPath="Name"/>
                 </StackPanel>
                 <Button Content="↻ Refresh" Style="{StaticResource OpsBtnLight}" Margin="0,0,8,0" Command="{Binding RefreshCommand}"/>
+                <common:ExportMenuButton Margin="0,0,8,0"/>
                 <Button Content="🔍 View" Style="{StaticResource OpsBtn}" Margin="0,0,8,0" Command="{Binding ViewAuditCommand}"/>
                 <Button Content="➕ New Audit" Style="{StaticResource OpsBtnGreen}" Command="{Binding NewAuditCommand}"
                         Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibilityConverter}}"/>

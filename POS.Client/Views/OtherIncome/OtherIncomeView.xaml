@@ -27,6 +27,7 @@
                               SelectedItem="{Binding SelectedSourceFilter}" DisplayMemberPath="Label"/>
                 </StackPanel>
                 <Button Content="↻ Refresh" Style="{StaticResource OpsBtnLight}" Margin="0,0,8,0" Command="{Binding RefreshCommand}"/>
+                <common:ExportMenuButton Margin="0,0,8,0"/>
                 <Button Content="➕ Add Income" Style="{StaticResource OpsBtnGreen}" Command="{Binding NewIncomeCommand}"
                         Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibilityConverter}}"/>
             </WrapPanel>

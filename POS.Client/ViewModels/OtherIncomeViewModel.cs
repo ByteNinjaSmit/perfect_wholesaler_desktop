@@ -4,6 +4,7 @@ using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.Views.OtherIncome;
 
@@ -20,12 +21,30 @@ public partial class OtherIncomeViewModel : ScopedPagedListViewModel<OtherIncome
 
     public IReadOnlyList<BusinessOpsEnums.Option> SourceFilters => BusinessOpsEnums.IncomeSourceFilterOptions;
 
+    // -- Export (Excel / PDF) --
+    private static readonly IReadOnlyList<ExportColumn> ExportCols = ExportColumnBuilder.For<OtherIncomeEntry>()
+        .Date("Date", r => r.Date)
+        .Text("Source", r => r.SourceDisplay)
+        .Currency("Amount", r => r.Amount, ExportTotal.Sum)
+        .Text("Payment Mode", r => r.PaymentModeLabel)
+        .Text("Account", r => r.AccountName)
+        .Text("Location", r => r.LocationName)
+        .Text("Notes", r => r.Notes)
+        .Build();
+
+    public override string ExportTitle => "Other Income";
+    public override IReadOnlyList<ExportColumn> ExportColumns => ExportCols;
+
+    protected override IEnumerable<(string, string)> ExtraExportFilters() =>
+        string.IsNullOrEmpty(SelectedSourceFilter?.Value) ? Enumerable.Empty<(string, string)>() : new[] { ("Source", SelectedSourceFilter!.Label) };
+
     protected override string EntityLabel => "income entries";
 
     public OtherIncomeViewModel(
         IOtherIncomeService income, ICashBankService cashBank,
-        IStoreService storeService, IAuthService authService, IPermissionService permissions)
-        : base(storeService, authService, permissions, AppModules.OtherIncome)
+        IStoreService storeService, IAuthService authService, IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(storeService, authService, permissions, AppModules.OtherIncome, exporter)
     {
         _income = income;
         _cashBank = cashBank;

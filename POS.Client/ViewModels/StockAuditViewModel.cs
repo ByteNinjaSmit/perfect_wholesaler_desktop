@@ -3,6 +3,7 @@ using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.Views.StockAudits;
 
@@ -14,12 +15,31 @@ public partial class StockAuditViewModel : ScopedPagedListViewModel<StockAudit>
     private readonly IStockAuditService _audits;
     private readonly IStockLocationProvider _locations;
 
+    // -- Export (Excel / PDF) --
+    private static readonly IReadOnlyList<ExportColumn> ExportCols = ExportColumnBuilder.For<StockAudit>()
+        .Text("Ref No", r => r.RefNo)
+        .Date("Date", r => r.Date)
+        .Text("Location", r => r.LocationName)
+        .Decimal("System Qty", r => r.TotalSystemQty, ExportTotal.Sum)
+        .Decimal("Counted Qty", r => r.TotalCountedQty, ExportTotal.Sum)
+        .Decimal("Variance Qty", r => r.TotalVarianceQty, ExportTotal.Sum)
+        .Currency("Shortage Value", r => r.ShortageValue, ExportTotal.Sum)
+        .Currency("Excess Value", r => r.ExcessValue, ExportTotal.Sum)
+        .Currency("Net Variance", r => r.NetVarianceValue, ExportTotal.Sum)
+        .Text("Adjustments", r => r.AppliedLabel)
+        .Text("Notes", r => r.Notes)
+        .Build();
+
+    public override string ExportTitle => "Stock Audit";
+    public override IReadOnlyList<ExportColumn> ExportColumns => ExportCols;
+
     protected override string EntityLabel => "stock audits";
 
     public StockAuditViewModel(
         IStockAuditService audits, IStockLocationProvider locations,
-        IStoreService storeService, IAuthService authService, IPermissionService permissions)
-        : base(storeService, authService, permissions, AppModules.StockAudit)
+        IStoreService storeService, IAuthService authService, IPermissionService permissions,
+        ITabularExportService exporter)
+        : base(storeService, authService, permissions, AppModules.StockAudit, exporter)
     {
         _audits = audits;
         _locations = locations;

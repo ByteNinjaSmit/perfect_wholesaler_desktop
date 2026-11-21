@@ -27,6 +27,7 @@
                               SelectedItem="{Binding SelectedStatusFilter}" DisplayMemberPath="Label"/>
                 </StackPanel>
                 <Button Content="↻ Refresh" Style="{StaticResource OpsBtnLight}" Margin="0,0,8,0" Command="{Binding RefreshCommand}"/>
+                <common:ExportMenuButton Margin="0,0,8,0"/>
                 <Button Content="🔍 Open" Style="{StaticResource OpsBtn}" Margin="0,0,8,0" Command="{Binding OpenRequestCommand}"
                         ToolTip="View details — warehouse users can approve, reject or mark fulfilled here"/>
                 <Button Content="✖ Cancel Request" Style="{StaticResource OpsBtnGrey}" Margin="0,0,8,0" Command="{Binding CancelRequestCommand}"
