@@ -21,7 +21,7 @@ public class FranchiseSaleListItem
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string BillNo { get; set; } = string.Empty;
 
-    public DateTime BillDate { get; set; } = DateTime.Now;
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] public DateTime BillDate { get; set; } = DateTime.Now;
     public string BillType { get; set; } = "invoice";
 
     [JsonPropertyName("status")]

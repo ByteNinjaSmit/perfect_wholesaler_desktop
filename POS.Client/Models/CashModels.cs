@@ -21,7 +21,7 @@ public class CashBankSummary
 public class AccountTransaction
 {
     [JsonPropertyName("_id")] public string Id { get; set; } = string.Empty;
-    [JsonPropertyName("date")] public DateTime? Date { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("date")] public DateTime? Date { get; set; }
     [JsonPropertyName("source")] public string Source { get; set; } = string.Empty;
     [JsonPropertyName("typeLabel")] public string? TypeLabel { get; set; }
     [JsonPropertyName("txnNo")] public string TxnNo { get; set; } = string.Empty;
@@ -104,18 +104,18 @@ public class CashSession
     [JsonPropertyName("storeId")] public PopulatedRef? Store { get; set; }
     [JsonPropertyName("accountId")] public string? AccountId { get; set; }
     [JsonPropertyName("linkedAccount")] public LinkedAccount? LinkedAccount { get; set; }
-    [JsonPropertyName("sessionDate")] public DateTime? SessionDate { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("sessionDate")] public DateTime? SessionDate { get; set; }
     [JsonPropertyName("status")] public string Status { get; set; } = string.Empty;
     [JsonPropertyName("openingCash")] public decimal OpeningCash { get; set; }
     [JsonPropertyName("openingBookBalance")] public decimal OpeningBookBalance { get; set; }
-    [JsonPropertyName("openedAt")] public DateTime? OpenedAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("openedAt")] public DateTime? OpenedAt { get; set; }
     [JsonPropertyName("openedBy")] public UserRef? OpenedBy { get; set; }
     [JsonPropertyName("openingDenomination")] public Denomination? OpeningDenomination { get; set; }
     [JsonPropertyName("closingDenomination")] public Denomination? ClosingDenomination { get; set; }
     [JsonPropertyName("actualClosingCash")] public decimal ActualClosingCash { get; set; }
     [JsonPropertyName("expectedClosingCash")] public decimal ExpectedClosingCash { get; set; }
     [JsonPropertyName("difference")] public decimal Difference { get; set; }
-    [JsonPropertyName("closedAt")] public DateTime? ClosedAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("closedAt")] public DateTime? ClosedAt { get; set; }
     [JsonPropertyName("closedBy")] public UserRef? ClosedBy { get; set; }
     [JsonPropertyName("summary")] public CashSessionSummary? Summary { get; set; }
     [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
@@ -165,7 +165,7 @@ public class CashExchange
     [JsonPropertyName("onlineRef")] public string OnlineRef { get; set; } = string.Empty;
     [JsonPropertyName("onlineAccount")] public string OnlineAccount { get; set; } = string.Empty;
     [JsonPropertyName("onlineBank")] public string OnlineBank { get; set; } = string.Empty;
-    [JsonPropertyName("exchangeDate")] public DateTime? ExchangeDate { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("exchangeDate")] public DateTime? ExchangeDate { get; set; }
     [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
 
     public string DirectionLabel => CashEnums.ExchangeDirectionLabel(Direction);

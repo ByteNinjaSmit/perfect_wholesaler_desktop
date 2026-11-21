@@ -11,7 +11,7 @@ public class PurchaseInvoice
     [JsonPropertyName("referenceNumber")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string BillNo { get; set; } = string.Empty;
-    public DateTime BillDate { get; set; } = DateTime.Now;
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] public DateTime BillDate { get; set; } = DateTime.Now;
     public string StateType { get; set; } = "Within State";
     public string Status { get; set; } = "confirmed";
 

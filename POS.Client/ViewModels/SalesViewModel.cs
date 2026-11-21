@@ -318,7 +318,7 @@ public partial class SalesViewModel : BaseViewModel
         {
             var allStores = await _storeService.GetAllAsync();
             Stores = new ObservableCollection<Store>(allStores);
-            SelectedStore = Stores.FirstOrDefault();
+            SelectedStore = await PickDefaultBillingStoreAsync() ?? Stores.FirstOrDefault();
             StoreComboEnabled = true;
         }
         else
@@ -333,6 +333,30 @@ public partial class SalesViewModel : BaseViewModel
             SelectedStore = store;
             StoreComboEnabled = false;
         }
+    }
+
+    /// <summary>
+    /// Super admin has no home store, so the first store in the list used to be selected
+    /// even when it had no cash session today — the invoice then opened blocked with no
+    /// way to reach the Firm combo. Prefer the first store that is allowed to bill right
+    /// now; fall back to null (caller keeps the first store) when none is, or on any error.
+    /// </summary>
+    private async Task<Store?> PickDefaultBillingStoreAsync()
+    {
+        foreach (var store in Stores)
+        {
+            if (string.IsNullOrEmpty(store.Id)) continue;
+            try
+            {
+                var active = await _cashSessionService.GetActiveAsync(store.Id);
+                if (CashSessionGate.Evaluate(active, store.Name).Allowed) return store;
+            }
+            catch
+            {
+                return null; // API unreachable — do not guess; keep the default selection.
+            }
+        }
+        return null;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -521,12 +545,25 @@ public partial class SalesViewModel : BaseViewModel
 
     partial void OnEntryDiscountPercentChanged(decimal value)
     {
+        // A discount outside 0-100 % would make the line (and bill) total negative.
+        if (value > 100m || value < 0m)
+        {
+            SetStatus("Discount % must be between 0 and 100.");
+            EntryDiscountPercent = value > 100m ? 100m : 0m;   // re-enters with a valid value
+            return;
+        }
         if (EntryRateWithGst > 0)
             EntryDiscountAmount = Math.Round(EntryRateWithGst * value / 100m, 2);
     }
 
     partial void OnEntryDiscountAmountChanged(decimal value)
     {
+        if (value < 0m || (EntryRateWithGst > 0 && value > EntryRateWithGst))
+        {
+            SetStatus("Discount cannot be negative or more than the rate.");
+            EntryDiscountAmount = value < 0m ? 0m : EntryRateWithGst;   // re-enters with a valid value
+            return;
+        }
         if (EntryRateWithGst > 0)
             EntryDiscountPercent = Math.Round(value / EntryRateWithGst * 100m, 4);
     }
@@ -675,6 +712,12 @@ public partial class SalesViewModel : BaseViewModel
     partial void OnLineDiscountPercentChanged(decimal value)
     {
         if (_syncingLineDiscount) return;
+        if (value > 100m || value < 0m)
+        {
+            SetStatus("Discount % must be between 0 and 100.");
+            LineDiscountPercent = value > 100m ? 100m : 0m;   // re-enters with a valid value
+            return;
+        }
         _syncingLineDiscount = true;
         decimal subTotal = InvoiceItems.Sum(i => i.TotalAmount);
         LineDiscountAmount = subTotal > 0 ? Math.Round(subTotal * value / 100m, 2) : 0;
@@ -685,6 +728,13 @@ public partial class SalesViewModel : BaseViewModel
     partial void OnLineDiscountAmountChanged(decimal value)
     {
         if (_syncingLineDiscount) return;
+        decimal maxDiscount = InvoiceItems.Sum(i => i.TotalAmount);
+        if (value < 0m || value > maxDiscount)
+        {
+            SetStatus("Discount cannot be negative or more than the bill amount.");
+            LineDiscountAmount = value < 0m ? 0m : maxDiscount;   // re-enters with a valid value
+            return;
+        }
         _syncingLineDiscount = true;
         decimal subTotal = InvoiceItems.Sum(i => i.TotalAmount);
         LineDiscountPercent = subTotal > 0 ? Math.Round(value / subTotal * 100m, 2) : 0;
@@ -766,7 +816,12 @@ public partial class SalesViewModel : BaseViewModel
         }
         if (EntryQty > _currentAvailableQty)
         {
-            SetStatus($"Insufficient stock. Available: {_currentAvailableQty}");
+            SetStatus($"Insufficient stock. Only {_currentAvailableQty} available.");
+            return;
+        }
+        if (EntryDiscountPercent < 0m || EntryDiscountPercent > 100m)
+        {
+            SetStatus("Discount % must be between 0 and 100.");
             return;
         }
 
@@ -945,7 +1000,9 @@ public partial class SalesViewModel : BaseViewModel
         _currentWholesaleRate = item.WholesaleRate;
         _currentProductName   = item.ProductName;
         _currentProductUnit   = item.Unit;
-        _currentAvailableQty  = item.AvailableQty + item.Qty; // restore available qty
+        // item.AvailableQty already holds the full stock seen when the row was added; adding the
+        // row qty on top inflated it on every edit and let qty above stock through (DSK-03).
+        _currentAvailableQty  = item.AvailableQty;
         _currentMrp           = item.Mrp;
         EntryGstPercent       = item.GstPercent;
         // Restore the GST-inclusive rate: RateWithGst is post-discount, so add the
@@ -1007,6 +1064,12 @@ public partial class SalesViewModel : BaseViewModel
         if (InvoiceItems.Count == 0) { MessageBox.Show("Add at least one product before saving.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         // Estimate = quotation only: no payment, no inventory, no profit. Skip the
         // payment dialog entirely and save straight away.
+        if (GrandTotal < 0m)
+        {
+            MessageBox.Show("The bill total cannot be negative. Reduce the discount.", "Validation",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         if (BillType == "Estimate") { await SaveCoreAsync(triggerPrint: true); return; }
         var result = ShowPaymentSplitDialog?.Invoke(GrandTotal, true);
         if (result == null) return;
@@ -1019,6 +1082,12 @@ public partial class SalesViewModel : BaseViewModel
         if (InvoiceItems.Count == 0) { MessageBox.Show("Add at least one product before saving.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         // Estimate = quotation only: no payment, no inventory, no profit. Skip the
         // payment dialog entirely and save straight away.
+        if (GrandTotal < 0m)
+        {
+            MessageBox.Show("The bill total cannot be negative. Reduce the discount.", "Validation",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         if (BillType == "Estimate") { await SaveCoreAsync(triggerPrint: false); return; }
         var result = ShowPaymentSplitDialog?.Invoke(GrandTotal, false);
         if (result == null) return;
@@ -1266,6 +1335,23 @@ public partial class SalesViewModel : BaseViewModel
     // ═══════════════════════════════════════════════════════════════
     // RESET BILL
     // ═══════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// User-initiated Reset Bill button: asks before discarding a bill that already has
+    /// lines. Internal callers (after save / hold) use <see cref="ResetBillAsync"/> directly.
+    /// </summary>
+    [RelayCommand]
+    public async Task ConfirmResetBillAsync()
+    {
+        if (InvoiceItems.Count > 0)
+        {
+            var answer = MessageBox.Show(
+                "Discard the current bill and clear all items?", "Reset Bill",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes) return;
+        }
+        await ResetBillAsync();
+    }
 
     [RelayCommand]
     public async Task ResetBillAsync()

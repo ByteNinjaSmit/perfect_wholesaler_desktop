@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -160,6 +161,15 @@ public partial class ProductViewModel : BaseViewModel
         {
             MessageBox.Show("Barcode is required. Use Generate or enter manually.", "Validation",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        string? priceError =
+            (Mrp < 0 || RetailRate < 0 || WholesaleRate < 0) ? "Prices cannot be negative." :
+            (Mrp > 0 && RetailRate > Mrp)                    ? "Retail rate cannot be greater than MRP." :
+            (GstPercent < 0 || GstPercent > 100)             ? "GST % must be between 0 and 100." : null;
+        if (priceError != null)
+        {
+            MessageBox.Show(priceError, "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 

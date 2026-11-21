@@ -26,6 +26,6 @@ public class RecentSale
     public string BillNo { get; set; } = string.Empty;
     public string CustomerName { get; set; } = string.Empty;
     public decimal Amount { get; set; }
-    public DateTime BillDate { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] public DateTime BillDate { get; set; }
     public string BillType { get; set; } = string.Empty;
 }

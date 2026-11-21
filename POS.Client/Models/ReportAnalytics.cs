@@ -38,7 +38,7 @@ public class TransferReportRow
     [JsonPropertyName("cost")] public decimal Cost { get; set; }
     [JsonPropertyName("status")] public string Status { get; set; } = string.Empty;
     [JsonPropertyName("storeName")] public string StoreName { get; set; } = string.Empty;
-    [JsonPropertyName("date")] public DateTime? Date { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("date")] public DateTime? Date { get; set; }
 }
 
 /// <summary>Per-franchise rollup row.</summary>

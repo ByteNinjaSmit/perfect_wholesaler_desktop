@@ -23,7 +23,7 @@ public class InventoryItem
     public decimal AvailableQty { get; set; }
 
     [JsonPropertyName("updatedAt")]
-    public DateTime? UpdatedAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? UpdatedAt { get; set; }
 
     [JsonPropertyName("pricing")]
     public InventoryPricing? Pricing { get; set; }

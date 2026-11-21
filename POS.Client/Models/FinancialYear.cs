@@ -15,10 +15,10 @@ public class FinancialYear
     public string Name { get; set; } = string.Empty;
 
     [JsonPropertyName("startDate")]
-    public DateTime StartDate { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] public DateTime StartDate { get; set; }
 
     [JsonPropertyName("endDate")]
-    public DateTime EndDate { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] public DateTime EndDate { get; set; }
 
     // 'active' | 'closed'
     [JsonPropertyName("status")]
@@ -28,7 +28,7 @@ public class FinancialYear
     public bool IsCurrent { get; set; }
 
     [JsonPropertyName("closedAt")]
-    public DateTime? ClosedAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? ClosedAt { get; set; }
 
     [JsonIgnore]
     public bool IsClosed => string.Equals(Status, "closed", StringComparison.OrdinalIgnoreCase);

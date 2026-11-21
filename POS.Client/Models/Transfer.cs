@@ -134,7 +134,7 @@ public class TransferListItem
     public NamedRef? Warehouse { get; set; }
 
     [JsonPropertyName("createdAt")]
-    public DateTime? CreatedAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? CreatedAt { get; set; }
 
     // ── Binding-friendly projections ──
     public string StoreName     => Store?.Name ?? "—";
@@ -260,16 +260,16 @@ public class TransferDetail
     public UserRef? CreatedBy { get; set; }
 
     [JsonPropertyName("createdAt")]
-    public DateTime? CreatedAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? CreatedAt { get; set; }
 
     [JsonPropertyName("dispatchedAt")]
-    public DateTime? DispatchedAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? DispatchedAt { get; set; }
 
     [JsonPropertyName("completedAt")]
-    public DateTime? CompletedAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? CompletedAt { get; set; }
 
     [JsonPropertyName("cancelledAt")]
-    public DateTime? CancelledAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? CancelledAt { get; set; }
 
     // ── Binding projections ──
     public string DisplayRef     => string.IsNullOrWhiteSpace(RefNo) ? $"#{TransferNo}" : RefNo;

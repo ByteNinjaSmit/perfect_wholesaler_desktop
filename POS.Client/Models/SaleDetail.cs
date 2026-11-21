@@ -23,7 +23,7 @@ public class SaleDetail
     public string BillNo { get; set; } = string.Empty;
 
     [JsonPropertyName("billDate")]
-    public DateTime BillDate { get; set; } = DateTime.Now;
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] public DateTime BillDate { get; set; } = DateTime.Now;
 
     [JsonPropertyName("billType")]
     public string BillType { get; set; } = "invoice";

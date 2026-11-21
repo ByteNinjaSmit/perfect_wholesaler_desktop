@@ -3,6 +3,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -75,6 +76,15 @@ public partial class PartyViewModel : BaseViewModel
         {
             MessageBox.Show("Party name is required.", "Validation",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var formatError =
+            !IndianFormats.IsValidMobile(Mobile) ? IndianFormats.MobileMessage :
+            !IndianFormats.IsValidGstin(Gstin)   ? IndianFormats.GstinMessage  :
+            !IndianFormats.IsValidPan(Pan)       ? IndianFormats.PanMessage    : null;
+        if (formatError != null)
+        {
+            MessageBox.Show(formatError, "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -330,10 +340,10 @@ public partial class PartyViewModel : BaseViewModel
         Name           = Name.Trim(),
         Type           = Type,
         Roles          = new List<string> { Type },
-        Mobile         = Mobile.Trim(),
+        Mobile         = IndianFormats.NormalizeMobile(Mobile),
         Email          = Email.Trim(),
-        Gstin          = Gstin.Trim(),
-        Pan            = Pan.Trim(),
+        Gstin          = Gstin.Trim().ToUpperInvariant(),
+        Pan            = Pan.Trim().ToUpperInvariant(),
         Address        = new PartyAddress
         {
             Billing = new PartyAddressLine

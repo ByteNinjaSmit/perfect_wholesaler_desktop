@@ -40,7 +40,7 @@ public class InventoryBatch
     public decimal WholesaleRate { get; set; }
 
     [JsonPropertyName("batchDate")]
-    public DateTime BatchDate { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] public DateTime BatchDate { get; set; }
 
     // Display helpers (not from API)
     public string SupplierName => SupplierId?.Name ?? "—";

@@ -27,7 +27,7 @@ public class AppUser
     public bool IsActive { get; set; } = true;
 
     [JsonPropertyName("lastLoginAt")]
-    public DateTime? LastLoginAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? LastLoginAt { get; set; }
 
     [JsonIgnore]
     public string RoleName => Role?.Name ?? string.Empty;

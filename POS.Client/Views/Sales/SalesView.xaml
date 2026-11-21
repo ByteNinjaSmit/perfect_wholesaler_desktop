@@ -345,7 +345,7 @@
 
                 <Button Grid.Row="2" Grid.Column="6" Content="User List" Style="{StaticResource SaleActionBtnStyle}" Command="{Binding SearchCustomerListCommand}" Margin="0,2"/>
 
-                <Button Grid.Row="2" Grid.Column="13" Content="Reset Bill" Style="{StaticResource SaleResetBtnStyle}" Height="24" Margin="0,2" Command="{Binding ResetBillCommand}"/>
+                <Button Grid.Row="2" Grid.Column="13" Content="Reset Bill" Style="{StaticResource SaleResetBtnStyle}" Height="24" Margin="0,2" Command="{Binding ConfirmResetBillCommand}"/>
 
             </Grid>
         </Border>

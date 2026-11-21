@@ -59,7 +59,7 @@ public class DeadStockEntry
     public string Note { get; set; } = string.Empty;
 
     [JsonPropertyName("entryDate")]
-    public DateTime? EntryDate { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? EntryDate { get; set; }
 
     [JsonPropertyName("inventoryAdjusted")]
     public bool InventoryAdjusted { get; set; }
@@ -100,7 +100,7 @@ public class DeadStockHistoryItem
     public UserRef? PerformedBy { get; set; }
 
     [JsonPropertyName("at")]
-    public DateTime? At { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? At { get; set; }
 
     public string PerformedByName => PerformedBy?.Display ?? "—";
     public string AtDisplay => At?.ToLocalTime().ToString("dd-MMM-yyyy hh:mm tt") ?? "—";
@@ -119,7 +119,7 @@ public class DeadStockDetail : DeadStockEntry
     public UserRef? CreatedBy { get; set; }
 
     [JsonPropertyName("createdAt")]
-    public DateTime? CreatedAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? CreatedAt { get; set; }
 
     [JsonPropertyName("history")]
     public List<DeadStockHistoryItem> History { get; set; } = new();

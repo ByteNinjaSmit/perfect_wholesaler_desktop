@@ -25,7 +25,7 @@ public class ExpenseAccount
     [JsonPropertyName("status")] public string Status { get; set; } = "no_due";
     [JsonPropertyName("isActive")] public bool IsActive { get; set; } = true;
     [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
-    [JsonPropertyName("createdAt")] public DateTime? CreatedAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("createdAt")] public DateTime? CreatedAt { get; set; }
 
     // Scope: null storeId → business-level; else the store name.
     public string ScopeLabel => Store != null && Store.HasValue ? Store.Name : "Business (Global)";
@@ -52,7 +52,7 @@ public class ExpenseEntry
     [JsonPropertyName("paidAmount")] public decimal PaidAmount { get; set; }
     [JsonPropertyName("outstandingAmount")] public decimal OutstandingAmount { get; set; }
     [JsonPropertyName("status")] public string Status { get; set; } = "unpaid";
-    [JsonPropertyName("date")] public DateTime? Date { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("date")] public DateTime? Date { get; set; }
     [JsonPropertyName("description")] public string Description { get; set; } = string.Empty;
     [JsonPropertyName("isOpening")] public bool IsOpening { get; set; }
 
@@ -70,7 +70,7 @@ public class ExpenseSettlement
     [JsonPropertyName("accountId")] public PopulatedRef? Account { get; set; }
     [JsonPropertyName("type")] public string Type { get; set; } = string.Empty;
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
-    [JsonPropertyName("date")] public DateTime? Date { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("date")] public DateTime? Date { get; set; }
     [JsonPropertyName("reference")] public string Reference { get; set; } = string.Empty;
     [JsonPropertyName("note")] public string Note { get; set; } = string.Empty;
     [JsonPropertyName("saleInvoiceNo")] public string SaleInvoiceNo { get; set; } = string.Empty;

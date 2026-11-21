@@ -35,7 +35,7 @@ public class OriginalPurchaseRef
 {
     [JsonPropertyName("_id")]             public string Id              { get; set; } = string.Empty;
     [JsonPropertyName("referenceNumber")] public string ReferenceNumber { get; set; } = string.Empty;
-    [JsonPropertyName("billDate")]        public DateTime BillDate      { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] [JsonPropertyName("billDate")]        public DateTime BillDate      { get; set; }
     [JsonPropertyName("billType")]        public string BillType        { get; set; } = string.Empty;
 }
 
@@ -70,7 +70,7 @@ public class PurchaseForReturn
 {
     [JsonPropertyName("_id")]             public string Id              { get; set; } = string.Empty;
     [JsonPropertyName("referenceNumber")] public string ReferenceNumber { get; set; } = string.Empty;
-    [JsonPropertyName("billDate")]        public DateTime BillDate      { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] [JsonPropertyName("billDate")]        public DateTime BillDate      { get; set; }
     [JsonPropertyName("billType")]        public string BillType        { get; set; } = string.Empty;
     [JsonPropertyName("paymentMethod")]   public string PaymentMethod   { get; set; } = string.Empty;
     [JsonPropertyName("status")]          public string Status          { get; set; } = string.Empty;
@@ -169,7 +169,7 @@ public class PurchaseReturnListItem
 {
     [JsonPropertyName("_id")]            public string Id             { get; set; } = string.Empty;
     [JsonPropertyName("referenceNumber")] public string ReferenceNumber { get; set; } = string.Empty;
-    [JsonPropertyName("returnDate")]    public DateTime ReturnDate    { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] [JsonPropertyName("returnDate")]    public DateTime ReturnDate    { get; set; }
     [JsonPropertyName("returnCategory")] public string ReturnCategory { get; set; } = string.Empty;
     [JsonPropertyName("status")]        public string Status         { get; set; } = string.Empty;
     [JsonPropertyName("totalQty")]      public decimal TotalQty      { get; set; }
@@ -199,7 +199,7 @@ public class PurchaseReturnDetail
 {
     [JsonPropertyName("_id")]            public string Id             { get; set; } = string.Empty;
     [JsonPropertyName("referenceNumber")] public string ReferenceNumber { get; set; } = string.Empty;
-    [JsonPropertyName("returnDate")]    public DateTime ReturnDate    { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] [JsonPropertyName("returnDate")]    public DateTime ReturnDate    { get; set; }
     [JsonPropertyName("returnType")]    public string ReturnType     { get; set; } = "invoice";
     [JsonPropertyName("returnCategory")] public string ReturnCategory { get; set; } = string.Empty;
     [JsonPropertyName("reason")]        public string Reason         { get; set; } = string.Empty;

@@ -14,7 +14,7 @@ public class OtherIncomeEntry
     [JsonPropertyName("customSource")] public string CustomSource { get; set; } = string.Empty;
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
     [JsonPropertyName("paymentMode")] public string PaymentMode { get; set; } = string.Empty;
-    [JsonPropertyName("date")] public DateTime? Date { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("date")] public DateTime? Date { get; set; }
     [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
 
     public string SourceDisplay => Source == BusinessOpsEnums.IncomeSourceOther && !string.IsNullOrWhiteSpace(CustomSource)
@@ -52,7 +52,7 @@ public class InventoryLossEntry
     [JsonPropertyName("items")] public List<InventoryLossItem> Items { get; set; } = new();
     [JsonPropertyName("totalQty")] public decimal TotalQty { get; set; }
     [JsonPropertyName("totalValue")] public decimal TotalValue { get; set; }
-    [JsonPropertyName("date")] public DateTime? Date { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("date")] public DateTime? Date { get; set; }
 
     public string LossTypeLabel => BusinessOpsEnums.LossTypeLabel(LossType);
     public string LocationName => Store?.HasValue == true ? Store.Name
@@ -112,7 +112,7 @@ public class StockAudit
     [JsonPropertyName("netVarianceValue")] public decimal NetVarianceValue { get; set; }
     [JsonPropertyName("adjustmentsApplied")] public bool AdjustmentsApplied { get; set; }
     [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
-    [JsonPropertyName("date")] public DateTime? Date { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("date")] public DateTime? Date { get; set; }
 
     public string LocationName => Store?.HasValue == true ? Store.Name
         : Warehouse?.HasValue == true ? Warehouse.Name : "—";
@@ -141,7 +141,7 @@ public class BranchRequest
     [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
     [JsonPropertyName("decisionNote")] public string DecisionNote { get; set; } = string.Empty;
     [JsonPropertyName("requestedBy")] public PopulatedRef? RequestedBy { get; set; }
-    [JsonPropertyName("createdAt")] public DateTime? CreatedAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("createdAt")] public DateTime? CreatedAt { get; set; }
 
     public string StoreName => Store?.Name ?? "—";
     public string RequestedByName => RequestedBy?.Name ?? "—";
