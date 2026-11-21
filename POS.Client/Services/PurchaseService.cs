@@ -214,8 +214,8 @@ public class PurchaseService : IPurchaseService
                 FreeQty         = it.FreeQty,
                 Mrp             = it.Mrp,
                 GrossRate       = it.RateWithoutGST,
-                TaxableRate     = it.RateWithoutGST,
-                RateWithGst     = it.RateWithGST,
+                TaxableRate     = PurchaseRateMath.NetTaxableRate(it.RateWithoutGST, it.DiscountPercent),
+                RateWithGst     = PurchaseRateMath.NetRateWithGst(it.RateWithoutGST, it.DiscountPercent, it.GstPercent),
                 GstPercent      = it.GstPercent,
                 DiscountPercent = it.DiscountPercent,
                 DiscountAmount  = it.DiscountAmount,
@@ -359,4 +359,20 @@ public class PurchaseService : IPurchaseService
         var resp = await _http.GetFromJsonAsync<ApiResponse<string>>("purchases/next-billno");
         return resp?.Data ?? string.Empty;
     }
+}
+
+/// <summary>
+/// Per-unit purchase rates after line discount. The server stores the GROSS rate in
+/// rateWithoutGST/rateWithGST (before discount) with discountPercent kept separately; this
+/// mirrors the entry-screen maths so loaded bills show the same net rates they were keyed with.
+/// TODO: purchases saved before the DSK-19 fix hold a NET rateWithoutGST plus discountPercent;
+/// honour a server calcVersion/legacy marker here once one is exposed (not guessed).
+/// </summary>
+public static class PurchaseRateMath
+{
+    public static decimal NetTaxableRate(decimal grossRate, decimal discountPercent) =>
+        grossRate - Math.Round(grossRate * discountPercent / 100m, 4);
+
+    public static decimal NetRateWithGst(decimal grossRate, decimal discountPercent, decimal gstPercent) =>
+        Math.Round(NetTaxableRate(grossRate, discountPercent) * (1m + gstPercent / 100m), 2);
 }

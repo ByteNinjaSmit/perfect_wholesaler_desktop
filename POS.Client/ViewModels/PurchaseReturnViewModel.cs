@@ -263,7 +263,8 @@ public partial class PurchaseReturnViewModel : BaseViewModel
                     ReturnedQty    = it.ReturnedQty,
                     RemainingQty   = it.RemainingQty,
                     // per-unit GST-inclusive rate; fall back to derive from totalAmount.
-                    Rate           = it.RateWithGST > 0 ? it.RateWithGST
+                    // server rateWithGST is the gross (pre-discount) rate; refund is on the net rate
+                    Rate           = it.RateWithGST > 0 ? POS.Client.Services.PurchaseRateMath.NetRateWithGst(it.RateWithoutGST, it.DiscountPercent, it.GstPercent)
                                      : (it.Qty > 0 ? Math.Round(it.TotalAmount / it.Qty, 2) : 0),
                     RateWithoutGst = it.RateWithoutGST,
                     GstPercent     = it.GstPercent,
