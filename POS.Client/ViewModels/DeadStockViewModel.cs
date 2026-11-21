@@ -5,7 +5,9 @@ using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 using POS.Client.Views.DeadStock;
 
 namespace POS.Client.ViewModels;
@@ -15,7 +17,7 @@ namespace POS.Client.ViewModels;
 ///   Super admin -> location dropdown (Warehouse + each store), all operations.
 ///   Store user  -> pinned to own store (backend enforced), no dropdown.
 /// </summary>
-public partial class DeadStockViewModel : BaseViewModel
+public partial class DeadStockViewModel : BaseViewModel, IExportableList
 {
     private readonly IDeadStockService _deadStockService;
     private readonly IStoreService _storeService;
@@ -23,6 +25,7 @@ public partial class DeadStockViewModel : BaseViewModel
     private readonly IProductService _productService;
     private readonly IAuthService _authService;
     private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     private const int PageSize = 30;
     private bool _initialized;
@@ -65,7 +68,8 @@ public partial class DeadStockViewModel : BaseViewModel
         IWarehouseService warehouseService,
         IProductService productService,
         IAuthService authService,
-        IPermissionService permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
     {
         _deadStockService = deadStockService;
         _storeService = storeService;
@@ -73,6 +77,7 @@ public partial class DeadStockViewModel : BaseViewModel
         _productService = productService;
         _authService = authService;
         _permissions = permissions;
+        _exporter = exporter;
         _selectedStatusFilter = StatusFilters[0];
         _selectedReasonFilter = ReasonFilters[0];
     }
@@ -379,4 +384,67 @@ public partial class DeadStockViewModel : BaseViewModel
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    private string? _exportStoreId;
+    private bool _exportWarehouse;
+    private string? _exportStatus;
+    private string? _exportReason;
+    private string _exportSearch = string.Empty;
+    private string? _exportLocationName;
+
+    public bool CanExport => _permissions.CanExport(AppModules.DeadStock);
+
+    public string ExportTitle => "Dead Stock";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<DeadStockEntry>()
+        .Text("Barcode", r => r.Barcode)
+        .Text("Item", r => r.ProductName)
+        .Text("Unit", r => r.Unit)
+        .Decimal("Qty", r => r.Quantity, ExportTotal.Sum)
+        .Currency("Cost Price", r => r.CostPrice)
+        .Currency("Stock Value", r => r.StockValue, ExportTotal.Sum)
+        .Text("Reason", r => r.Reason)
+        .Text("Condition", r => r.Condition)
+        .Text("Status", r => r.Status)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var summary = new List<(string, string)>();
+        if (!string.IsNullOrWhiteSpace(_exportLocationName)) summary.Add(("Location", _exportLocationName));
+        if (!string.IsNullOrWhiteSpace(_exportStatus)) summary.Add(("Status", _exportStatus));
+        if (!string.IsNullOrWhiteSpace(_exportReason)) summary.Add(("Reason", _exportReason));
+        if (!string.IsNullOrWhiteSpace(_exportSearch)) summary.Add(("Search", _exportSearch));
+        return summary;
+    }
+
+    public void BeginExport()
+    {
+        _exportStoreId = IsSuperAdmin ? SelectedLocation?.StoreId : null;
+        _exportWarehouse = IsSuperAdmin && (SelectedLocation?.IsWarehouse ?? false);
+        _exportStatus = SelectedStatusFilter?.Value;
+        _exportReason = SelectedReasonFilter?.Value;
+        _exportSearch = SearchQuery?.Trim() ?? string.Empty;
+        _exportLocationName = IsSuperAdmin ? SelectedLocation?.Name : ScopeLabel;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var result = await _deadStockService.GetEntriesAsync(
+            storeId: _exportStoreId,
+            warehouse: _exportWarehouse,
+            status: _exportStatus,
+            reason: _exportReason,
+            search: _exportSearch,
+            page: page,
+            limit: pageSize);
+        return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }

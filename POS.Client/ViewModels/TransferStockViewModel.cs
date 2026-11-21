@@ -3,8 +3,11 @@ using System.ComponentModel;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
@@ -12,11 +15,13 @@ namespace POS.Client.ViewModels;
 //   Source : central warehouse (resolved once at init)
 //   Target : a store the user selects
 //   Flow   : create → dispatch → complete (or cancel), driven from the history grid.
-public partial class TransferStockViewModel : BaseViewModel
+public partial class TransferStockViewModel : BaseViewModel, IExportableList
 {
     private readonly ITransferService _transferService;
     private readonly IInventoryService _inventoryService;
     private readonly IStoreService _storeService;
+    private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     private const int HistoryPageSize = 30;
     private const int ProductSearchLimit = 40;
@@ -68,11 +73,15 @@ public partial class TransferStockViewModel : BaseViewModel
     public TransferStockViewModel(
         ITransferService transferService,
         IInventoryService inventoryService,
-        IStoreService storeService)
+        IStoreService storeService,
+        IPermissionService permissions,
+        ITabularExportService exporter)
     {
         _transferService = transferService;
         _inventoryService = inventoryService;
         _storeService = storeService;
+        _permissions = permissions;
+        _exporter = exporter;
         _selectedStatusFilter = StatusFilters[0];
 
         Cart.CollectionChanged += (_, _) => RecalculateTotals();
@@ -473,6 +482,51 @@ public partial class TransferStockViewModel : BaseViewModel
             SetBusy(false);
         }
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    private string? _exportStatus;
+
+    public bool CanExport => _permissions.CanExport(AppModules.Transfers);
+
+    public string ExportTitle => "Stock Transfers";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<TransferListItem>()
+        .Text("Transfer #", r => r.DisplayRef)
+        .DateTime("Date", r => r.CreatedAt)
+        .Text("From", r => r.WarehouseName)
+        .Text("To Store", r => r.StoreName)
+        .Decimal("Total Qty", r => r.TotalQty, ExportTotal.Sum)
+        .Currency("Total Amount", r => r.TotalAmount, ExportTotal.Sum)
+        .Text("Status", r => r.StatusLabel)
+        .Text("Notes", r => r.Notes)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var summary = new List<(string, string)>();
+        if (!string.IsNullOrWhiteSpace(_exportStatus)) summary.Add(("Status", _exportStatus));
+        return summary;
+    }
+
+    public void BeginExport()
+    {
+        _exportStatus = SelectedStatusFilter?.Value;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var result = await _transferService.GetTransfersAsync(
+            status: _exportStatus,
+            page: page,
+            limit: pageSize);
+        return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }
 
 // One editable line in the new-transfer cart.

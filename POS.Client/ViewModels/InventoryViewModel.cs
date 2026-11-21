@@ -1,19 +1,24 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
 // Stock / Inventory screen.
 //   Super admin  -> location dropdown (Warehouse + each store), defaults to Warehouse.
 //   Scoped user  -> no dropdown; backend pins the list to their own store.
-public partial class InventoryViewModel : BaseViewModel
+public partial class InventoryViewModel : BaseViewModel, IExportableList
 {
     private readonly IInventoryService _inventoryService;
     private readonly IStoreService _storeService;
     private readonly IAuthService _authService;
+    private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     private const int PageSize = 30;
     private bool _initialized;
@@ -61,11 +66,15 @@ public partial class InventoryViewModel : BaseViewModel
     public InventoryViewModel(
         IInventoryService inventoryService,
         IStoreService storeService,
-        IAuthService authService)
+        IAuthService authService,
+        IPermissionService permissions,
+        ITabularExportService exporter)
     {
         _inventoryService = inventoryService;
         _storeService = storeService;
         _authService = authService;
+        _permissions = permissions;
+        _exporter = exporter;
         _selectedStockFilter = StockFilters[0];
     }
 
@@ -227,6 +236,68 @@ public partial class InventoryViewModel : BaseViewModel
             SetBusy(false, string.Empty);
         }
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    private string? _exportStoreId;
+    private bool _exportWarehouse;
+    private string? _exportStockFilter;
+    private string _exportSearch = string.Empty;
+    private string? _exportLocationName;
+
+    public bool CanExport => _permissions.CanExport(AppModules.Inventory);
+
+    public string ExportTitle => "Stock / Inventory";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<InventoryItem>()
+        .Text("Barcode", r => r.Barcode)
+        .Text("Item", r => r.ProductName)
+        .Text("Unit", r => r.Unit)
+        .Decimal("Total Qty", r => r.Quantity, ExportTotal.Sum)
+        .Decimal("Reserved", r => r.ReservedQty, ExportTotal.Sum)
+        .Decimal("Available", r => r.AvailableQty, ExportTotal.Sum)
+        .Currency("MRP", r => r.Mrp)
+        .Currency("Retail", r => r.RetailRate)
+        .Currency("Wholesale", r => r.WholesaleRate)
+        .Currency("Purchase Rate", r => r.PurchaseRate)
+        .Currency("Purchase Val", r => r.PurchaseValue, ExportTotal.Sum)
+        .Currency("Sale Val", r => r.SaleValue, ExportTotal.Sum)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var summary = new List<(string, string)>();
+        if (!string.IsNullOrWhiteSpace(_exportLocationName)) summary.Add(("Location", _exportLocationName));
+        if (!string.IsNullOrWhiteSpace(_exportStockFilter)) summary.Add(("Filter", _exportStockFilter));
+        if (!string.IsNullOrWhiteSpace(_exportSearch)) summary.Add(("Search", _exportSearch));
+        return summary;
+    }
+
+    public void BeginExport()
+    {
+        _exportStoreId = IsSuperAdmin ? SelectedLocation?.StoreId : null;
+        _exportWarehouse = IsSuperAdmin && (SelectedLocation?.IsWarehouse ?? false);
+        _exportStockFilter = SelectedStockFilter?.Value;
+        _exportSearch = SearchQuery?.Trim() ?? string.Empty;
+        _exportLocationName = IsSuperAdmin ? SelectedLocation?.Name : ScopeLabel;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var result = await _inventoryService.GetInventoryAsync(
+            storeId: _exportStoreId,
+            warehouse: _exportWarehouse,
+            search: _exportSearch,
+            stockFilter: _exportStockFilter,
+            page: page,
+            limit: pageSize);
+        return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }
 
 // Stock-level filter shown in the header combo.

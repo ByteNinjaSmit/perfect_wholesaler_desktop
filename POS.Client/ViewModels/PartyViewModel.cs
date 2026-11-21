@@ -2,16 +2,21 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
-public partial class PartyViewModel : BaseViewModel
+public partial class PartyViewModel : BaseViewModel, IExportableList
 {
     private readonly IPartyService _partyService;
+    private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     // ── Form fields ───────────────────────────────────────────────────
     [ObservableProperty] private string  _editingId      = string.Empty;
@@ -50,9 +55,11 @@ public partial class PartyViewModel : BaseViewModel
 
     public ObservableCollection<Party> Parties { get; } = new();
 
-    public PartyViewModel(IPartyService partyService)
+    public PartyViewModel(IPartyService partyService, IPermissionService permissions, ITabularExportService exporter)
     {
         _partyService = partyService;
+        _permissions = permissions;
+        _exporter = exporter;
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -360,4 +367,50 @@ public partial class PartyViewModel : BaseViewModel
         BalanceType    = BalanceType,
         IsActive       = IsActive,
     };
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    private string? _exportSearch;
+    private string? _exportType;
+
+    public bool CanExport => _permissions.CanExport(AppModules.Parties);
+
+    public string ExportTitle => "Parties";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<Party>()
+        .Text("Name", r => r.Name)
+        .Text("Type", r => r.Type)
+        .Text("Mobile", r => r.Mobile)
+        .Text("GSTIN", r => r.Gstin)
+        .Text("City", r => r.Address?.Billing?.City)
+        .Text("State", r => r.Address?.Billing?.State)
+        .Currency("Opening Bal", r => r.OpeningBalance)
+        .Text("Bal Type", r => r.BalanceType)
+        .Boolean("Active", r => r.IsActive)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var summary = new List<(string, string)>();
+        if (!string.IsNullOrWhiteSpace(_exportSearch)) summary.Add(("Search", _exportSearch));
+        if (!string.IsNullOrWhiteSpace(_exportType)) summary.Add(("Type", _exportType));
+        return summary;
+    }
+
+    public void BeginExport()
+    {
+        _exportSearch = string.IsNullOrWhiteSpace(SearchQuery) ? null : SearchQuery.Trim();
+        _exportType = FilterType == "All" ? null : FilterType;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var paged = await _partyService.GetAllAsync(page, pageSize, _exportSearch, _exportType);
+        return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }

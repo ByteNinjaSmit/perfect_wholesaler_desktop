@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
              mc:Ignorable="d"
              Background="#F0EDE5">
 
@@ -416,6 +417,8 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="8"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Grid.Column="0" Text="👥  Party List"
@@ -449,6 +452,8 @@
                     <Button Grid.Column="8" Content="⟳ Refresh" Style="{StaticResource PtyGenBtn}"
                             Background="#388E3C" BorderBrush="#2E7D32"
                             Command="{Binding InitCommand}"/>
+
+                    <common:ExportMenuButton Grid.Column="10"/>
                 </Grid>
             </Border>
 

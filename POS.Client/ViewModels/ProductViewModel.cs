@@ -6,12 +6,15 @@ using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
-public partial class ProductViewModel : BaseViewModel
+public partial class ProductViewModel : BaseViewModel, IExportableList
 {
+    private readonly ITabularExportService _exporter;
     private readonly IProductService _productService;
     private readonly IAuthService _authService;
     private readonly IStoreService _storeService;
@@ -58,8 +61,9 @@ public partial class ProductViewModel : BaseViewModel
     public ObservableCollection<Category> Categories { get; } = new();
 
     public ProductViewModel(IProductService productService, IAuthService authService,
-        IStoreService storeService, IPermissionService permissions)
+        IStoreService storeService, IPermissionService permissions, ITabularExportService exporter)
     {
+        _exporter = exporter;
         _productService = productService;
         _authService = authService;
         _storeService = storeService;
@@ -419,6 +423,52 @@ public partial class ProductViewModel : BaseViewModel
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
+
+    // -- Export (Excel / PDF) --
+    private string _exportSearch = string.Empty;
+
+    public bool CanExport => _permissions.CanExport(AppModules.Products);
+
+    public string ExportTitle => "Items";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<Product>()
+        .Text("Barcode", r => r.Barcode)
+        .Text("Item", r => r.Name)
+        .Text("HSN", r => r.HsnCode)
+        .Text("Unit", r => r.Unit)
+        .Currency("MRP", r => r.Mrp)
+        .Currency("Retail", r => r.RetailRate)
+        .Currency("Wholesale", r => r.WholesaleRate)
+        .Currency("Credit", r => r.CreditRate)
+        .Decimal("GST %", r => r.GstPercent)
+        .Integer("Stock", r => r.Stock, ExportTotal.Sum)
+        .Boolean("Active", r => r.IsActive)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary() =>
+        string.IsNullOrWhiteSpace(_exportSearch)
+            ? Array.Empty<(string, string)>()
+            : new[] { ("Search", _exportSearch) };
+
+    public void BeginExport() => _exportSearch = SearchQuery.Trim();
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        if (!string.IsNullOrEmpty(_exportSearch))
+        {
+            // Search endpoint is unpaged: return everything once.
+            var found = await _productService.SearchAsync(_exportSearch);
+            return new ExportPage(found.Cast<object>().ToList(), found.Count);
+        }
+        var paged = await _productService.GetAllAsync(page, pageSize);
+        return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 
     // ═══════════════════════════════════════════════════════════════════
     // HELPERS

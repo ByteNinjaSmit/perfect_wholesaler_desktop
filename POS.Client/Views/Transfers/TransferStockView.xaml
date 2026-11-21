@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="clr-namespace:POS.Client.Controls"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
              mc:Ignorable="d"
              Background="#F5F6F8">
 
@@ -364,6 +365,7 @@
                               DisplayMemberPath="Label"/>
                     <Button Content="↻ Refresh" Style="{StaticResource TfBtnLight}" Margin="8,0,0,0"
                             Command="{Binding RefreshHistoryCommand}"/>
+                    <common:ExportMenuButton Margin="8,0,0,0"/>
                 </StackPanel>
             </Grid>
         </Border>
