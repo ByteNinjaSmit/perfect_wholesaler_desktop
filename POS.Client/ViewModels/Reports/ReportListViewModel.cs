@@ -360,15 +360,15 @@ public abstract partial class ReportListViewModel : BaseViewModel
         {
             // Day Book opens on a single day — today, clamped inside the chosen FY.
             var today = DateTime.Today;
-            var day = today < value.StartDate.Date ? value.StartDate.Date
-                    : today > value.EndDate.Date ? value.EndDate.Date
+            var day = today < value.StartDay ? value.StartDay
+                    : today > value.EndDay ? value.EndDay
                     : today;
             DateFrom = day;
             DateTo   = day;
             return;
         }
-        DateFrom = value.StartDate.Date;
-        DateTo   = value.EndDate.Date > DateTime.Today && value.IsCurrent ? DateTime.Today : value.EndDate.Date;
+        DateFrom = value.StartDay;
+        DateTo   = value.EndDay > DateTime.Today && value.IsCurrent ? DateTime.Today : value.EndDay;
     }
 
     /// <summary>Single-day quick jump to today, then reload.</summary>

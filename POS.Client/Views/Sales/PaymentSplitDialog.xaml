@@ -184,36 +184,20 @@
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="34"/>
-                    <RowDefinition Height="34"/>
                 </Grid.RowDefinitions>
 
-                <TextBlock Grid.Column="0" Grid.RowSpan="2"
-                           Text="Enter Print Name or&#x0a;Select Print Name:"
+                <!-- The bill layout comes from Settings > Print Templates; only the copy count is chosen here. -->
+                <TextBlock Grid.Row="0" Grid.Column="0"
+                           Text="Print Count:"
                            Style="{StaticResource LabelStyle}"
-                           TextWrapping="Wrap"
-                           LineHeight="20"
                            VerticalAlignment="Center"/>
 
                 <TextBox Grid.Row="0" Grid.Column="1"
-                         x:Name="PrintTemplateNameBox"
-                         Style="{StaticResource PrintTextBoxStyle}"
-                         VerticalAlignment="Center"/>
-
-                <TextBlock Grid.Row="0" Grid.Column="2"
-                           Text="Print Count:" Margin="10,0,6,0"
-                           Style="{StaticResource LabelStyle}"/>
-
-                <TextBox Grid.Row="0" Grid.Column="3"
                          x:Name="PrintCountBox"
                          Style="{StaticResource PrintTextBoxStyle}"
                          TextAlignment="Center"
+                         Width="70" HorizontalAlignment="Left"
                          VerticalAlignment="Center"/>
-
-                <ComboBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
-                          x:Name="PrintTemplateCombo"
-                          FontSize="12" Height="28"
-                          VerticalAlignment="Center"
-                          SelectionChanged="PrintTemplateCombo_SelectionChanged"/>
             </Grid>
         </StackPanel>
 

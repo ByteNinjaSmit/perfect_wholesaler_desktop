@@ -138,6 +138,10 @@ public class CashSession
         : (Difference == 0 ? "#1B7A33" : (Difference > 0 ? "#1565C0" : "#C62828"));
 
     public string LinkedAccountName => LinkedAccount?.Name ?? "Cash in Hand";
+
+    // Grid columns: an open session has no counted amount yet, so show a dash instead of ₹ 0.
+    public string CountedDisplay => IsOpen ? "—" : $"₹ {ActualClosingCash:N0}";
+    public string ExpectedDisplay => $"₹ {ExpectedClosingCash:N0}";
 }
 
 // GET /cash-sessions/:id/preview

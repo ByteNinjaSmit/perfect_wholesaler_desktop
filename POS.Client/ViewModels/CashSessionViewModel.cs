@@ -199,6 +199,10 @@ public partial class CashSessionViewModel : BaseViewModel
                 page: CurrentPage,
                 limit: PageSize);
 
+            // The list endpoint leaves Expected at 0 for an open session; take the live book
+            // value from the preview endpoint so the grid matches the session detail.
+            await Task.WhenAll(result.Items.Where(s => s.IsOpen).Select(FillOpenSessionExpectedAsync));
+
             Sessions.Clear();
             foreach (var s in result.Items) Sessions.Add(s);
             TotalCount = result.TotalCount;
@@ -213,6 +217,16 @@ public partial class CashSessionViewModel : BaseViewModel
             IsEmpty = Sessions.Count == 0;
         }
         finally { SetBusy(false, string.Empty); }
+    }
+
+    private async Task FillOpenSessionExpectedAsync(CashSession session)
+    {
+        try
+        {
+            var preview = await _sessions.PreviewAsync(session.Id);
+            if (preview != null) session.ExpectedClosingCash = preview.ExpectedClosingCash;
+        }
+        catch { /* keep the list value; the detail window still shows the live preview */ }
     }
 
     [RelayCommand]

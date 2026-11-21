@@ -25,13 +25,6 @@ public partial class PaymentSplitDialog : Window
     private const string UpiMethodName    = "UPI";
     private const string CreditMethodName = "Credit";
 
-    private static readonly List<string> PrintTemplates = new()
-    {
-        "rptSaleBill_Perfect mens.rpt",
-        "rptSaleBill_A5.rpt",
-        "rptSaleBill_Thermal.rpt",
-    };
-
     public PaymentSplitDialog(
         decimal grandTotal,
         bool triggerPrint = false,
@@ -45,9 +38,6 @@ public partial class PaymentSplitDialog : Window
         _storeId         = storeId;
         _billType        = string.IsNullOrWhiteSpace(billType) ? CashMethodName : billType;
 
-        PrintTemplateCombo.ItemsSource = PrintTemplates;
-        PrintTemplateCombo.SelectedIndex = 0;
-
         // Prefill the full bill amount into the tender that matches the selected
         // bill type: UPI → UPI box, Credit → Credit box (unpaid on customer
         // account), Cash (default) → Cash box. The user can still re-split.
@@ -59,7 +49,6 @@ public partial class PaymentSplitDialog : Window
         BankAmountBox.Text        = (isUpi ? grandTotal : 0m).ToString("F2");
         CreditAmountBox.Text      = (isCredit ? grandTotal : 0m).ToString("F2");
         PrintCountBox.Text        = "1";
-        PrintTemplateNameBox.Text = PrintTemplates[0].Replace(".rpt", string.Empty);
         _suppressUpdate = false;
 
         UpdateTotals();
@@ -109,6 +98,11 @@ public partial class PaymentSplitDialog : Window
     /// Select the account matching <paramref name="preferredId"/> if it is still
     /// in the list, otherwise the first account (nothing when the list is empty).
     /// </summary>
+    private const string WebAccountPrefix = "WEB-";
+
+    private static bool IsWebAccount(Account a) =>
+        a.Name.StartsWith(WebAccountPrefix, StringComparison.OrdinalIgnoreCase);
+
     private static void SelectAccountOrFirst(ComboBox combo, List<Account> accounts, string? preferredId, string? storeId = null)
     {
         if (accounts.Count == 0) { combo.SelectedIndex = -1; return; }
@@ -132,11 +126,16 @@ public partial class PaymentSplitDialog : Window
             : accounts.FirstOrDefault(a => a.ScopeStoreId == storeId);
 
         // Central / warehouse scope with no memory: prefer a head-office account.
+        // E-commerce ("WEB-…") accounts are never the right default for a counter / warehouse bill.
         var headOffice = string.IsNullOrWhiteSpace(storeId)
-            ? accounts.FirstOrDefault(a => string.IsNullOrEmpty(a.ScopeStoreId))
+            ? accounts
+                .Where(a => string.IsNullOrEmpty(a.ScopeStoreId))
+                .OrderBy(IsWebAccount)
+                .ThenByDescending(a => a.IsSystem)
+                .FirstOrDefault()
             : null;
 
-        combo.SelectedItem = match ?? storeOwn ?? headOffice ?? accounts[0];
+        combo.SelectedItem = match ?? storeOwn ?? headOffice ?? accounts.OrderBy(IsWebAccount).First();
     }
 
     private void UpdateTotals()
@@ -210,12 +209,6 @@ public partial class PaymentSplitDialog : Window
         if (sender is TextBox tb) tb.SelectAll();
     }
 
-    private void PrintTemplateCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (PrintTemplateCombo.SelectedItem is string template && PrintTemplateNameBox != null)
-            PrintTemplateNameBox.Text = template.Replace(".rpt", string.Empty);
-    }
-
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         decimal cash   = Math.Max(0, ParseDecimal(CashAmountBox.Text));
@@ -243,7 +236,6 @@ public partial class PaymentSplitDialog : Window
             BankAccountName   = bankAccount?.Name ?? UpiMethodName,
             CashAccountId     = cashAccount?.Id,
             BankAccountId     = bankAccount?.Id,
-            PrintTemplateName = PrintTemplateNameBox.Text.Trim(),
             PrintCount        = printCount,
         };
 

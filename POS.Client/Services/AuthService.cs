@@ -41,7 +41,9 @@ public class AuthService : IAuthService
                 var body = await loginResponse.Content.ReadAsStringAsync();
                 var msg = loginResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized
                     ? "Invalid email or password."
-                    : $"Login failed ({(int)loginResponse.StatusCode}).";
+                    : loginResponse.StatusCode == System.Net.HttpStatusCode.BadRequest
+                        ? "Enter a valid email address and password."
+                        : $"Login failed ({(int)loginResponse.StatusCode}).";
                 return new AuthResponse { Success = false, Message = msg };
             }
 

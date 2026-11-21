@@ -132,7 +132,11 @@ public partial class StaffAttendanceViewModel : BaseViewModel
         finally { SetBusy(false, StatusMessage); }
     }
 
-    [RelayCommand]
+    // Once a row carries a check-out time there is nothing left to check out.
+    private static bool CanCheckOut(StaffAttendance? record) =>
+        record != null && string.IsNullOrWhiteSpace(record.CheckOutAt);
+
+    [RelayCommand(CanExecute = nameof(CanCheckOut))]
     public async Task CheckOutAsync(StaffAttendance? record)
     {
         if (record?.StaffRef == null || !record.StaffRef.HasValue) return;

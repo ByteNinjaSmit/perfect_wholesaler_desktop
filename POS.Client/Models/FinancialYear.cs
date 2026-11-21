@@ -36,6 +36,22 @@ public class FinancialYear
     [JsonIgnore]
     public string StatusLabel => IsClosed ? "Closed" : (IsCurrent ? "Active (Current)" : "Active");
 
+    // The server stores IST midnight as UTC (31-Mar 18:30Z for 1-Apr). Converting through the PC
+    // zone made a non-IST PC show 31-Mar, so the FY boundaries are resolved on the IST calendar.
     [JsonIgnore]
-    public string PeriodLabel => $"{StartDate:dd-MMM-yyyy} → {EndDate:dd-MMM-yyyy}";
+    public DateTime StartDay => ToIstDay(StartDate);
+
+    [JsonIgnore]
+    public DateTime EndDay => ToIstDay(EndDate);
+
+    [JsonIgnore]
+    public string PeriodLabel => $"{StartDay:dd-MMM-yyyy} → {EndDay:dd-MMM-yyyy}";
+
+    private static DateTime ToIstDay(DateTime value)
+    {
+        var utc = value.Kind == DateTimeKind.Unspecified ? value : value.ToUniversalTime();
+        return value.Kind == DateTimeKind.Unspecified
+            ? value.Date
+            : TimeZoneInfo.ConvertTimeFromUtc(utc, POS.Client.Helpers.CashSessionPolicy.IndiaTimeZone()).Date;
+    }
 }

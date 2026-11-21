@@ -175,8 +175,8 @@
                         <DataGridTextColumn Header="Date" Binding="{Binding SessionDateDisplay}" Width="110"/>
                         <DataGridTextColumn Header="Store" Binding="{Binding StoreName}" Width="*"/>
                         <DataGridTextColumn Header="Opening" Binding="{Binding OpeningCash, StringFormat='₹ {0:N0}'}" Width="90"/>
-                        <DataGridTextColumn Header="Expected" Binding="{Binding ExpectedClosingCash, StringFormat='₹ {0:N0}'}" Width="90"/>
-                        <DataGridTextColumn Header="Counted" Binding="{Binding ActualClosingCash, StringFormat='₹ {0:N0}'}" Width="90"/>
+                        <DataGridTextColumn Header="Expected" Binding="{Binding ExpectedDisplay}" Width="90"/>
+                        <DataGridTextColumn Header="Counted" Binding="{Binding CountedDisplay}" Width="90"/>
                         <DataGridTemplateColumn Header="Difference" Width="110">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

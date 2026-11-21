@@ -49,5 +49,36 @@ public class SalesPrintData
     public string  SignatureUrl    { get; set; } = string.Empty;
     public bool    HasSignature => !string.IsNullOrWhiteSpace(SignatureUrl);
 
+    /// <summary>
+    /// Receipt "Type" line: the real tender mix (e.g. "Cash + Credit", "Cash + UPI") derived from
+    /// the amounts, not the single bill-type combo the cashier had selected before splitting.
+    /// </summary>
+    public string TypeLabel
+    {
+        get
+        {
+            if (string.Equals(BillType, "estimate", StringComparison.OrdinalIgnoreCase)) return "Estimate";
+
+            var cash = CashAmount;
+            var bank = BankAmount;
+            // Quick-pay UPI bills carry the whole receipt in CashAmount; route it to the bank leg.
+            if (bank == 0m && string.Equals(BillType, "UPI", StringComparison.OrdinalIgnoreCase))
+            {
+                bank = cash;
+                cash = 0m;
+            }
+
+            var parts = new List<string>();
+            if (cash > 0m) parts.Add("Cash");
+            if (bank > 0m) parts.Add("UPI");
+            if (GrandTotal - (cash + bank) > 0.5m && ReturnAmount <= 0m) parts.Add("Credit");
+
+            if (parts.Count > 0) return string.Join(" + ", parts);
+            return string.IsNullOrWhiteSpace(BillType) || BillType.Equals("invoice", StringComparison.OrdinalIgnoreCase)
+                ? "Cash"
+                : BillType;
+        }
+    }
+
     public string AmountInWords => AmountToWords.Convert(GrandTotal);
 }

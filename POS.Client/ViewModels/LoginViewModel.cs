@@ -67,12 +67,20 @@ public partial class LoginViewModel : BaseViewModel
         RefreshSavedLogins();
     }
 
+    private static bool IsValidEmail(string value) =>
+        System.Net.Mail.MailAddress.TryCreate(value, out var addr) && addr.Address == value;
+
     [RelayCommand]
     public async Task LoginAsync()
     {
         if (string.IsNullOrWhiteSpace(Email))
         {
             SetError("Email address is required.");
+            return;
+        }
+        if (!IsValidEmail(Email.Trim()))
+        {
+            SetError("Enter a valid email address (for example name@company.com).");
             return;
         }
         Password = Password.Trim();

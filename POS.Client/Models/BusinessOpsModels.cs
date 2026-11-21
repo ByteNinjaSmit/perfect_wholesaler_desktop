@@ -117,7 +117,10 @@ public class StockAudit
     public string LocationName => Store?.HasValue == true ? Store.Name
         : Warehouse?.HasValue == true ? Warehouse.Name : "—";
     public string DateDisplay => Date?.ToLocalTime().ToString("dd-MMM-yyyy") ?? "—";
-    public string AppliedLabel => AdjustmentsApplied ? "Stock corrected" : "Count only";
+    // Nothing to correct when every counted line matches the system quantity.
+    public string AppliedLabel => TotalVarianceQty == 0m && ShortageValue == 0m && ExcessValue == 0m
+        ? "Matched"
+        : AdjustmentsApplied ? "Stock corrected" : "Count only";
 }
 
 // ── Branch requests ────────────────────────────────────────────────
