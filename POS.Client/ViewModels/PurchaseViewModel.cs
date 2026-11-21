@@ -123,6 +123,7 @@ public partial class PurchaseViewModel : BaseViewModel
     private bool        _suppressSupplierSearch;
     private bool        _syncingLineDiscount;
     private bool        _syncingEntryRate;
+    private bool        _mappingProduct;   // loading stored product prices: skip the MRP/margin recalculation
     private string?     _selectedSupplierId;
     private string?     _selectedStoreId;
     private List<Store> _storeList = new();
@@ -361,12 +362,15 @@ public partial class PurchaseViewModel : BaseViewModel
         _currentProductName = product.Name;
         _currentProductUnit = product.Unit;
 
+        // Show the product's stored prices as-is. RecalculatePrices (MRP/margin driven) must not run
+        // here, or it would silently replace the stored wholesale/credit rates with derived values.
+        _mappingProduct = true;
         EntryGstPercent    = product.GstPercent;
-        EntryRate          = product.TaxableRate;   // pre-GST purchase rate from product master
+        EntryRate          = product.PurchaseRate;  // last pre-GST purchase rate (0 when never purchased)
         EntryMrp           = product.Mrp;
         EntryRetailRate    = product.RetailRate;
         EntryWholesaleRate = product.WholesaleRate;
-        EntryCreditRate    = product.CreditRate;
+        EntryCreditRate    = product.CreditRate > 0 ? product.CreditRate : Math.Round(product.RetailRate * 0.97m, 2);
         EntryDiscountPercent = 0;
         EntryDiscountAmount  = 0;
         
@@ -378,6 +382,8 @@ public partial class PurchaseViewModel : BaseViewModel
         {
             EntryMarginPercent = 0;
         }
+
+        _mappingProduct = false;
 
         EntryQty    = 1;
         EntryFreeQty = 0;
@@ -399,7 +405,6 @@ public partial class PurchaseViewModel : BaseViewModel
         _syncingEntryRate = true;
         EntryRateWithGst = Math.Round(effRate * gstFactor, 2);
         _syncingEntryRate = false;
-        RecalculatePrices();
     }
 
     partial void OnEntryGstPercentChanged(decimal value)
@@ -442,7 +447,7 @@ public partial class PurchaseViewModel : BaseViewModel
 
     private void RecalculatePrices()
     {
-        if (EntryMrp <= 0 || EntryMarginPercent <= 0) return;
+        if (_mappingProduct || EntryMrp <= 0 || EntryMarginPercent <= 0) return;
         EntryRetailRate    = Math.Round(EntryMrp * (1m - EntryMarginPercent / 100m), 2);
         EntryWholesaleRate = Math.Round(EntryRetailRate * 0.95m, 2);
         EntryCreditRate    = Math.Round(EntryRetailRate * 0.97m, 2);

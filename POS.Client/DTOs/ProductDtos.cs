@@ -106,6 +106,7 @@ public static class ProductMapper
             Mrp           = mrp,
             RetailRate    = retail,
             WholesaleRate = wholesale,
+            PurchaseRate  = dto.Pricing?.PurchaseRate ?? 0,
             TaxableRate   = gst > 0 && mrp > 0 ? Math.Round(mrp / (1 + gst / 100m), 2) : mrp,
         };
     }
