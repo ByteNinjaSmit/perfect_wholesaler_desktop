@@ -19,6 +19,9 @@ public abstract partial class BaseViewModel : ObservableObject
 
     private bool _exclusiveRunning;
 
+    /// <summary>True while a RunExclusiveAsync action is in flight; check before opening a dialog that feeds one.</summary>
+    protected bool IsExclusiveRunning => _exclusiveRunning;
+
     /// <summary>
     /// Runs a posting action (save / pay / post) at most once at a time. A second call while the
     /// first is still awaiting the server is ignored, so a double-click or a repeated hotkey can

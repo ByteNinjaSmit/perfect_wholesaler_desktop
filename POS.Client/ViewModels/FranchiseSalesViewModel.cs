@@ -799,6 +799,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     [RelayCommand]
     public async Task SaveAndPrintAsync()
     {
+        if (IsExclusiveRunning) return;   // a save is in flight: don't open a second payment dialog
         if (InvoiceItems.Count == 0) { MessageBox.Show("Add at least one product before saving.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         var result = ShowPaymentSplitDialog?.Invoke(GrandTotal, true);
         if (result == null) return;
@@ -808,6 +809,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     [RelayCommand]
     public async Task SaveAsync()
     {
+        if (IsExclusiveRunning) return;   // a save is in flight: don't open a second payment dialog
         if (InvoiceItems.Count == 0) { MessageBox.Show("Add at least one product before saving.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         var result = ShowPaymentSplitDialog?.Invoke(GrandTotal, false);
         if (result == null) return;

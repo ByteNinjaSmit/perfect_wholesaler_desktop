@@ -1064,6 +1064,7 @@ public partial class SalesViewModel : BaseViewModel
     [RelayCommand]
     public async Task SaveAndPrintAsync()
     {
+        if (IsExclusiveRunning) return;   // a save is in flight: don't open a second payment dialog
         if (InvoiceItems.Count == 0) { MessageBox.Show("Add at least one product before saving.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         // Estimate = quotation only: no payment, no inventory, no profit. Skip the
         // payment dialog entirely and save straight away.
@@ -1082,6 +1083,7 @@ public partial class SalesViewModel : BaseViewModel
     [RelayCommand]
     public async Task SaveAsync()
     {
+        if (IsExclusiveRunning) return;   // a save is in flight: don't open a second payment dialog
         if (InvoiceItems.Count == 0) { MessageBox.Show("Add at least one product before saving.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         // Estimate = quotation only: no payment, no inventory, no profit. Skip the
         // payment dialog entirely and save straight away.
