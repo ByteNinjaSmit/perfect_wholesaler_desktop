@@ -213,6 +213,7 @@ public class PurchaseService : IPurchaseService
                 Qty             = it.Qty,
                 FreeQty         = it.FreeQty,
                 Mrp             = it.Mrp,
+                GrossRate       = it.RateWithoutGST,
                 TaxableRate     = it.RateWithoutGST,
                 RateWithGst     = it.RateWithGST,
                 GstPercent      = it.GstPercent,

@@ -16,6 +16,7 @@ public partial class PurchaseInvoiceItem : ObservableObject
     [ObservableProperty] private decimal _mrp;
     [ObservableProperty] private decimal _discountPercent;
     [ObservableProperty] private decimal _discountAmount;
+    [ObservableProperty] private decimal _grossRate;      // pre-GST rate as entered, BEFORE the supplier discount (what the server expects)
     [ObservableProperty] private decimal _taxableRate;    // pre-GST purchase rate (after supplier discount)
     [ObservableProperty] private decimal _gstPercent;
     [ObservableProperty] private decimal _rateWithGst;   // = taxableRate * (1 + gst%)
