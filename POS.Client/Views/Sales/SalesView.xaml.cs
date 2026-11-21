@@ -24,6 +24,9 @@ public partial class SalesView : UserControl
         _serviceProvider  = serviceProvider;
         DataContext       = viewModel;
 
+        // USB reader chars always land in the barcode box, whatever has focus.
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, BarcodeBox, () => !viewModel.IsBusy);
+
         viewModel.FocusBarcodeRequested += () => Dispatcher.BeginInvoke(() => { BarcodeBox.Focus(); BarcodeBox.SelectAll(); });
         viewModel.ProductNotFound += msg => Dispatcher.BeginInvoke(() => POS.Client.Helpers.InlineHint.Show(BarcodeBox, msg));
         viewModel.FocusQtyRequested     += () => Dispatcher.BeginInvoke(() => { EntryQtyBox.Focus();  EntryQtyBox.SelectAll();  });
