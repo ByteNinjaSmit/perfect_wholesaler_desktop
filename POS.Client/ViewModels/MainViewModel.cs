@@ -414,25 +414,49 @@ public partial class MainViewModel : BaseViewModel
     // but invoked by the auth layer rather than the user clicking "Logout".
     public void ForceReLogin() => Logout();
 
+    private bool _loggingOut;
+
     [RelayCommand]
     public void Logout()
     {
-        _authService.Logout();
-
-        var loginWindow = (LoginWindow)_serviceProvider.GetService(typeof(LoginWindow))!;
-        var result = loginWindow.ShowDialog();
-
-        if (result == true)
+        // Re-entrancy guard: a session-expiry callback can fire while the login dialog is open.
+        if (_loggingOut) return;
+        _loggingOut = true;
+        try
         {
-            if (_authService.CurrentUser != null)
-                CurrentUser = _authService.CurrentUser.FullName.Length > 0
-                    ? _authService.CurrentUser.FullName
-                    : _authService.CurrentUser.Email;
+            _authService.Logout();
+
+            // Reset to a neutral screen so nothing from the old session (or typed text) is left behind.
             _navigationService.NavigateTo("Dashboard");
+
+            // Hide the main window so the login window is the only thing in front; a visible,
+            // ownerless main window used to stay on top and swallow the typed credentials.
+            var mainWindow = System.Windows.Application.Current.MainWindow;
+            mainWindow?.Hide();
+
+            var loginWindow = (LoginWindow)_serviceProvider.GetService(typeof(LoginWindow))!;
+            loginWindow.Loaded += (_, _) =>
+            {
+                loginWindow.Activate();
+                loginWindow.Focus();
+            };
+            var result = loginWindow.ShowDialog();
+
+            if (result == true)
+            {
+                if (_authService.CurrentUser != null)
+                    CurrentUser = _authService.CurrentUser.FullName.Length > 0
+                        ? _authService.CurrentUser.FullName
+                        : _authService.CurrentUser.Email;
+                mainWindow?.Show();
+                mainWindow?.Activate();
+                _navigationService.NavigateTo("Dashboard");
+            }
+            else
+            {
+                System.Windows.Application.Current.Shutdown();
+            }
         }
-        else
-        {
-            System.Windows.Application.Current.Shutdown();
-        }
+        finally { _loggingOut = false; }
     }
 }
