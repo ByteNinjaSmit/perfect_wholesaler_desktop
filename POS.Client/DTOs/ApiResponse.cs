@@ -19,9 +19,17 @@ public class ApiResponse<T>
     }
 
     // Machine-readable error code (e.g. CASH_SESSION_OPENING_VARIANCE) on error envelopes.
+    // The server's AppError handler sends it as "errorCode"; some envelopes use "code".
+    [JsonPropertyName("errorCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ErrorCode { get; set; }
+
     [JsonPropertyName("code")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Code { get; set; }
+    public string? LegacyCode { get; set; }
+
+    [JsonIgnore]
+    public string? Code => string.IsNullOrWhiteSpace(ErrorCode) ? LegacyCode : ErrorCode;
 
     // "details" is a field-error array for validation failures but an object for some domain
     // errors (e.g. the book balance), so keep it raw and expose the array view separately.
