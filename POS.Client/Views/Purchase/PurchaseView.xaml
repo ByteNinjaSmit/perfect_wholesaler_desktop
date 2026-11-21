@@ -361,7 +361,7 @@
 
                 <Button Grid.Row="2" Grid.Column="6" Content="User List" Style="{StaticResource PurActionBtnStyle}" Command="{Binding SearchSupplierListCommand}" Margin="0,2"/>
 
-                <Button Grid.Row="2" Grid.Column="11" Content="Reset Bill" Style="{StaticResource PurResetBtnStyle}" Height="24" Margin="0,2" Command="{Binding ResetBillCommand}"/>
+                <Button Grid.Row="2" Grid.Column="11" Content="Reset Bill" Style="{StaticResource PurResetBtnStyle}" Height="24" Margin="0,2" Command="{Binding ConfirmResetBillCommand}"/>
             </Grid>
         </Border>
 
@@ -546,7 +546,7 @@
                     </Button>
                     <Button Background="#9FA8DA" Foreground="#333333" BorderThickness="1" BorderBrush="#7986CB"
                             Width="26" Height="26" Cursor="Hand" ToolTip="Reset Entry"
-                            Command="{Binding ResetBillCommand}">
+                            Command="{Binding ConfirmResetBillCommand}">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="2">
@@ -786,16 +786,18 @@
                     <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding WithtaxAmount, StringFormat=N2}"  Style="{StaticResource PurTotVal}" FontSize="15"/>
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Taxable Amount:"    Style="{StaticResource PurTotLbl}" FontSize="15"/>
                     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TaxableAmount, StringFormat=N2}"  Style="{StaticResource PurTotVal}" FontSize="15"/>
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="SGST:"              Style="{StaticResource PurTotLbl}" FontSize="15"/>
-                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Sgst, StringFormat=N2}"           Style="{StaticResource PurTotVal}" FontSize="15"/>
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="IGST:"              Style="{StaticResource PurTotLbl}" FontSize="15"/>
-                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Igst, StringFormat=N2}"           Style="{StaticResource PurTotVal}" FontSize="15"/>
-                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Total Discount:"    Style="{StaticResource PurTotLbl}" FontSize="15"/>
-                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding TotalDiscount, StringFormat=N2}"  Style="{StaticResource PurTotVal}" FontSize="15"/>
-                    <TextBlock Grid.Row="5" Grid.Column="0" Text="Freight or Extra Charges:" Style="{StaticResource PurTotLbl}" FontSize="15"/>
-                    <TextBox   Grid.Row="5" Grid.Column="1" Text="{Binding FreightCharges, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource PurInput}" FontSize="15" Margin="0,3" TextAlignment="Right" Height="26"/>
-                    <TextBlock Grid.Row="6" Grid.Column="0" Text="Round off:"         Style="{StaticResource PurTotLbl}" FontSize="15"/>
-                    <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding RoundOff, StringFormat=N2}"       Style="{StaticResource PurTotVal}" FontSize="15"/>
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="CGST:"              Style="{StaticResource PurTotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Cgst, StringFormat=N2}"           Style="{StaticResource PurTotVal}" FontSize="15"/>
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="SGST:"              Style="{StaticResource PurTotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Sgst, StringFormat=N2}"           Style="{StaticResource PurTotVal}" FontSize="15"/>
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="IGST:"              Style="{StaticResource PurTotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Igst, StringFormat=N2}"           Style="{StaticResource PurTotVal}" FontSize="15"/>
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="Total Discount:"    Style="{StaticResource PurTotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding TotalDiscount, StringFormat=N2}"  Style="{StaticResource PurTotVal}" FontSize="15"/>
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="Freight or Extra Charges:" Style="{StaticResource PurTotLbl}" FontSize="15"/>
+                    <TextBox   Grid.Row="6" Grid.Column="1" Text="{Binding FreightCharges, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource PurInput}" FontSize="15" Margin="0,3" TextAlignment="Right" Height="26"/>
+                    <TextBlock Grid.Row="7" Grid.Column="0" Text="Round off:"         Style="{StaticResource PurTotLbl}" FontSize="15"/>
+                    <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding RoundOff, StringFormat=N2}"       Style="{StaticResource PurTotVal}" FontSize="15"/>
 
                     <Rectangle Grid.Row="8" Grid.ColumnSpan="2" Fill="#8A8A8A" Margin="0,4"/>
 
