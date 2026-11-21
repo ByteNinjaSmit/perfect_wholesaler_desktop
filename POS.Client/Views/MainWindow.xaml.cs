@@ -1,6 +1,9 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
@@ -30,6 +33,13 @@ public partial class MainWindow : Window
     private readonly IPermissionService _permissions;
     private readonly IServiceProvider _serviceProvider;
     private readonly MainViewModel _viewModel;
+
+    private const string HelpNavKey = "Help";
+
+    // Navigation key of the screen on display (Help targets it) and the time of the
+    // previous non-modifier key press (separates a typed '?' from a scanner burst).
+    private string _screenKey = "Dashboard";
+    private long _lastKeyMs;
 
     // Maps a navigation target to the RBAC module that gates it.
     // Targets absent from this map are unrestricted (e.g. Dashboard).
@@ -65,6 +75,8 @@ public partial class MainWindow : Window
             ["InventoryReport"]       = AppModules.Inventory,
             ["DayBook"]               = AppModules.Sales,
             ["WhatsAppUsage"]         = AppModules.Sales,
+            ["AuditLog"]              = AppModules.AuditLogs,
+            ["GstReports"]            = AppModules.GstReports,
             // Settings module screens
             ["BusinessSettings"] = AppModules.Business,
             ["Warehouse"]        = AppModules.Warehouse,
@@ -141,6 +153,8 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (viewName != HelpNavKey) _screenKey = viewName;
+
         MainContent.Content = viewName switch
         {
             "Dashboard" => _serviceProvider.GetService(typeof(DashboardView)),
@@ -167,6 +181,10 @@ public partial class MainWindow : Window
             "InventoryReport"       => _serviceProvider.GetService(typeof(Reports.InventoryReportView)),
             "DayBook"               => _serviceProvider.GetService(typeof(Reports.DayBookReportView)),
             "WhatsAppUsage"         => _serviceProvider.GetService(typeof(Reports.WhatsAppUsageView)),
+            "AuditLog"              => _serviceProvider.GetService(typeof(Reports.AuditLogView)),
+            "GstReports"            => _serviceProvider.GetService(typeof(Reports.GstReportView)),
+            // Help is a window, not a screen: open it for the screen on display and keep that screen.
+            HelpNavKey              => OpenHelpKeepingContent(),
             "Reports"         => _serviceProvider.GetService(typeof(Reports.SalesReportView)),
             "TransferStock" => _serviceProvider.GetService(typeof(TransferStockView)),
             "Products"  => _serviceProvider.GetService(typeof(ProductView)),
@@ -192,6 +210,16 @@ public partial class MainWindow : Window
         };
     }
 
+    private object? OpenHelpKeepingContent()
+    {
+        _viewModel.OpenHelpCommand.Execute(_screenKey);
+        return MainContent.Content;
+    }
+
+    // True when typing a character would go into a text field ('?' must stay typeable there).
+    private static bool IsTextInputFocused() =>
+        Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox { IsEditable: true };
+
     private PartyView NewPartyAsSupplier()
     {
         var view = (PartyView)_serviceProvider.GetService(typeof(PartyView))!;
@@ -208,8 +236,24 @@ public partial class MainWindow : Window
         {
             bool onDashboard = MainContent.Content is DashboardView;
 
+            long nowMs = Environment.TickCount64;
+            bool typedFast = nowMs - _lastKeyMs <= ScanBurstDetector.MaxInterKeyMs;
+            if (e.Key is not (Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl
+                              or Key.LeftAlt or Key.RightAlt or Key.System))
+                _lastKeyMs = nowMs;
+
             switch (e.Key)
             {
+                case Key.F1:
+                    _viewModel.OpenHelpCommand.Execute(_screenKey);
+                    e.Handled = true;
+                    break;
+                // '?' opens Help only outside text fields and not as part of a fast scanner burst.
+                case Key.OemQuestion when Keyboard.Modifiers == ModifierKeys.Shift
+                                          && !typedFast && !IsTextInputFocused():
+                    _viewModel.OpenHelpCommand.Execute(_screenKey);
+                    e.Handled = true;
+                    break;
                 case Key.F2:
                     // Views that handle F2 as Save via their own OnPreviewKeyDown must not be hijacked
                     // by the global "new sale" shortcut (PreviewKeyDown tunnels parent-first).

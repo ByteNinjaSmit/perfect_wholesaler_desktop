@@ -50,10 +50,14 @@ public partial class MainViewModel : BaseViewModel
     public bool CanInventoryReport       => _permissions.HasModule(AppModules.Inventory);
     // Day Book — same gate as sales; store-scoped users see only their own store (enforced server-side).
     public bool CanDayBook               => _permissions.HasModule(AppModules.Sales);
+    // Audit Log / GST Returns — their own RBAC modules (granted to managers in Roles & Permissions).
+    public bool CanAuditLog              => _permissions.HasModule(AppModules.AuditLogs);
+    public bool CanGstReports            => _permissions.HasModule(AppModules.GstReports);
     // The "Reports" button shows if any report is accessible.
     public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanProfitReport
                                   || CanProductSalesReport || CanProductPurchaseReport || CanTransferReport
-                                  || CanFranchiseAnalytics || CanInventoryReport || CanDayBook;
+                                  || CanFranchiseAnalytics || CanInventoryReport || CanDayBook
+                                  || CanAuditLog || CanGstReports;
     // Dead Stock — top-level navbar entry (separate damaged/returns bucket).
     public bool CanDeadStock => _permissions.HasModule(AppModules.DeadStock);
     // Expenses — top-level navbar entry (payable accounts / settlements).
@@ -225,6 +229,8 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanFranchiseAnalytics));
         OnPropertyChanged(nameof(CanInventoryReport));
         OnPropertyChanged(nameof(CanDayBook));
+        OnPropertyChanged(nameof(CanAuditLog));
+        OnPropertyChanged(nameof(CanGstReports));
         OnPropertyChanged(nameof(CanDeadStock));
         OnPropertyChanged(nameof(CanBusinessOps));
         OnPropertyChanged(nameof(CanOtherIncome));
@@ -280,6 +286,8 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToFranchiseAnalytics() => _navigationService.NavigateTo("FranchiseAnalytics");
     [RelayCommand] public void NavigateToInventoryReport() => _navigationService.NavigateTo("InventoryReport");
     [RelayCommand] public void NavigateToDayBook() => _navigationService.NavigateTo("DayBook");
+    [RelayCommand] public void NavigateToAuditLog() => _navigationService.NavigateTo("AuditLog");
+    [RelayCommand] public void NavigateToGstReports() => _navigationService.NavigateTo("GstReports");
     [RelayCommand] public void NavigateToDeadStock() => _navigationService.NavigateTo("DeadStock");
     [RelayCommand] public void NavigateToExpenses() => _navigationService.NavigateTo("Expenses");
     [RelayCommand] public void NavigateToOtherIncome() => _navigationService.NavigateTo("OtherIncome");
@@ -335,6 +343,32 @@ public partial class MainViewModel : BaseViewModel
         {
             Owner = System.Windows.Application.Current.MainWindow
         }.ShowDialog();
+    }
+
+    // ── Help ▸ shortcuts / how-to ───────────────────────────────────────────────
+
+    private Views.Help.HelpWindow? _helpWindow;
+
+    /// <summary>
+    /// Opens the single, non-modal Help window on <paramref name="section"/>
+    /// (a navigation key or <see cref="HelpTargets"/> value; null = current
+    /// screen). If it is already open it is brought to the front and re-targeted.
+    /// </summary>
+    [RelayCommand]
+    public void OpenHelp(string? section)
+    {
+        section ??= _navigationService.CurrentView;
+
+        if (_helpWindow is null)
+        {
+            var window = (Views.Help.HelpWindow)_serviceProvider.GetService(typeof(Views.Help.HelpWindow))!;
+            window.Owner = System.Windows.Application.Current.MainWindow;
+            window.Closed += (_, _) => _helpWindow = null;
+            _helpWindow = window;
+            window.Show();
+        }
+
+        _helpWindow.ShowSection(section);
     }
 
     // ── Help ▸ auto-update ──────────────────────────────────────────────────────

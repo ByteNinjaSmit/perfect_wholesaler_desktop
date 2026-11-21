@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:const="clr-namespace:POS.Client.Constants"
         mc:Ignorable="d"
         Title="Perfect Wholesaler | Billing Software"
         Icon="/Resources/Icons/app.ico"
@@ -338,6 +339,14 @@
                         <MenuItem Header="📊  Inventory / Stock Report" FontWeight="Bold"
                                   Command="{Binding NavigateToInventoryReportCommand}"
                                   Visibility="{Binding CanInventoryReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="🛡  Audit Log" FontWeight="Bold"
+                                  Command="{Binding NavigateToAuditLogCommand}"
+                                  Visibility="{Binding CanAuditLog, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator/>
+                        <MenuItem Header="🧾  GST Returns" FontWeight="Bold"
+                                  Command="{Binding NavigateToGstReportsCommand}"
+                                  Visibility="{Binding CanGstReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
                 </Menu>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"
@@ -367,6 +376,12 @@
                 </Menu>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}">
                     <MenuItem Header="Help" Style="{StaticResource SpeedTopMenuItemStyle}">
+                        <MenuItem Header="⌨  Keyboard Shortcuts (F1)" FontWeight="Bold"
+                                  Command="{Binding OpenHelpCommand}"/>
+                        <MenuItem Header="📘  How-to Guide" FontWeight="Bold"
+                                  Command="{Binding OpenHelpCommand}"
+                                  CommandParameter="{x:Static const:HelpTargets.HowTo}"/>
+                        <Separator/>
                         <MenuItem Header="🔄  Check for Update" FontWeight="Bold"
                                   Command="{Binding CheckForUpdateCommand}"/>
                         <Separator/>
@@ -391,7 +406,7 @@
                 BorderThickness="0,1,0,0">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left"
-                           Text="Sale Bill=>Alt+1 | Purchase Bill=>Alt+2 | Dues &amp; Receipts=>Alt+3 | Stock=>F9 | Reports=>F10 | Save=>F2"
+                           Text="Sale Bill=>Alt+1 | Purchase Bill=>Alt+2 | Dues &amp; Receipts=>Alt+3 | Stock=>F9 | Reports=>F10 | Save=>F2 | Help=>F1"
                            Foreground="{StaticResource SpeedStatusTextBrush}"
                            FontSize="11" FontFamily="Segoe UI"
                            VerticalAlignment="Center" Margin="6,0"/>
