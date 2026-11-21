@@ -51,6 +51,7 @@
     </None>
     <Resource Include="Resources\Images\perfectwholesalerlogo.png" />
     <Resource Include="Resources\Icons\app.ico" />
+    <EmbeddedResource Include="Resources\Help\*.json" />
   </ItemGroup>
 
   <!-- dotnet watch: ignore generated folders, only watch source files -->

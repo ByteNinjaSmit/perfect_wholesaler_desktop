@@ -4,8 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Services;
+using POS.Client.Services.Export;
+using POS.Client.Services.Help;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
+using POS.Client.ViewModels.Help;
 using POS.Client.ViewModels.Reports;
 using POS.Client.Views;
 using POS.Client.Views.Auth;
@@ -14,6 +17,7 @@ using POS.Client.Views.Dashboard;
 using POS.Client.Views.DeadStock;
 using POS.Client.Views.Expenses;
 using POS.Client.Views.FranchiseSales;
+using POS.Client.Views.Help;
 using POS.Client.Views.BranchRequests;
 using POS.Client.Views.Inventory;
 using POS.Client.Views.InventoryLoss;
@@ -196,6 +200,11 @@ public partial class App : Application
         services.AddTransient<IDayBookReportService, DayBookReportService>();
         services.AddTransient<IWhatsAppUsageService, WhatsAppUsageService>();
         services.AddTransient<IExportService, ExportService>();
+        services.AddSingleton<IHelpContentService, HelpContentService>();
+        services.AddSingleton<ShortcutRegistry>();
+        services.AddTransient<ITabularExportService, TabularExportService>();
+        services.AddTransient<IAuditLogService, AuditLogService>();
+        services.AddTransient<IGstReportService, GstReportService>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();
@@ -242,6 +251,9 @@ public partial class App : Application
         services.AddTransient<InventoryReportViewModel>();
         services.AddTransient<DayBookReportViewModel>();
         services.AddTransient<WhatsAppUsageViewModel>();
+        services.AddTransient<HelpViewModel>();
+        services.AddTransient<AuditLogViewModel>();
+        services.AddTransient<GstReportViewModel>();
 
         // Views
         services.AddSingleton<MainWindow>();
@@ -287,6 +299,9 @@ public partial class App : Application
         services.AddTransient<InventoryReportView>();
         services.AddTransient<DayBookReportView>();
         services.AddTransient<WhatsAppUsageView>();
+        services.AddTransient<HelpWindow>();
+        services.AddTransient<AuditLogView>();
+        services.AddTransient<GstReportView>();
 
         services.AddSingleton<IServiceProvider>(sp => sp);
     }
