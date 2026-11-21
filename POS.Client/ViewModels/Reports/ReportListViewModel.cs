@@ -84,6 +84,8 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     // ── Financial year ─────────────────────────────────────────
     public ObservableCollection<FinancialYear> FinancialYears { get; } = new();
     [ObservableProperty] private FinancialYear? _selectedFinancialYear;
+    /// <summary>Override to false on reports that don't filter by financial year (e.g. audit log, GST).</summary>
+    public virtual bool ShowFinancialYearFilter => true;
 
     // ── Store scope ────────────────────────────────────────────
     /// <summary>Store id → name, for resolving the store column on report rows.</summary>

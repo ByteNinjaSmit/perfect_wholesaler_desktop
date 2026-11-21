@@ -14,7 +14,8 @@
         <StackPanel>
             <WrapPanel Orientation="Horizontal">
                 <!-- Financial Year -->
-                <StackPanel Margin="0,0,14,6">
+                <StackPanel Margin="0,0,14,6"
+                            Visibility="{Binding ShowFinancialYearFilter, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock Text="Financial Year" Style="{StaticResource LabelStyle}"/>
                     <ComboBox Width="180" Style="{StaticResource ComboBoxStyle}"
                               ItemsSource="{Binding FinancialYears}"

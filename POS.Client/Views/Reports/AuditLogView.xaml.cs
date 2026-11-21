@@ -9,5 +9,6 @@ public partial class AuditLogView : UserControl
     {
         InitializeComponent();
         DataContext = vm;
+        Loaded += async (_, _) => await vm.InitAsync();
     }
 }
