@@ -31,6 +31,11 @@ public partial class ProductView : UserControl
             FormColumn.Width = new GridLength(0);
         }
 
+        // Reader bursts: into the form's Barcode field while the user works in the form,
+        // otherwise into the list search. Only a detected scan is ever redirected.
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, BarcodeFormBox, () => FormPanel.IsKeyboardFocusWithin, burstOnly: true);
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, SearchBox, () => !FormPanel.IsKeyboardFocusWithin, burstOnly: true);
+
         Loaded += async (_, _) => await _viewModel.InitCommand.ExecuteAsync(null);
     }
 

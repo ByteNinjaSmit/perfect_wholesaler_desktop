@@ -26,6 +26,8 @@ public partial class ProductPickerWindow : Window
     public ProductPickerWindow(IProductService productService)
     {
         InitializeComponent();
+        // USB reader chars always land in the product search box.
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, TxtSearch);
         _productService = productService;
 
         _view = CollectionViewSource.GetDefaultView(_rows);

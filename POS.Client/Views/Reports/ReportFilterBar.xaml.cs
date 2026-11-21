@@ -11,5 +11,7 @@ public partial class ReportFilterBar : UserControl
     public ReportFilterBar()
     {
         InitializeComponent();
+        // Reader bursts land in the report search box (only a detected scan is redirected).
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, SearchBox, burstOnly: true);
     }
 }

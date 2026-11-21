@@ -145,7 +145,7 @@
                 <StackPanel Margin="0,0,14,6"
                             Visibility="{Binding ShowSearch, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock Text="Search" Style="{StaticResource LabelStyle}"/>
-                    <TextBox Width="200" Style="{StaticResource InputStyle}"
+                    <TextBox x:Name="SearchBox" Width="200" Style="{StaticResource InputStyle}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}">
                         <TextBox.InputBindings>
                             <KeyBinding Key="Return" Command="{Binding ApplyFiltersCommand}"/>

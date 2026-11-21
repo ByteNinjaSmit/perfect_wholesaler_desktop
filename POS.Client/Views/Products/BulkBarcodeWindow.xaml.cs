@@ -34,6 +34,8 @@ public partial class BulkBarcodeWindow : Window
         IStoreService? storeService = null)
     {
         InitializeComponent();
+        // USB reader chars always land in the product search box.
+        POS.Client.Helpers.BarcodeScanCapture.Attach(this, TxtSearch);
 
         _inventoryService = inventoryService;
         _storeService     = storeService;

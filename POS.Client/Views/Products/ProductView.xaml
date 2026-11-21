@@ -219,7 +219,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Barcode*" Style="{StaticResource ProdLbl}"/>
-                            <TextBox   Grid.Column="1" Text="{Binding Barcode, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox   Grid.Column="1" x:Name="BarcodeFormBox" Text="{Binding Barcode, UpdateSourceTrigger=PropertyChanged}"
                                        Style="{StaticResource ProdInput}"
                                        Background="{StaticResource ProdHighlight}"
                                        FontWeight="Bold" FontSize="16" FontFamily="Consolas"/>
@@ -407,7 +407,7 @@
                     <!-- Search box -->
                     <Border Grid.Column="1" Background="White" CornerRadius="3"
                             BorderBrush="#7986CB" BorderThickness="2">
-                        <TextBox Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox x:Name="SearchBox" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
                                  FontFamily="Segoe UI" FontSize="15" Height="30"
                                  Padding="8,2" BorderThickness="0" Background="Transparent"
                                  VerticalContentAlignment="Center">
