@@ -5,15 +5,18 @@ using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
-public partial class StaffIncentiveViewModel : BaseViewModel
+public partial class StaffIncentiveViewModel : BaseViewModel, IExportableList
 {
     private readonly IStaffIncentiveService _incentiveService;
     private readonly IStaffService _staffService;
     private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     private const int PageSize = 30;
 
@@ -44,11 +47,12 @@ public partial class StaffIncentiveViewModel : BaseViewModel
     public bool CanCreate => _permissions.CanCreate(AppModules.StaffIncentive);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.StaffIncentive);
 
-    public StaffIncentiveViewModel(IStaffIncentiveService incentiveService, IStaffService staffService, IPermissionService permissions)
+    public StaffIncentiveViewModel(IStaffIncentiveService incentiveService, IStaffService staffService, IPermissionService permissions, ITabularExportService exporter)
     {
         _incentiveService = incentiveService;
         _staffService = staffService;
         _permissions = permissions;
+        _exporter = exporter;
     }
 
     // Live payout preview — mirrors server IncentiveCalculator.
@@ -230,4 +234,45 @@ public partial class StaffIncentiveViewModel : BaseViewModel
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    public bool CanExport => _permissions.CanExport(AppModules.StaffIncentive);
+
+    public string ExportTitle => "Staff Incentives";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<StaffIncentive>()
+        .Text("Month", i => i.Month)
+        .Text("Staff", i => i.StaffName)
+        .Currency("Target", i => i.Target, ExportTotal.Sum)
+        .Currency("Achievement", i => i.Achievement, ExportTotal.Sum)
+        .Percent("Bonus %", i => i.BonusPercent)
+        .Currency("Bonus Flat", i => i.BonusFlat, ExportTotal.Sum)
+        .Currency("Payout", i => i.ComputedAmount, ExportTotal.Sum)
+        .Text("Status", i => i.StatusLabel)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var list = new List<(string, string)>();
+        if (!string.IsNullOrEmpty(FilterStaff?.Id)) list.Add(("Staff", FilterStaff.Name));
+        if (FilterMonth.HasValue) list.Add(("Month", FilterMonth.Value.ToString("yyyy-MM")));
+        if (ShowOnlyPending) list.Add(("Status", "Pending only"));
+        return list;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var paged = await _incentiveService.GetPagedAsync(
+            page, pageSize,
+            staffId: string.IsNullOrEmpty(FilterStaff?.Id) ? null : FilterStaff!.Id,
+            month: FilterMonth?.ToString("yyyy-MM"),
+            settled: ShowOnlyPending ? false : null);
+        return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }

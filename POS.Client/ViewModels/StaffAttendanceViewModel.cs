@@ -5,14 +5,17 @@ using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
-public partial class StaffAttendanceViewModel : BaseViewModel
+public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
 {
     private readonly IStaffService _staffService;
     private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     private const int PageSize = 50;
 
@@ -45,10 +48,11 @@ public partial class StaffAttendanceViewModel : BaseViewModel
     public bool CanCreate => _permissions.CanCreate(AppModules.StaffAttendance);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.StaffAttendance);
 
-    public StaffAttendanceViewModel(IStaffService staffService, IPermissionService permissions)
+    public StaffAttendanceViewModel(IStaffService staffService, IPermissionService permissions, ITabularExportService exporter)
     {
         _staffService = staffService;
         _permissions = permissions;
+        _exporter = exporter;
         _selectedStatus = StaffEnums.AttendanceStatusOptions.FirstOrDefault();
 
         StatusFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Status" });
@@ -217,4 +221,47 @@ public partial class StaffAttendanceViewModel : BaseViewModel
         var local = new DateTime(date.Year, date.Month, date.Day, t.Hours, t.Minutes, 0, DateTimeKind.Local);
         return new DateTimeOffset(local).ToString("o");
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    public bool CanExport => _permissions.CanExport(AppModules.StaffAttendance);
+
+    public string ExportTitle => "Staff Attendance";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<StaffAttendance>()
+        .Text("Date", a => a.DateLabel)
+        .Text("Staff", a => a.StaffName)
+        .Text("Status", a => a.StatusLabel)
+        .Text("Check In", a => a.CheckInLabel)
+        .Text("Check Out", a => a.CheckOutLabel)
+        .Text("Worked", a => a.WorkedLabel)
+        .Integer("Overtime (mins)", a => a.OvertimeMinutes, ExportTotal.Sum)
+        .Text("Notes", a => a.Notes)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var list = new List<(string, string)>();
+        if (!string.IsNullOrEmpty(FilterStaff?.Id)) list.Add(("Staff", FilterStaff.Name));
+        if (!string.IsNullOrEmpty(FilterStatus?.Value)) list.Add(("Status", FilterStatus.Label));
+        if (FilterStartDate.HasValue) list.Add(("From", FilterStartDate.Value.ToString("dd-MM-yyyy")));
+        if (FilterEndDate.HasValue) list.Add(("To", FilterEndDate.Value.ToString("dd-MM-yyyy")));
+        return list;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var paged = await _staffService.GetAttendanceAsync(
+            page, pageSize,
+            staffId: string.IsNullOrEmpty(FilterStaff?.Id) ? null : FilterStaff!.Id,
+            status: string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus!.Value,
+            startDate: FilterStartDate?.ToString("yyyy-MM-dd"),
+            endDate: FilterEndDate?.ToString("yyyy-MM-dd"));
+        return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }

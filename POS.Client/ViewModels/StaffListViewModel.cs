@@ -5,16 +5,19 @@ using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
-public partial class StaffListViewModel : BaseViewModel
+public partial class StaffListViewModel : BaseViewModel, IExportableList
 {
     private readonly IStaffService _staffService;
     private readonly IStoreService _storeService;
     private readonly IPermissionService _permissions;
     private readonly IAuthService _authService;
+    private readonly ITabularExportService _exporter;
 
     private const int PageSize = 30;
 
@@ -66,12 +69,13 @@ public partial class StaffListViewModel : BaseViewModel
     public bool CanCreate => _permissions.CanCreate(AppModules.Staff);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.Staff);
 
-    public StaffListViewModel(IStaffService staffService, IStoreService storeService, IPermissionService permissions, IAuthService authService)
+    public StaffListViewModel(IStaffService staffService, IStoreService storeService, IPermissionService permissions, IAuthService authService, ITabularExportService exporter)
     {
         _authService = authService;
         _staffService = staffService;
         _storeService = storeService;
         _permissions = permissions;
+        _exporter = exporter;
 
         RoleFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Roles" });
         foreach (var r in StaffEnums.RoleOptions) RoleFilters.Add(r);
@@ -324,4 +328,45 @@ public partial class StaffListViewModel : BaseViewModel
     }
 
     private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    public bool CanExport => _permissions.CanExport(AppModules.Staff);
+
+    public string ExportTitle => "Staff Directory";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<Staff>()
+        .Text("Code", s => s.StaffCode)
+        .Text("Name", s => s.Name)
+        .Text("Role", s => s.RoleLabel)
+        .Text("Store", s => s.StoreName)
+        .Text("Mobile", s => s.Mobile)
+        .Text("Email", s => s.Email)
+        .Text("Pay Type", s => s.SalaryFrequency)
+        .Currency("Salary", s => s.SalaryAmount)
+        .Currency("Daily Rate", s => s.DailyRate)
+        .Text("Status", s => s.StatusLabel)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var list = new List<(string, string)>();
+        if (!string.IsNullOrWhiteSpace(SearchQuery)) list.Add(("Search", SearchQuery));
+        if (!string.IsNullOrWhiteSpace(FilterRole?.Value)) list.Add(("Role", FilterRole.Label));
+        if (!string.IsNullOrWhiteSpace(FilterStatus?.Value)) list.Add(("Status", FilterStatus.Label));
+        return list;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var role = string.IsNullOrEmpty(FilterRole?.Value) ? null : FilterRole.Value;
+        var status = string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus.Value;
+        var result = await _staffService.GetPagedAsync(page, pageSize, SearchQuery, role, status);
+        return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }

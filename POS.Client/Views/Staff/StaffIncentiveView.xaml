@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
              mc:Ignorable="d"
              Background="{DynamicResource SetPanelBg}">
 
@@ -144,6 +145,8 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="6"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="🏆  Incentives" Style="{StaticResource SetSectionTitle}" Margin="0,0,10,0"/>
                     <ComboBox Grid.Column="1" ItemsSource="{Binding StaffFilters}"
@@ -152,6 +155,7 @@
                     <CheckBox Grid.Column="5" Content="Pending only" IsChecked="{Binding ShowOnlyPending}"
                               Foreground="White" FontFamily="Segoe UI" FontSize="13" VerticalAlignment="Center"/>
                     <Button Grid.Column="7" Content="🔍 Search" Style="{StaticResource SetGenBtn}" Command="{Binding SearchCommand}"/>
+                    <common:ExportMenuButton Grid.Column="9" Height="28" Margin="0" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
 

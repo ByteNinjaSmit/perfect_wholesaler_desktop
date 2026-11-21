@@ -5,16 +5,19 @@ using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
-public partial class StaffSalaryViewModel : BaseViewModel
+public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
 {
     private readonly IStaffService _staffService;
     private readonly IStoreService _storeService;
     private readonly IBusinessService _businessService;
     private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     private const int PageSize = 30;
 
@@ -63,12 +66,13 @@ public partial class StaffSalaryViewModel : BaseViewModel
     public bool HasSelection => SelectedSalary != null;
 
     public StaffSalaryViewModel(IStaffService staffService, IStoreService storeService,
-        IBusinessService businessService, IPermissionService permissions)
+        IBusinessService businessService, IPermissionService permissions, ITabularExportService exporter)
     {
         _staffService = staffService;
         _storeService = storeService;
         _businessService = businessService;
         _permissions = permissions;
+        _exporter = exporter;
         _payMode = StaffEnums.PayModeOptions.FirstOrDefault();
 
         StatusFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Status" });
@@ -323,4 +327,46 @@ public partial class StaffSalaryViewModel : BaseViewModel
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    public bool CanExport => _permissions.CanExport(AppModules.StaffSalary);
+
+    public string ExportTitle => "Staff Salaries";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<StaffSalary>()
+        .Text("Staff", s => s.StaffName)
+        .Text("Period", s => s.PeriodLabel)
+        .Currency("Basic", s => s.Basic, ExportTotal.Sum)
+        .Currency("Bonus", s => s.Bonus, ExportTotal.Sum)
+        .Currency("Overtime", s => s.Overtime, ExportTotal.Sum)
+        .Currency("Incentive", s => s.Incentive, ExportTotal.Sum)
+        .Currency("Deductions", s => s.TotalDeductions, ExportTotal.Sum)
+        .Currency("Net Payable", s => s.NetPayable, ExportTotal.Sum)
+        .Currency("Amount Paid", s => s.AmountPaid, ExportTotal.Sum)
+        .Text("Status", s => s.StatusLabel)
+        .Text("Mode", s => s.PaymentMode)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var list = new List<(string, string)>();
+        if (!string.IsNullOrEmpty(FilterStaff?.Id)) list.Add(("Staff", FilterStaff.Name));
+        if (!string.IsNullOrEmpty(FilterStatus?.Value)) list.Add(("Status", FilterStatus.Label));
+        return list;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var paged = await _staffService.GetSalariesAsync(
+            page, pageSize,
+            staffId: string.IsNullOrEmpty(FilterStaff?.Id) ? null : FilterStaff!.Id,
+            status: string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus!.Value);
+        return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }

@@ -5,16 +5,19 @@ using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
-public partial class CashAdvanceViewModel : BaseViewModel
+public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
 {
     private readonly ICashAdvanceService _advanceService;
     private readonly IStaffService _staffService;
     private readonly IPartyService _partyService;
     private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     private const int PageSize = 30;
 
@@ -69,12 +72,13 @@ public partial class CashAdvanceViewModel : BaseViewModel
     public bool HasSelection => SelectedAdvance != null;
 
     public CashAdvanceViewModel(ICashAdvanceService advanceService, IStaffService staffService,
-        IPartyService partyService, IPermissionService permissions)
+        IPartyService partyService, IPermissionService permissions, ITabularExportService exporter)
     {
         _advanceService = advanceService;
         _staffService = staffService;
         _partyService = partyService;
         _permissions = permissions;
+        _exporter = exporter;
 
         _counterpartyType = StaffEnums.CounterpartyTypeOptions.FirstOrDefault();
         _paymentMode = StaffEnums.PayModeOptions.FirstOrDefault();
@@ -296,4 +300,44 @@ public partial class CashAdvanceViewModel : BaseViewModel
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    public bool CanExport => _permissions.CanExport(AppModules.CashAdvances);
+
+    public string ExportTitle => "Cash Advances";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<CashAdvance>()
+        .Text("Type", a => a.TypeLabel)
+        .Text("Counterparty", a => a.CounterpartyName)
+        .Currency("Amount", a => a.Amount, ExportTotal.Sum)
+        .Currency("Returned", a => a.AmountReturned, ExportTotal.Sum)
+        .Currency("Pending", a => a.AmountPending, ExportTotal.Sum)
+        .Text("Mode", a => a.PaymentMode)
+        .Text("Issue Date", a => a.IssueDateLabel)
+        .Text("Status", a => a.StatusLabel)
+        .Text("Reason", a => a.Reason)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var list = new List<(string, string)>();
+        if (!string.IsNullOrEmpty(FilterType?.Value)) list.Add(("Type", FilterType.Label));
+        if (!string.IsNullOrEmpty(FilterStatus?.Value)) list.Add(("Status", FilterStatus.Label));
+        return list;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var paged = await _advanceService.GetPagedAsync(
+            page, pageSize,
+            status: string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus!.Value,
+            counterpartyType: string.IsNullOrEmpty(FilterType?.Value) ? null : FilterType!.Value);
+        return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }

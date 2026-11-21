@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
              mc:Ignorable="d"
              Background="{DynamicResource SetPanelBg}">
 
@@ -268,6 +269,8 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="8"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="👥  Staff" Style="{StaticResource SetSectionTitle}" Margin="0,0,12,0"/>
                     <Border Grid.Column="1" Background="White" CornerRadius="3" BorderBrush="#7986CB" BorderThickness="2">
@@ -284,6 +287,7 @@
                     <ComboBox Grid.Column="5" Width="110" ItemsSource="{Binding StatusFilters}"
                               SelectedItem="{Binding FilterStatus}" DisplayMemberPath="Label" Style="{StaticResource SetCombo}"/>
                     <Button Grid.Column="7" Content="🔍 Search" Style="{StaticResource SetGenBtn}" Command="{Binding SearchCommand}"/>
+                    <common:ExportMenuButton Grid.Column="9" Height="30" Margin="0" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
 
