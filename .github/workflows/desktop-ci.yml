@@ -5,7 +5,6 @@ name: Desktop CI
 
 on:
   push:
-    branches: [main]
     paths:
       - 'POS.Client/**'
       - '.github/workflows/desktop-ci.yml'
@@ -36,6 +35,14 @@ jobs:
 
       - name: Build (Release)
         run: dotnet build POS.Client/POS.Client.csproj --configuration Release --no-restore
+
+      # Runs only when a test project (*.Tests.csproj / *Tests.csproj) exists.
+      - name: Test (if a test project exists)
+        shell: pwsh
+        run: |
+          $tests = Get-ChildItem -Recurse -Filter *Tests.csproj -ErrorAction SilentlyContinue
+          if (-not $tests) { Write-Host "No test project found; skipping."; exit 0 }
+          foreach ($t in $tests) { dotnet test $t.FullName -c Release; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
 
       - name: Publish smoke test (self-contained folder)
         shell: pwsh
