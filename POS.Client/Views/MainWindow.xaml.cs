@@ -110,6 +110,17 @@ public partial class MainWindow : Window
         NavigateTo("Dashboard");
 
         SetupKeyBindings();
+
+        Loaded += (_, _) =>
+        {
+            Focus();
+            Keyboard.Focus(this);
+        };
+        Activated += (_, _) =>
+        {
+            Focus();
+            Keyboard.Focus(this);
+        };
     }
 
     private void OnNavigationChanged(object? sender, string viewName) => NavigateTo(viewName);
@@ -245,13 +256,13 @@ public partial class MainWindow : Window
             switch (e.Key)
             {
                 case Key.F1:
-                    _viewModel.OpenHelpCommand.Execute(_screenKey);
+                    _navigationService.NavigateTo("Help");
                     e.Handled = true;
                     break;
                 // '?' opens Help only outside text fields and not as part of a fast scanner burst.
                 case Key.OemQuestion when Keyboard.Modifiers == ModifierKeys.Shift
                                           && !typedFast && !IsTextInputFocused():
-                    _viewModel.OpenHelpCommand.Execute(_screenKey);
+                    _navigationService.NavigateTo("Help");
                     e.Handled = true;
                     break;
                 case Key.F2:
@@ -299,6 +310,26 @@ public partial class MainWindow : Window
                     break;
                 case Key.System when e.SystemKey == Key.D3:
                     _navigationService.NavigateTo("SalesReport");
+                    e.Handled = true;
+                    break;
+                case Key.System when e.SystemKey == Key.D4:
+                    _navigationService.NavigateTo("AuditLog");
+                    e.Handled = true;
+                    break;
+                case Key.System when e.SystemKey == Key.D5:
+                    _navigationService.NavigateTo("GstReports");
+                    e.Handled = true;
+                    break;
+                case Key.System when e.SystemKey == Key.D6:
+                    _navigationService.NavigateTo("Help");
+                    e.Handled = true;
+                    break;
+                case Key.System when e.SystemKey == Key.F1:
+                    _navigationService.NavigateTo("Help");
+                    e.Handled = true;
+                    break;
+                case Key.System when e.SystemKey == Key.H:
+                    _navigationService.NavigateTo("Help");
                     e.Handled = true;
                     break;
                 case Key.System when e.SystemKey == Key.F4:

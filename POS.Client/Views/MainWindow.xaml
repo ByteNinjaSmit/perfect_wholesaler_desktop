@@ -10,6 +10,7 @@
         Height="768" Width="1366"
         MinHeight="600" MinWidth="1024"
         WindowStartupLocation="CenterScreen"
+        Focusable="True"
         Background="{StaticResource SpeedWindowBgBrush}">
 
     <Window.Resources>
@@ -129,9 +130,34 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <Style x:Key="SpeedStatusBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource SpeedStatusTextBrush}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="2,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#005A9E"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Window.InputBindings>
+        <KeyBinding Key="F1"  Command="{Binding OpenHelpCommand}"/>
         <KeyBinding Key="F9"  Command="{Binding NavigateToInventoryCommand}"/>
         <KeyBinding Key="F10" Command="{Binding NavigateToReportsCommand}"/>
     </Window.InputBindings>
@@ -340,11 +366,11 @@
                                   Command="{Binding NavigateToInventoryReportCommand}"
                                   Visibility="{Binding CanInventoryReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <Separator/>
-                        <MenuItem Header="🛡  Audit Log" FontWeight="Bold"
+                        <MenuItem x:Name="AuditLogMenuItem" Header="🛡  Audit Log" FontWeight="Bold"
                                   Command="{Binding NavigateToAuditLogCommand}"
                                   Visibility="{Binding CanAuditLog, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <Separator/>
-                        <MenuItem Header="🧾  GST Returns" FontWeight="Bold"
+                        <MenuItem x:Name="GstReportsMenuItem" Header="🧾  GST Returns" FontWeight="Bold"
                                   Command="{Binding NavigateToGstReportsCommand}"
                                   Visibility="{Binding CanGstReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
@@ -376,7 +402,9 @@
                 </Menu>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}">
                     <MenuItem Header="Help" Style="{StaticResource SpeedTopMenuItemStyle}">
-                        <MenuItem Header="⌨  Keyboard Shortcuts (F1)" FontWeight="Bold"
+                        <MenuItem x:Name="HelpShortcutsMenuItem" Header="⌨  Keyboard Shortcuts (F1)" FontWeight="Bold"
+                                  AutomationProperties.AutomationId="HelpShortcutsMenuItem"
+                                  AutomationProperties.Name="HelpShortcutsMenuItem"
                                   Command="{Binding OpenHelpCommand}"/>
                         <MenuItem Header="📘  How-to Guide" FontWeight="Bold"
                                   Command="{Binding OpenHelpCommand}"
@@ -405,11 +433,23 @@
                 BorderBrush="{StaticResource SpeedMenuBorderBrush}"
                 BorderThickness="0,1,0,0">
             <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left"
-                           Text="Sale Bill=>Alt+1 | Purchase Bill=>Alt+2 | Dues &amp; Receipts=>Alt+3 | Stock=>F9 | Reports=>F10 | Save=>F2 | Help=>F1"
-                           Foreground="{StaticResource SpeedStatusTextBrush}"
-                           FontSize="11" FontFamily="Segoe UI"
-                           VerticalAlignment="Center" Margin="6,0"/>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0">
+                    <Button Content="Sale Bill=>Alt+1" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToSalesCommand}"/>
+                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
+                    <Button Content="Purchase Bill=>Alt+2" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToPurchaseCommand}"/>
+                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
+                    <Button x:Name="SalesListStatusBtn" Content="Dues &amp; Receipts=>Alt+3" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToSalesReportCommand}"/>
+                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
+                    <Button x:Name="AuditLogStatusBtn" Content="Audit Log=>Alt+4" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToAuditLogCommand}"/>
+                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
+                    <Button x:Name="GstReportsStatusBtn" Content="GST Returns=>Alt+5" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToGstReportsCommand}"/>
+                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
+                    <Button x:Name="HelpStatusBtn" Content="Help=>F1" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding OpenHelpCommand}"/>
+                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
+                    <Button Content="Stock=>F9" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToInventoryCommand}"/>
+                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
+                    <Button Content="Reports=>F10" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToReportsCommand}"/>
+                </StackPanel>
                 <TextBlock DockPanel.Dock="Right"
                            Text="{Binding FirmName}"
                            Foreground="{StaticResource SpeedStatusTextBrush}"

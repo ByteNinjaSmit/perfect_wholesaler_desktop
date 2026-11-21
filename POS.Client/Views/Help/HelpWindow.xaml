@@ -2,6 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Help - Keyboard Shortcuts and How-to Guides"
+        AutomationProperties.AutomationId="HelpWindow"
+        AutomationProperties.Name="HelpWindow"
         Width="980" Height="660" MinWidth="720" MinHeight="460"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"

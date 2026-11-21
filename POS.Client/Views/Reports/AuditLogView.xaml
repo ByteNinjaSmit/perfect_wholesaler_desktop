@@ -99,7 +99,7 @@
                           Background="White" RowBackground="White" AlternatingRowBackground="#F9FBFC"
                           BorderThickness="0" HeadersVisibility="Column"
                           FontFamily="{StaticResource AppFont}" FontSize="12.5" RowHeight="28"
-                          ColumnHeaderStyle="{StaticResource ReportGridColHeader}">
+                          ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}">
                     <DataGrid.InputBindings>
                         <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ViewSelectedCommand}"/>
                     </DataGrid.InputBindings>
@@ -220,7 +220,7 @@
                                               GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#ECECEC"
                                               Background="White" RowBackground="White" AlternatingRowBackground="#F9FBFC"
                                               HeadersVisibility="Column" FontSize="12" RowHeight="26"
-                                              ColumnHeaderStyle="{StaticResource ReportGridColHeader}"
+                                              ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                                               BorderThickness="0">
                                         <DataGrid.RowStyle>
                                             <Style TargetType="DataGridRow">

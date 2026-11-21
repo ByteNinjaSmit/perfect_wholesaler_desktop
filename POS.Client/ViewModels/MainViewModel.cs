@@ -362,7 +362,8 @@ public partial class MainViewModel : BaseViewModel
         if (_helpWindow is null)
         {
             var window = (Views.Help.HelpWindow)_serviceProvider.GetService(typeof(Views.Help.HelpWindow))!;
-            window.Owner = System.Windows.Application.Current.MainWindow;
+            if (System.Windows.Application.Current?.MainWindow != null)
+                window.Owner = System.Windows.Application.Current.MainWindow;
             window.Closed += (_, _) => _helpWindow = null;
             _helpWindow = window;
             window.Show();
