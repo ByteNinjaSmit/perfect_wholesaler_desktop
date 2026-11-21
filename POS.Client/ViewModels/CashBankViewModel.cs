@@ -4,7 +4,9 @@ using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 using POS.Client.Views.Cash;
 
 namespace POS.Client.ViewModels;
@@ -15,12 +17,13 @@ namespace POS.Client.ViewModels;
 ///   Super admin -> store filter (All + each store).
 ///   Store user  -> pinned to own store (own drawer + business-level accounts).
 /// </summary>
-public partial class CashBankViewModel : BaseViewModel
+public partial class CashBankViewModel : BaseViewModel, IExportableList
 {
     private readonly ICashBankService _cashBank;
     private readonly IStoreService _storeService;
     private readonly IAuthService _authService;
     private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     private bool _initialized;
 
@@ -41,12 +44,14 @@ public partial class CashBankViewModel : BaseViewModel
         ICashBankService cashBank,
         IStoreService storeService,
         IAuthService authService,
-        IPermissionService permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
     {
         _cashBank = cashBank;
         _storeService = storeService;
         _authService = authService;
         _permissions = permissions;
+        _exporter = exporter;
     }
 
     [RelayCommand]
@@ -164,7 +169,7 @@ public partial class CashBankViewModel : BaseViewModel
     private void ViewStatement(Account? account)
     {
         if (account == null) return;
-        new StatementWindow(_cashBank, account)
+        new StatementWindow(_cashBank, account, _exporter, _permissions)
         {
             Owner = System.Windows.Application.Current.MainWindow
         }.ShowDialog();
@@ -187,4 +192,39 @@ public partial class CashBankViewModel : BaseViewModel
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    public bool CanExport => _permissions.CanExport(AppModules.CashBank);
+
+    public string ExportTitle => "Cash & Bank Accounts";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<Account>()
+        .Text("Account", a => a.Name)
+        .Text("Type", a => a.TypeLabel)
+        .Text("Details", a => a.DisplayName)
+        .Text("Store", a => a.StoreName)
+        .Currency("Balance", a => a.CurrentBalance, ExportTotal.Sum)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var list = new List<(string, string)>();
+        if (IsSuperAdmin && SelectedStore != null) list.Add(("Store", SelectedStore.Name));
+        else if (!string.IsNullOrEmpty(ScopeLabel)) list.Add(("Store", ScopeLabel));
+        return list;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        if (page > 1) return new ExportPage(Array.Empty<object>(), Accounts.Count);
+        var storeId = ScopedStoreId();
+        var accounts = await _cashBank.GetAccountsAsync(storeId);
+        return new ExportPage(accounts.Cast<object>().ToList(), accounts.Count);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }

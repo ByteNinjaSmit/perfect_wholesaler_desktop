@@ -6,7 +6,9 @@ using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 using POS.Client.Views.Cash;
 
 namespace POS.Client.ViewModels;
@@ -17,13 +19,14 @@ namespace POS.Client.ViewModels;
 ///   Super admin -> store picker (each store + Central).
 ///   Store user  -> pinned to own store.
 /// </summary>
-public partial class CashSessionViewModel : BaseViewModel
+public partial class CashSessionViewModel : BaseViewModel, IExportableList
 {
     private readonly ICashSessionService _sessions;
     private readonly ICashBankService _cashBank;
     private readonly IStoreService _storeService;
     private readonly IAuthService _authService;
     private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     private const int PageSize = 20;
     private bool _initialized;
@@ -74,13 +77,15 @@ public partial class CashSessionViewModel : BaseViewModel
         ICashBankService cashBank,
         IStoreService storeService,
         IAuthService authService,
-        IPermissionService permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
     {
         _sessions = sessions;
         _cashBank = cashBank;
         _storeService = storeService;
         _authService = authService;
         _permissions = permissions;
+        _exporter = exporter;
         _selectedStatusFilter = StatusFilters[0];
 
         _closeGateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
@@ -300,4 +305,48 @@ public partial class CashSessionViewModel : BaseViewModel
             Owner = System.Windows.Application.Current.MainWindow
         }.ShowDialog();
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    public bool CanExport => _permissions.CanExport(AppModules.CashSessions);
+
+    public string ExportTitle => "Cash Tally Sessions";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<CashSession>()
+        .Text("Date", s => s.SessionDateDisplay)
+        .Text("Store", s => s.StoreName)
+        .Text("Account", s => s.LinkedAccountName)
+        .Text("Status", s => s.StatusLabel)
+        .Currency("Opening", s => s.OpeningCash, ExportTotal.Sum)
+        .Currency("Expected", s => s.ExpectedClosingCash, ExportTotal.Sum)
+        .Currency("Counted", s => s.ActualClosingCash, ExportTotal.Sum)
+        .Currency("Difference", s => s.Difference, ExportTotal.Sum)
+        .Text("Opened By", s => s.OpenedByName)
+        .Text("Closed By", s => s.ClosedByName)
+        .Text("Notes", s => s.Notes)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var list = new List<(string, string)>();
+        if (IsSuperAdmin && SelectedStore != null) list.Add(("Store", SelectedStore.Name));
+        else if (!string.IsNullOrEmpty(ScopeLabel)) list.Add(("Store", ScopeLabel));
+        if (!string.IsNullOrEmpty(SelectedStatusFilter?.Value)) list.Add(("Status", SelectedStatusFilter.Label));
+        return list;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var result = await _sessions.ListAsync(
+            storeId: IsAllStores ? null : ScopedStoreId(),
+            status: SelectedStatusFilter?.Value,
+            page: page,
+            limit: pageSize);
+        return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }

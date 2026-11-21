@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
              mc:Ignorable="d" Background="#F5F6F8">
     <UserControl.Resources>
         <Style x:Key="Lbl" TargetType="TextBlock">
@@ -153,6 +154,7 @@
                               SelectedItem="{Binding SelectedStatusFilter}" DisplayMemberPath="Label"/>
                 </StackPanel>
                 <Button Content="↻ Refresh" Style="{StaticResource BtnLight}" Command="{Binding RefreshCommand}"/>
+                <common:ExportMenuButton Height="30" Margin="8,0,0,0" VerticalAlignment="Center"/>
             </WrapPanel>
         </Border>
 

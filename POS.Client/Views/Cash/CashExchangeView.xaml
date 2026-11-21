@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
              mc:Ignorable="d" Background="#F5F6F8">
     <UserControl.Resources>
         <Style x:Key="Lbl" TargetType="TextBlock">
@@ -80,6 +81,7 @@
                               SelectedItem="{Binding SelectedDirectionFilter}" DisplayMemberPath="Label"/>
                 </StackPanel>
                 <Button Content="↻ Refresh" Style="{StaticResource BtnLight}" Margin="0,0,8,0" Command="{Binding RefreshCommand}"/>
+                <common:ExportMenuButton Height="30" Margin="0,0,8,0" VerticalAlignment="Center"/>
                 <Button Content="➕ New Exchange" Style="{StaticResource BtnGreen}"
                         Command="{Binding NewExchangeCommand}"
                         Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibilityConverter}}"/>

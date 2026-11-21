@@ -4,7 +4,9 @@ using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Export;
 using POS.Client.Views.Cash;
 
 namespace POS.Client.ViewModels;
@@ -14,12 +16,13 @@ namespace POS.Client.ViewModels;
 ///   Super admin -> store filter (All + each store).
 ///   Store user  -> pinned to own store.
 /// </summary>
-public partial class CashExchangeViewModel : BaseViewModel
+public partial class CashExchangeViewModel : BaseViewModel, IExportableList
 {
     private readonly ICashExchangeService _exchanges;
     private readonly IStoreService _storeService;
     private readonly IAuthService _authService;
     private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
 
     private const int PageSize = 25;
     private bool _initialized;
@@ -46,12 +49,14 @@ public partial class CashExchangeViewModel : BaseViewModel
         ICashExchangeService exchanges,
         IStoreService storeService,
         IAuthService authService,
-        IPermissionService permissions)
+        IPermissionService permissions,
+        ITabularExportService exporter)
     {
         _exchanges = exchanges;
         _storeService = storeService;
         _authService = authService;
         _permissions = permissions;
+        _exporter = exporter;
         _selectedDirectionFilter = DirectionFilters[0];
     }
 
@@ -162,4 +167,45 @@ public partial class CashExchangeViewModel : BaseViewModel
         };
         if (dlg.ShowDialog() == true) await LoadAsync();
     }
+
+    // ── Export (Excel / PDF) ───────────────────────────────────────────
+    public bool CanExport => _permissions.CanExport(AppModules.CashExchanges);
+
+    public string ExportTitle => "Cash Exchanges";
+
+    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<CashExchange>()
+        .Text("Date", e => e.ExchangeDateDisplay)
+        .Text("Store", e => e.StoreName)
+        .Text("Direction", e => e.DirectionLabel)
+        .Currency("Amount", e => e.Amount, ExportTotal.Sum)
+        .Text("Party", e => e.PartyDisplay)
+        .Text("Online Mode", e => e.OnlineModeLabel)
+        .Text("Online Ref", e => e.OnlineRef)
+        .Text("Notes", e => e.Notes)
+        .Build();
+
+    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    {
+        var list = new List<(string, string)>();
+        if (IsSuperAdmin && SelectedStore != null) list.Add(("Store", SelectedStore.Name));
+        else if (!string.IsNullOrEmpty(ScopeLabel)) list.Add(("Store", ScopeLabel));
+        if (!string.IsNullOrEmpty(SelectedDirectionFilter?.Value)) list.Add(("Direction", SelectedDirectionFilter.Label));
+        return list;
+    }
+
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
+    {
+        var result = await _exchanges.ListAsync(
+            storeId: ScopedStoreId(),
+            direction: SelectedDirectionFilter?.Value,
+            page: page,
+            limit: pageSize);
+        return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
+    }
+
+    [RelayCommand]
+    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+
+    [RelayCommand]
+    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 }
