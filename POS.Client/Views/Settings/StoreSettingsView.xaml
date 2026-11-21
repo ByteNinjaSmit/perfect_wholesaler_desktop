@@ -114,6 +114,12 @@
                         <CheckBox Style="{StaticResource SetCheck}" IsChecked="{Binding IsFranchise}"
                                   Content="Franchise store (billed at wholesale)"/>
 
+                        <StackPanel Visibility="{Binding IsFranchise, Converter={StaticResource BoolToVis}}" Margin="0,6,0,0">
+                            <TextBlock Text="Store GSTIN" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
+                            <TextBox Style="{StaticResource SetInput}" CharacterCasing="Upper" MaxLength="15"
+                                     Text="{Binding Gstin, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+
                         <TextBlock Text="Full Address" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
                         <TextBox Style="{StaticResource SetInput}" Height="50" TextWrapping="Wrap" AcceptsReturn="True"
                                  VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"

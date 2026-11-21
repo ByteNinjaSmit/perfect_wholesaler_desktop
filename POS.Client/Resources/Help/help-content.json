@@ -197,6 +197,9 @@
     { "id": "gst.howto.export", "section": "gst", "title": "Prepare a GST filing export",
       "steps": ["Pick the financial year, then Month or Quarter and the period.", "Choose the scope: the business GSTIN, or a franchise store that has its own GSTIN.", "Fix the items in the Warnings panel first (missing GSTIN, HSN, state). Errors block the filing JSON.", "Review GSTR-1, GSTR-3B, HSN and E-way tabs.", "Download the GSTR-1 JSON and upload it on the GST portal's offline tool, or export Excel/CSV for your CA."],
       "keywords": ["gst", "gstr", "gstr-1", "gstr-3b", "hsn", "e-way", "json", "filing", "warning", "period"] },
+    { "id": "gst.howto.eway", "section": "gst", "title": "Generate NIC E-Way Bill JSON",
+      "steps": ["Go to the E-Way Bill tab in GST Returns.", "Filter candidates by minimum invoice value (default ₹50,000 or state threshold).", "Select the invoices to generate e-way bills for using the checkboxes.", "Fill in the Transport Defaults form: Transporter ID, Mode (Road/Rail/Air/Ship), Vehicle Number, and Distance.", "Click 'Download E-Way JSON' to generate the NIC portal compatible bulk upload file."],
+      "keywords": ["eway", "e-way", "transporter", "vehicle", "nic", "bulk json", "threshold"] },
 
     { "id": "audit.howto.review", "section": "audit", "title": "Review who changed what",
       "steps": ["Open Reports > Audit Log (needs the Audit Log permission).", "Filter by date, user, category, action or entity.", "Select a row to see the before and after values of every changed field.", "Double-click a sale, purchase or return to open the document."],

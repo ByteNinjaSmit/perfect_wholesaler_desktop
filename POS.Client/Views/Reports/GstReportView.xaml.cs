@@ -9,5 +9,6 @@ public partial class GstReportView : UserControl
     {
         InitializeComponent();
         DataContext = vm;
+        Loaded += async (_, _) => await vm.InitAsync();
     }
 }

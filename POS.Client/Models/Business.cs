@@ -31,6 +31,25 @@ public class PrintSettings
     public PrintModuleSetting? PurchaseReturn { get; set; }
 }
 
+/// <summary>GST filing and calculation settings (server IGstSettings).</summary>
+public class GstSettings
+{
+    [JsonPropertyName("registrationType")]
+    public string RegistrationType { get; set; } = "regular";
+
+    [JsonPropertyName("filingFrequency")]
+    public string FilingFrequency { get; set; } = "monthly";
+
+    [JsonPropertyName("hsnMinDigits")]
+    public int HsnMinDigits { get; set; } = 4;
+
+    [JsonPropertyName("ewayIntraStateMinValue")]
+    public decimal EwayIntraStateMinValue { get; set; } = 50000;
+
+    [JsonPropertyName("rcmEnabled")]
+    public bool RcmEnabled { get; set; } = false;
+}
+
 /// <summary>Business-wide feature flags + print settings (server IBusinessSettings).</summary>
 public class BusinessSettings
 {
@@ -51,6 +70,9 @@ public class BusinessSettings
 
     [JsonPropertyName("printSettings")]
     public PrintSettings? PrintSettings { get; set; }
+
+    [JsonPropertyName("gst")]
+    public GstSettings Gst { get; set; } = new();
 }
 
 /// <summary>Business profile (GET/PATCH /business). Single record per business.</summary>

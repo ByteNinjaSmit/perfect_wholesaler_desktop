@@ -78,26 +78,10 @@ public class ExportService : IExportService
         return new ExportResult { Success = true, Bytes = bytes, FileName = fileName };
     }
 
-    private static byte[] BuildCsv(ExportDataResult data)
-    {
-        var sb = new StringBuilder();
-        sb.Append(string.Join(",", data.Columns.Select(c => CsvEscape(c.Label))));
-        sb.Append("\r\n");
-
-        foreach (var row in data.Rows)
-        {
-            sb.Append(string.Join(",", data.Columns.Select(c => CsvEscape(CellText(row, c.Key)))));
-            sb.Append("\r\n");
-        }
-
-        // UTF-8 BOM so Excel opens the CSV with correct encoding (₹, non-ASCII names) instead of mojibake.
-        var preamble = Encoding.UTF8.GetPreamble();
-        var body = Encoding.UTF8.GetBytes(sb.ToString());
-        var bytes = new byte[preamble.Length + body.Length];
-        Buffer.BlockCopy(preamble, 0, bytes, 0, preamble.Length);
-        Buffer.BlockCopy(body, 0, bytes, preamble.Length, body.Length);
-        return bytes;
-    }
+    private static byte[] BuildCsv(ExportDataResult data) =>
+        Export.CsvWriter.Write(
+            data.Columns.Select(c => c.Label),
+            data.Rows.Select(row => data.Columns.Select(c => CellText(row, c.Key))));
 
     private static byte[] BuildXlsx(ExportDataResult data)
     {
@@ -165,8 +149,4 @@ public class ExportService : IExportService
         };
     }
 
-    private static string CsvEscape(string value) =>
-        value.IndexOfAny([',', '"', '\n', '\r']) >= 0
-            ? $"\"{value.Replace("\"", "\"\"")}\""
-            : value;
 }

@@ -1,7 +1,816 @@
 <UserControl x:Class="POS.Client.Views.Reports.GstReportView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="760"
              Background="{StaticResource SpeedWindowBgBrush}">
-    <!-- Placeholder (WP-D0): the GST Returns screen is built in WP-D5. -->
-    <Grid/>
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style x:Key="MetricCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="MinWidth" Value="125"/>
+        </Style>
+        <Style x:Key="GstDataGridStyle" TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="CanUserDeleteRows" Value="False"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#E5E7EB"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="RowHeight" Value="28"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 1. Top Section Header -->
+        <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <TextBlock Text="🧾  GST Returns &amp; Filing Exports"
+                               FontFamily="{StaticResource AppFont}" FontSize="15" FontWeight="Bold"
+                               Foreground="White" VerticalAlignment="Center"/>
+                    <Border Margin="12,0,0,0" CornerRadius="10" Padding="8,2"
+                            Background="{Binding FilingBadgeBackground}"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="{Binding FilingBadgeText, Mode=OneWay}"
+                                   Foreground="{Binding FilingBadgeForeground}"
+                                   FontWeight="SemiBold" FontSize="11"/>
+                    </Border>
+                    <TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Foreground="#E2E8F0" FontSize="12">
+                        <Run Text="GSTIN: " Foreground="#94A3B8"/><Run Text="{Binding Meta.Gstin, Mode=OneWay}" FontWeight="Bold"/>
+                        <Run Text="  |  " Foreground="#64748B"/>
+                        <Run Text="{Binding Meta.LegalName, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <TextBlock VerticalAlignment="Center" Margin="0,0,12,0"
+                               Foreground="#E3F2FD" FontSize="12" FontFamily="{StaticResource AppFont}"
+                               Text="{Binding StatusMessage}"/>
+                    <Button Content="📥 Download GSTR-1 JSON" Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding DownloadGstr1JsonCommand}" Margin="0,0,6,0" Padding="10,4"/>
+                    <Button Content="📊 Export Excel" Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding ExportFullWorkbookCommand}" Margin="0,0,6,0" Padding="8,4"/>
+                    <Button Content="📄 Export CSV" Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding ExportOfflineCsvCommand}" Margin="0,0,8,0" Padding="8,4"/>
+                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding ToggleWarningsDrawerCommand}" Padding="8,4">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="⚠️ Warnings ("/>
+                            <TextBlock Text="{Binding WarningCounts.Total, Mode=OneWay}" FontWeight="Bold"/>
+                            <TextBlock Text=")"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- 2. Filter Bar -->
+        <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="0,0,0,1" Padding="10,6">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Scope Choice -->
+                <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="GSTIN Scope" Style="{StaticResource LabelStyle}"/>
+                    <ComboBox Width="240" Style="{StaticResource ComboBoxStyle}"
+                              ItemsSource="{Binding ScopeChoices}"
+                              SelectedItem="{Binding SelectedScopeChoice}"/>
+                </StackPanel>
+
+                <!-- Financial Year -->
+                <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="Financial Year" Style="{StaticResource LabelStyle}"/>
+                    <ComboBox Width="130" Style="{StaticResource ComboBoxStyle}"
+                              ItemsSource="{Binding FinancialYears}"
+                              SelectedItem="{Binding SelectedFinancialYear}"
+                              DisplayMemberPath="Name"/>
+                </StackPanel>
+
+                <!-- Period Type (Month / Quarter) -->
+                <StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="Frequency" Style="{StaticResource LabelStyle}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <RadioButton Content="Month" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     IsChecked="{Binding SelectedPeriodType, ConverterParameter=month, Converter={x:Null}}">
+                            <RadioButton.Style>
+                                <Style TargetType="RadioButton">
+                                    <Setter Property="IsChecked" Value="False"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedPeriodType}" Value="month">
+                                            <Setter Property="IsChecked" Value="True"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </RadioButton.Style>
+                        </RadioButton>
+                        <RadioButton Content="Quarter" VerticalAlignment="Center">
+                            <RadioButton.Style>
+                                <Style TargetType="RadioButton">
+                                    <Setter Property="IsChecked" Value="False"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedPeriodType}" Value="quarter">
+                                            <Setter Property="IsChecked" Value="True"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </RadioButton.Style>
+                        </RadioButton>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Period Selector -->
+                <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="Period" Style="{StaticResource LabelStyle}"/>
+                    <ComboBox Width="160" Style="{StaticResource ComboBoxStyle}"
+                              ItemsSource="{Binding FilteredPeriods}"
+                              SelectedItem="{Binding SelectedPeriod}"
+                              DisplayMemberPath="Label"/>
+                </StackPanel>
+
+                <!-- Apply Button -->
+                <StackPanel VerticalAlignment="Bottom" Margin="0,0,12,0">
+                    <Button Content="🔍 Compute" Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding ApplyFilterCommand}" Height="28" Padding="12,2"/>
+                </StackPanel>
+
+                <!-- Reconciliation gap note -->
+                <StackPanel VerticalAlignment="Center" Margin="10,0,0,0" Orientation="Horizontal">
+                    <TextBlock Foreground="#64748B" FontSize="11" VerticalAlignment="Center">
+                        <Run Text="Drafts excluded: "/><Run Text="{Binding Reconciliation.DraftsExcludedCount, Mode=OneWay}" FontWeight="Bold"/>
+                        <Run Text=" (₹"/><Run Text="{Binding Reconciliation.DraftsTaxable, StringFormat=N2, Mode=OneWay}"/><Run Text=")"/>
+                        <Run Text="  |  Net Taxable: ₹"/><Run Text="{Binding Reconciliation.NetTxval, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                    </TextBlock>
+                </StackPanel>
+            </WrapPanel>
+        </Border>
+
+        <!-- 3. Main Workspace Area: Tabs + Warnings Drawer -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- TAB CONTROL -->
+            <TabControl Grid.Column="0" SelectedIndex="{Binding SelectedTabIndex}" Background="Transparent" BorderThickness="0,1,0,0">
+                <!-- TAB 0: GSTR-1 -->
+                <TabItem Header="📋 GSTR-1 (Outward Supplies)">
+                    <Grid Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Summary Cards -->
+                        <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource MetricCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="4A · B2B Invoices" FontWeight="SemiBold" Foreground="#1E3A8A" FontSize="11"/>
+                                        <TextBlock Text="{Binding TableTotals.B2b.Count, StringFormat='{}{0} inv', Mode=OneWay}" FontSize="11" Foreground="#64748B"/>
+                                        <TextBlock Text="{Binding TableTotals.B2b.Txval, StringFormat='₹{0:N0}', Mode=OneWay}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"/>
+                                        <TextBlock Text="{Binding TableTotals.B2b.TotalTax, StringFormat='Tax: ₹{0:N0}', Mode=OneWay}" FontSize="10" Foreground="#047857"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource MetricCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="5A · B2CL Large" FontWeight="SemiBold" Foreground="#1E3A8A" FontSize="11"/>
+                                        <TextBlock Text="{Binding TableTotals.B2cl.Count, StringFormat='{}{0} inv', Mode=OneWay}" FontSize="11" Foreground="#64748B"/>
+                                        <TextBlock Text="{Binding TableTotals.B2cl.Txval, StringFormat='₹{0:N0}', Mode=OneWay}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"/>
+                                        <TextBlock Text="{Binding TableTotals.B2cl.TotalTax, StringFormat='Tax: ₹{0:N0}', Mode=OneWay}" FontSize="10" Foreground="#047857"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource MetricCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="7 · B2CS Small" FontWeight="SemiBold" Foreground="#1E3A8A" FontSize="11"/>
+                                        <TextBlock Text="{Binding TableTotals.B2cs.Count, StringFormat='{}{0} lines', Mode=OneWay}" FontSize="11" Foreground="#64748B"/>
+                                        <TextBlock Text="{Binding TableTotals.B2cs.Txval, StringFormat='₹{0:N0}', Mode=OneWay}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"/>
+                                        <TextBlock Text="{Binding TableTotals.B2cs.TotalTax, StringFormat='Tax: ₹{0:N0}', Mode=OneWay}" FontSize="10" Foreground="#047857"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource MetricCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="9B · CDNR" FontWeight="SemiBold" Foreground="#B45309" FontSize="11"/>
+                                        <TextBlock Text="{Binding TableTotals.Cdnr.Count, StringFormat='{}{0} notes', Mode=OneWay}" FontSize="11" Foreground="#64748B"/>
+                                        <TextBlock Text="{Binding TableTotals.Cdnr.Txval, StringFormat='₹{0:N0}', Mode=OneWay}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"/>
+                                        <TextBlock Text="{Binding TableTotals.Cdnr.TotalTax, StringFormat='Tax: ₹{0:N0}', Mode=OneWay}" FontSize="10" Foreground="#B45309"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource MetricCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="9B · CDNUR" FontWeight="SemiBold" Foreground="#B45309" FontSize="11"/>
+                                        <TextBlock Text="{Binding TableTotals.Cdnur.Count, StringFormat='{}{0} notes', Mode=OneWay}" FontSize="11" Foreground="#64748B"/>
+                                        <TextBlock Text="{Binding TableTotals.Cdnur.Txval, StringFormat='₹{0:N0}', Mode=OneWay}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"/>
+                                        <TextBlock Text="{Binding TableTotals.Cdnur.TotalTax, StringFormat='Tax: ₹{0:N0}', Mode=OneWay}" FontSize="10" Foreground="#B45309"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource MetricCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="8 · Nil/Exempt" FontWeight="SemiBold" Foreground="#475569" FontSize="11"/>
+                                        <TextBlock Text="Supplies" FontSize="11" Foreground="#64748B"/>
+                                        <TextBlock Text="{Binding TableTotals.Exemp.Txval, StringFormat='₹{0:N0}', Mode=OneWay}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource MetricCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="13 · Docs Issued" FontWeight="SemiBold" Foreground="#475569" FontSize="11"/>
+                                        <TextBlock Text="{Binding TableTotals.Docs.Count, StringFormat='{}{0} total', Mode=OneWay}" FontSize="11" Foreground="#64748B"/>
+                                        <TextBlock Text="{Binding TableTotals.Docs.InvVal, StringFormat='{}{0} net', Mode=OneWay}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Table Selector Bar -->
+                        <DockPanel Grid.Row="1" Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                <TextBlock Text="Select Portal Table:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                                <ComboBox Width="380" Style="{StaticResource ComboBoxStyle}"
+                                          ItemsSource="{Binding TableOptions}"
+                                          SelectedItem="{Binding SelectedTableOption}"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- DataGrids (switched by table selection) -->
+                        <Grid Grid.Row="2">
+                            <!-- B2B Grid -->
+                            <DataGrid Style="{StaticResource GstDataGridStyle}" ItemsSource="{Binding B2bRows}"
+                                      Visibility="{Binding IsB2bVisible, Converter={StaticResource BoolToVis}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Recipient GSTIN" Binding="{Binding Ctin}" Width="130"/>
+                                    <DataGridTextColumn Header="Receiver Name" Binding="{Binding ReceiverName}" Width="150"/>
+                                    <DataGridTextColumn Header="Invoice No" Binding="{Binding InvoiceNo}" Width="140"/>
+                                    <DataGridTextColumn Header="Date" Binding="{Binding InvoiceDate}" Width="85"/>
+                                    <DataGridTextColumn Header="Inv Value" Binding="{Binding InvoiceValue, StringFormat=N2}" Width="90"/>
+                                    <DataGridTextColumn Header="POS" Binding="{Binding Pos}" Width="45"/>
+                                    <DataGridTextColumn Header="Place Name" Binding="{Binding PosName}" Width="110"/>
+                                    <DataGridTextColumn Header="Rate %" Binding="{Binding Rate, StringFormat=N2}" Width="55"/>
+                                    <DataGridTextColumn Header="Taxable Value" Binding="{Binding TaxableValue, StringFormat=N2}" Width="100"/>
+                                    <DataGridTextColumn Header="IGST" Binding="{Binding Iamt, StringFormat=N2}" Width="80"/>
+                                    <DataGridTextColumn Header="CGST" Binding="{Binding Camt, StringFormat=N2}" Width="80"/>
+                                    <DataGridTextColumn Header="SGST" Binding="{Binding Samt, StringFormat=N2}" Width="80"/>
+                                    <DataGridTextColumn Header="Cess" Binding="{Binding Cess, StringFormat=N2}" Width="60"/>
+                                    <DataGridTextColumn Header="Total Tax" Binding="{Binding TotalTax, StringFormat=N2}" Width="85"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <!-- B2CL Grid -->
+                            <DataGrid Style="{StaticResource GstDataGridStyle}" ItemsSource="{Binding B2clRows}"
+                                      Visibility="{Binding IsB2clVisible, Converter={StaticResource BoolToVis}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Invoice No" Binding="{Binding InvoiceNo}" Width="150"/>
+                                    <DataGridTextColumn Header="Date" Binding="{Binding InvoiceDate}" Width="90"/>
+                                    <DataGridTextColumn Header="Invoice Value" Binding="{Binding InvoiceValue, StringFormat=N2}" Width="110"/>
+                                    <DataGridTextColumn Header="POS" Binding="{Binding Pos}" Width="50"/>
+                                    <DataGridTextColumn Header="Place Name" Binding="{Binding PosName}" Width="120"/>
+                                    <DataGridTextColumn Header="Rate %" Binding="{Binding Rate, StringFormat=N2}" Width="65"/>
+                                    <DataGridTextColumn Header="Taxable Value" Binding="{Binding TaxableValue, StringFormat=N2}" Width="110"/>
+                                    <DataGridTextColumn Header="IGST" Binding="{Binding Iamt, StringFormat=N2}" Width="90"/>
+                                    <DataGridTextColumn Header="Cess" Binding="{Binding Cess, StringFormat=N2}" Width="70"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <!-- B2CS Grid -->
+                            <DataGrid Style="{StaticResource GstDataGridStyle}" ItemsSource="{Binding B2csRows}"
+                                      Visibility="{Binding IsB2csVisible, Converter={StaticResource BoolToVis}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="70"/>
+                                    <DataGridTextColumn Header="POS" Binding="{Binding Pos}" Width="50"/>
+                                    <DataGridTextColumn Header="Place Name" Binding="{Binding PosName}" Width="130"/>
+                                    <DataGridTextColumn Header="Rate %" Binding="{Binding Rate, StringFormat=N2}" Width="70"/>
+                                    <DataGridTextColumn Header="Taxable Value" Binding="{Binding TaxableValue, StringFormat=N2}" Width="120"/>
+                                    <DataGridTextColumn Header="IGST" Binding="{Binding Iamt, StringFormat=N2}" Width="90"/>
+                                    <DataGridTextColumn Header="CGST" Binding="{Binding Camt, StringFormat=N2}" Width="90"/>
+                                    <DataGridTextColumn Header="SGST" Binding="{Binding Samt, StringFormat=N2}" Width="90"/>
+                                    <DataGridTextColumn Header="Cess" Binding="{Binding Cess, StringFormat=N2}" Width="70"/>
+                                    <DataGridTextColumn Header="Total Tax" Binding="{Binding TotalTax, StringFormat=N2}" Width="100"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <!-- CDNR Grid -->
+                            <DataGrid Style="{StaticResource GstDataGridStyle}" ItemsSource="{Binding CdnrRows}"
+                                      Visibility="{Binding IsCdnrVisible, Converter={StaticResource BoolToVis}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Recipient GSTIN" Binding="{Binding Ctin}" Width="130"/>
+                                    <DataGridTextColumn Header="Receiver Name" Binding="{Binding ReceiverName}" Width="150"/>
+                                    <DataGridTextColumn Header="Note No" Binding="{Binding NoteNo}" Width="130"/>
+                                    <DataGridTextColumn Header="Date" Binding="{Binding NoteDate}" Width="85"/>
+                                    <DataGridTextColumn Header="Type" Binding="{Binding NoteType}" Width="50"/>
+                                    <DataGridTextColumn Header="Note Value" Binding="{Binding NoteValue, StringFormat=N2}" Width="95"/>
+                                    <DataGridTextColumn Header="POS" Binding="{Binding Pos}" Width="45"/>
+                                    <DataGridTextColumn Header="Rate %" Binding="{Binding Rate, StringFormat=N2}" Width="55"/>
+                                    <DataGridTextColumn Header="Taxable Value" Binding="{Binding TaxableValue, StringFormat=N2}" Width="95"/>
+                                    <DataGridTextColumn Header="IGST" Binding="{Binding Iamt, StringFormat=N2}" Width="75"/>
+                                    <DataGridTextColumn Header="CGST" Binding="{Binding Camt, StringFormat=N2}" Width="75"/>
+                                    <DataGridTextColumn Header="SGST" Binding="{Binding Samt, StringFormat=N2}" Width="75"/>
+                                    <DataGridTextColumn Header="Cess" Binding="{Binding Cess, StringFormat=N2}" Width="60"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <!-- CDNUR Grid -->
+                            <DataGrid Style="{StaticResource GstDataGridStyle}" ItemsSource="{Binding CdnurRows}"
+                                      Visibility="{Binding IsCdnurVisible, Converter={StaticResource BoolToVis}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="UR Type" Binding="{Binding UrType}" Width="80"/>
+                                    <DataGridTextColumn Header="Note No" Binding="{Binding NoteNo}" Width="140"/>
+                                    <DataGridTextColumn Header="Date" Binding="{Binding NoteDate}" Width="90"/>
+                                    <DataGridTextColumn Header="Type" Binding="{Binding NoteType}" Width="50"/>
+                                    <DataGridTextColumn Header="Note Value" Binding="{Binding NoteValue, StringFormat=N2}" Width="100"/>
+                                    <DataGridTextColumn Header="POS" Binding="{Binding Pos}" Width="50"/>
+                                    <DataGridTextColumn Header="Rate %" Binding="{Binding Rate, StringFormat=N2}" Width="60"/>
+                                    <DataGridTextColumn Header="Taxable Value" Binding="{Binding TaxableValue, StringFormat=N2}" Width="100"/>
+                                    <DataGridTextColumn Header="IGST" Binding="{Binding Iamt, StringFormat=N2}" Width="80"/>
+                                    <DataGridTextColumn Header="Cess" Binding="{Binding Cess, StringFormat=N2}" Width="60"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <!-- Nil / Exempt Grid -->
+                            <DataGrid Style="{StaticResource GstDataGridStyle}" ItemsSource="{Binding NilRows}"
+                                      Visibility="{Binding IsNilVisible, Converter={StaticResource BoolToVis}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="300"/>
+                                    <DataGridTextColumn Header="Nil Rated Amount" Binding="{Binding NilAmount, StringFormat=N2}" Width="150"/>
+                                    <DataGridTextColumn Header="Exempted Amount" Binding="{Binding ExemptAmount, StringFormat=N2}" Width="150"/>
+                                    <DataGridTextColumn Header="Non-GST Amount" Binding="{Binding NonGstAmount, StringFormat=N2}" Width="150"/>
+                                    <DataGridTextColumn Header="Total Amount" Binding="{Binding TotalAmount, StringFormat=N2}" Width="150"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <!-- Docs Issued Grid -->
+                            <DataGrid Style="{StaticResource GstDataGridStyle}" ItemsSource="{Binding DocsRows}"
+                                      Visibility="{Binding IsDocsVisible, Converter={StaticResource BoolToVis}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Nature of Document" Binding="{Binding Nature}" Width="250"/>
+                                    <DataGridTextColumn Header="Series" Binding="{Binding Series}" Width="100"/>
+                                    <DataGridTextColumn Header="From" Binding="{Binding From}" Width="140"/>
+                                    <DataGridTextColumn Header="To" Binding="{Binding To}" Width="140"/>
+                                    <DataGridTextColumn Header="Total Issued" Binding="{Binding Totnum}" Width="100"/>
+                                    <DataGridTextColumn Header="Cancelled" Binding="{Binding Cancel}" Width="90"/>
+                                    <DataGridTextColumn Header="Net Issued" Binding="{Binding NetIssue}" Width="100"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+
+                        <!-- Pagination Footer -->
+                        <DockPanel Grid.Row="3" Margin="0,6,0,0">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                <Button Content="◀ Prev" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding TablePrevPageCommand}" IsEnabled="{Binding HasTablePrev}"
+                                        Padding="8,2" Margin="0,0,4,0"/>
+                                <TextBlock Text="{Binding TablePage, StringFormat='Page {0}', Mode=OneWay}" VerticalAlignment="Center" Margin="6,0"/>
+                                <TextBlock Text="{Binding TableTotalPages, StringFormat='of {0}', Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <Button Content="Next ▶" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding TableNextPageCommand}" IsEnabled="{Binding HasTableNext}"
+                                        Padding="8,2"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding TableTotalCount, StringFormat='{}{0} record(s) in this table', Mode=OneWay}"
+                                       VerticalAlignment="Center" Foreground="#64748B" FontSize="11"/>
+                        </DockPanel>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 1: GSTR-3B -->
+                <TabItem Header="📊 GSTR-3B Summary">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+                        <StackPanel MaxWidth="960" HorizontalAlignment="Left">
+                            <!-- 3.1 Outward supplies -->
+                            <Border Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Margin="0,0,0,12" Padding="12">
+                                <StackPanel>
+                                    <TextBlock Text="3.1 Details of Outward Supplies and Inward Supplies Liable to Reverse Charge" FontWeight="Bold" FontSize="13" Foreground="#1E3A8A" Margin="0,0,0,8"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="110"/>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="70"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <!-- Header -->
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Nature of Supply" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Taxable (₹)" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="2" Text="IGST (₹)" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="3" Text="CGST (₹)" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="4" Text="SGST (₹)" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="5" Text="Cess (₹)" FontWeight="SemiBold" Foreground="#475569"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="(a) Outward Taxable Supplies (other than zero/nil/exempt)" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section31.A.Txval, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Gstr3b.Sections.Section31.A.Iamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding Gstr3b.Sections.Section31.A.Camt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="4" Text="{Binding Gstr3b.Sections.Section31.A.Samt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="5" Text="{Binding Gstr3b.Sections.Section31.A.Csamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="(b) Outward Taxable Supplies (Zero Rated)" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section31.B.Txval, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Gstr3b.Sections.Section31.B.Iamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding Gstr3b.Sections.Section31.B.Camt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="4" Text="{Binding Gstr3b.Sections.Section31.B.Samt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="5" Text="{Binding Gstr3b.Sections.Section31.B.Csamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="(c) Other Outward Supplies (Nil Rated, Exempted)" Margin="0,4"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section31.C.Txval, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="2" Text="0.00" Margin="0,4" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="3" Text="0.00" Margin="0,4" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="4" Text="0.00" Margin="0,4" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="5" Text="0.00" Margin="0,4" Foreground="#94A3B8"/>
+
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="(d) Inward Supplies (Liable to Reverse Charge)" Margin="0,4"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section31.D.Txval, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding Gstr3b.Sections.Section31.D.Iamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="3" Text="{Binding Gstr3b.Sections.Section31.D.Camt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="4" Text="{Binding Gstr3b.Sections.Section31.D.Samt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="5" Text="{Binding Gstr3b.Sections.Section31.D.Csamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+
+                                        <TextBlock Grid.Row="5" Grid.Column="0" Text="(e) Non-GST Outward Supplies" Margin="0,4"/>
+                                        <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section31.E.Txval, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="5" Grid.Column="2" Text="0.00" Margin="0,4" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Row="5" Grid.Column="3" Text="0.00" Margin="0,4" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Row="5" Grid.Column="4" Text="0.00" Margin="0,4" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Row="5" Grid.Column="5" Text="0.00" Margin="0,4" Foreground="#94A3B8"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 4 Eligible ITC -->
+                            <Border Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Margin="0,0,0,12" Padding="12">
+                                <StackPanel>
+                                    <TextBlock Text="4. Eligible Input Tax Credit (ITC)" FontWeight="Bold" FontSize="13" Foreground="#1E3A8A" Margin="0,0,0,8"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="100"/>
+                                            <ColumnDefinition Width="100"/>
+                                            <ColumnDefinition Width="100"/>
+                                            <ColumnDefinition Width="80"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Details" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="IGST (₹)" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="2" Text="CGST (₹)" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="3" Text="SGST (₹)" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="4" Text="Cess (₹)" FontWeight="SemiBold" Foreground="#475569"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="(A)(5) All Other ITC (Purchases from Registered Suppliers)" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section4.A5.Iamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Gstr3b.Sections.Section4.A5.Camt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding Gstr3b.Sections.Section4.A5.Samt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="4" Text="{Binding Gstr3b.Sections.Section4.A5.Csamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="(B)(2) Others (Purchase Returns / Reversals)" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section4.B2.Iamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Gstr3b.Sections.Section4.B2.Camt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding Gstr3b.Sections.Section4.B2.Samt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="4" Text="{Binding Gstr3b.Sections.Section4.B2.Csamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="(C) Net ITC Available (A - B)" Margin="0,4" FontWeight="Bold"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section4.Net.Iamt, StringFormat=N2, Mode=OneWay}" Margin="0,4" FontWeight="Bold"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Gstr3b.Sections.Section4.Net.Camt, StringFormat=N2, Mode=OneWay}" Margin="0,4" FontWeight="Bold"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="3" Text="{Binding Gstr3b.Sections.Section4.Net.Samt, StringFormat=N2, Mode=OneWay}" Margin="0,4" FontWeight="Bold"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="4" Text="{Binding Gstr3b.Sections.Section4.Net.Csamt, StringFormat=N2, Mode=OneWay}" Margin="0,4" FontWeight="Bold"/>
+
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="(D) Ineligible ITC (Purchases from Unregistered Suppliers)" Margin="0,4" Foreground="#64748B"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section4.D.Iamt, StringFormat=N2, Mode=OneWay}" Margin="0,4" Foreground="#64748B"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding Gstr3b.Sections.Section4.D.Camt, StringFormat=N2, Mode=OneWay}" Margin="0,4" Foreground="#64748B"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="3" Text="{Binding Gstr3b.Sections.Section4.D.Samt, StringFormat=N2, Mode=OneWay}" Margin="0,4" Foreground="#64748B"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="4" Text="{Binding Gstr3b.Sections.Section4.D.Csamt, StringFormat=N2, Mode=OneWay}" Margin="0,4" Foreground="#64748B"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 6.1 Payment of tax -->
+                            <Border Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12">
+                                <StackPanel>
+                                    <TextBlock Text="6.1 Payment of Tax (ITC Set-Off &amp; Cash Payable)" FontWeight="Bold" FontSize="13" Foreground="#1E3A8A" Margin="0,0,0,8"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="130"/>
+                                            <ColumnDefinition Width="130"/>
+                                            <ColumnDefinition Width="130"/>
+                                            <ColumnDefinition Width="130"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Tax Head" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Total Tax Payable" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Paid via ITC" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="3" Text="Paid in Cash" FontWeight="SemiBold" Foreground="#475569"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="4" Text="ITC Carry Forward" FontWeight="SemiBold" Foreground="#475569"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Integrated Tax (IGST)" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section61.TotalLiability.Iamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Gstr3b.Sections.Section61.ItcUsed.Iamt, StringFormat=N2, Mode=OneWay}" Margin="0,4" Foreground="#047857"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding Gstr3b.Sections.Section61.CashPayable.Iamt, StringFormat=N2, Mode=OneWay}" Margin="0,4" Foreground="#DC2626" FontWeight="SemiBold"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="4" Text="{Binding Gstr3b.Sections.Section61.ItcCarryForward.Iamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Central Tax (CGST)" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section61.TotalLiability.Camt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Gstr3b.Sections.Section61.ItcUsed.Camt, StringFormat=N2, Mode=OneWay}" Margin="0,4" Foreground="#047857"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding Gstr3b.Sections.Section61.CashPayable.Camt, StringFormat=N2, Mode=OneWay}" Margin="0,4" Foreground="#DC2626" FontWeight="SemiBold"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="4" Text="{Binding Gstr3b.Sections.Section61.ItcCarryForward.Camt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="State/UT Tax (SGST)" Margin="0,4"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section61.TotalLiability.Samt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Gstr3b.Sections.Section61.ItcUsed.Samt, StringFormat=N2, Mode=OneWay}" Margin="0,4" Foreground="#047857"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="3" Text="{Binding Gstr3b.Sections.Section61.CashPayable.Samt, StringFormat=N2, Mode=OneWay}" Margin="0,4" Foreground="#DC2626" FontWeight="SemiBold"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="4" Text="{Binding Gstr3b.Sections.Section61.ItcCarryForward.Samt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Cess" Margin="0,4"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Gstr3b.Sections.Section61.TotalLiability.Csamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding Gstr3b.Sections.Section61.ItcUsed.Csamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="3" Text="{Binding Gstr3b.Sections.Section61.CashPayable.Csamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="4" Text="{Binding Gstr3b.Sections.Section61.ItcCarryForward.Csamt, StringFormat=N2, Mode=OneWay}" Margin="0,4"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- TAB 2: HSN SUMMARY -->
+                <TabItem Header="🏷️ HSN Summary">
+                    <Grid Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Sales vs Purchases toggle -->
+                        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                <TextBlock Text="Kind:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                                <RadioButton Content="Sales (Outward)" VerticalAlignment="Center" Margin="0,0,12,0"
+                                             IsChecked="{Binding HsnKind, ConverterParameter=sales, Converter={x:Null}}">
+                                    <RadioButton.Style>
+                                        <Style TargetType="RadioButton">
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HsnKind}" Value="sales">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </RadioButton.Style>
+                                </RadioButton>
+                                <RadioButton Content="Purchases (Inward)" VerticalAlignment="Center">
+                                    <RadioButton.Style>
+                                        <Style TargetType="RadioButton">
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HsnKind}" Value="purchases">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </RadioButton.Style>
+                                </RadioButton>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- HSN DataGrid -->
+                        <DataGrid Grid.Row="1" Style="{StaticResource GstDataGridStyle}" ItemsSource="{Binding HsnRows}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="HSN Code" Binding="{Binding Hsn}" Width="100"/>
+                                <DataGridTextColumn Header="Description" Binding="{Binding Desc}" Width="200"/>
+                                <DataGridTextColumn Header="UQC" Binding="{Binding Uqc}" Width="70"/>
+                                <DataGridTextColumn Header="Rate %" Binding="{Binding Rate, StringFormat=N2}" Width="65"/>
+                                <DataGridTextColumn Header="Total Qty" Binding="{Binding Qty, StringFormat=N2}" Width="90"/>
+                                <DataGridTextColumn Header="Taxable Value" Binding="{Binding Txval, StringFormat=N2}" Width="110"/>
+                                <DataGridTextColumn Header="IGST" Binding="{Binding Iamt, StringFormat=N2}" Width="90"/>
+                                <DataGridTextColumn Header="CGST" Binding="{Binding Camt, StringFormat=N2}" Width="90"/>
+                                <DataGridTextColumn Header="SGST" Binding="{Binding Samt, StringFormat=N2}" Width="90"/>
+                                <DataGridTextColumn Header="Cess" Binding="{Binding Csamt, StringFormat=N2}" Width="70"/>
+                                <DataGridTextColumn Header="Total Tax" Binding="{Binding TotalTax, StringFormat=N2}" Width="100"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- HSN Pagination -->
+                        <DockPanel Grid.Row="2" Margin="0,6,0,0">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                <Button Content="◀ Prev" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding HsnPrevPageCommand}" IsEnabled="{Binding HasHsnPrev}"
+                                        Padding="8,2" Margin="0,0,4,0"/>
+                                <TextBlock Text="{Binding HsnPage, StringFormat='Page {0}', Mode=OneWay}" VerticalAlignment="Center" Margin="6,0"/>
+                                <TextBlock Text="{Binding HsnTotalPages, StringFormat='of {0}', Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <Button Content="Next ▶" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding HsnNextPageCommand}" IsEnabled="{Binding HasHsnNext}"
+                                        Padding="8,2"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding HsnTotalCount, StringFormat='{}{0} distinct HSN code(s)', Mode=OneWay}"
+                                       VerticalAlignment="Center" Foreground="#64748B" FontSize="11"/>
+                        </DockPanel>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 3: E-WAY BILLS -->
+                <TabItem Header="🚚 E-Way Bills">
+                    <Grid Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Transport Defaults Card -->
+                        <Border Grid.Row="0" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="NIC E-Way Transport Defaults (applied to generated batch)" FontWeight="Bold" Foreground="#1E3A8A" FontSize="12" Margin="0,0,0,6"/>
+                                <WrapPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="Transporter ID" Style="{StaticResource LabelStyle}"/>
+                                        <TextBox Width="120" Style="{StaticResource TextBoxStyle}" MaxLength="15"
+                                                 Text="{Binding TransporterId, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="Transporter Name" Style="{StaticResource LabelStyle}"/>
+                                        <TextBox Width="140" Style="{StaticResource TextBoxStyle}"
+                                                 Text="{Binding TransporterName, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="Mode" Style="{StaticResource LabelStyle}"/>
+                                        <ComboBox Width="90" Style="{StaticResource ComboBoxStyle}"
+                                                  ItemsSource="{Binding TransModeOptions}"
+                                                  SelectedValuePath="Value" DisplayMemberPath="Label"
+                                                  SelectedValue="{Binding TransMode}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="Distance (km)" Style="{StaticResource LabelStyle}"/>
+                                        <TextBox Width="80" Style="{StaticResource TextBoxStyle}"
+                                                 Text="{Binding TransDistance, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="Vehicle No" Style="{StaticResource LabelStyle}"/>
+                                        <TextBox Width="110" Style="{StaticResource TextBoxStyle}" CharacterCasing="Upper"
+                                                 Text="{Binding VehicleNo, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,12,0">
+                                        <TextBlock Text="Vehicle Type" Style="{StaticResource LabelStyle}"/>
+                                        <ComboBox Width="130" Style="{StaticResource ComboBoxStyle}"
+                                                  ItemsSource="{Binding VehicleTypeOptions}"
+                                                  SelectedValuePath="Value" DisplayMemberPath="Label"
+                                                  SelectedValue="{Binding VehicleType}"/>
+                                    </StackPanel>
+                                    <Button Content="⚡ Download E-Way JSON" Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding DownloadEwayJsonCommand}" VerticalAlignment="Bottom" Height="28" Padding="12,2"/>
+                                </WrapPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Candidates Filter Strip -->
+                        <DockPanel Grid.Row="1" Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                <TextBlock Text="Min Invoice Value (₹):" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0"/>
+                                <TextBox Width="80" Style="{StaticResource TextBoxStyle}"
+                                         Text="{Binding EwayMinValue, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0"/>
+                                <Button Content="Filter" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding ApplyFilterCommand}" Padding="8,2" Margin="0,0,12,0"/>
+                                <Button Content="{Binding IsAllEwaySelected, Converter={x:Null}, StringFormat='Select All'}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding ToggleSelectAllEwayCommand}" Padding="8,2"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- Candidates DataGrid -->
+                        <DataGrid Grid.Row="2" Style="{StaticResource GstDataGridStyle}" ItemsSource="{Binding EwayCandidates}">
+                            <DataGrid.Columns>
+                                <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="35"/>
+                                <DataGridTextColumn Header="Doc No" Binding="{Binding DocNo}" Width="140"/>
+                                <DataGridTextColumn Header="Date" Binding="{Binding DocDate}" Width="85"/>
+                                <DataGridTextColumn Header="Party Name" Binding="{Binding PartyName}" Width="160"/>
+                                <DataGridTextColumn Header="Party GSTIN" Binding="{Binding ToGstin}" Width="130"/>
+                                <DataGridTextColumn Header="Supply" Binding="{Binding SupplyType}" Width="65"/>
+                                <DataGridTextColumn Header="Taxable Value" Binding="{Binding TaxableValue, StringFormat=N2}" Width="100"/>
+                                <DataGridTextColumn Header="Total Inv Value" Binding="{Binding TotInvValue, StringFormat=N2}" Width="110"/>
+                                <DataGridTextColumn Header="Missing Fields" Binding="{Binding MissingText}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- E-Way Pagination -->
+                        <DockPanel Grid.Row="3" Margin="0,6,0,0">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                <Button Content="◀ Prev" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding EwayPrevPageCommand}" IsEnabled="{Binding HasEwayPrev}"
+                                        Padding="8,2" Margin="0,0,4,0"/>
+                                <TextBlock Text="{Binding EwayPage, StringFormat='Page {0}', Mode=OneWay}" VerticalAlignment="Center" Margin="6,0"/>
+                                <TextBlock Text="{Binding EwayTotalPages, StringFormat='of {0}', Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <Button Content="Next ▶" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding EwayNextPageCommand}" IsEnabled="{Binding HasEwayNext}"
+                                        Padding="8,2"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding EwayTotalCount, StringFormat='{}{0} invoice candidate(s)', Mode=OneWay}"
+                                       VerticalAlignment="Center" Foreground="#64748B" FontSize="11"/>
+                        </DockPanel>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+
+            <!-- WARNINGS COLLAPSIBLE DRAWER -->
+            <Border Grid.Column="1" Width="360" Background="White"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0"
+                    Visibility="{Binding IsWarningsDrawerOpen, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Drawer Header -->
+                    <Border Grid.Row="0" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                <TextBlock Text="⚠️ Validation Warnings" FontWeight="Bold" FontSize="13" Foreground="#0F172A" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding ToggleWarningsDrawerCommand}" Padding="6,2"/>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Severity Filter Strip -->
+                    <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8,6">
+                        <DockPanel LastChildFill="True">
+                            <TextBlock Text="Filter:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="#64748B"/>
+                            <ComboBox Style="{StaticResource ComboBoxStyle}"
+                                      ItemsSource="{Binding WarningSeverityOptions}"
+                                      SelectedItem="{Binding SelectedWarningSeverity}"
+                                      DisplayMemberPath="Label"/>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Warnings List -->
+                    <ListBox Grid.Row="2" ItemsSource="{Binding Warnings}" SelectedItem="{Binding SelectedWarning}"
+                             BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" Padding="6,6">
+                                    <StackPanel>
+                                        <DockPanel LastChildFill="False" Margin="0,0,0,2">
+                                            <TextBlock DockPanel.Dock="Left" Text="{Binding SeverityBadge}" FontWeight="SemiBold" FontSize="11"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DocNo}" FontWeight="Bold" FontSize="11" Foreground="#2563EB"/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12" Foreground="#334155" Margin="0,0,0,2"/>
+                                        <DockPanel LastChildFill="False">
+                                            <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" FontSize="10" Foreground="#94A3B8"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="Double-click to open" FontSize="10" Foreground="#3B82F6"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                        <ListBox.InputBindings>
+                            <MouseBinding Gesture="LeftDoubleClick"
+                                          Command="{Binding OpenWarningDocCommand}"
+                                          CommandParameter="{Binding SelectedWarning}"/>
+                        </ListBox.InputBindings>
+                    </ListBox>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
 </UserControl>

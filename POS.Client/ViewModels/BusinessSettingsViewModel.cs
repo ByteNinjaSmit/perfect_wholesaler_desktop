@@ -32,6 +32,16 @@ public partial class BusinessSettingsViewModel : BaseViewModel
     [ObservableProperty] private string _businessType = string.Empty;
     [ObservableProperty] private string _industryType = string.Empty;
 
+    // ── GST Settings ──────────────────────────────────────────────────
+    [ObservableProperty] private string _gstRegistrationType = "regular";
+    [ObservableProperty] private string _gstFilingFrequency = "monthly";
+    [ObservableProperty] private int _gstHsnMinDigits = 4;
+    [ObservableProperty] private decimal _gstEwayIntraStateMinValue = 50000;
+    [ObservableProperty] private bool _gstRcmEnabled;
+
+    public IReadOnlyList<string> GstRegistrationTypeOptions => new[] { "regular", "composition" };
+    public IReadOnlyList<string> GstFilingFrequencyOptions => new[] { "monthly", "quarterly" };
+
     // ── Print templates (per document) ────────────────────────────────
     [ObservableProperty] private string _saleInvoiceTemplate    = PrintTemplates.Thermal80mm;
     [ObservableProperty] private string _saleEstimateTemplate   = PrintTemplates.Thermal80mm;
@@ -214,6 +224,13 @@ public partial class BusinessSettingsViewModel : BaseViewModel
         BusinessType       = s.BusinessType;
         IndustryType       = s.IndustryType;
 
+        var gst = s.Gst ?? new GstSettings();
+        GstRegistrationType        = string.IsNullOrWhiteSpace(gst.RegistrationType) ? "regular" : gst.RegistrationType;
+        GstFilingFrequency         = string.IsNullOrWhiteSpace(gst.FilingFrequency) ? "monthly" : gst.FilingFrequency;
+        GstHsnMinDigits            = gst.HsnMinDigits > 0 ? gst.HsnMinDigits : 4;
+        GstEwayIntraStateMinValue  = gst.EwayIntraStateMinValue > 0 ? gst.EwayIntraStateMinValue : 50000;
+        GstRcmEnabled              = gst.RcmEnabled;
+
         var ps = s.PrintSettings;
         if (ps != null)
         {
@@ -253,6 +270,14 @@ public partial class BusinessSettingsViewModel : BaseViewModel
                 Purchase       = new PrintModuleSetting { Template = PurchaseTemplate },
                 SaleReturn     = new PrintModuleSetting { Template = SaleReturnTemplate },
                 PurchaseReturn = new PrintModuleSetting { Template = PurchaseReturnTemplate },
+            },
+            Gst = new GstSettings
+            {
+                RegistrationType       = GstRegistrationType,
+                FilingFrequency        = GstFilingFrequency,
+                HsnMinDigits           = GstHsnMinDigits,
+                EwayIntraStateMinValue = GstEwayIntraStateMinValue,
+                RcmEnabled             = GstRcmEnabled,
             },
         },
     };

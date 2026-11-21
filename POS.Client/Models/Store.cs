@@ -26,6 +26,9 @@ public class Store
     [JsonPropertyName("storeType")]
     public string StoreType { get; set; } = "company";
 
+    [JsonPropertyName("gstin")]
+    public string Gstin { get; set; } = string.Empty;
+
     [JsonIgnore]
     public bool IsFranchise => string.Equals(StoreType, "franchise", StringComparison.OrdinalIgnoreCase);
 

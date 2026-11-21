@@ -108,6 +108,37 @@
                                Text="{Binding IndustryType, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
 
+                <!-- GST Settings -->
+                <TextBlock Text="GST Filing Settings" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold"
+                           Foreground="#1C3A5C" Margin="0,18,0,8"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="130"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="130"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="10"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Registration Type" Style="{StaticResource SetLbl}"/>
+                    <ComboBox  Grid.Row="0" Grid.Column="1" Style="{StaticResource SetCombo}"
+                               ItemsSource="{Binding GstRegistrationTypeOptions}" SelectedItem="{Binding GstRegistrationType}"/>
+                    <TextBlock Grid.Row="0" Grid.Column="3" Text="Filing Frequency" Style="{StaticResource SetLbl}"/>
+                    <ComboBox  Grid.Row="0" Grid.Column="4" Style="{StaticResource SetCombo}"
+                               ItemsSource="{Binding GstFilingFrequencyOptions}" SelectedItem="{Binding GstFilingFrequency}"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="HSN Min Digits" Style="{StaticResource SetLbl}"/>
+                    <TextBox   Grid.Row="2" Grid.Column="1" Style="{StaticResource SetInput}"
+                               Text="{Binding GstHsnMinDigits, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Grid.Row="2" Grid.Column="3" Text="E-Way Intra Limit (₹)" Style="{StaticResource SetLbl}"/>
+                    <TextBox   Grid.Row="2" Grid.Column="4" Style="{StaticResource SetInput}"
+                               Text="{Binding GstEwayIntraStateMinValue, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+
                 <!-- Print templates -->
                 <TextBlock Text="Print Templates" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold"
                            Foreground="#1C3A5C" Margin="0,18,0,4"/>

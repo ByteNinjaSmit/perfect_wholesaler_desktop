@@ -31,6 +31,7 @@ public partial class StoreSettingsViewModel : BaseViewModel
     [ObservableProperty] private string _fullAddress = string.Empty;
     [ObservableProperty] private AppUser? _selectedManager;
     [ObservableProperty] private bool   _isFranchise;
+    [ObservableProperty] private string _gstin = string.Empty;
     [ObservableProperty] private bool   _isActive    = true;
 
     [ObservableProperty]
@@ -158,6 +159,11 @@ public partial class StoreSettingsViewModel : BaseViewModel
             SetError("Store name is required (min 2 characters).");
             return;
         }
+        if (IsFranchise && !string.IsNullOrWhiteSpace(Gstin) && !IndianFormats.IsValidGstin(Gstin))
+        {
+            SetError(IndianFormats.GstinMessage);
+            return;
+        }
 
         SetBusy(true, IsEditing ? "Updating store…" : "Creating store…");
         try
@@ -198,6 +204,7 @@ public partial class StoreSettingsViewModel : BaseViewModel
         Pincode     = store.Address?.Pincode ?? string.Empty;
         FullAddress = store.Address?.FullAddress ?? string.Empty;
         IsFranchise = store.IsFranchise;
+        Gstin       = store.Gstin ?? string.Empty;
         IsActive    = store.IsActive;
         SignatureUrl = store.Signature ?? string.Empty;
         SelectedManager = store.Manager != null && store.Manager.HasValue
@@ -219,6 +226,7 @@ public partial class StoreSettingsViewModel : BaseViewModel
         Pincode         = string.Empty;
         FullAddress     = string.Empty;
         IsFranchise     = false;
+        Gstin           = string.Empty;
         IsActive        = true;
         SignatureUrl    = string.Empty;
         SelectedManager = Managers.FirstOrDefault(m => m.Id == string.Empty);
@@ -308,6 +316,7 @@ public partial class StoreSettingsViewModel : BaseViewModel
         },
         ManagerId = string.IsNullOrWhiteSpace(SelectedManager?.Id) ? null : SelectedManager!.Id,
         StoreType = IsFranchise ? "franchise" : "company",
+        Gstin = IsFranchise && !string.IsNullOrWhiteSpace(Gstin) ? Gstin.Trim().ToUpperInvariant() : null,
         Signature = SignatureUrl.Trim(),
     };
 }

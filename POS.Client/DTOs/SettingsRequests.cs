@@ -77,6 +77,10 @@ public class StoreRequest
     [JsonPropertyName("storeType")]
     public string StoreType { get; set; } = "company";
 
+    [JsonPropertyName("gstin")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Gstin { get; set; }
+
     // Public URL of this store's "Authorised Signatory" image; "" clears it.
     [JsonPropertyName("signature")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
