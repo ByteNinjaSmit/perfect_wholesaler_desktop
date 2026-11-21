@@ -282,7 +282,8 @@ public partial class MainWindow : Window
                     _navigationService.NavigateTo("Inventory");
                     e.Handled = true;
                     break;
-                case Key.F10:
+                // Sale Return owns F10 (exchange search); let it reach that screen's own handler.
+                case Key.F10 when MainContent.Content is not SaleReturnView:
                     _navigationService.NavigateTo("Reports");
                     e.Handled = true;
                     break;

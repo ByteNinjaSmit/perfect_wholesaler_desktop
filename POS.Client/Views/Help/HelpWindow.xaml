@@ -1,12 +1,217 @@
 <Window x:Class="POS.Client.Views.Help.HelpWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Help - Keyboard Shortcuts"
-        Width="900" Height="620"
+        Title="Help - Keyboard Shortcuts and How-to Guides"
+        Width="980" Height="660" MinWidth="720" MinHeight="460"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        FontFamily="Segoe UI"
-        Background="#F5F6F8">
-    <!-- Placeholder (WP-D0): search, sections, shortcut table and topics are built in WP-D1. -->
-    <Grid/>
+        FontFamily="Segoe UI" FontSize="13"
+        Background="#F5F6F8"
+        Loaded="Window_Loaded">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <Style x:Key="HelpBtn" TargetType="Button">
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#C9CED6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#E8EDF5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="KeyChip" TargetType="Border">
+            <Setter Property="Background" Value="#EEF1F6"/>
+            <Setter Property="BorderBrush" Value="#C9CED6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+
+        <Style x:Key="ColumnHeader" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#5B6573"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+
+        <DataTemplate x:Key="ShortcutRow">
+            <Border BorderBrush="#E4E7EC" BorderThickness="0,0,0,1" Padding="0,7">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="3*"/>
+                        <ColumnDefinition Width="2*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource KeyChip}">
+                        <TextBlock Text="{Binding Display, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold"/>
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding Action, Mode=OneWay}" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                    <TextBlock Grid.Column="2" Text="{Binding Notes, Mode=OneWay}" TextWrapping="Wrap" Foreground="#5B6573"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="TopicRow">
+            <Expander Header="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" Margin="0,0,0,6" IsExpanded="True"
+                      Background="White" BorderBrush="#E4E7EC" Padding="8">
+                <ItemsControl ItemsSource="{Binding Steps, Mode=OneWay}" Margin="12,6,0,4">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="18"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="&#8226;" Foreground="#1F5FA8"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Mode=OneWay}" TextWrapping="Wrap"
+                                           FontWeight="Normal" Foreground="#1F2933"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Expander>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Search and actions -->
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="White" BorderBrush="#C9CED6" BorderThickness="1" CornerRadius="4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="SearchBox" BorderThickness="0" Padding="10,7" Background="Transparent"
+                             VerticalContentAlignment="Center"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="Search shortcuts and guides (e.g. discount, refund, scanner)" Foreground="#8A94A3"
+                               IsHitTestVisible="False" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Grid.Column="1" Content="&#10005;" Command="{Binding ClearSearchCommand}" Style="{StaticResource HelpBtn}"
+                            Margin="0" BorderThickness="0" Background="Transparent" ToolTip="Clear search"
+                            Visibility="{Binding IsSearching, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                </Grid>
+            </Border>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="Copy" Command="{Binding CopyTextCommand}" Style="{StaticResource HelpBtn}"
+                        ToolTip="Copy the text shown below to the clipboard"/>
+                <Button Content="Print / Save PDF" Command="{Binding PrintCommand}" Style="{StaticResource HelpBtn}"
+                        ToolTip="Print the text shown below, or save it as a PDF"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Load error -->
+        <Border Grid.Row="1" Background="#FDECEA" BorderBrush="#E5A39B" BorderThickness="1" CornerRadius="4"
+                Padding="10,6" Margin="0,0,0,10"
+                Visibility="{Binding HasError, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding ErrorMessage, Mode=OneWay}" Foreground="#8A1C12" TextWrapping="Wrap"/>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="230"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Sections -->
+            <Border Background="White" BorderBrush="#E4E7EC" BorderThickness="1" CornerRadius="4">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ListBox ItemsSource="{Binding Sections, Mode=OneWay}" SelectedItem="{Binding SelectedSection, Mode=TwoWay}"
+                             DisplayMemberPath="Title" BorderThickness="0" Padding="2" Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                    <StackPanel Grid.Row="1" Margin="10,6,10,8">
+                        <CheckBox Content="Show all sections" IsChecked="{Binding ShowAllSections, Mode=TwoWay}" Margin="0,0,0,4"/>
+                        <CheckBox Content="All how-to guides" IsChecked="{Binding ShowHowToOnly, Mode=TwoWay}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Detail -->
+            <Border Grid.Column="2" Background="White" BorderBrush="#E4E7EC" BorderThickness="1" CornerRadius="4">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,12">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Heading, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" Foreground="#1F2933"/>
+                        <TextBlock Margin="0,2,0,10" Foreground="#5B6573">
+                            <Run Text="Opened from: "/><Run Text="{Binding CurrentScreenTitle, Mode=OneWay}"/>
+                        </TextBlock>
+
+                        <TextBlock Text="Nothing found. Try a different word." Foreground="#5B6573" Margin="0,8"
+                                   Visibility="{Binding HasNoResults, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+
+                        <ItemsControl ItemsSource="{Binding VisibleShortcuts, Mode=OneWay}" ItemTemplate="{StaticResource ShortcutRow}"
+                                      IsTabStop="False">
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,4"
+                                              Visibility="{Binding HasItems, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BoolToVis}}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="150"/>
+                                                <ColumnDefinition Width="3*"/>
+                                                <ColumnDefinition Width="2*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Key" Style="{StaticResource ColumnHeader}"/>
+                                            <TextBlock Grid.Column="1" Text="Action" Style="{StaticResource ColumnHeader}"/>
+                                            <TextBlock Grid.Column="2" Text="Notes" Style="{StaticResource ColumnHeader}"/>
+                                        </Grid>
+                                        <ItemsPresenter/>
+                                    </StackPanel>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
+                        </ItemsControl>
+
+                        <ItemsControl ItemsSource="{Binding VisibleTopics, Mode=OneWay}" ItemTemplate="{StaticResource TopicRow}"
+                                      Margin="0,16,0,0" IsTabStop="False"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <TextBlock Grid.Row="3" Margin="2,8,0,0" Foreground="#5B6573" FontSize="12"
+                   Text="{Binding StatusMessage, Mode=OneWay}"/>
+    </Grid>
 </Window>
