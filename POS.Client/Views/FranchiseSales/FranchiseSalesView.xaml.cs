@@ -33,6 +33,7 @@ public partial class FranchiseSalesView : UserControl
         DataContext      = viewModel;
 
         viewModel.FocusBarcodeRequested += () => Dispatcher.BeginInvoke(() => { BarcodeBox.Focus(); BarcodeBox.SelectAll(); });
+        viewModel.ProductNotFound += msg => Dispatcher.BeginInvoke(() => POS.Client.Helpers.InlineHint.Show(BarcodeBox, msg));
         viewModel.FocusQtyRequested     += () => Dispatcher.BeginInvoke(() => { EntryQtyBox.Focus();  EntryQtyBox.SelectAll();  });
         viewModel.FocusRateRequested    += () => Dispatcher.BeginInvoke(() => { EntryRateBox.Focus(); EntryRateBox.SelectAll(); });
         // After save / reprint: let the user pick Sale (warehouse) and/or Purchase (store) copies.
@@ -76,7 +77,7 @@ public partial class FranchiseSalesView : UserControl
 
         if (e.Key == Key.Escape)
         {
-            _ = _viewModel.ResetBillCommand.ExecuteAsync(null);
+            _ = _viewModel.ConfirmResetBillCommand.ExecuteAsync(null);
             e.Handled = true;
         }
         else if (e.Key == Key.F2)

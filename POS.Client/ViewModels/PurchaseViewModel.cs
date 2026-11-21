@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels;
@@ -77,6 +78,7 @@ public partial class PurchaseViewModel : BaseViewModel
     [ObservableProperty] private decimal _totalQty;
     [ObservableProperty] private decimal _withtaxAmount;
     [ObservableProperty] private decimal _taxableAmount;
+    [ObservableProperty] private decimal _cgst;
     [ObservableProperty] private decimal _sgst;
     [ObservableProperty] private decimal _igst;
     [ObservableProperty] private decimal _totalDiscount;
@@ -131,6 +133,7 @@ public partial class PurchaseViewModel : BaseViewModel
 
     // ── Events for code-behind keyboard focus ─────────────────────
     public event Action? FocusBarcodeRequested;
+    public event Action<string>? ProductNotFound;
     public event Action? FocusQtyRequested;
     public event Action? FocusRateRequested;
     public event Action<PurchasePrintData, bool>? PrintRequested;
@@ -265,6 +268,7 @@ public partial class PurchaseViewModel : BaseViewModel
             if (product == null)
             {
                 SetStatus("Product not found.");
+                ProductNotFound?.Invoke("Product not found");
                 return;
             }
 
@@ -529,6 +533,7 @@ public partial class PurchaseViewModel : BaseViewModel
             Mrp              = EntryMrp,
             DiscountPercent  = EntryDiscountPercent,
             DiscountAmount   = discAmt,
+            GrossRate        = EntryRate,
             TaxableRate      = effTaxable,
             GstPercent       = EntryGstPercent,
             RateWithGst      = rateWithGst,
@@ -546,7 +551,9 @@ public partial class PurchaseViewModel : BaseViewModel
         item.Qty         = newQty;
         item.TotalTaxable = Math.Round(item.TaxableRate * newQty, 2);
         item.TotalAmount  = Math.Round(item.RateWithGst * newQty, 2);
-        item.DiscountAmount = Math.Round(item.TaxableRate * item.DiscountPercent / 100m * newQty, 2);
+        // Discount applies to the gross (entered) rate, not the already-discounted taxable rate.
+        var gross = item.GrossRate > 0 ? item.GrossRate : item.TaxableRate;
+        item.DiscountAmount = Math.Round(gross * item.DiscountPercent / 100m * newQty, 2);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -598,7 +605,7 @@ public partial class PurchaseViewModel : BaseViewModel
         _currentProductUnit = item.Unit;
 
         EntryGstPercent      = item.GstPercent;
-        EntryRate            = item.TaxableRate;
+        EntryRate            = item.GrossRate > 0 ? item.GrossRate : item.TaxableRate;
         EntryDiscountPercent = item.DiscountPercent;
         EntryQty             = item.Qty;
         EntryFreeQty         = item.FreeQty;
@@ -631,11 +638,13 @@ public partial class PurchaseViewModel : BaseViewModel
 
         if (_gstStateType == "Within State")
         {
+            Cgst = Math.Round(gstTotal / 2m, 2);
             Sgst = Math.Round(gstTotal / 2m, 2);
             Igst = 0;
         }
         else
         {
+            Cgst = 0;
             Sgst = 0;
             Igst = Math.Round(gstTotal, 2);
         }
@@ -671,7 +680,10 @@ public partial class PurchaseViewModel : BaseViewModel
     [RelayCommand(CanExecute = nameof(CanSave))]
     public async Task SaveAsync() => await SaveCoreAsync();
 
-    private async Task SaveCoreAsync(bool triggerPrint = false)
+    private Task SaveCoreAsync(bool triggerPrint = false)
+        => RunExclusiveAsync(() => PostPurchaseAsync(triggerPrint));
+
+    private async Task PostPurchaseAsync(bool triggerPrint)
     {
         if (IsViewMode)
         {
@@ -722,10 +734,17 @@ public partial class PurchaseViewModel : BaseViewModel
                 if (printData != null)
                     PrintRequested?.Invoke(printData, triggerPrint);
             }
-            else { SetError(result.Message); }
+            else { ReleaseViewModeAfterFailedSave(); SetError(result.Message); }
         }
-        catch (Exception ex) { SetError(ex.Message); }
+        catch (Exception ex) { ReleaseViewModeAfterFailedSave(); SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
+    }
+
+    // A failed/blocked save must never leave the screen locked in "already saved" view mode:
+    // only a bill genuinely loaded from the past-bills list stays read-only.
+    private void ReleaseViewModeAfterFailedSave()
+    {
+        if (_loadedPurchaseId == null) IsViewMode = false;
     }
 
     private PurchasePrintData BuildPrintData(string billNo) => new()
@@ -781,7 +800,9 @@ public partial class PurchaseViewModel : BaseViewModel
                 ProductId       = i.ProductId,
                 Qty             = i.Qty,
                 FreeQty         = i.FreeQty,
-                RateWithoutGST  = i.TaxableRate,
+                // GROSS rate: the server applies DiscountPercent itself, so sending the
+                // already-discounted rate here would discount the line twice.
+                RateWithoutGST  = i.GrossRate > 0 ? i.GrossRate : i.TaxableRate,
                 Mrp             = i.Mrp,
                 GstPercent      = i.GstPercent,
                 DiscountPercent = i.DiscountPercent,
@@ -794,6 +815,20 @@ public partial class PurchaseViewModel : BaseViewModel
     // ═══════════════════════════════════════════════════════════════
     // RESET BILL
     // ═══════════════════════════════════════════════════════════════
+
+    /// <summary>User-initiated Reset Bill: asks before discarding a bill that already has lines.</summary>
+    [RelayCommand]
+    public async Task ConfirmResetBillAsync()
+    {
+        if (InvoiceItems.Count > 0 && !IsViewMode)
+        {
+            var answer = MessageBox.Show(
+                "Discard the current bill and clear all items?", "Reset Bill",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes) return;
+        }
+        await ResetBillAsync();
+    }
 
     [RelayCommand]
     public async Task ResetBillAsync()
@@ -846,9 +881,21 @@ public partial class PurchaseViewModel : BaseViewModel
     [RelayCommand]
     public async Task SearchSupplierListAsync()
     {
-        var results = await _purchaseService.SearchSuppliersAsync(SupplierEnglishName);
-        SupplierSuggestions.Clear();
-        foreach (var s in results) SupplierSuggestions.Add(s);
+        try
+        {
+            var results = await _purchaseService.SearchSuppliersAsync(SupplierEnglishName?.Trim() ?? string.Empty);
+            SupplierSuggestions.Clear();
+            foreach (var s in results) SupplierSuggestions.Add(s);
+            // Open the list so the click gives visible feedback (it used to fill it silently).
+            IsSupplierDropdownOpen = SupplierSuggestions.Count > 0;
+            if (SupplierSuggestions.Count == 0)
+                DialogService.Info("No suppliers found.", "User List");
+        }
+        catch (Exception ex)
+        {
+            SupplierSuggestions.Clear();
+            DialogService.Error($"Could not load the supplier list: {ex.Message}", "User List");
+        }
     }
 
     [RelayCommand]
@@ -1031,7 +1078,13 @@ public partial class PurchaseViewModel : BaseViewModel
             RecalculateTotals();
             SetStatus($"Loaded purchase {full.BillNo}");
         }
-        catch (Exception ex) { SetError(ex.Message); }
+        catch (Exception ex)
+        {
+            // Half-loaded bill: do not stay locked in view mode.
+            _loadedPurchaseId = null;
+            IsViewMode        = false;
+            SetError(ex.Message);
+        }
         finally { SetBusy(false, string.Empty); }
     }
 

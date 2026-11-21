@@ -497,6 +497,7 @@ public partial class SalesViewModel : BaseViewModel
             if (lookup?.Product == null)
             {
                 SetStatus("Product not found in this store's inventory.");
+                ProductNotFound?.Invoke("Product not found");
                 return;
             }
 
@@ -949,6 +950,8 @@ public partial class SalesViewModel : BaseViewModel
     // ═══════════════════════════════════════════════════════════════
 
     public event Action? FocusBarcodeRequested;
+    /// <summary>Raised when a barcode/search yields no product, so the view can flag the input.</summary>
+    public event Action<string>? ProductNotFound;
     public event Action? FocusQtyRequested;
     public event Action? FocusRateRequested;
     public event Action<SalesPrintData>? PrintRequested;
@@ -1111,7 +1114,10 @@ public partial class SalesViewModel : BaseViewModel
         return name.Length == 0 || string.Equals(name, "Walk-in", StringComparison.OrdinalIgnoreCase) || digits < 10;
     }
 
-    private async Task SaveCoreAsync(bool triggerPrint = false, bool asDraft = false, PaymentSplitResult? paymentResult = null)
+    private Task SaveCoreAsync(bool triggerPrint = false, bool asDraft = false, PaymentSplitResult? paymentResult = null)
+        => RunExclusiveAsync(() => PostSaleAsync(triggerPrint, asDraft, paymentResult));
+
+    private async Task PostSaleAsync(bool triggerPrint, bool asDraft, PaymentSplitResult? paymentResult)
     {
         if (InvoiceItems.Count == 0)
         {

@@ -263,8 +263,11 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     {
         // Franchise sale is a warehouse → store operation; the buyer is any active store.
         var allStores = await _storeService.GetAllAsync();
+        // Keep the buyer the user already picked if the list is reloaded (re-entering the screen).
+        var previousStoreId = SelectedStore?.Id;
         Stores = new ObservableCollection<Store>(allStores);
-        SelectedStore = Stores.FirstOrDefault();
+        SelectedStore = Stores.FirstOrDefault(s => !string.IsNullOrEmpty(previousStoreId) && s.Id == previousStoreId)
+                        ?? Stores.FirstOrDefault();
         StoreComboEnabled = Stores.Count > 1;
     }
 
@@ -300,6 +303,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             if (lookup?.Product == null)
             {
                 SetStatus("Product not found in warehouse inventory.");
+                ProductNotFound?.Invoke("Product not found");
                 return;
             }
 
@@ -618,6 +622,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     }
 
     public event Action? FocusBarcodeRequested;
+    public event Action<string>? ProductNotFound;
     public event Action? FocusQtyRequested;
     public event Action? FocusRateRequested;
     /// <summary>Raised after a confirmed sale so the view can offer Sale (warehouse) + Purchase (store) prints.</summary>
@@ -812,7 +817,10 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     [RelayCommand]
     public async Task HoldBillAsync() => await SaveCoreAsync(asDraft: true);
 
-    private async Task SaveCoreAsync(bool triggerPrint = false, bool asDraft = false, PaymentSplitResult? paymentResult = null)
+    private Task SaveCoreAsync(bool triggerPrint = false, bool asDraft = false, PaymentSplitResult? paymentResult = null)
+        => RunExclusiveAsync(() => PostFranchiseSaleAsync(triggerPrint, asDraft, paymentResult));
+
+    private async Task PostFranchiseSaleAsync(bool triggerPrint, bool asDraft, PaymentSplitResult? paymentResult)
     {
         if (InvoiceItems.Count == 0)
         {
@@ -1049,6 +1057,20 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     // ═══════════════════════════════════════════════════════════════
     // RESET BILL
     // ═══════════════════════════════════════════════════════════════
+
+    /// <summary>User-initiated Reset Bill: asks before discarding a bill that already has lines.</summary>
+    [RelayCommand]
+    public async Task ConfirmResetBillAsync()
+    {
+        if (InvoiceItems.Count > 0 && !false)
+        {
+            var answer = MessageBox.Show(
+                "Discard the current bill and clear all items?", "Reset Bill",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes) return;
+        }
+        await ResetBillAsync();
+    }
 
     [RelayCommand]
     public async Task ResetBillAsync()
