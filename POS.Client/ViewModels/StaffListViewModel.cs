@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 
@@ -127,9 +128,29 @@ public partial class StaffListViewModel : BaseViewModel
             SetError("Staff name is required.");
             return;
         }
+        if (!Name.Any(char.IsLetter))
+        {
+            SetError("Staff name must contain letters (it cannot be only digits or symbols).");
+            return;
+        }
         if (SelectedRole == null)
         {
             SetError("Please select a role.");
+            return;
+        }
+        if (!IndianFormats.IsValidMobile(Mobile))
+        {
+            SetError(IndianFormats.MobileMessage);
+            return;
+        }
+        if (!IndianFormats.IsValidPan(PanNumber))
+        {
+            SetError(IndianFormats.PanMessage);
+            return;
+        }
+        if (SalaryAmount < 0 || DailyRate < 0 || OvertimeRate < 0)
+        {
+            SetError("Salary, daily rate and overtime rate cannot be negative.");
             return;
         }
         if (!string.IsNullOrWhiteSpace(Email) && !Email.Contains('@'))
@@ -144,7 +165,7 @@ public partial class StaffListViewModel : BaseViewModel
             Name = Name.Trim(),
             Role = SelectedRole.Value,
             StaffCode = string.IsNullOrWhiteSpace(StaffCode) ? null : StaffCode.Trim(),
-            Mobile = NullIfBlank(Mobile),
+            Mobile = NullIfBlank(IndianFormats.NormalizeMobile(Mobile)),
             Email = NullIfBlank(Email),
             StoreId = string.IsNullOrWhiteSpace(SelectedStore?.Id) ? null : SelectedStore!.Id,
             SalaryFrequency = freq,

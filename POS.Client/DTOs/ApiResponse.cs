@@ -7,13 +7,50 @@ public class ApiResponse<T>
     [JsonPropertyName("success")]
     public bool Success { get; set; }
 
+    private string _message = string.Empty;
+
+    // Reads as the server message plus any field-level details, so callers that show
+    // Message never fall back to a bare "Validation failed".
     [JsonPropertyName("message")]
-    public string Message { get; set; } = string.Empty;
+    public string Message
+    {
+        get => POS.Client.Helpers.ApiErrorFormatter.Compose(_message, Details);
+        set => _message = value ?? string.Empty;
+    }
+
+    // Machine-readable error code (e.g. CASH_SESSION_OPENING_VARIANCE) on error envelopes.
+    [JsonPropertyName("code")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Code { get; set; }
+
+    // "details" is a field-error array for validation failures but an object for some domain
+    // errors (e.g. the book balance), so keep it raw and expose the array view separately.
+    [JsonPropertyName("details")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public System.Text.Json.JsonElement? RawDetails { get; set; }
+
+    [JsonIgnore]
+    public List<ApiFieldError>? Details
+    {
+        get
+        {
+            if (RawDetails is not { ValueKind: System.Text.Json.JsonValueKind.Array } arr) return null;
+            try { return System.Text.Json.JsonSerializer.Deserialize<List<ApiFieldError>>(arr.GetRawText()); }
+            catch (System.Text.Json.JsonException) { return null; }
+        }
+    }
 
     [JsonPropertyName("data")]
     public T? Data { get; set; }
 
     public int StatusCode { get; set; }
+}
+
+/// <summary>One field-level validation error from the server's error envelope.</summary>
+public class ApiFieldError
+{
+    [JsonPropertyName("field")]   public string? Field   { get; set; }
+    [JsonPropertyName("message")] public string? Message { get; set; }
 }
 
 // Matches backend sendPaginated: { success, message, data: T[], pagination: {...} }
@@ -60,4 +97,27 @@ public class PagedResponse<T>
     public int Page { get; set; }
     public int PageSize { get; set; }
     public int TotalPages => (int)Math.Ceiling((double)TotalCount / Math.Max(1, PageSize));
+}
+
+/// <summary>
+/// Non-2xx API reply that keeps the server's error code and raw details, so callers can
+/// react to a specific condition (e.g. ask the user to confirm) instead of only showing text.
+/// </summary>
+public class ApiException : System.Net.Http.HttpRequestException
+{
+    public string? Code { get; }
+    public System.Text.Json.JsonElement? Details { get; }
+
+    public ApiException(string message, System.Net.HttpStatusCode status, string? code, System.Text.Json.JsonElement? details)
+        : base(message, null, status)
+    {
+        Code = code;
+        Details = details;
+    }
+
+    /// <summary>Reads a numeric field from an object-shaped details payload, if present.</summary>
+    public decimal? DetailNumber(string name) =>
+        Details is { ValueKind: System.Text.Json.JsonValueKind.Object } d
+        && d.TryGetProperty(name, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.Number
+            ? v.GetDecimal() : null;
 }
