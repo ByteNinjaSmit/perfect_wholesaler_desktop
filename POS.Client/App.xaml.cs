@@ -43,6 +43,8 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        AutomationCaptureHelper.Start();
+
         // Prevent WPF auto-shutdown when LoginWindow closes (no open windows momentarily)
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
@@ -308,6 +310,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        AutomationCaptureHelper.Stop();
         _serviceProvider?.Dispose();
         base.OnExit(e);
     }
