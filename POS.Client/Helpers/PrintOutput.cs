@@ -18,6 +18,8 @@ public enum PrintPaper
     Thermal80,
     A5,
     A4,
+    /// <summary>Continuous label roll: custom width and height per label.</summary>
+    Roll,
 }
 
 /// <summary>One document to print (a single visual, or a multi-page paginator).</summary>
@@ -32,6 +34,8 @@ public sealed class PrintJob
     public FrameworkElement? Root { get; init; }
     /// <summary>Multi-page content (barcode label sheets).</summary>
     public DocumentPaginator? Paginator { get; init; }
+    /// <summary>Optional custom page size in device-independent units (used for Roll paper).</summary>
+    public Size? CustomPageSizePx { get; init; }
 }
 
 public enum PrintOutcome
@@ -266,6 +270,8 @@ public static class PrintOutput
             {
                 PrintPaper.A5 => new PageMediaSize(PageMediaSizeName.ISOA5),
                 PrintPaper.A4 => new PageMediaSize(PageMediaSizeName.ISOA4),
+                PrintPaper.Roll when job.CustomPageSizePx.HasValue =>
+                    new PageMediaSize(job.CustomPageSizePx.Value.Width, job.CustomPageSizePx.Value.Height),
                 _ => new PageMediaSize(ThermalWidthUnits, Math.Max(100, job.Root == null ? 800 : ContentHeight(job.Root))),
             };
             dlg.PrintTicket.PageOrientation = PageOrientation.Portrait;
@@ -328,6 +334,7 @@ public static class PrintOutput
         switch (job.Paper)
         {
             case PrintPaper.Thermal80:
+            case PrintPaper.Roll:
                 pages.Add(new PdfPageImage { Bitmap = image, PageWidthPt = imgWidthPt, PageHeightPt = h * PtPerUnit, ImageWidthPt = imgWidthPt });
                 break;
             default:

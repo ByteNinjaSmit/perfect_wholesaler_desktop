@@ -4,6 +4,9 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using POS.Client.Constants;
+using POS.Client.Models.Labels;
+using POS.Client.Services.Labels;
 using ZXing;
 using ZXing.Windows.Compatibility;
 
@@ -38,6 +41,36 @@ public sealed class BarcodeLabelItem
     public string Barcode { get; init; } = string.Empty;
     public string PriceText { get; init; } = string.Empty;
     public int Quantity { get; init; }
+
+    // Optional richer fields for configurable label elements (cost fields strictly excluded)
+    public decimal? Mrp { get; init; }
+    public decimal? RetailRate { get; init; }
+    public decimal? WholesaleRate { get; init; }
+    public string? Unit { get; init; }
+    public string? HsnCode { get; init; }
+    public decimal? GstPercent { get; init; }
+    public string? Sku { get; init; }
+    public DateTime? PackedDate { get; init; }
+
+    public static BarcodeLabelItem FromProduct(Models.Product product, int quantity = 1, decimal? displayRate = null)
+    {
+        decimal price = displayRate ?? (product.RetailRate > 0 ? product.RetailRate : product.Mrp);
+        return new BarcodeLabelItem
+        {
+            Name = product.Name,
+            Barcode = product.Barcode,
+            PriceText = price > 0 ? $"₹{price:0.00}" : string.Empty,
+            Quantity = quantity,
+            Mrp = product.Mrp > 0 ? product.Mrp : null,
+            RetailRate = product.RetailRate > 0 ? product.RetailRate : null,
+            WholesaleRate = product.WholesaleRate > 0 ? product.WholesaleRate : null,
+            Unit = product.Unit,
+            HsnCode = product.HsnCode,
+            GstPercent = product.GstPercent > 0 ? product.GstPercent : null,
+            Sku = product.Id,
+            PackedDate = DateTime.Today
+        };
+    }
 }
 
 /// <summary>
@@ -55,8 +88,6 @@ public static class BarcodeLabelPrinter
     private const double A4HeightMm = 297.0;  // 29.7 cm
 
     // Inter-sticker gaps and top/bottom margin (millimetres).
-    // Horizontal margin is derived per size so the grid is centered on the sheet.
-    // Row gap is 1 mm: 14 rows × 20 mm + 13 × 1 mm + 2 × 2 mm = 297 mm → exactly 56 (14×4) per A4.
     private const double PageMarginVerticalMm = 2;  // top & bottom
     private const double ColumnGapMm = 2;           // horizontal gap between stickers
     private const double RowGapMm = 1;              // vertical gap between stickers
@@ -75,46 +106,93 @@ public static class BarcodeLabelPrinter
         new BarcodeLabelSize("70 × 40 mm (2 cols)", 70, 40, 2),
     };
 
-    /// <summary>Renders a CODE_128 barcode as a frozen, shareable image. Null when code is blank.</summary>
-    public static BitmapImage? GenerateBarcodeImage(string? code, int width = 240, int height = 34)
+    /// <summary>Renders a barcode as a frozen, shareable image with requested symbology. Null when code is blank.</summary>
+    public static BitmapImage? GenerateBarcodeImage(
+        string? code,
+        BarcodeSymbology symbology = BarcodeSymbology.Code128,
+        int width = 240,
+        int height = 34,
+        bool pureBarcode = true)
     {
         if (string.IsNullOrWhiteSpace(code)) return null;
 
-        var writer = new BarcodeWriter
+        var (_, _, resolvedSymbology) = LabelTemplateValidator.ValidateBarcode(code, symbology);
+        var zxingFormat = resolvedSymbology switch
         {
-            Format = BarcodeFormat.CODE_128,
-            Options = new ZXing.Common.EncodingOptions
-            {
-                Height = height,
-                Width = width,
-                Margin = 0,
-                PureBarcode = true
-            }
+            BarcodeSymbology.Ean13 => BarcodeFormat.EAN_13,
+            BarcodeSymbology.Code39 => BarcodeFormat.CODE_39,
+            BarcodeSymbology.QrCode => BarcodeFormat.QR_CODE,
+            _ => BarcodeFormat.CODE_128
         };
 
-        using var bitmap = writer.Write(code);
-        using var stream = new System.IO.MemoryStream();
-        bitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
-        stream.Position = 0;
+        try
+        {
+            var writer = new BarcodeWriter
+            {
+                Format = zxingFormat,
+                Options = new ZXing.Common.EncodingOptions
+                {
+                    Height = height,
+                    Width = width,
+                    Margin = 0,
+                    PureBarcode = pureBarcode
+                }
+            };
 
-        var image = new BitmapImage();
-        image.BeginInit();
-        image.CacheOption = BitmapCacheOption.OnLoad;
-        image.StreamSource = stream;
-        image.EndInit();
-        image.Freeze(); // shareable across many Image elements in the print document
-        return image;
+            using var bitmap = writer.Write(code);
+            using var stream = new System.IO.MemoryStream();
+            bitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
+            stream.Position = 0;
+
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze(); // shareable across many Image elements in the print document
+            return image;
+        }
+        catch
+        {
+            // Graceful fallback to Code 128 if format failed
+            if (zxingFormat != BarcodeFormat.CODE_128)
+            {
+                return GenerateBarcodeImage(code, BarcodeSymbology.Code128, width, height, pureBarcode);
+            }
+            return null;
+        }
     }
 
+    /// <summary>Renders a CODE_128 barcode as a frozen, shareable image. Null when code is blank.</summary>
+    public static BitmapImage? GenerateBarcodeImage(string? code, int width, int height)
+        => GenerateBarcodeImage(code, BarcodeSymbology.Code128, width, height, true);
+
     /// <summary>
-    /// Prints every item's labels (qty respected), laid out in a grid for the chosen
-    /// <paramref name="size"/> - through the system print dialog, or as a PDF when no printer is available.
-    /// Returns false if there is nothing to print or the user cancels.
+    /// Legacy wrapper: maps BarcodeLabelSize to matching built-in template and prints.
+    /// Preserves existing public API so callers do not break.
     /// </summary>
     public static bool Print(
         IEnumerable<BarcodeLabelItem> items,
         BarcodeLabelSize size,
         string businessName = DefaultBusinessName)
+    {
+        var template = BuiltInLabelTemplates.All.FirstOrDefault(t =>
+            Math.Abs(t.WidthMm - size.WidthMm) < 0.1 &&
+            Math.Abs(t.HeightMm - size.HeightMm) < 0.1 &&
+            t.Columns == size.Columns)
+            ?? BuiltInLabelTemplates.Create48x20();
+
+        return Print(items, template, businessName);
+    }
+
+    /// <summary>
+    /// Template-driven print: lays out labels in an A4 grid or Roll mode and sends to printer / PDF.
+    /// </summary>
+    public static bool Print(
+        IEnumerable<BarcodeLabelItem> items,
+        LabelTemplate template,
+        string businessName = DefaultBusinessName,
+        string? storeName = null)
     {
         var toPrint = items.Where(i => i.Quantity > 0).ToList();
         if (toPrint.Count == 0)
@@ -124,41 +202,50 @@ public static class BarcodeLabelPrinter
             return false;
         }
 
-        double labelWidth = size.WidthMm * MmToPx;
-        double labelHeight = size.HeightMm * MmToPx;
-        double columnGap = ColumnGapMm * MmToPx;
-        double rowGap = RowGapMm * MmToPx;
-        int columns = size.Columns;
+        var layout = SheetLayoutCalculator.Calculate(template);
 
-        // Hardcoded A4 sheet — independent of the selected printer's reported area.
-        double pageWidth = A4WidthMm * MmToPx;
-        double pageHeight = A4HeightMm * MmToPx;
+        if (template.PaperKind == LabelPaperKind.Roll)
+        {
+            var pages = new List<UIElement>();
+            foreach (var item in toPrint)
+            {
+                for (int q = 0; q < item.Quantity; q++)
+                {
+                    pages.Add(LabelRenderer.Build(template, item, businessName, storeName));
+                }
+            }
 
-        // Gaps sit *between* stickers only (no trailing gap), so the grid block is
-        // exactly this wide; the leftover horizontal space is split into equal side
-        // margins to center the grid on the sheet.
-        double gridWidth = columns * labelWidth + (columns - 1) * columnGap;
-        double sideMargin = Math.Max(0, (pageWidth - gridWidth) / 2);
-        double topMargin = PageMarginVerticalMm * MmToPx;
+            var paginator = new LabelListPaginator(pages, new Size(layout.PageWidthPx, layout.PageHeightPx));
+            var printResult = PrintOutput.Print(new PrintJob
+            {
+                Title = "Print Barcode Labels",
+                FileStem = "BarcodeLabels",
+                Paper = PrintPaper.Roll,
+                CustomPageSizePx = new Size(layout.PageWidthPx, layout.PageHeightPx),
+                Paginator = paginator
+            });
+            return printResult.Done;
+        }
 
+        // Standard Sheet (A4) FlowDocument Table
         var doc = new FlowDocument
         {
-            ColumnWidth = pageWidth,
-            PageWidth = pageWidth,
-            PageHeight = pageHeight,
-            PagePadding = new Thickness(sideMargin, topMargin, sideMargin, topMargin),
-            FontFamily = new FontFamily("Segoe UI"),
+            ColumnWidth = layout.PageWidthPx,
+            PageWidth = layout.PageWidthPx,
+            PageHeight = layout.PageHeightPx,
+            PagePadding = new Thickness(layout.LeftMarginPx, layout.TopMarginPx, layout.RightMarginPx, layout.BottomMarginPx),
+            FontFamily = new FontFamily(LabelDesignerConstants.DefaultFontFamily),
             Foreground = Brushes.Black
         };
 
         var table = new Table { CellSpacing = 0, Margin = new Thickness(0), Padding = new Thickness(0) };
-        for (int c = 0; c < columns; c++)
-            // First column is the bare label width; later columns also carry the
-            // inter-column gap so the grid stays perfectly aligned.
+        for (int c = 0; c < layout.Columns; c++)
+        {
             table.Columns.Add(new TableColumn
             {
-                Width = new GridLength(c == 0 ? labelWidth : labelWidth + columnGap)
+                Width = new GridLength(c == 0 ? layout.LabelWidthPx : layout.LabelWidthPx + layout.ColumnGapPx)
             });
+        }
 
         var rowGroup = new TableRowGroup();
         TableRow? currentRow = null;
@@ -166,23 +253,20 @@ public static class BarcodeLabelPrinter
 
         foreach (var item in toPrint)
         {
-            var barcode = GenerateBarcodeImage(item.Barcode);
             for (int q = 0; q < item.Quantity; q++)
             {
-                int col = printed % columns;
-                bool firstRow = printed < columns;
+                int col = printed % layout.Columns;
+                bool firstRow = printed < layout.Columns;
                 if (col == 0)
                 {
                     currentRow = new TableRow();
                     rowGroup.Rows.Add(currentRow);
                 }
 
-                var sticker = CreateSticker(labelWidth, labelHeight, businessName, item, barcode);
-                // Gap before this sticker: left for every column past the first,
-                // top for every row past the first. No trailing gaps → exact fit.
+                var sticker = LabelRenderer.Build(template, item, businessName, storeName);
                 var container = new BlockUIContainer(sticker)
                 {
-                    Margin = new Thickness(col == 0 ? 0 : columnGap, firstRow ? 0 : rowGap, 0, 0)
+                    Margin = new Thickness(col == 0 ? 0 : layout.ColumnGapPx, firstRow ? 0 : layout.RowGapPx, 0, 0)
                 };
                 currentRow!.Cells.Add(new TableCell(container) { Padding = new Thickness(0) });
                 printed++;
@@ -192,18 +276,46 @@ public static class BarcodeLabelPrinter
         table.RowGroups.Add(rowGroup);
         doc.Blocks.Add(table);
 
-        var paginator = ((IDocumentPaginatorSource)doc).DocumentPaginator;
-        paginator.PageSize = new Size(pageWidth, pageHeight);
+        var sheetPaginator = ((IDocumentPaginatorSource)doc).DocumentPaginator;
+        sheetPaginator.PageSize = new Size(layout.PageWidthPx, layout.PageHeightPx);
 
-        // Printer dialog (A4 ticket) - or a PDF of the label sheets when no printer is available.
         var result = PrintOutput.Print(new PrintJob
         {
-            Title     = "Print Barcode Labels",
-            FileStem  = "BarcodeLabels",
-            Paper     = PrintPaper.A4,
-            Paginator = paginator,
+            Title = "Print Barcode Labels",
+            FileStem = "BarcodeLabels",
+            Paper = PrintPaper.A4,
+            Paginator = sheetPaginator
         });
         return result.Done;
+    }
+
+    private sealed class LabelListPaginator : DocumentPaginator
+    {
+        private readonly IReadOnlyList<UIElement> _elements;
+        private Size _pageSize;
+
+        public LabelListPaginator(IReadOnlyList<UIElement> elements, Size pageSize)
+        {
+            _elements = elements;
+            _pageSize = pageSize;
+        }
+
+        public override bool IsPageCountValid => true;
+        public override int PageCount => _elements.Count;
+        public override Size PageSize { get => _pageSize; set => _pageSize = value; }
+        public override IDocumentPaginatorSource Source => null!;
+
+        public override DocumentPage GetPage(int pageNumber)
+        {
+            if (pageNumber < 0 || pageNumber >= _elements.Count)
+                throw new ArgumentOutOfRangeException(nameof(pageNumber));
+
+            var el = _elements[pageNumber];
+            el.Measure(_pageSize);
+            el.Arrange(new Rect(_pageSize));
+            el.UpdateLayout();
+            return new DocumentPage(el, _pageSize, new Rect(_pageSize), new Rect(_pageSize));
+        }
     }
 
     /// <summary>Builds one label sticker: business name, barcode image, then product name + price.</summary>
