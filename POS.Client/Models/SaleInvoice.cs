@@ -116,6 +116,17 @@ public class SaleInvoice
         && string.Equals(BillType, "invoice", StringComparison.OrdinalIgnoreCase)
         && string.Equals(Status, "confirmed", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// False for cancelled and draft (held) bills: they carry no revenue, so list/export money totals
+    /// must leave them out (NF-D4).
+    /// </summary>
+    [JsonIgnore]
+    public bool CountsTowardTotals => !string.Equals(Status, "cancelled", StringComparison.OrdinalIgnoreCase)
+                                      && !string.Equals(Status, "draft", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Amount for totals: the value for a counted bill, null (blank cell, ignored by the total) otherwise.</summary>
+    public static decimal? CountedAmount(SaleInvoice row, decimal value) => row.CountsTowardTotals ? value : null;
+
     public List<SaleInvoiceItem> Items { get; set; } = new();
 
     // Compact single-line label for the Today's-Sales panel, e.g.

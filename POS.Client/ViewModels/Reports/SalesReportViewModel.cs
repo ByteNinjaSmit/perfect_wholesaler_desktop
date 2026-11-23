@@ -69,11 +69,11 @@ public partial class SalesReportViewModel : ReportListViewModel
         .Text("Type", r => r.BillType)
         .Text("Payment", r => r.PaymentMethod)
         .Text("Status", r => r.Status)
-        .Currency("Taxable", r => r.TaxableAmount, ExportTotal.Sum)
-        .Currency("GST", r => r.GstAmount, ExportTotal.Sum)
-        .Currency("Grand Total", r => r.GrandTotal, ExportTotal.Sum)
-        .Currency("Paid", r => r.PaidAmount, ExportTotal.Sum)
-        .Currency("Due", r => r.AmountDue, ExportTotal.Sum)
+        .Currency("Taxable", r => SaleInvoice.CountedAmount(r, r.TaxableAmount), ExportTotal.Sum)
+        .Currency("GST", r => SaleInvoice.CountedAmount(r, r.GstAmount), ExportTotal.Sum)
+        .Currency("Grand Total", r => SaleInvoice.CountedAmount(r, r.GrandTotal), ExportTotal.Sum)
+        .Currency("Paid", r => SaleInvoice.CountedAmount(r, r.PaidAmount), ExportTotal.Sum)
+        .Currency("Due", r => SaleInvoice.CountedAmount(r, r.AmountDue), ExportTotal.Sum)
         .Build();
 
     public override string ExportTitle => "Sales Report";
@@ -97,7 +97,7 @@ public partial class SalesReportViewModel : ReportListViewModel
             Rows.Add(s);
         }
         ApplyPaging(paged);
-        ResultTotal = Rows.Sum(r => r.GrandTotal);
+        ResultTotal = Rows.Where(r => r.CountsTowardTotals).Sum(r => r.GrandTotal);
 
         // Header stats span the whole filtered set (not just this page).
         Summary = await _sales.GetSummaryAsync(query);
