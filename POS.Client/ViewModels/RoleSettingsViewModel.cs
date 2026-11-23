@@ -13,12 +13,14 @@ public partial class RoleSettingsViewModel : BaseViewModel
 {
     private readonly IRoleService _roleService;
     private readonly IPermissionService _permissions;
+    private readonly IRolePresetDialogService _presetDialog;
 
     // ── Form ──────────────────────────────────────────────────────────
     [ObservableProperty] private string _editingId = string.Empty;
     [ObservableProperty] private bool   _isEditing;
     [ObservableProperty] private bool   _isSystemRole;
     [ObservableProperty] private string _roleName = string.Empty;
+    [ObservableProperty] private string _roleDescription = string.Empty;
 
     // Predefined role templates — selecting one pre-fills the matrix.
     [ObservableProperty] private RolePreset? _selectedPreset;
@@ -33,13 +35,18 @@ public partial class RoleSettingsViewModel : BaseViewModel
     public bool CanUpdate => _permissions.CanUpdate(AppModules.Roles);
     public bool CanDelete => _permissions.CanDelete(AppModules.Roles);
 
+    /// <summary>The "Add preset roles" button needs the same permission the server checks for creating a role.</summary>
+    public bool CanAddPresets => CanCreate;
+
     // System roles are immutable on the server — block edit/save for them.
     public bool CanSaveCurrent => IsEditing ? (CanUpdate && !IsSystemRole) : CanCreate;
 
-    public RoleSettingsViewModel(IRoleService roleService, IPermissionService permissions)
+    public RoleSettingsViewModel(IRoleService roleService, IPermissionService permissions,
+        IRolePresetDialogService presetDialog)
     {
         _roleService = roleService;
         _permissions = permissions;
+        _presetDialog = presetDialog;
         BuildEmptyMatrix();
         _selectedPreset = RolePresets.Custom;
     }
@@ -112,7 +119,14 @@ public partial class RoleSettingsViewModel : BaseViewModel
             return;
         }
 
-        var request = new RoleRequest { Name = RoleName.Trim(), Permissions = permissions };
+        // Create: omit a blank description (null); update: send "" so a cleared box really clears it.
+        var description = RoleDescription.Trim();
+        var request = new RoleRequest
+        {
+            Name = RoleName.Trim(),
+            Description = description.Length > 0 || IsEditing ? description : null,
+            Permissions = permissions,
+        };
 
         SetBusy(true, IsEditing ? "Updating role…" : "Creating role…");
         try
@@ -141,6 +155,7 @@ public partial class RoleSettingsViewModel : BaseViewModel
         IsEditing    = true;
         IsSystemRole = role.IsSystem;
         RoleName     = role.Name;
+        RoleDescription = role.Description ?? string.Empty;
 
         // Editing an existing role → detach any template selection without reapplying.
         _suppressPreset = true;
@@ -171,12 +186,27 @@ public partial class RoleSettingsViewModel : BaseViewModel
         IsEditing    = false;
         IsSystemRole = false;
         RoleName     = string.Empty;
+        RoleDescription = string.Empty;
         BuildEmptyMatrix();
         _suppressPreset = true;
         SelectedPreset = RolePresets.Custom;
         _suppressPreset = false;
         OnPropertyChanged(nameof(CanSaveCurrent));
         ClearError();
+    }
+
+    /// <summary>Opens the preset picker; on success reloads the roles list and reports what was added.</summary>
+    [RelayCommand]
+    public async Task AddPresetRolesAsync()
+    {
+        if (!CanAddPresets) { SetError("You don't have permission to create roles."); return; }
+
+        var message = await _presetDialog.ShowAsync();
+        if (message is null) return;
+
+        await LoadRolesAsync();
+        ClearError();
+        SetBusy(false, message);
     }
 
     [RelayCommand]

@@ -57,6 +57,8 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="8"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="8"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="Role Name*" Style="{StaticResource SetLbl}"/>
@@ -70,6 +72,12 @@
                                DisplayMemberPath="Name"
                                IsEnabled="{Binding IsSystemRole, Converter={StaticResource InverseBooleanConverter}}"
                                ToolTip="Pick a predefined role to pre-fill permissions, then tweak as needed."/>
+
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Description" Style="{StaticResource SetLbl}"/>
+                    <TextBox   Grid.Row="4" Grid.Column="1" Style="{StaticResource SetInput}" MaxLength="300"
+                               Text="{Binding RoleDescription, UpdateSourceTrigger=PropertyChanged}"
+                               IsEnabled="{Binding IsSystemRole, Converter={StaticResource InverseBooleanConverter}}"
+                               ToolTip="Optional. Shown under the role picker when creating a user."/>
                 </Grid>
 
                 <DataGrid Grid.Row="2" Margin="12,4,12,4"
@@ -155,9 +163,14 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="🛡  Roles" Style="{StaticResource SetSectionTitle}"/>
-                    <Button Grid.Column="1" Content="⟳ Refresh" Style="{StaticResource SetGenBtn}"
+                    <Button Grid.Column="1" Content="＋ Add preset roles" Style="{StaticResource SetGenBtn}" Margin="0,0,8,0"
+                            Command="{Binding AddPresetRolesCommand}"
+                            Visibility="{Binding CanAddPresets, Converter={StaticResource BoolToVis}}"
+                            ToolTip="Add ready-made roles such as Cashier, Store Manager or Accountant."/>
+                    <Button Grid.Column="2" Content="⟳ Refresh" Style="{StaticResource SetGenBtn}"
                             Background="#388E3C" BorderBrush="#2E7D32" Command="{Binding InitCommand}"/>
                 </Grid>
             </Border>
@@ -187,6 +200,10 @@
                                             <Setter Property="Text" Value="Custom"/>
                                             <Setter Property="Foreground" Value="#2E7D32"/>
                                             <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPreset}" Value="True">
+                                                    <Setter Property="Text" Value="Preset"/>
+                                                    <Setter Property="Foreground" Value="#1565C0"/>
+                                                </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsSystem}" Value="True">
                                                     <Setter Property="Text" Value="System"/>
                                                     <Setter Property="Foreground" Value="#E65100"/>

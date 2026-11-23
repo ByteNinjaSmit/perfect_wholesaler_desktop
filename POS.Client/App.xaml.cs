@@ -194,6 +194,7 @@ public partial class App : Application
         services.AddTransient<IUploadService, UploadService>();
         services.AddTransient<IUserService, UserService>();
         services.AddTransient<IRoleService, RoleService>();
+        services.AddTransient<IRolePresetDialogService, RolePresetDialogService>();
         services.AddTransient<IFinancialYearService, FinancialYearService>();
         services.AddTransient<IStaffService, StaffService>();
         services.AddTransient<IStaffIncentiveService, StaffIncentiveService>();
