@@ -116,8 +116,11 @@ public partial class MainWindow : Window
             Focus();
             Keyboard.Focus(this);
         };
+        // Reactivation (dialog closed, Alt+Tab) keeps the field the user was in; the window only
+        // claims focus when nothing is focused, so shortcuts keep working without stealing input.
         Activated += (_, _) =>
         {
+            if (!WindowFocusPolicy.ShouldClaimFocusOnActivate(Keyboard.FocusedElement, FocusManager.GetFocusedElement(this))) return;
             Focus();
             Keyboard.Focus(this);
         };
