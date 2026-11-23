@@ -442,10 +442,10 @@
                     <Button Content="Purchase Bill=>Alt+2" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToPurchaseCommand}"/>
                     <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
                     <Button x:Name="SalesListStatusBtn" Content="Dues &amp; Receipts=>Alt+3" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToSalesReportCommand}"/>
-                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
-                    <Button x:Name="AuditLogStatusBtn" Content="Audit Log=>Alt+4" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToAuditLogCommand}"/>
-                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
-                    <Button x:Name="GstReportsStatusBtn" Content="GST Returns=>Alt+5" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToGstReportsCommand}"/>
+                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}" Visibility="{Binding CanAuditLog, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Button x:Name="AuditLogStatusBtn" Content="Audit Log=>Alt+4" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToAuditLogCommand}" Visibility="{Binding CanAuditLog, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}" Visibility="{Binding CanGstReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Button x:Name="GstReportsStatusBtn" Content="GST Returns=>Alt+5" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToGstReportsCommand}" Visibility="{Binding CanGstReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
                     <Button x:Name="HelpStatusBtn" Content="Help=>F1" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding OpenHelpCommand}"/>
                     <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
