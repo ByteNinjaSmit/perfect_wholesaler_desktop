@@ -68,6 +68,24 @@
                               SelectedItem="{Binding SelectedEntityType}"/>
                 </StackPanel>
 
+                <!-- Quick-filter chips: price / deletions / discounts / cash / security -->
+                <ItemsControl ItemsSource="{Binding QuickFilters}" Margin="0,0,16,0" VerticalAlignment="Bottom">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding Label}" Margin="0,0,6,0" Padding="10,3" FontSize="11.5"
+                                    Cursor="Hand" ToolTip="Filter the log to this kind of event (click again to clear)"
+                                    Command="{Binding DataContext.ToggleQuickFilterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Style="{StaticResource ActionButtonStyle}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding ActiveQuickFilterText}" Margin="0,0,16,0" VerticalAlignment="Bottom"
+                           FontSize="11.5" FontWeight="SemiBold" Foreground="#2C5282"/>
+
                 <!-- Hint -->
                 <Border Background="#F0F4F8" CornerRadius="4" Padding="8,4" Margin="0,12,0,0" VerticalAlignment="Center">
                     <TextBlock Text="💡 Double-click any sale, purchase, or return to open its view window."

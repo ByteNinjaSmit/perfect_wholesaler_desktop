@@ -77,3 +77,35 @@ public class AuditLogTests
         Assert.Equal(ExportTotal.Sum, columns[4].Total);
     }
 }
+
+public class AuditQuickFilterTests
+{
+    [Fact]
+    public void Chips_MapToServerCategories()
+    {
+        var map = POS.Client.Helpers.AuditQuickFilters.All.ToDictionary(c => c.Label, c => c.CategoryCsv);
+        Assert.Equal("price", map["Price edits"]);
+        Assert.Equal("deletion", map["Deletions/Cancels"]);
+        Assert.Equal("discount", map["Discounts"]);
+        Assert.Equal("cash", map["Cash adjustments"]);
+        Assert.Equal("auth,rbac", map["Logins/Security"]);
+    }
+
+    [Fact]
+    public void ResolveCategory_ChipWinsOverCombo()
+    {
+        var chip = POS.Client.Helpers.AuditQuickFilters.All[0];
+        Assert.Equal("price", POS.Client.Helpers.AuditQuickFilters.ResolveCategory(chip, "cash"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("All Categories")]
+    public void ResolveCategory_NoChipAllMeansNoFilter(string? combo)
+        => Assert.Null(POS.Client.Helpers.AuditQuickFilters.ResolveCategory(null, combo));
+
+    [Fact]
+    public void ResolveCategory_NoChipUsesCombo()
+        => Assert.Equal("cash", POS.Client.Helpers.AuditQuickFilters.ResolveCategory(null, "cash"));
+}

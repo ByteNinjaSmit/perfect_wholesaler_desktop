@@ -3,6 +3,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services.Export;
@@ -52,6 +53,29 @@ public partial class AuditLogViewModel : ReportListViewModel
 
     public ObservableCollection<string> EntityTypes { get; } = new();
     [ObservableProperty] private string _selectedEntityType = "All Entities";
+
+    // ── Quick-filter chips ───────────────────────────────────────
+    public IReadOnlyList<AuditQuickFilter> QuickFilters => AuditQuickFilters.All;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ActiveQuickFilterText))] private AuditQuickFilter? _activeQuickFilter;
+    public string ActiveQuickFilterText => ActiveQuickFilter == null ? string.Empty : $"Filter: {ActiveQuickFilter.Label} (click again to clear)";
+    private bool _applyingChip;
+
+    /// <summary>Toggles a chip: the chip replaces the category/action combos until cleared or a combo is used.</summary>
+    [RelayCommand]
+    private async Task ToggleQuickFilterAsync(AuditQuickFilter? chip)
+    {
+        if (chip == null) return;
+        _applyingChip = true;
+        try
+        {
+            ActiveQuickFilter = ReferenceEquals(ActiveQuickFilter, chip) ? null : chip;
+            SelectedAuditCategory = "All Categories";
+            RefreshActions();
+        }
+        finally { _applyingChip = false; }
+        Page = 1;
+        await ReloadAsync();
+    }
 
     protected override string ModuleKey => AppModules.AuditLogs;
 
@@ -135,6 +159,8 @@ public partial class AuditLogViewModel : ReportListViewModel
 
     partial void OnSelectedAuditCategoryChanged(string value)
     {
+        // Picking a category by hand overrides an active chip.
+        if (!_applyingChip && value != "All Categories") ActiveQuickFilter = null;
         RefreshActions();
     }
 
@@ -204,7 +230,7 @@ public partial class AuditLogViewModel : ReportListViewModel
             To = DateTo,
             StoreId = EffectiveStoreId,
             UserId = string.IsNullOrEmpty(SelectedUser?.Id) ? null : SelectedUser!.Id,
-            Category = (string.IsNullOrEmpty(SelectedAuditCategory) || SelectedAuditCategory == "All Categories") ? null : SelectedAuditCategory,
+            Category = AuditQuickFilters.ResolveCategory(ActiveQuickFilter, SelectedAuditCategory),
             Action = string.IsNullOrEmpty(SelectedAction?.Value) ? null : SelectedAction!.Value,
             EntityType = (string.IsNullOrEmpty(SelectedEntityType) || SelectedEntityType == "All Entities") ? null : SelectedEntityType,
             Search = string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim(),
@@ -249,7 +275,7 @@ public partial class AuditLogViewModel : ReportListViewModel
             To = query.To,
             StoreId = query.StoreId,
             UserId = string.IsNullOrEmpty(SelectedUser?.Id) ? null : SelectedUser!.Id,
-            Category = (string.IsNullOrEmpty(SelectedAuditCategory) || SelectedAuditCategory == "All Categories") ? null : SelectedAuditCategory,
+            Category = AuditQuickFilters.ResolveCategory(ActiveQuickFilter, SelectedAuditCategory),
             Action = string.IsNullOrEmpty(SelectedAction?.Value) ? null : SelectedAction!.Value,
             EntityType = (string.IsNullOrEmpty(SelectedEntityType) || SelectedEntityType == "All Entities") ? null : SelectedEntityType,
             Search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim(),
