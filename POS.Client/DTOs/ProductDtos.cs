@@ -10,6 +10,10 @@ public class BackendProductWithPricing
 
     [JsonPropertyName("pricing")]
     public BackendPricingDto? Pricing { get; set; }
+
+    // Sellable quantity (quantity minus reserved) sent by GET /products; absent on older servers.
+    [JsonPropertyName("stock")]
+    public decimal Stock { get; set; }
 }
 
 public class BackendProductDto
@@ -107,6 +111,7 @@ public static class ProductMapper
             RetailRate    = retail,
             WholesaleRate = wholesale,
             PurchaseRate  = dto.Pricing?.PurchaseRate ?? 0,
+            Stock         = (int)Math.Round(dto.Stock, MidpointRounding.AwayFromZero),
             TaxableRate   = gst > 0 && mrp > 0 ? Math.Round(mrp / (1 + gst / 100m), 2) : mrp,
         };
     }
