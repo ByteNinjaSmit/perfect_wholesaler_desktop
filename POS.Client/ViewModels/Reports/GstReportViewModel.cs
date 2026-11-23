@@ -42,6 +42,7 @@ public sealed class GstTableOption
 public partial class GstReportViewModel : ReportListViewModel
 {
     private readonly IGstReportService _gstService;
+    private readonly GstTableExporter _tableExporter;
     private readonly ISalesService _salesService;
     private readonly IPurchaseService _purchaseService;
     private readonly IStoreService _storeService;
@@ -78,16 +79,8 @@ public partial class GstReportViewModel : ReportListViewModel
     // ── Tab 0: GSTR-1 ─────────────────────────────────────────────────
     [ObservableProperty] private Gstr1TableTotals _tableTotals = new();
 
-    public ObservableCollection<GstTableOption> TableOptions { get; } = new()
-    {
-        new() { Key = "b2b", Label = "B2B (Taxable invoices to registered persons)" },
-        new() { Key = "b2cl", Label = "B2CL (Large invoices > ₹1L inter-state)" },
-        new() { Key = "b2cs", Label = "B2CS (Other unregistered supplies)" },
-        new() { Key = "cdnr", Label = "CDNR (Credit/Debit notes to registered)" },
-        new() { Key = "cdnur", Label = "CDNUR (Credit/Debit notes to unregistered)" },
-        new() { Key = "exemp", Label = "Nil / Exempt (Table 8)" },
-        new() { Key = "docs", Label = "Docs Issued (Table 13)" },
-    };
+    public ObservableCollection<GstTableOption> TableOptions { get; } =
+        new(GstTableKeys.Options.Select(o => new GstTableOption { Key = o.Key, Label = o.Label }));
     [ObservableProperty] private GstTableOption? _selectedTableOption;
 
     public ObservableCollection<GstB2bRow> B2bRows { get; } = new();
@@ -104,13 +97,13 @@ public partial class GstReportViewModel : ReportListViewModel
     [ObservableProperty] private bool _hasTableNext;
     [ObservableProperty] private bool _hasTablePrev;
 
-    public bool IsB2bVisible => SelectedTableOption?.Key == "b2b";
-    public bool IsB2clVisible => SelectedTableOption?.Key == "b2cl";
-    public bool IsB2csVisible => SelectedTableOption?.Key == "b2cs";
-    public bool IsCdnrVisible => SelectedTableOption?.Key == "cdnr";
-    public bool IsCdnurVisible => SelectedTableOption?.Key == "cdnur";
-    public bool IsNilVisible => SelectedTableOption?.Key == "exemp";
-    public bool IsDocsVisible => SelectedTableOption?.Key == "docs";
+    public bool IsB2bVisible => SelectedTableOption?.Key == GstTableKeys.B2b;
+    public bool IsB2clVisible => SelectedTableOption?.Key == GstTableKeys.B2cl;
+    public bool IsB2csVisible => SelectedTableOption?.Key == GstTableKeys.B2cs;
+    public bool IsCdnrVisible => SelectedTableOption?.Key == GstTableKeys.Cdnr;
+    public bool IsCdnurVisible => SelectedTableOption?.Key == GstTableKeys.Cdnur;
+    public bool IsNilVisible => SelectedTableOption?.Key == GstTableKeys.Nil;
+    public bool IsDocsVisible => SelectedTableOption?.Key == GstTableKeys.Docs;
 
     // ── Tab 1: GSTR-3B ────────────────────────────────────────────────
     [ObservableProperty] private Gstr3bReport? _gstr3b;
@@ -187,6 +180,7 @@ public partial class GstReportViewModel : ReportListViewModel
         : base(financialYearService, storeService, auth, permissions, exporter)
     {
         _gstService = gstService;
+        _tableExporter = new GstTableExporter(gstService);
         _salesService = salesService;
         _purchaseService = purchaseService;
         _storeService = storeService;
@@ -402,44 +396,44 @@ public partial class GstReportViewModel : ReportListViewModel
         {
             switch (tableKey)
             {
-                case "b2b":
-                    var b2bRes = await _gstService.GetTableAsync<GstB2bRow>("b2b", query, TablePage, PageSize);
+                case GstTableKeys.B2b:
+                    var b2bRes = await _gstService.GetTableAsync<GstB2bRow>(GstTableKeys.B2b, query, TablePage, PageSize);
                     B2bRows.Clear();
                     if (b2bRes?.Data != null) foreach (var r in b2bRes.Data) B2bRows.Add(r);
                     UpdateTablePagination(b2bRes?.Pagination);
                     break;
-                case "b2cl":
-                    var b2clRes = await _gstService.GetTableAsync<GstB2clRow>("b2cl", query, TablePage, PageSize);
+                case GstTableKeys.B2cl:
+                    var b2clRes = await _gstService.GetTableAsync<GstB2clRow>(GstTableKeys.B2cl, query, TablePage, PageSize);
                     B2clRows.Clear();
                     if (b2clRes?.Data != null) foreach (var r in b2clRes.Data) B2clRows.Add(r);
                     UpdateTablePagination(b2clRes?.Pagination);
                     break;
-                case "b2cs":
-                    var b2csRes = await _gstService.GetTableAsync<GstB2csRow>("b2cs", query, TablePage, PageSize);
+                case GstTableKeys.B2cs:
+                    var b2csRes = await _gstService.GetTableAsync<GstB2csRow>(GstTableKeys.B2cs, query, TablePage, PageSize);
                     B2csRows.Clear();
                     if (b2csRes?.Data != null) foreach (var r in b2csRes.Data) B2csRows.Add(r);
                     UpdateTablePagination(b2csRes?.Pagination);
                     break;
-                case "cdnr":
-                    var cdnrRes = await _gstService.GetTableAsync<GstCdnrRow>("cdnr", query, TablePage, PageSize);
+                case GstTableKeys.Cdnr:
+                    var cdnrRes = await _gstService.GetTableAsync<GstCdnrRow>(GstTableKeys.Cdnr, query, TablePage, PageSize);
                     CdnrRows.Clear();
                     if (cdnrRes?.Data != null) foreach (var r in cdnrRes.Data) CdnrRows.Add(r);
                     UpdateTablePagination(cdnrRes?.Pagination);
                     break;
-                case "cdnur":
-                    var cdnurRes = await _gstService.GetTableAsync<GstCdnurRow>("cdnur", query, TablePage, PageSize);
+                case GstTableKeys.Cdnur:
+                    var cdnurRes = await _gstService.GetTableAsync<GstCdnurRow>(GstTableKeys.Cdnur, query, TablePage, PageSize);
                     CdnurRows.Clear();
                     if (cdnurRes?.Data != null) foreach (var r in cdnurRes.Data) CdnurRows.Add(r);
                     UpdateTablePagination(cdnurRes?.Pagination);
                     break;
-                case "exemp":
-                    var nilRes = await _gstService.GetTableAsync<GstNilRow>("exemp", query, TablePage, PageSize);
+                case GstTableKeys.Nil:
+                    var nilRes = await _gstService.GetTableAsync<GstNilRow>(GstTableKeys.Nil, query, TablePage, PageSize);
                     NilRows.Clear();
                     if (nilRes?.Data != null) foreach (var r in nilRes.Data) NilRows.Add(r);
                     UpdateTablePagination(nilRes?.Pagination);
                     break;
-                case "docs":
-                    var docsRes = await _gstService.GetTableAsync<DocsIssuedRow>("docs", query, TablePage, PageSize);
+                case GstTableKeys.Docs:
+                    var docsRes = await _gstService.GetTableAsync<DocsIssuedRow>(GstTableKeys.Docs, query, TablePage, PageSize);
                     DocsRows.Clear();
                     if (docsRes?.Data != null) foreach (var r in docsRes.Data) DocsRows.Add(r);
                     UpdateTablePagination(docsRes?.Pagination);
@@ -533,16 +527,15 @@ public partial class GstReportViewModel : ReportListViewModel
         try
         {
             var severity = SelectedWarningSeverity?.Value;
-            var res = await _gstService.GetWarningsAsync(BuildGstQuery(), severity, 1, 200);
+            var gstQuery = BuildGstQuery();
+            var loaded = await GstWarningsPager.LoadAllAsync(
+                (page, limit) => _gstService.GetWarningsAsync(gstQuery, severity, page, limit));
             Warnings.Clear();
-            if (res?.Data != null) foreach (var w in res.Data) Warnings.Add(w);
-            if (res?.Counts != null)
-            {
-                WarningCounts = res.Counts;
-                OnPropertyChanged(nameof(HasErrors));
-                OnPropertyChanged(nameof(HasWarnings));
-                OnPropertyChanged(nameof(HasInfo));
-            }
+            foreach (var w in loaded.Warnings) Warnings.Add(w);
+            WarningCounts = loaded.Counts;
+            OnPropertyChanged(nameof(HasErrors));
+            OnPropertyChanged(nameof(HasWarnings));
+            OnPropertyChanged(nameof(HasInfo));
         }
         catch (Exception ex)
         {
@@ -763,10 +756,11 @@ public partial class GstReportViewModel : ReportListViewModel
     }
 
     // ── Export Offline CSV ────────────────────────────────────────────
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanExport))]
     private async Task ExportOfflineCsvAsync()
     {
-        var tableKey = SelectedTableOption?.Key ?? "b2b";
+        if (!CanExport) return;
+        var tableKey = SelectedTableOption?.Key ?? GstTableKeys.B2b;
         var sfd = new SaveFileDialog
         {
             Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
@@ -778,45 +772,17 @@ public partial class GstReportViewModel : ReportListViewModel
         SetBusy(true, "Exporting CSV…");
         try
         {
-            byte[] bytes;
-            switch (tableKey)
-            {
-                case "b2b":
-                    var b2bHeaders = new[] { "GSTIN/UIN of Recipient", "Receiver Name", "Invoice Number", "Invoice date", "Invoice Value", "Place Of Supply", "Reverse Charge", "Applicable % of Tax Rate", "Invoice Type", "E-Commerce GSTIN", "Rate", "Taxable Value", "Cess Amount" };
-                    bytes = CsvWriter.Write(b2bHeaders, B2bRows, r => new[] { r.Ctin, r.ReceiverName, r.InvoiceNo, r.InvoiceDate, r.InvoiceValue.ToString("F2"), r.Pos, r.ReverseCharge, "", r.InvoiceType, "", r.Rate.ToString("F2"), r.TaxableValue.ToString("F2"), r.Cess.ToString("F2") });
-                    break;
-                case "b2cl":
-                    var b2clHeaders = new[] { "Invoice Number", "Invoice date", "Invoice Value", "Place Of Supply", "Applicable % of Tax Rate", "Rate", "Taxable Value", "Cess Amount", "E-Commerce GSTIN" };
-                    bytes = CsvWriter.Write(b2clHeaders, B2clRows, r => new[] { r.InvoiceNo, r.InvoiceDate, r.InvoiceValue.ToString("F2"), r.Pos, "", r.Rate.ToString("F2"), r.TaxableValue.ToString("F2"), r.Cess.ToString("F2"), "" });
-                    break;
-                case "b2cs":
-                    var b2csHeaders = new[] { "Type", "Place Of Supply", "Applicable % of Tax Rate", "Rate", "Taxable Value", "Cess Amount", "E-Commerce GSTIN" };
-                    bytes = CsvWriter.Write(b2csHeaders, B2csRows, r => new[] { r.Type, r.Pos, "", r.Rate.ToString("F2"), r.TaxableValue.ToString("F2"), r.Cess.ToString("F2"), "" });
-                    break;
-                case "cdnr":
-                    var cdnrHeaders = new[] { "GSTIN/UIN of Recipient", "Receiver Name", "Note Number", "Note Date", "Note Type", "Place Of Supply", "Reverse Charge", "Note Supply Type", "Note Value", "Applicable % of Tax Rate", "Rate", "Taxable Value", "Cess Amount" };
-                    bytes = CsvWriter.Write(cdnrHeaders, CdnrRows, r => new[] { r.Ctin, r.ReceiverName, r.NoteNo, r.NoteDate, r.NoteType, r.Pos, r.ReverseCharge, r.NoteSupplyType, r.NoteValue.ToString("F2"), "", r.Rate.ToString("F2"), r.TaxableValue.ToString("F2"), r.Cess.ToString("F2") });
-                    break;
-                case "cdnur":
-                    var cdnurHeaders = new[] { "UR Type", "Note Number", "Note Date", "Note Type", "Place Of Supply", "Note Value", "Applicable % of Tax Rate", "Rate", "Taxable Value", "Cess Amount" };
-                    bytes = CsvWriter.Write(cdnurHeaders, CdnurRows, r => new[] { r.UrType, r.NoteNo, r.NoteDate, r.NoteType, r.Pos, r.NoteValue.ToString("F2"), "", r.Rate.ToString("F2"), r.TaxableValue.ToString("F2"), r.Cess.ToString("F2") });
-                    break;
-                case "exemp":
-                    var nilHeaders = new[] { "Description", "Nil Rated Supplies", "Exempted Supplies", "Non-GST Supplies" };
-                    bytes = CsvWriter.Write(nilHeaders, NilRows, r => new[] { r.Description, r.NilAmount.ToString("F2"), r.ExemptAmount.ToString("F2"), r.NonGstAmount.ToString("F2") });
-                    break;
-                case "docs":
-                    var docsHeaders = new[] { "Nature of Document", "Sr. No. From", "Sr. No. To", "Total Number", "Cancelled", "Net Issued" };
-                    bytes = CsvWriter.Write(docsHeaders, DocsRows, r => new[] { r.Nature, r.From, r.To, r.Totnum.ToString(), r.Cancel.ToString(), r.NetIssue.ToString() });
-                    break;
-                default:
-                    bytes = Array.Empty<byte>();
-                    break;
-            }
+            var loaded = await LoadAllTableRowsAsync(tableKey);
+            if (loaded == null) return;
 
+            var bytes = GstOfflineCsv.Build(tableKey, loaded.Rows);
             await File.WriteAllBytesAsync(sfd.FileName, bytes);
-            SetBusy(false, "CSV exported successfully.");
+            SetBusy(false, $"CSV exported successfully ({loaded.Rows.Count:N0} rows).");
             PromptOpenFile(sfd.FileName);
+        }
+        catch (OperationCanceledException)
+        {
+            SetBusy(false, "CSV export cancelled.");
         }
         catch (Exception ex)
         {
@@ -828,10 +794,23 @@ public partial class GstReportViewModel : ReportListViewModel
         }
     }
 
-    // ── Export Full Multi-sheet Workbook ─────────────────────────────
-    [RelayCommand]
-    private void ExportFullWorkbook()
+    /// <summary>Every server page of <paramref name="tableKey"/> (not just the screen page).</summary>
+    private async Task<ExportLoadResult?> LoadAllTableRowsAsync(string tableKey)
     {
+        var progress = new Progress<ExportProgress>(p =>
+            SetBusy(true, $"Loading rows {p.Fetched:N0} of {p.Total:N0}…"));
+        return await _tableExporter.LoadAllAsync(tableKey, BuildGstQuery(), ExportLimits.MaxRowsExcel,
+            (total, max) => DialogService.Confirm(
+                $"{total:N0} rows match, but an export holds at most {max:N0}.\n\nExport the first {max:N0} rows?",
+                "GST Export"),
+            progress);
+    }
+
+    // ── Export Full Multi-sheet Workbook ─────────────────────────────
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private async Task ExportFullWorkbookAsync()
+    {
+        if (!CanExport) return;
         var sfd = new SaveFileDialog
         {
             Filter = "Excel Workbook (*.xlsx)|*.xlsx",
@@ -843,6 +822,10 @@ public partial class GstReportViewModel : ReportListViewModel
         SetBusy(true, "Building Excel workbook…");
         try
         {
+            var tableKey = SelectedTableOption?.Key ?? GstTableKeys.B2b;
+            var allRows = await LoadAllTableRowsAsync(tableKey);
+            if (allRows == null) return;
+
             using var wb = new XLWorkbook();
 
             // Sheet 1: GSTR-1 Summary
@@ -871,7 +854,7 @@ public partial class GstReportViewModel : ReportListViewModel
                 ("7", "B2CS (Small) Supplies", TableTotals.B2cs),
                 ("9B", "Credit / Debit Notes (Registered)", TableTotals.Cdnr),
                 ("9B", "Credit / Debit Notes (Unregistered)", TableTotals.Cdnur),
-                ("8", "Nil / Exempt Supplies", TableTotals.Exemp),
+                ("8", "Nil / Exempt Supplies", TableTotals.Nil),
                 ("12", "HSN Summary", TableTotals.Hsn),
                 ("13", "Documents Issued", TableTotals.Docs),
             };
@@ -972,9 +955,16 @@ public partial class GstReportViewModel : ReportListViewModel
                 wsWarn.Columns().AdjustToContents();
             }
 
+            // Sheet 4: every row of the selected table (all pages), via the shared export engine
+            AddTableSheet(wb, tableKey, allRows);
+
             wb.SaveAs(sfd.FileName);
-            SetBusy(false, "Workbook exported successfully.");
+            SetBusy(false, $"Workbook exported successfully ({allRows.Rows.Count:N0} {tableKey.ToUpperInvariant()} rows).");
             PromptOpenFile(sfd.FileName);
+        }
+        catch (OperationCanceledException)
+        {
+            SetBusy(false, "Excel export cancelled.");
         }
         catch (Exception ex)
         {
@@ -984,6 +974,23 @@ public partial class GstReportViewModel : ReportListViewModel
         {
             SetBusy(false, StatusMessage);
         }
+    }
+
+    private void AddTableSheet(XLWorkbook target, string tableKey, ExportLoadResult loaded)
+    {
+        var title = TableOptions.FirstOrDefault(o => o.Key == tableKey)?.Label ?? tableKey.ToUpperInvariant();
+        var sheet = new ExportSheet(tableKey.ToUpperInvariant(), GstTableExporter.ColumnsFor(tableKey), loaded.Rows);
+        var filters = new List<(string Label, string Value)>
+        {
+            ("Period", $"{SelectedPeriod?.Label} ({Meta?.From} to {Meta?.To})"),
+            ("Rows", loaded.Truncated ? $"first {loaded.Rows.Count:N0} of {loaded.TotalCount:N0}" : $"{loaded.Rows.Count:N0}"),
+        };
+        var business = string.IsNullOrWhiteSpace(Meta?.LegalName) ? PrintBranding.BusinessName : Meta!.LegalName;
+        var header = new ExportHeader(business, Meta?.Gstin ?? string.Empty,
+            Auth.CurrentUser?.FullName ?? string.Empty, ExportFormatting.NowIst());
+        using var tableBook = XlsxTableWriter.Build(
+            new ExportDocument(title, ExportFileName.Sanitize(title), filters, new[] { sheet }), header);
+        foreach (var ws in tableBook.Worksheets) ws.CopyTo(target, ws.Name);
     }
 
     private static void PromptOpenFile(string path)
@@ -999,26 +1006,12 @@ public partial class GstReportViewModel : ReportListViewModel
     }
 
     // ── Base ReportListViewModel ExportableList Support ───────────────
-    public override IReadOnlyList<ExportColumn> ExportColumns =>
-        new ExportColumnBuilder<GstB2bRow>()
-            .Text("GSTIN", r => r.Ctin)
-            .Text("Receiver Name", r => r.ReceiverName)
-            .Text("Invoice No", r => r.InvoiceNo)
-            .Text("Date", r => r.InvoiceDate)
-            .Currency("Value", r => r.InvoiceValue, ExportTotal.Sum)
-            .Text("POS", r => $"{r.Pos} - {r.PosName}")
-            .Percent("Rate", r => r.Rate)
-            .Currency("Taxable Value", r => r.TaxableValue, ExportTotal.Sum)
-            .Currency("IGST", r => r.Iamt, ExportTotal.Sum)
-            .Currency("CGST", r => r.Camt, ExportTotal.Sum)
-            .Currency("SGST", r => r.Samt, ExportTotal.Sum)
-            .Currency("Cess", r => r.Cess, ExportTotal.Sum)
-            .Build();
+    private string SelectedTableKey => SelectedTableOption?.Key ?? GstTableKeys.B2b;
 
-    protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
-    {
-        var gstQ = BuildGstQuery();
-        var res = await _gstService.GetTableAsync<GstB2bRow>("b2b", gstQ, query.Page, query.PageSize);
-        return new ExportPage(res?.Data.Cast<object>().ToList() ?? new List<object>(), res?.Pagination.Total ?? 0);
-    }
+    public override string ExportTitle => $"GSTR-1 {SelectedTableKey.ToUpperInvariant()}";
+
+    public override IReadOnlyList<ExportColumn> ExportColumns => GstTableExporter.ColumnsFor(SelectedTableKey);
+
+    protected override Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct) =>
+        _tableExporter.FetchPageAsync(SelectedTableKey, BuildGstQuery(), query.Page, query.PageSize);
 }

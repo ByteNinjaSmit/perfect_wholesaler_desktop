@@ -79,7 +79,7 @@ public class Gstr1TableTotals
     [JsonPropertyName("b2cs")]  public GstTableTotals B2cs { get; set; } = new();
     [JsonPropertyName("cdnr")]  public GstTableTotals Cdnr { get; set; } = new();
     [JsonPropertyName("cdnur")] public GstTableTotals Cdnur { get; set; } = new();
-    [JsonPropertyName("exemp")] public GstTableTotals Exemp { get; set; } = new();
+    [JsonPropertyName("nil")]   public GstTableTotals Nil { get; set; } = new();
     [JsonPropertyName("hsn")]   public GstTableTotals Hsn { get; set; } = new();
     [JsonPropertyName("docs")]  public GstTableTotals Docs { get; set; } = new();
 }

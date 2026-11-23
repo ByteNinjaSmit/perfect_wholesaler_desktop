@@ -1,5 +1,6 @@
 using System.Net.Http;
 using System.Net.Http.Json;
+using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Helpers;
 using POS.Client.Services.Interfaces;
@@ -48,7 +49,7 @@ public sealed class GstReportService : IGstReportService
     {
         var dict = BaseParams(query);
         dict["page"] = page;
-        dict["limit"] = limit;
+        dict["limit"] = GstApiLimits.ClampLimit(limit);
         var url = HttpQuery.Build($"reports/gst/gstr1/{Uri.EscapeDataString(table)}", dict);
         return await _http.GetFromJsonAsync<PaginatedApiResponse<T>>(url);
     }
@@ -58,7 +59,7 @@ public sealed class GstReportService : IGstReportService
         var dict = BaseParams(query);
         dict["kind"] = kind;
         dict["page"] = page;
-        dict["limit"] = limit;
+        dict["limit"] = GstApiLimits.ClampLimit(limit);
         var url = HttpQuery.Build("reports/gst/hsn", dict);
         return await _http.GetFromJsonAsync<PaginatedApiResponse<HsnRow>>(url);
     }
@@ -75,7 +76,7 @@ public sealed class GstReportService : IGstReportService
         var dict = BaseParams(query);
         if (minValue.HasValue && minValue.Value > 0) dict["minValue"] = minValue.Value;
         dict["page"] = page;
-        dict["limit"] = limit;
+        dict["limit"] = GstApiLimits.ClampLimit(limit);
         var url = HttpQuery.Build("reports/gst/eway", dict);
         return await _http.GetFromJsonAsync<EwayCandidatesResponse>(url);
     }
@@ -85,7 +86,7 @@ public sealed class GstReportService : IGstReportService
         var dict = BaseParams(query);
         if (!string.IsNullOrWhiteSpace(severity) && severity != "all") dict["severity"] = severity;
         dict["page"] = page;
-        dict["limit"] = limit;
+        dict["limit"] = GstApiLimits.ClampLimit(limit);
         var url = HttpQuery.Build("reports/gst/warnings", dict);
         return await _http.GetFromJsonAsync<GstWarningsResponse>(url);
     }

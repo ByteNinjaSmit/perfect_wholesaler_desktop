@@ -68,9 +68,9 @@
                     <Button Content="📥 Download GSTR-1 JSON" Style="{StaticResource PrimaryButtonStyle}"
                             Command="{Binding DownloadGstr1JsonCommand}" Margin="0,0,6,0" Padding="10,4"/>
                     <Button Content="📊 Export Excel" Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding ExportFullWorkbookCommand}" Margin="0,0,6,0" Padding="8,4"/>
+                            Command="{Binding ExportFullWorkbookCommand}" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}" Margin="0,0,6,0" Padding="8,4"/>
                     <Button Content="📄 Export CSV" Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding ExportOfflineCsvCommand}" Margin="0,0,8,0" Padding="8,4"/>
+                            Command="{Binding ExportOfflineCsvCommand}" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}" Margin="0,0,8,0" Padding="8,4"/>
                     <Button Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding ToggleWarningsDrawerCommand}" Padding="8,4">
                         <StackPanel Orientation="Horizontal">
@@ -228,7 +228,7 @@
                                     <StackPanel>
                                         <TextBlock Text="8 · Nil/Exempt" FontWeight="SemiBold" Foreground="#475569" FontSize="11"/>
                                         <TextBlock Text="Supplies" FontSize="11" Foreground="#64748B"/>
-                                        <TextBlock Text="{Binding TableTotals.Exemp.Txval, StringFormat='₹{0:N0}', Mode=OneWay}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"/>
+                                        <TextBlock Text="{Binding TableTotals.Nil.Txval, StringFormat='₹{0:N0}', Mode=OneWay}" FontSize="13" FontWeight="Bold" Foreground="#0F172A"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource MetricCardStyle}">
