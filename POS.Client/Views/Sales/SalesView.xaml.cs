@@ -73,6 +73,7 @@ public partial class SalesView : UserControl
     // ESC = reset   F2 = save   F3 = save + print   Alt+D = line discount
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && !POS.Client.Helpers.ScreenShortcutGuard.AllowReset(this)) { e.Handled = true; return; }
         if (e.Key == Key.Escape)
         {
             _ = _viewModel.ConfirmResetBillCommand.ExecuteAsync(null);

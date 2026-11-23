@@ -24,11 +24,17 @@ public partial class HelpWindow : Window
         _vm = vm;
         DataContext = vm;
         vm.PrintRequested += PrintText;
-        Closed += (_, _) => vm.PrintRequested -= PrintText;
+        Closed += (_, _) =>
+        {
+            vm.PrintRequested -= PrintText;
+            ScreenShortcutGuard.NotifyHelpClosed();
+        };
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape) return;
-            Close();
+            // Esc clears an active search first, then closes; it never reaches the screen behind.
+            if (vm.IsSearching) vm.ClearSearchCommand.Execute(null);
+            else Close();
             e.Handled = true;
         };
     }

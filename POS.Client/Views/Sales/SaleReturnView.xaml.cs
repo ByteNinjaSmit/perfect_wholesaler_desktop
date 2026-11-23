@@ -130,6 +130,7 @@ public partial class SaleReturnView : UserControl
         // Alt-combos arrive as Key.System with the real key in e.SystemKey.
         bool alt = (Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt;
         Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.Escape && !POS.Client.Helpers.ScreenShortcutGuard.AllowReset(this)) { e.Handled = true; return; }
 
         if (alt && key == Key.R)        { _viewModel.SetRefundModeCommand.Execute(null);   e.Handled = true; }
         else if (alt && key == Key.E)   { _viewModel.SetExchangeModeCommand.Execute(null);  e.Handled = true; }

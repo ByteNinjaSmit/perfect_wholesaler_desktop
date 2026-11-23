@@ -51,6 +51,7 @@ public partial class PurchaseReturnView : UserControl
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && !POS.Client.Helpers.ScreenShortcutGuard.AllowReset(this)) { e.Handled = true; return; }
         if (e.Key == Key.F2)
         {
             CommitGridEdits();

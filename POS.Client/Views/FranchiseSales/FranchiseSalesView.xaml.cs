@@ -74,6 +74,7 @@ public partial class FranchiseSalesView : UserControl
     // ESC = reset   F2 = save   F3 = save + print   F4 = hold   Alt+D = line discount
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && !POS.Client.Helpers.ScreenShortcutGuard.AllowReset(this)) { e.Handled = true; return; }
         // A dialog/preview is open — swallow main-screen shortcuts so the user can't
         // drive the background window "behind" the open window.
         if (AnyChildOpen) { e.Handled = true; return; }
