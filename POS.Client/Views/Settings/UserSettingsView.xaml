@@ -67,6 +67,15 @@
                         <TextBlock Text="Role*" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
                         <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding Roles}"
                                   SelectedItem="{Binding SelectedRole}" DisplayMemberPath="Name"/>
+                        <TextBlock Text="{Binding SelectedRoleDescription}" TextWrapping="Wrap"
+                                   FontFamily="Segoe UI" FontSize="12" Foreground="#555" Margin="0,3,0,0"
+                                   Visibility="{Binding HasSelectedRoleDescription, Converter={StaticResource BoolToVis}}"/>
+                        <Button Content="＋ Add preset roles…" Command="{Binding AddPresetRolesCommand}"
+                                HorizontalAlignment="Left" Margin="0,4,0,0" Padding="0" Cursor="Hand"
+                                Background="Transparent" BorderThickness="0" Foreground="#1565C0"
+                                FontFamily="Segoe UI" FontSize="12"
+                                Visibility="{Binding ShowAddPresetsLink, Converter={StaticResource BoolToVis}}"
+                                ToolTip="Add ready-made roles such as Cashier or Store Manager, then pick one here."/>
 
                         <TextBlock Text="Store Scope" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
                         <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding Stores}"

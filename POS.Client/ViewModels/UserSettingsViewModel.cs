@@ -6,6 +6,7 @@ using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.Views.Settings;
 
@@ -18,6 +19,7 @@ public partial class UserSettingsViewModel : BaseViewModel
     private readonly IStoreService _storeService;
     private readonly IPermissionService _permissions;
     private readonly IAuthService _auth;
+    private readonly IRolePresetDialogService _presetDialog;
 
     private const int PageSize = 30;
 
@@ -28,6 +30,8 @@ public partial class UserSettingsViewModel : BaseViewModel
     [ObservableProperty] private string _email     = string.Empty;
     [ObservableProperty] private string _password  = string.Empty;
     [ObservableProperty] private Role?  _selectedRole;
+    // True while the server catalogue still has presets this business has not added yet.
+    [ObservableProperty] private bool   _presetsMissing;
     [ObservableProperty] private Store? _selectedStore;
     [ObservableProperty] private bool   _isActive  = true;
 
@@ -53,17 +57,35 @@ public partial class UserSettingsViewModel : BaseViewModel
     /// </summary>
     public bool CanResetPassword => _permissions.IsSuperAdmin;
 
+    /// <summary>Selected role's description, shown as small text under the role combo.</summary>
+    public string SelectedRoleDescription => SelectedRole?.Description?.Trim() ?? string.Empty;
+    public bool HasSelectedRoleDescription => SelectedRoleDescription.Length > 0;
+
+    /// <summary>Offer the preset dialog inline only to someone who may create roles and only while some preset is missing.</summary>
+    public bool CanAddPresetRoles => _permissions.CanCreate(AppModules.Roles);
+    public bool ShowAddPresetsLink => CanAddPresetRoles && PresetsMissing;
+
+    partial void OnSelectedRoleChanged(Role? value)
+    {
+        OnPropertyChanged(nameof(SelectedRoleDescription));
+        OnPropertyChanged(nameof(HasSelectedRoleDescription));
+    }
+
+    partial void OnPresetsMissingChanged(bool value) => OnPropertyChanged(nameof(ShowAddPresetsLink));
+
     // Password only required when creating a new user.
     public bool ShowPassword => !IsEditing;
 
     public UserSettingsViewModel(IUserService userService, IRoleService roleService,
-        IStoreService storeService, IPermissionService permissions, IAuthService auth)
+        IStoreService storeService, IPermissionService permissions, IAuthService auth,
+        IRolePresetDialogService presetDialog)
     {
         _userService = userService;
         _roleService = roleService;
         _storeService = storeService;
         _permissions = permissions;
         _auth = auth;
+        _presetDialog = presetDialog;
     }
 
     partial void OnIsEditingChanged(bool value) => OnPropertyChanged(nameof(ShowPassword));
@@ -77,13 +99,7 @@ public partial class UserSettingsViewModel : BaseViewModel
 
     private async Task LoadLookupsAsync()
     {
-        try
-        {
-            var roles = await _roleService.GetAllAsync();
-            Roles.Clear();
-            foreach (var r in roles) Roles.Add(r);
-        }
-        catch { /* role list optional for display */ }
+        await ReloadRolesAsync();
 
         try
         {
@@ -93,6 +109,45 @@ public partial class UserSettingsViewModel : BaseViewModel
             foreach (var s in stores) Stores.Add(s);
         }
         catch { /* store list optional */ }
+    }
+
+    /// <summary>
+    /// Refreshes the role combo (and whether presets are still missing) without touching any
+    /// other form field; the previously selected role stays selected when it still exists.
+    /// </summary>
+    private async Task ReloadRolesAsync()
+    {
+        var keepRoleId = SelectedRole?.Id;
+        try
+        {
+            var roles = await _roleService.GetAllAsync();
+            Roles.Clear();
+            foreach (var r in roles) Roles.Add(r);
+            if (!string.IsNullOrEmpty(keepRoleId))
+                SelectedRole = Roles.FirstOrDefault(r => r.Id == keepRoleId);
+        }
+        catch { /* role list optional for display */ }
+
+        PresetsMissing = false;
+        if (CanAddPresetRoles)
+        {
+            try { PresetsMissing = (await _roleService.GetPresetsAsync()).Any(p => !p.Created); }
+            catch { /* link is a convenience; hide it when the catalogue is unavailable */ }
+        }
+    }
+
+    /// <summary>Opens the shared preset dialog, then reloads the role combo and keeps the form as-is.</summary>
+    [RelayCommand]
+    public async Task AddPresetRolesAsync()
+    {
+        if (!CanAddPresetRoles) { SetError("You don't have permission to create roles."); return; }
+
+        var message = await _presetDialog.ShowAsync();
+        if (message is null) return;
+
+        await ReloadRolesAsync();
+        ClearError();
+        SetBusy(false, message);
     }
 
     [RelayCommand]

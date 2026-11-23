@@ -206,6 +206,10 @@
       "steps": ["Open Reports > Audit Log (needs the Audit Log permission).", "Filter by date, user, category, action or entity.", "Select a row to see the before and after values of every changed field.", "Double-click a sale, purchase or return to open the document."],
       "keywords": ["audit", "log", "history", "changes", "who", "user", "before", "after"] },
 
+    { "id": "settings.howto.presetRoles", "section": "settings", "title": "Add ready-made roles for new users",
+      "steps": ["Open Settings > Roles and click Add preset roles (also offered under the Role box in Settings > Users).", "Tick the roles you want, for example Store Manager, Cashier, Purchase Clerk or Accountant. Roles already in your business show Already added.", "Click Add selected roles. They are created as normal roles, so you can still change their permissions in Roles afterwards.", "Pick the new role when you create a user; the small text under the Role box explains what it can do."],
+      "keywords": ["role", "preset", "template", "cashier", "manager", "accountant", "permissions", "user", "create"] },
+
     { "id": "export.howto.excelPdf", "section": "export", "title": "Export a list to Excel or PDF",
       "steps": ["Open a report or list that shows the Export button.", "Apply the filters you want first; the export uses the current filters and covers all pages, not just the visible one.", "Choose Excel (.xlsx) or PDF from the Export menu, or press Ctrl+Shift+E / Ctrl+Shift+P.", "Choose where to save the file. You are offered to open it afterwards."],
       "keywords": ["export", "excel", "xlsx", "pdf", "download", "save"] },
