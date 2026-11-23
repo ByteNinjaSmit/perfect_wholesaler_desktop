@@ -257,6 +257,9 @@
                         <MenuItem Header="📋  Bulk Barcode" FontWeight="Bold"
                                   Command="{Binding OpenBulkBarcodeCommand}"
                                   Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🎨  Label Designer" FontWeight="Bold"
+                                  Command="{Binding OpenLabelDesignerCommand}"
+                                  Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <Separator/>
                         <MenuItem Header="🤝  Parties" FontWeight="Bold"
                                   Visibility="{Binding CanParties, Converter={StaticResource BoolToVisibilityConverter}}">

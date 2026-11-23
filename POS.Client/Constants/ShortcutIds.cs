@@ -11,6 +11,7 @@ public static class ShortcutIds
     public const string HelpAlt     = "global.helpAlt";
     public const string ExportExcel = "export.excel";
     public const string ExportPdf   = "export.pdf";
+    public const string LabelDesigner = "labelDesigner.open";
 }
 
 /// <summary>Well-known section targets passed to the Help window.</summary>

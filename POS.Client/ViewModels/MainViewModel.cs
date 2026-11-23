@@ -345,6 +345,23 @@ public partial class MainViewModel : BaseViewModel
         }.ShowDialog();
     }
 
+    [RelayCommand]
+    public void OpenLabelDesigner()
+    {
+        if (!CanBarcode)
+        {
+            DialogService.Warning("You do not have permission to access the Label Designer.", "Access Denied");
+            return;
+        }
+
+        var store = (Services.Labels.ILabelTemplateStore)_serviceProvider.GetService(typeof(Services.Labels.ILabelTemplateStore))!;
+        var productService = (IProductService?)_serviceProvider.GetService(typeof(IProductService));
+        new Views.Labels.LabelDesignerWindow(store, _permissions, productService)
+        {
+            Owner = System.Windows.Application.Current.MainWindow
+        }.ShowDialog();
+    }
+
     // ── Help ▸ shortcuts / how-to ───────────────────────────────────────────────
 
     private Views.Help.HelpWindow? _helpWindow;

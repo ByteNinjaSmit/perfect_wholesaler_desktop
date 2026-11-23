@@ -99,6 +99,7 @@
 
     { "id": "items.save", "section": "items", "key": "F2", "modifiers": "", "display": "F2", "action": "Save the item", "notes": "Only for users who may manage products.", "overrides": ["global.newSale"] },
     { "id": "items.search", "section": "items", "key": "Return", "modifiers": "", "display": "Enter", "action": "Run the search", "notes": "In the search box.", "overrides": [] },
+    { "id": "labelDesigner.open", "section": "items", "key": "L", "modifiers": "Control", "display": "Ctrl+L", "action": "Open Label Designer", "notes": "From menu or barcode print dialogs.", "overrides": [] },
 
     { "id": "stock.transferSave", "section": "stock", "key": "F2", "modifiers": "", "display": "F2", "action": "Save the transfer", "notes": "Transfer Stock screen only; Stock and Dead Stock keep the global F2.", "overrides": ["global.newSale"] },
     { "id": "stock.enter", "section": "stock", "key": "Return", "modifiers": "", "display": "Enter", "action": "Run the search / add the product", "notes": "Stock and Dead Stock: runs the search. Transfer Stock: in the search box runs it, in a quantity box moves to the next row.", "overrides": [] },
@@ -218,6 +219,9 @@
 
     { "id": "printing.howto.pdfFallback", "section": "printing", "title": "No printer? Bills are saved as PDF",
       "steps": ["If no physical printer is installed, or 'Always save PDF' is on, printing saves a PDF instead.", "PDFs go to Documents\\PerfectWholesaler\\Prints, in a folder per day.", "Change the printer, PDF folder and bill templates (Thermal 80mm / A5) in the Printer & PDF settings."],
-      "keywords": ["print", "pdf", "printer", "thermal", "a5", "template", "folder"] }
+      "keywords": ["print", "pdf", "printer", "thermal", "a5", "template", "folder"] },
+    { "id": "items.howto.labelDesigner", "section": "items", "title": "Design and customize barcode labels",
+      "steps": ["Open Menu > Label Designer (or click 'Edit templates...' from any barcode print dialog).", "Choose an existing template or click '+ New' / 'Copy' to customize.", "Adjust label dimensions, columns, rows, gaps, and page margins in the Properties panel.", "Toggle fields on or off (Business Name, Product Name, Barcode, Retail Price, MRP, HSN, etc.).", "Drag elements or use arrow keys (Shift for larger steps) to position them precisely.", "Test with sample or real products, preview the full A4 sheet, and click 'Test Print' or 'Save'."],
+      "keywords": ["label", "designer", "barcode", "template", "sticker", "print", "custom", "size"] }
   ]
 }

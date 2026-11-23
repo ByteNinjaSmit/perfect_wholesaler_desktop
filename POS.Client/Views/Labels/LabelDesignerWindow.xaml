@@ -1,0 +1,481 @@
+<Window x:Class="POS.Client.Views.Labels.LabelDesignerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:labels="clr-namespace:POS.Client.Models.Labels"
+        xmlns:constants="clr-namespace:POS.Client.Constants"
+        mc:Ignorable="d"
+        Title="Label Designer" Height="780" Width="1180"
+        MinHeight="600" MinWidth="900"
+        WindowStartupLocation="CenterOwner"
+        Background="#F5F6F8"
+        FontFamily="Segoe UI"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <Style x:Key="CardBorder" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+        </Style>
+
+        <Style x:Key="SectionHeading" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+        </Style>
+
+        <Style x:Key="FormInput" TargetType="TextBox">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="FormSelect" TargetType="ComboBox">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="14,6"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ── Top Header Bar ─────────────────────────────────────────────── -->
+        <Border Grid.Row="0" Background="#1C3A5C" Padding="16,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="🏷  Label Designer" Foreground="White" FontSize="18" FontWeight="Bold"/>
+                    <TextBlock Text="•  Configurable Barcode Labels &amp; Stocks" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" Margin="12,2,0,0"/>
+                </StackPanel>
+
+                <!-- Sample Product & Zoom Controls -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Sample Item:" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"/>
+                    <Border Background="#2B4C74" CornerRadius="3" Padding="8,4" Margin="0,0,8,0">
+                        <TextBlock Text="{Binding SampleItem.Name, Mode=OneWay}" Foreground="White" FontSize="11" MaxWidth="180" TextTrimming="CharacterEllipsis"/>
+                    </Border>
+                    <Button Content="Pick Item..." Style="{StaticResource SecondaryButton}" Command="{Binding PickProductCommand}" Margin="0,0,16,0" Padding="8,3" FontSize="11"/>
+
+                    <TextBlock Text="Zoom:" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"/>
+                    <Slider Minimum="1.0" Maximum="4.0" Value="{Binding Zoom}" Width="100" VerticalAlignment="Center" SmallChange="0.2" LargeChange="0.5"/>
+                    <TextBlock Text="{Binding Zoom, StringFormat={}{0:P0}, Mode=OneWay}" Foreground="White" Width="40" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="11"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ── Main Workspace: 3 Columns ─────────────────────────────────── -->
+        <Grid Grid.Row="1" Margin="12,12,12,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="360"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ── Left Column: Templates List ──────────────────────────── -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="10" Margin="0,0,8,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="Templates" Style="{StaticResource SectionHeading}"/>
+
+                    <!-- Template Toolbar -->
+                    <WrapPanel Grid.Row="1" Margin="0,0,0,8">
+                        <Button Content="+ New" Style="{StaticResource IconButton}" Command="{Binding NewTemplateCommand}" ToolTip="Create a new custom template" Margin="0,0,4,4" FontSize="11"/>
+                        <Button Content="📋 Copy" Style="{StaticResource IconButton}" Command="{Binding DuplicateTemplateCommand}" ToolTip="Duplicate selected template" Margin="0,0,4,4" FontSize="11"/>
+                        <Button Content="✏ Rename" Style="{StaticResource IconButton}" Command="{Binding RenameTemplateCommand}" ToolTip="Rename custom template" Margin="0,0,4,4" FontSize="11"/>
+                        <Button Content="🗑 Delete" Style="{StaticResource IconButton}" Command="{Binding DeleteTemplateCommand}" ToolTip="Delete custom template" Margin="0,0,4,4" FontSize="11"/>
+                        <Button Content="⭐ Default" Style="{StaticResource IconButton}" Command="{Binding SetDefaultTemplateCommand}" ToolTip="Set as default template" Margin="0,0,4,4" FontSize="11"/>
+                        <Button Content="📥 Import" Style="{StaticResource IconButton}" Command="{Binding ImportTemplateCommand}" ToolTip="Import template from JSON file" Margin="0,0,4,4" FontSize="11"/>
+                        <Button Content="📤 Export" Style="{StaticResource IconButton}" Command="{Binding ExportTemplateCommand}" ToolTip="Export template to JSON file" Margin="0,0,0,4" FontSize="11"/>
+                    </WrapPanel>
+
+                    <!-- Templates ListBox -->
+                    <ListBox Grid.Row="2" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="6,5" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,2,0,0">
+                                            <TextBlock Text="{Binding WidthMm, StringFormat={}{0:0}×, Mode=OneWay}" FontSize="11" Foreground="#64748B"/>
+                                            <TextBlock Text="{Binding HeightMm, StringFormat={}{0:0} mm, Mode=OneWay}" FontSize="11" Foreground="#64748B"/>
+                                            <TextBlock Text=" • Built-in" FontSize="10" Foreground="#0284C7" Visibility="{Binding IsBuiltIn, Converter={StaticResource BoolToVis}, Mode=OneWay}"/>
+                                            <TextBlock Text=" • Default" FontSize="10" Foreground="#16A34A" FontWeight="SemiBold" Visibility="{Binding IsDefault, Converter={StaticResource BoolToVis}, Mode=OneWay}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <!-- ── Center Column: Canvas Live Preview ────────────────────── -->
+            <Border Grid.Column="1" Style="{StaticResource CardBorder}" Padding="10" Margin="4,0,4,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Preview Mode Tabs -->
+                    <Border Grid.Row="0" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,8">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="Label Sticker (Single)" IsChecked="{Binding IsSheetPreview, Converter={x:Null}, Mode=OneWay}" Checked="RadioSingle_Checked" GroupName="PreviewMode" Margin="0,0,16,0" FontWeight="SemiBold"/>
+                                <RadioButton Content="Full Sheet Grid (A4)" IsChecked="{Binding IsSheetPreview}" GroupName="PreviewMode" FontWeight="SemiBold" Visibility="{Binding IsA4Paper, Converter={StaticResource BoolToVis}}"/>
+                            </StackPanel>
+                            <TextBlock HorizontalAlignment="Right" Foreground="#64748B" FontSize="11" VerticalAlignment="Center">
+                                <Run Text="Nudge: Arrow keys (0.5 mm) • Shift + Arrow (2 mm) • Drag to move"/>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+
+                    <!-- Scrollable Preview Surface -->
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#EAEEF3">
+                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="30">
+                            <!-- Visual Host Container with Zoom Transform -->
+                            <Border Background="White" BorderBrush="#94A3B8" BorderThickness="1">
+                                <Border.LayoutTransform>
+                                    <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}"/>
+                                </Border.LayoutTransform>
+
+                                <ContentControl x:Name="PreviewHost" Content="{Binding PreviewVisual}" MouseDown="PreviewHost_MouseDown" MouseMove="PreviewHost_MouseMove" MouseUp="PreviewHost_MouseUp"/>
+                            </Border>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- ── Right Column: Properties Panel ───────────────────────── -->
+            <Border Grid.Column="2" Style="{StaticResource CardBorder}" Margin="8,0,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+                    <StackPanel>
+                        <!-- Notice if built-in -->
+                        <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,0,0,12" Visibility="{Binding IsBuiltIn, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Foreground="#1D4ED8" FontSize="11" TextWrapping="Wrap">
+                                <Run Text="ℹ This is a read-only built-in template. Click"/>
+                                <Bold><Run Text=" 📋 Copy "/></Bold>
+                                <Run Text="to customize its layout, sizes, or fields."/>
+                            </TextBlock>
+                        </Border>
+
+                        <!-- Section 1: Template Setup -->
+                        <TextBlock Text="Template Properties" Style="{StaticResource SectionHeading}"/>
+
+                        <TextBlock Text="Template Name" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Text="{Binding TemplateName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}" IsReadOnly="{Binding IsBuiltIn}" Margin="0,0,0,8"/>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Width (mm)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding WidthMm, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}" IsReadOnly="{Binding IsBuiltIn}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Height (mm)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding HeightMm, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}" IsReadOnly="{Binding IsBuiltIn}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Paper Type" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox SelectedItem="{Binding PaperKind}" Style="{StaticResource FormSelect}" IsEnabled="{Binding CanEditProperties}">
+                                    <labels:LabelPaperKind>A4</labels:LabelPaperKind>
+                                    <labels:LabelPaperKind>Roll</labels:LabelPaperKind>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Orientation" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox SelectedItem="{Binding Orientation}" Style="{StaticResource FormSelect}" IsEnabled="{Binding CanEditProperties}">
+                                    <labels:LabelOrientation>Portrait</labels:LabelOrientation>
+                                    <labels:LabelOrientation>Landscape</labels:LabelOrientation>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Sheet Grid Layout Settings (A4 only) -->
+                        <StackPanel Visibility="{Binding IsA4Paper, Converter={StaticResource BoolToVis}}">
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Columns" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox Text="{Binding Columns, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}" IsReadOnly="{Binding IsBuiltIn}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Rows (0 = Auto)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox Text="{Binding Rows, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}" IsReadOnly="{Binding IsBuiltIn}"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Col Gap (mm)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox Text="{Binding ColumnGapMm, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}" IsReadOnly="{Binding IsBuiltIn}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Row Gap (mm)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox Text="{Binding RowGapMm, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}" IsReadOnly="{Binding IsBuiltIn}"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Margins (Top / Left mm)" Style="{StaticResource FieldLabel}"/>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Text="{Binding MarginTopMm, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}" IsReadOnly="{Binding IsBuiltIn}"/>
+                                <TextBox Grid.Column="2" Text="{Binding MarginLeftMm, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}" IsReadOnly="{Binding IsBuiltIn}"/>
+                            </Grid>
+                        </StackPanel>
+
+                        <Separator Margin="0,8,0,12"/>
+
+                        <!-- Section 2: Elements on Label -->
+                        <Grid Margin="0,0,0,6">
+                            <TextBlock Text="Fields on Label" Style="{StaticResource SectionHeading}"/>
+                            <Menu HorizontalAlignment="Right" Background="Transparent" IsEnabled="{Binding CanEditProperties}">
+                                <MenuItem Header="+ Add Field" FontWeight="SemiBold" Foreground="#2563EB">
+                                    <MenuItem Header="Product Name" Click="AddProductName_Click"/>
+                                    <MenuItem Header="Barcode (Bars)" Click="AddBarcode_Click"/>
+                                    <MenuItem Header="Barcode Text" Click="AddBarcodeText_Click"/>
+                                    <MenuItem Header="Business Name" Click="AddBusinessName_Click"/>
+                                    <MenuItem Header="Store Name" Click="AddStoreName_Click"/>
+                                    <MenuItem Header="Retail Rate" Click="AddRetailRate_Click"/>
+                                    <MenuItem Header="MRP" Click="AddMrp_Click"/>
+                                    <MenuItem Header="Wholesale Rate" Click="AddWholesaleRate_Click"/>
+                                    <MenuItem Header="Unit" Click="AddUnit_Click"/>
+                                    <MenuItem Header="HSN Code" Click="AddHsn_Click"/>
+                                    <MenuItem Header="GST %" Click="AddGst_Click"/>
+                                    <MenuItem Header="SKU / ID" Click="AddSku_Click"/>
+                                    <MenuItem Header="Custom Text" Click="AddCustomText_Click"/>
+                                    <MenuItem Header="Packed Date" Click="AddPackedDate_Click"/>
+                                </MenuItem>
+                            </Menu>
+                        </Grid>
+
+                        <!-- Elements ListBox -->
+                        <ListBox ItemsSource="{Binding Elements}" SelectedItem="{Binding SelectedElement}" Height="120" BorderBrush="#CBD5E1" BorderThickness="1" Margin="0,0,0,8">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding Visible}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding DisplayName, Mode=OneWay}" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding WidthMm, StringFormat={}{0:0.0} mm, Mode=OneWay}" Foreground="#64748B" FontSize="10" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,8" IsEnabled="{Binding CanEditProperties}">
+                            <Button Content="▲" Style="{StaticResource IconButton}" Command="{Binding MoveElementUpCommand}" ToolTip="Move Up" Margin="0,0,4,0"/>
+                            <Button Content="▼" Style="{StaticResource IconButton}" Command="{Binding MoveElementDownCommand}" ToolTip="Move Down" Margin="0,0,4,0"/>
+                            <Button Content="✕ Remove" Style="{StaticResource IconButton}" Command="{Binding RemoveElementCommand}" ToolTip="Remove Field" Foreground="#DC2626"/>
+                        </StackPanel>
+
+                        <Separator Margin="0,4,0,10"/>
+
+                        <!-- Section 3: Selected Element Details -->
+                        <StackPanel DataContext="{Binding SelectedElement}" IsEnabled="{Binding DataContext.CanEditProperties, RelativeSource={RelativeSource AncestorType=Window}}">
+                            <TextBlock Text="Selected Field Properties" Style="{StaticResource SectionHeading}"/>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="X Pos (mm)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox Text="{Binding XMm, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Y Pos (mm)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox Text="{Binding YMm, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Width (mm)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox Text="{Binding WidthMm, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Height (mm)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox Text="{Binding HeightMm, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Font Size (pt)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox Text="{Binding FontSizePt, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Alignment" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox SelectedItem="{Binding Align}" Style="{StaticResource FormSelect}">
+                                        <labels:LabelAlignment>Left</labels:LabelAlignment>
+                                        <labels:LabelAlignment>Center</labels:LabelAlignment>
+                                        <labels:LabelAlignment>Right</labels:LabelAlignment>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <CheckBox Content="Bold" IsChecked="{Binding Bold}" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                                <CheckBox Content="Auto-Shrink to Fit" IsChecked="{Binding AutoShrink}" VerticalAlignment="Center"/>
+                            </StackPanel>
+
+                            <TextBlock Text="Prefix Text (e.g. 'MRP: ')" Style="{StaticResource FieldLabel}"/>
+                            <TextBox Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}" Margin="0,0,0,6"/>
+
+                            <!-- Barcode Specific Options -->
+                            <StackPanel Visibility="{Binding IsBarcode, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Barcode Symbology" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox SelectedItem="{Binding BarcodeFormat}" Style="{StaticResource FormSelect}" Margin="0,0,0,6">
+                                    <labels:BarcodeSymbology>Code128</labels:BarcodeSymbology>
+                                    <labels:BarcodeSymbology>Ean13</labels:BarcodeSymbology>
+                                    <labels:BarcodeSymbology>Code39</labels:BarcodeSymbology>
+                                    <labels:BarcodeSymbology>QrCode</labels:BarcodeSymbology>
+                                </ComboBox>
+                                <CheckBox Content="Show Code Below Bars" IsChecked="{Binding ShowBarcodeText}" Margin="0,0,0,6"/>
+                            </StackPanel>
+
+                            <!-- Custom Text Specific Option -->
+                            <StackPanel Visibility="{Binding IsCustomText, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Custom Text" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding CustomText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FormInput}" Margin="0,0,0,6"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- ── Bottom Action & Validation Bar ────────────────────────────── -->
+        <Border Grid.Row="2" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="16,10">
+            <Grid>
+                <!-- Validation Indicator -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+                    <TextBlock Text="{Binding ValidationSummary, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasErrors}" Value="True">
+                                        <Setter Property="Foreground" Value="#DC2626"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding HasErrors}" Value="False">
+                                        <Setter Property="Foreground" Value="#16A34A"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+
+                <!-- Action Buttons -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="🖨 Test Print" Style="{StaticResource SecondaryButton}" Command="{Binding TestPrintCommand}" Margin="0,0,8,0"/>
+                    <Button Content="Save As..." Style="{StaticResource SecondaryButton}" Command="{Binding SaveAsTemplateCommand}" Margin="0,0,8,0" IsEnabled="{Binding CanManage}"/>
+                    <Button Content="💾 Save" Style="{StaticResource PrimaryButton}" Command="{Binding SaveTemplateCommand}" Margin="0,0,8,0" IsEnabled="{Binding CanManage}"/>
+                    <Button Content="Close" Style="{StaticResource SecondaryButton}" Command="{Binding CloseCommand}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
