@@ -20,6 +20,20 @@ public class Role
     [JsonPropertyName("isSystem")]
     public bool IsSystem { get; set; }
 
+    /// <summary>Optional human description (set for preset roles); shown under the role picker.</summary>
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+
+    /// <summary>Catalogue key when the role was created from a preset; null for hand-made roles.</summary>
+    [JsonPropertyName("presetKey")]
+    public string? PresetKey { get; set; }
+
+    [JsonIgnore]
+    public bool IsPreset => !string.IsNullOrEmpty(PresetKey);
+
+    [JsonIgnore]
+    public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
+
     [JsonIgnore]
     public string PermissionSummary
     {

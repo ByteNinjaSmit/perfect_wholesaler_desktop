@@ -140,6 +140,11 @@ public class RoleRequest
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    // Optional: null is omitted (server zod rejects JSON null); "" on update clears it.
+    [JsonPropertyName("description")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; set; }
+
     [JsonPropertyName("permissions")]
     public List<ModulePermission> Permissions { get; set; } = new();
 }
