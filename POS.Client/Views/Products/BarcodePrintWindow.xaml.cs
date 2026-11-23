@@ -3,7 +3,10 @@ using System.Windows.Controls;
 using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Models.Labels;
 using POS.Client.Services.Interfaces;
+using POS.Client.Services.Labels;
+using POS.Client.Views.Labels;
 
 namespace POS.Client.Views.Products;
 
@@ -12,23 +15,55 @@ public partial class BarcodePrintWindow : Window
     private readonly Product _product;
     private readonly UserInfo? _user;
     private readonly IStoreService? _storeService;
+    private readonly ILabelTemplateStore _templateStore;
+    private readonly IPermissionService? _permissions;
+    private readonly IProductService? _productService;
     private readonly bool _isSuperAdmin;
     private string _resolvedPrintName = BarcodeLabelPrinter.DefaultBusinessName;
     private int _qty = 1;
 
-    public BarcodePrintWindow(Product product, UserInfo? user = null, IStoreService? storeService = null)
+    public LabelTemplate? SelectedTemplate => CmbLabelSize?.SelectedItem as LabelTemplate;
+
+    public BarcodePrintWindow(
+        Product product,
+        UserInfo? user = null,
+        IStoreService? storeService = null,
+        ILabelTemplateStore? templateStore = null,
+        IPermissionService? permissions = null,
+        IProductService? productService = null)
     {
         InitializeComponent();
         _product = product;
         _user = user;
         _storeService = storeService;
+        _templateStore = templateStore
+            ?? (App.ServiceProvider?.GetService(typeof(ILabelTemplateStore)) as ILabelTemplateStore)
+            ?? new LabelTemplateStore();
+        _permissions = permissions
+            ?? (App.ServiceProvider?.GetService(typeof(IPermissionService)) as IPermissionService);
+        _productService = productService
+            ?? (App.ServiceProvider?.GetService(typeof(IProductService)) as IProductService);
         _isSuperAdmin = string.Equals(user?.Role, AppRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase);
 
         SetupPrintName();
+        LoadTemplates();
         LoadProductDetails();
 
         if (_isSuperAdmin && _storeService != null)
             Loaded += async (_, _) => await LoadStoreOptionsAsync();
+    }
+
+    private void LoadTemplates()
+    {
+        var templates = _templateStore.GetAll();
+        CmbLabelSize.ItemsSource = templates;
+
+        var lastId = _templateStore.GetLastUsedTemplateId(LabelDesignerConstants.ScreenSinglePrint);
+        var selected = templates.FirstOrDefault(t => t.Id == lastId)
+            ?? templates.FirstOrDefault(t => t.IsDefault)
+            ?? templates.FirstOrDefault();
+
+        CmbLabelSize.SelectedItem = selected;
     }
 
     private void SetupPrintName()
@@ -54,7 +89,6 @@ public partial class BarcodePrintWindow : Window
 
         CmbPrintName.SelectedIndex = 0;
         _resolvedPrintName = BarcodeLabelPrinter.DefaultBusinessName;
-        TxtPreviewBusiness.Text = _resolvedPrintName;
     }
 
     private async Task LoadStoreOptionsAsync()
@@ -79,8 +113,7 @@ public partial class BarcodePrintWindow : Window
         if (CmbPrintName.SelectedItem is ComboBoxItem item && item.Tag is string name)
         {
             _resolvedPrintName = name;
-            if (TxtPreviewBusiness != null)
-                TxtPreviewBusiness.Text = _resolvedPrintName;
+            UpdatePreview();
         }
     }
 
@@ -90,17 +123,35 @@ public partial class BarcodePrintWindow : Window
     {
         TxtProductName.Text = _product.Name;
         TxtBarcode.Text = string.IsNullOrEmpty(_product.Barcode) ? "N/A" : _product.Barcode;
-        TxtPreviewName.Text = _product.Name;
-        TxtPreviewPrice.Text = DisplayPrice > 0 ? $"₹{DisplayPrice:0.00}" : "";
+        UpdatePreview();
+    }
 
-        try
+    private void CmbLabelSize_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdatePreview();
+    }
+
+    private void UpdatePreview()
+    {
+        if (CmbLabelSize?.SelectedItem is LabelTemplate template && PreviewContainer != null)
         {
-            ImgBarcode.Source = BarcodeLabelPrinter.GenerateBarcodeImage(_product.Barcode);
+            var item = BarcodeLabelItem.FromProduct(_product, _qty, DisplayPrice);
+            PreviewContainer.Content = LabelRenderer.Build(template, item, _resolvedPrintName);
         }
-        catch (Exception ex)
+    }
+
+    private void BtnEditTemplates_Click(object sender, RoutedEventArgs e)
+    {
+        var permissions = _permissions ?? (App.ServiceProvider?.GetService(typeof(IPermissionService)) as IPermissionService);
+        if (permissions == null) return;
+
+        var designer = new LabelDesignerWindow(_templateStore, permissions, _productService)
         {
-            MessageBox.Show($"Failed to generate barcode image: {ex.Message}");
-        }
+            Owner = this
+        };
+        designer.ShowDialog();
+        LoadTemplates();
+        UpdatePreview();
     }
 
     private void BtnDec_Click(object sender, RoutedEventArgs e)
@@ -126,6 +177,7 @@ public partial class BarcodePrintWindow : Window
         {
             _qty = parsedQty;
             TxtTotalLabels.Text = $"Total Labels: {_qty}";
+            UpdatePreview();
         }
     }
 
@@ -135,16 +187,17 @@ public partial class BarcodePrintWindow : Window
     {
         if (_qty <= 0) return;
 
-        var size = BarcodeLabelPrinter.LabelSizes[Math.Max(0, CmbLabelSize.SelectedIndex)];
-        var label = new BarcodeLabelItem
+        if (CmbLabelSize.SelectedItem is not LabelTemplate template)
         {
-            Name = _product.Name,
-            Barcode = _product.Barcode,
-            PriceText = TxtPreviewPrice.Text,
-            Quantity = _qty
-        };
+            MessageBox.Show("Please select a label template.", "Barcode", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
 
-        if (BarcodeLabelPrinter.Print(new[] { label }, size, _resolvedPrintName))
+        _templateStore.SetLastUsedTemplateId(LabelDesignerConstants.ScreenSinglePrint, template.Id);
+
+        var label = BarcodeLabelItem.FromProduct(_product, _qty, DisplayPrice);
+
+        if (BarcodeLabelPrinter.Print(new[] { label }, template, _resolvedPrintName))
             Close();
     }
 }

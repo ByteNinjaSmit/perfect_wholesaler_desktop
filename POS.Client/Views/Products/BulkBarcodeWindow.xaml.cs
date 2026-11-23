@@ -6,7 +6,9 @@ using System.Windows.Data;
 using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Models.Labels;
 using POS.Client.Services.Interfaces;
+using POS.Client.Services.Labels;
 using POS.Client.ViewModels;
 
 namespace POS.Client.Views.Products;
@@ -19,6 +21,8 @@ public partial class BulkBarcodeWindow : Window
 {
     private readonly IInventoryService _inventoryService;
     private readonly IStoreService? _storeService;
+    private readonly ILabelTemplateStore _templateStore;
+    private readonly IPermissionService? _permissions;
     private readonly UserInfo? _user;
     private readonly bool _isSuperAdmin;
 
@@ -28,10 +32,14 @@ public partial class BulkBarcodeWindow : Window
     private string _resolvedPrintName = BarcodeLabelPrinter.DefaultBusinessName;
     private bool _suppressLocationChange;
 
+    public LabelTemplate? SelectedTemplate => CmbLabelSize?.SelectedItem as LabelTemplate;
+
     public BulkBarcodeWindow(
         IInventoryService inventoryService,
         UserInfo? user = null,
-        IStoreService? storeService = null)
+        IStoreService? storeService = null,
+        ILabelTemplateStore? templateStore = null,
+        IPermissionService? permissions = null)
     {
         InitializeComponent();
         // USB reader chars always land in the product search box.
@@ -42,9 +50,13 @@ public partial class BulkBarcodeWindow : Window
         _user             = user;
         _isSuperAdmin     = string.Equals(user?.Role, AppRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase);
 
-        CmbLabelSize.ItemsSource  = BarcodeLabelPrinter.LabelSizes;
-        CmbLabelSize.SelectedIndex = 0;
+        _templateStore = templateStore
+            ?? (App.ServiceProvider?.GetService(typeof(ILabelTemplateStore)) as ILabelTemplateStore)
+            ?? new LabelTemplateStore();
+        _permissions = permissions
+            ?? (App.ServiceProvider?.GetService(typeof(IPermissionService)) as IPermissionService);
 
+        LoadTemplates();
         SetupPrintName();
 
         _view = CollectionViewSource.GetDefaultView(_rows);
@@ -52,6 +64,33 @@ public partial class BulkBarcodeWindow : Window
         GridProducts.ItemsSource = _view;
 
         Loaded += async (_, _) => await OnLoadedAsync();
+    }
+
+    private void LoadTemplates()
+    {
+        var templates = _templateStore.GetAll();
+        CmbLabelSize.ItemsSource = templates;
+
+        var lastId = _templateStore.GetLastUsedTemplateId(LabelDesignerConstants.ScreenBulkPrint);
+        var selected = templates.FirstOrDefault(t => t.Id == lastId)
+            ?? templates.FirstOrDefault(t => t.IsDefault)
+            ?? templates.FirstOrDefault();
+
+        CmbLabelSize.SelectedItem = selected;
+    }
+
+    private void BtnEditTemplates_Click(object sender, RoutedEventArgs e)
+    {
+        var permissions = _permissions ?? (App.ServiceProvider?.GetService(typeof(IPermissionService)) as IPermissionService);
+        if (permissions == null) return;
+        var productService = App.ServiceProvider?.GetService(typeof(IProductService)) as IProductService;
+
+        var designer = new Views.Labels.LabelDesignerWindow(_templateStore, permissions, productService)
+        {
+            Owner = this
+        };
+        designer.ShowDialog();
+        LoadTemplates();
     }
 
     // ── Print Name ────────────────────────────────────────────────────────────
@@ -255,10 +294,24 @@ public partial class BulkBarcodeWindow : Window
     {
         GridProducts.CommitEdit(DataGridEditingUnit.Row, true);
 
-        if (CmbLabelSize.SelectedItem is not BarcodeLabelSize size) return;
+        if (CmbLabelSize.SelectedItem is not LabelTemplate template)
+        {
+            MessageBox.Show("Please select a label template.", "Bulk Barcode", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
 
-        var labels = _rows.Where(r => r.Quantity > 0).Select(r => r.ToLabelItem());
-        if (BarcodeLabelPrinter.Print(labels, size, _resolvedPrintName))
+        var toPrint = _rows.Where(r => r.Quantity > 0).ToList();
+        if (toPrint.Count == 0)
+        {
+            MessageBox.Show("No products selected. Enter a print quantity for at least one item.",
+                "Bulk Barcode", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        _templateStore.SetLastUsedTemplateId(LabelDesignerConstants.ScreenBulkPrint, template.Id);
+
+        var labels = toPrint.Select(r => r.ToLabelItem());
+        if (BarcodeLabelPrinter.Print(labels, template, _resolvedPrintName))
             Close();
     }
 }

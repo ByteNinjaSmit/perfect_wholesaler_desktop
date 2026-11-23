@@ -25,6 +25,7 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
                 <TextBox Grid.Column="0" x:Name="TxtSearch" Height="32" Padding="6,0"
@@ -32,10 +33,12 @@
                          TextChanged="TxtSearch_TextChanged"
                          ToolTip="Search by product name or barcode"/>
 
-                <TextBlock Grid.Column="1" Text="Label Size:" VerticalAlignment="Center"
+                <TextBlock Grid.Column="1" Text="Label Template:" VerticalAlignment="Center"
                            Margin="14,0,6,0" Foreground="#555" FontSize="13"/>
                 <ComboBox Grid.Column="2" x:Name="CmbLabelSize" Width="180" Height="32"
-                          VerticalContentAlignment="Center" SelectedIndex="0"/>
+                          VerticalContentAlignment="Center" DisplayMemberPath="Name"/>
+                <Button Grid.Column="3" x:Name="BtnEditTemplates" Content="🎨" ToolTip="Edit Templates in Designer"
+                        Width="32" Height="32" Margin="5,0,0,0" Click="BtnEditTemplates_Click"/>
             </Grid>
         </Border>
 

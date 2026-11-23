@@ -37,6 +37,8 @@ namespace POS.Client;
 
 public partial class App : Application
 {
+    public static IServiceProvider? ServiceProvider { get; private set; }
+
     private ServiceProvider _serviceProvider = null!;
     private bool _handlingSessionExpiry;
 
@@ -62,6 +64,7 @@ public partial class App : Application
         var services = new ServiceCollection();
         ConfigureServices(services, config);
         _serviceProvider = services.BuildServiceProvider();
+        ServiceProvider = _serviceProvider;
 
         // Try restoring persisted session — skips login if token is still valid
         var authService = _serviceProvider.GetRequiredService<IAuthService>();

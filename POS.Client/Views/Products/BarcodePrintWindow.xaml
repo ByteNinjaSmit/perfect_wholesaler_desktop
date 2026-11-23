@@ -29,13 +29,15 @@
                 <StackPanel>
                     <TextBlock Text="Label Settings" FontWeight="Bold" FontSize="14" Margin="0,0,0,10"/>
                     
-                    <TextBlock Text="Label Size:" Margin="0,0,0,5" Foreground="#555"/>
-                    <ComboBox x:Name="CmbLabelSize" SelectedIndex="0" Margin="0,0,0,15" Padding="5">
-                        <ComboBoxItem Content="48 × 20 mm (4 cols)"/>
-                        <ComboBoxItem Content="66 × 35 mm (3 cols)"/>
-                        <ComboBoxItem Content="50 × 30 mm (4 cols)"/>
-                        <ComboBoxItem Content="70 × 40 mm (2 cols)"/>
-                    </ComboBox>
+                    <TextBlock Text="Label Template:" Margin="0,0,0,5" Foreground="#555"/>
+                    <Grid Margin="0,0,0,15">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" x:Name="CmbLabelSize" Padding="5" DisplayMemberPath="Name" SelectionChanged="CmbLabelSize_SelectionChanged"/>
+                        <Button Grid.Column="1" x:Name="BtnEditTemplates" Content="🎨" ToolTip="Edit Templates in Designer" Width="30" Margin="5,0,0,0" Click="BtnEditTemplates_Click"/>
+                    </Grid>
 
                     <StackPanel x:Name="PnlPrintName" Margin="0,0,0,15" Visibility="Collapsed">
                         <TextBlock Text="Print Name:" Margin="0,0,0,5" Foreground="#555"/>
@@ -69,30 +71,10 @@
                         <TextBlock Text="Live Preview (Actual size depends on printer)" Foreground="#555" TextAlignment="Center"/>
                     </Border>
 
-                    <!-- Preview Container -->
+                    <!-- Preview Container (exact shared renderer) -->
                     <Viewbox Grid.Row="1" Margin="20" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Border x:Name="PreviewBorder" Background="White" BorderBrush="#CCC" BorderThickness="1" 
-                                Width="320" Height="160" Padding="10">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-
-                                <!-- Business Name -->
-                                <TextBlock Grid.Row="0" x:Name="TxtPreviewBusiness" Text="PERFECT WHOLESALER" FontWeight="Bold" FontSize="16"
-                                           HorizontalAlignment="Center" TextAlignment="Center" Margin="0,0,0,5"/>
-
-                                <!-- Barcode Image -->
-                                <Image x:Name="ImgBarcode" Grid.Row="1" Stretch="Uniform" MaxHeight="55" Margin="0,5"/>
-
-                                <!-- Product Info -->
-                                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,5,0,0">
-                                    <TextBlock x:Name="TxtPreviewName" Text="Product Name" FontWeight="Bold" FontSize="24" VerticalAlignment="Center" MaxWidth="170" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock x:Name="TxtPreviewPrice" Text="₹0.00" FontWeight="Bold" FontSize="26" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                                </StackPanel>
-                            </Grid>
+                        <Border x:Name="PreviewHostBorder" Background="White" BorderBrush="#CCC" BorderThickness="1">
+                            <ContentControl x:Name="PreviewContainer"/>
                         </Border>
                     </Viewbox>
                 </Grid>

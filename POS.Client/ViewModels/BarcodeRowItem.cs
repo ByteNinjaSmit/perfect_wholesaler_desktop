@@ -38,9 +38,17 @@ public partial class BarcodeRowItem : ObservableObject
 
     public BarcodeLabelItem ToLabelItem() => new()
     {
-        Name      = Name,
-        Barcode   = Barcode,
-        PriceText = PriceText,
-        Quantity  = Quantity
+        Name          = Name,
+        Barcode       = Barcode,
+        PriceText     = PriceText,
+        Quantity      = Quantity,
+        RetailRate    = Price > 0 ? Price : null,
+        Mrp           = Product?.Mrp > 0 ? Product.Mrp : null,
+        WholesaleRate = Product?.WholesaleRate > 0 ? Product.WholesaleRate : null,
+        Unit          = Product?.Unit,
+        HsnCode       = Product?.HsnCode,
+        GstPercent    = Product?.GstPercent > 0 ? Product.GstPercent : null,
+        Sku           = Product?.Id,
+        PackedDate    = DateTime.Today
     };
 }
