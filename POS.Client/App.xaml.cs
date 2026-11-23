@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using POS.Client.Constants;
@@ -7,6 +7,7 @@ using POS.Client.Services;
 using POS.Client.Services.Export;
 using POS.Client.Services.Help;
 using POS.Client.Services.Interfaces;
+using POS.Client.Services.Labels;
 using POS.Client.ViewModels;
 using POS.Client.ViewModels.Help;
 using POS.Client.ViewModels.Reports;
@@ -207,6 +208,7 @@ public partial class App : Application
         services.AddTransient<ITabularExportService, TabularExportService>();
         services.AddTransient<IAuditLogService, AuditLogService>();
         services.AddTransient<IGstReportService, GstReportService>();
+        services.AddSingleton<ILabelTemplateStore, LabelTemplateStore>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();
