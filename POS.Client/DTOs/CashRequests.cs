@@ -118,7 +118,6 @@ public class TransferRequest
 // ── Cash sessions ───────────────────────────────────────────────────
 public class DenominationPayload
 {
-    [JsonPropertyName("notes2000")] public int Notes2000 { get; set; }
     [JsonPropertyName("notes500")] public int Notes500 { get; set; }
     [JsonPropertyName("notes200")] public int Notes200 { get; set; }
     [JsonPropertyName("notes100")] public int Notes100 { get; set; }

@@ -46,46 +46,41 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Denom" Style="{StaticResource DenLbl}" FontWeight="Bold"/>
         <TextBlock Grid.Row="0" Grid.Column="2" Text="Count" Style="{StaticResource DenLbl}" FontWeight="Bold" HorizontalAlignment="Right"/>
         <TextBlock Grid.Row="0" Grid.Column="3" Text="Amount" Style="{StaticResource DenLbl}" FontWeight="Bold" HorizontalAlignment="Right"/>
 
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="₹ 2000" Style="{StaticResource DenLbl}"/>
-        <ctrl:NumericTextBox x:Name="TbN2000" Grid.Row="1" Grid.Column="2" Style="{StaticResource DenBox}"/>
-        <TextBlock x:Name="SubN2000" Grid.Row="1" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="₹ 500" Style="{StaticResource DenLbl}"/>
+        <ctrl:NumericTextBox x:Name="TbN500" Grid.Row="1" Grid.Column="2" Style="{StaticResource DenBox}"/>
+        <TextBlock x:Name="SubN500" Grid.Row="1" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
 
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="₹ 500" Style="{StaticResource DenLbl}"/>
-        <ctrl:NumericTextBox x:Name="TbN500" Grid.Row="2" Grid.Column="2" Style="{StaticResource DenBox}"/>
-        <TextBlock x:Name="SubN500" Grid.Row="2" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="₹ 200" Style="{StaticResource DenLbl}"/>
+        <ctrl:NumericTextBox x:Name="TbN200" Grid.Row="2" Grid.Column="2" Style="{StaticResource DenBox}"/>
+        <TextBlock x:Name="SubN200" Grid.Row="2" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
 
-        <TextBlock Grid.Row="3" Grid.Column="0" Text="₹ 200" Style="{StaticResource DenLbl}"/>
-        <ctrl:NumericTextBox x:Name="TbN200" Grid.Row="3" Grid.Column="2" Style="{StaticResource DenBox}"/>
-        <TextBlock x:Name="SubN200" Grid.Row="3" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
+        <TextBlock Grid.Row="3" Grid.Column="0" Text="₹ 100" Style="{StaticResource DenLbl}"/>
+        <ctrl:NumericTextBox x:Name="TbN100" Grid.Row="3" Grid.Column="2" Style="{StaticResource DenBox}"/>
+        <TextBlock x:Name="SubN100" Grid.Row="3" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
 
-        <TextBlock Grid.Row="4" Grid.Column="0" Text="₹ 100" Style="{StaticResource DenLbl}"/>
-        <ctrl:NumericTextBox x:Name="TbN100" Grid.Row="4" Grid.Column="2" Style="{StaticResource DenBox}"/>
-        <TextBlock x:Name="SubN100" Grid.Row="4" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
+        <TextBlock Grid.Row="4" Grid.Column="0" Text="₹ 50" Style="{StaticResource DenLbl}"/>
+        <ctrl:NumericTextBox x:Name="TbN50" Grid.Row="4" Grid.Column="2" Style="{StaticResource DenBox}"/>
+        <TextBlock x:Name="SubN50" Grid.Row="4" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
 
-        <TextBlock Grid.Row="5" Grid.Column="0" Text="₹ 50" Style="{StaticResource DenLbl}"/>
-        <ctrl:NumericTextBox x:Name="TbN50" Grid.Row="5" Grid.Column="2" Style="{StaticResource DenBox}"/>
-        <TextBlock x:Name="SubN50" Grid.Row="5" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
+        <TextBlock Grid.Row="5" Grid.Column="0" Text="₹ 20" Style="{StaticResource DenLbl}"/>
+        <ctrl:NumericTextBox x:Name="TbN20" Grid.Row="5" Grid.Column="2" Style="{StaticResource DenBox}"/>
+        <TextBlock x:Name="SubN20" Grid.Row="5" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
 
-        <TextBlock Grid.Row="6" Grid.Column="0" Text="₹ 20" Style="{StaticResource DenLbl}"/>
-        <ctrl:NumericTextBox x:Name="TbN20" Grid.Row="6" Grid.Column="2" Style="{StaticResource DenBox}"/>
-        <TextBlock x:Name="SubN20" Grid.Row="6" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
+        <TextBlock Grid.Row="6" Grid.Column="0" Text="₹ 10" Style="{StaticResource DenLbl}"/>
+        <ctrl:NumericTextBox x:Name="TbN10" Grid.Row="6" Grid.Column="2" Style="{StaticResource DenBox}"/>
+        <TextBlock x:Name="SubN10" Grid.Row="6" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
 
-        <TextBlock Grid.Row="7" Grid.Column="0" Text="₹ 10" Style="{StaticResource DenLbl}"/>
-        <ctrl:NumericTextBox x:Name="TbN10" Grid.Row="7" Grid.Column="2" Style="{StaticResource DenBox}"/>
-        <TextBlock x:Name="SubN10" Grid.Row="7" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
+        <TextBlock Grid.Row="7" Grid.Column="0" Text="Coins (₹)" Style="{StaticResource DenLbl}"/>
+        <ctrl:NumericTextBox x:Name="TbCoins" Grid.Row="7" Grid.Column="2" Style="{StaticResource DenBox}" AllowDecimal="True"/>
+        <TextBlock x:Name="SubCoins" Grid.Row="7" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
 
-        <TextBlock Grid.Row="8" Grid.Column="0" Text="Coins (₹)" Style="{StaticResource DenLbl}"/>
-        <ctrl:NumericTextBox x:Name="TbCoins" Grid.Row="8" Grid.Column="2" Style="{StaticResource DenBox}" AllowDecimal="True"/>
-        <TextBlock x:Name="SubCoins" Grid.Row="8" Grid.Column="3" Text="0" Style="{StaticResource DenSub}"/>
-
-        <Border Grid.Row="9" Grid.ColumnSpan="4" Background="#EAF2FB" CornerRadius="3" Margin="0,8,0,0" Padding="8,6">
+        <Border Grid.Row="8" Grid.ColumnSpan="4" Background="#EAF2FB" CornerRadius="3" Margin="0,8,0,0" Padding="8,6">
             <Grid>
                 <TextBlock Text="Total" FontSize="14" FontWeight="Bold" Foreground="#1C3A5C" VerticalAlignment="Center"/>
                 <TextBlock x:Name="TotalText" Text="₹ 0.00" FontSize="16" FontWeight="Bold"

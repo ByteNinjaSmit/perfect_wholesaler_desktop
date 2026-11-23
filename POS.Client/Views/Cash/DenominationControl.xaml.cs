@@ -48,7 +48,7 @@ public partial class DenominationControl : UserControl
     }
 
     private Controls.NumericTextBox[] AllBoxes() =>
-        new[] { TbN2000, TbN500, TbN200, TbN100, TbN50, TbN20, TbN10, TbCoins };
+        new[] { TbN500, TbN200, TbN100, TbN50, TbN20, TbN10, TbCoins };
 
     // Counts can never be negative (guards pasted values that bypass the key filter).
     private static int I(TextBox tb) => int.TryParse(tb.Text, out var v) ? Math.Max(0, v) : 0;
@@ -56,7 +56,6 @@ public partial class DenominationControl : UserControl
 
     private void Recompute()
     {
-        SubN2000.Text = (2000m * I(TbN2000)).ToString("0");
         SubN500.Text = (500m * I(TbN500)).ToString("0");
         SubN200.Text = (200m * I(TbN200)).ToString("0");
         SubN100.Text = (100m * I(TbN100)).ToString("0");
@@ -69,12 +68,11 @@ public partial class DenominationControl : UserControl
     }
 
     public decimal Total() =>
-        2000m * I(TbN2000) + 500m * I(TbN500) + 200m * I(TbN200) + 100m * I(TbN100)
+        500m * I(TbN500) + 200m * I(TbN200) + 100m * I(TbN100)
         + 50m * I(TbN50) + 20m * I(TbN20) + 10m * I(TbN10) + D(TbCoins);
 
     public DenominationPayload GetPayload() => new()
     {
-        Notes2000 = I(TbN2000),
         Notes500 = I(TbN500),
         Notes200 = I(TbN200),
         Notes100 = I(TbN100),
@@ -87,7 +85,6 @@ public partial class DenominationControl : UserControl
     public void SetValues(Denomination? d)
     {
         if (d == null) return;
-        TbN2000.Text = d.Notes2000.ToString();
         TbN500.Text = d.Notes500.ToString();
         TbN200.Text = d.Notes200.ToString();
         TbN100.Text = d.Notes100.ToString();

@@ -61,7 +61,6 @@ public class AccountStatementResponse
 // Indian denomination breakdown. `coins` = total ₹ value of all coins.
 public class Denomination
 {
-    [JsonPropertyName("notes2000")] public int Notes2000 { get; set; }
     [JsonPropertyName("notes500")] public int Notes500 { get; set; }
     [JsonPropertyName("notes200")] public int Notes200 { get; set; }
     [JsonPropertyName("notes100")] public int Notes100 { get; set; }
@@ -72,7 +71,7 @@ public class Denomination
     [JsonPropertyName("total")] public decimal Total { get; set; }
 
     public decimal ComputeTotal() =>
-        2000m * Notes2000 + 500m * Notes500 + 200m * Notes200 + 100m * Notes100
+        500m * Notes500 + 200m * Notes200 + 100m * Notes100
         + 50m * Notes50 + 20m * Notes20 + 10m * Notes10 + Coins;
 }
 
