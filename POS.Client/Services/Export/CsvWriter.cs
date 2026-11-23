@@ -9,10 +9,31 @@ namespace POS.Client.Services.Export;
 /// </summary>
 public static class CsvWriter
 {
-    public static string Escape(string? value)
+    private const char FormulaGuardPrefix = '\'';
+    private static readonly char[] FormulaTriggers = { '=', '+', '-', '@', '\t', '\r' };
+    private static readonly char[] QuotedChars = { ',', '"', '\n', '\r' };
+
+    /// <summary>
+    /// CSV-injection guard: a text cell starting with = + - @ tab or CR would run as a formula in
+    /// Excel, so it gets a leading single quote. Plain numbers (-12.50, +91) are left alone so
+    /// numeric columns stay numeric.
+    /// </summary>
+    public static string Sanitize(string? value)
     {
         if (string.IsNullOrEmpty(value)) return string.Empty;
-        return value.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0
+        if (value.IndexOfAny(FormulaTriggers, 0, 1) < 0) return value;
+        return IsPlainNumber(value) ? value : FormulaGuardPrefix + value;
+    }
+
+    private static bool IsPlainNumber(string value) =>
+        decimal.TryParse(value, System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.InvariantCulture, out _);
+
+    public static string Escape(string? value)
+    {
+        value = Sanitize(value);
+        if (value.Length == 0) return string.Empty;
+        return value.IndexOfAny(QuotedChars) >= 0
             ? $"\"{value.Replace("\"", "\"\"")}\""
             : value;
     }
