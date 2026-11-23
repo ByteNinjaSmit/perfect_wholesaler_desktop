@@ -197,7 +197,7 @@ public partial class GstReportViewModel : ReportListViewModel
             Period = SelectedPeriod?.Period ?? string.Empty,
             GstinScope = SelectedScopeChoice?.GstinScope ?? "business",
             StoreId = SelectedScopeChoice?.StoreId,
-            Fy = SelectedFinancialYear?.Id,
+            Fy = GstFinancialYearParam.ToApiValue(SelectedFinancialYear),
         };
     }
 
@@ -270,7 +270,7 @@ public partial class GstReportViewModel : ReportListViewModel
     {
         try
         {
-            var fy = SelectedFinancialYear?.Id;
+            var fy = GstFinancialYearParam.ToApiValue(SelectedFinancialYear);
             var periods = await _gstService.GetPeriodsAsync(fy);
             AllPeriods.Clear();
             foreach (var p in periods) AllPeriods.Add(p);
