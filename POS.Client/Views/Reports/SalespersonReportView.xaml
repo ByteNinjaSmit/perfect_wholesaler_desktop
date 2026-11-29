@@ -1,0 +1,142 @@
+<UserControl x:Class="POS.Client.Views.Reports.SalespersonReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:reports="clr-namespace:POS.Client.Views.Reports"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+             Background="{StaticResource SpeedWindowBgBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Title -->
+        <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" Text="Salesperson Report"
+                           FontFamily="{StaticResource AppFont}" FontSize="15" FontWeight="Bold"
+                           Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                           Foreground="#E3F2FD" FontSize="12" FontFamily="{StaticResource AppFont}"
+                           Text="{Binding StatusMessage}"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Filter bar (FY + date range + store; status/type/search hidden) -->
+        <reports:ReportFilterBar Grid.Row="1"/>
+
+        <!-- Summary tiles -->
+        <Border Grid.Row="2" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+            <WrapPanel Orientation="Horizontal">
+                <WrapPanel.Resources>
+                    <Style x:Key="TileBorder" TargetType="Border">
+                        <Setter Property="Width" Value="210"/>
+                        <Setter Property="Margin" Value="0,0,10,0"/>
+                        <Setter Property="Padding" Value="12,8"/>
+                        <Setter Property="CornerRadius" Value="4"/>
+                        <Setter Property="Background" Value="{StaticResource WhiteBrush}"/>
+                        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                    </Style>
+                    <Style x:Key="TileLabel" TargetType="TextBlock">
+                        <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+                        <Setter Property="FontSize" Value="11"/>
+                        <Setter Property="Foreground" Value="#7A8699"/>
+                    </Style>
+                    <Style x:Key="TileValue" TargetType="TextBlock">
+                        <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+                        <Setter Property="FontSize" Value="20"/>
+                        <Setter Property="FontWeight" Value="Bold"/>
+                        <Setter Property="Foreground" Value="#1A2330"/>
+                    </Style>
+                </WrapPanel.Resources>
+
+                <Border Style="{StaticResource TileBorder}" Background="#0D2A4A" BorderBrush="#0D2A4A">
+                    <StackPanel>
+                        <TextBlock Text="Net Sales" Style="{StaticResource TileLabel}" Foreground="#9FB6D1"/>
+                        <TextBlock Style="{StaticResource TileValue}" Foreground="#5FE39A">
+                            <Run Text="₹ "/><Run Text="{Binding Totals.NetSales, StringFormat=N2, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource TileBorder}">
+                    <StackPanel>
+                        <TextBlock Text="Invoices" Style="{StaticResource TileLabel}"/>
+                        <TextBlock Style="{StaticResource TileValue}"
+                                   Text="{Binding Totals.InvoiceCount, StringFormat=N0, Mode=OneWay}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource TileBorder}">
+                    <StackPanel>
+                        <TextBlock Text="Avg Bill" Style="{StaticResource TileLabel}"/>
+                        <TextBlock Style="{StaticResource TileValue}">
+                            <Run Text="₹ "/><Run Text="{Binding OverallAvgBill, StringFormat=N2, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource TileBorder}">
+                    <StackPanel>
+                        <TextBlock Text="Returns" Style="{StaticResource TileLabel}"/>
+                        <TextBlock Style="{StaticResource TileValue}" Foreground="#C0392B">
+                            <Run Text="₹ "/><Run Text="{Binding Totals.Returns, StringFormat=N2, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </Border>
+
+        <!-- Per-salesperson grid -->
+        <DataGrid Grid.Row="3" Margin="10,8,10,4"
+                  Style="{StaticResource POSDataGridStyle}"
+                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                  ItemsSource="{Binding Rows}" IsReadOnly="True">
+            <DataGrid.Resources>
+                <Style x:Key="NumCell" TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                    <Setter Property="Padding" Value="0,0,12,0"/>
+                </Style>
+                <Style x:Key="NumCellBold" TargetType="TextBlock" BasedOn="{StaticResource NumCell}">
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </Style>
+                <Style x:Key="CenterCell" TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                </Style>
+            </DataGrid.Resources>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Salesperson" Binding="{Binding Name, Mode=OneWay}" Width="2*" MinWidth="200"/>
+                <DataGridTextColumn Header="Invoices" Binding="{Binding InvoiceCount, StringFormat=N0, Mode=OneWay}" Width="100"
+                                    ElementStyle="{StaticResource CenterCell}"/>
+                <DataGridTextColumn Header="Qty" Binding="{Binding TotalQty, StringFormat=N0, Mode=OneWay}" Width="100"
+                                    ElementStyle="{StaticResource CenterCell}"/>
+                <DataGridTextColumn Header="Gross" Binding="{Binding GrossSales, StringFormat=N2, Mode=OneWay}" Width="150"
+                                    ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Returns" Binding="{Binding Returns, StringFormat=N2, Mode=OneWay}" Width="140"
+                                    ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Net Sales" Binding="{Binding NetSales, StringFormat=N2, Mode=OneWay}" Width="150"
+                                    ElementStyle="{StaticResource NumCellBold}"/>
+                <DataGridTextColumn Header="Avg Bill" Binding="{Binding AvgBill, StringFormat=N2, Mode=OneWay}" Width="*" MinWidth="120"
+                                    ElementStyle="{StaticResource NumCell}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Footer -->
+        <Border Grid.Row="4" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
+                           FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
+                    <Run Text="Net Sales (selected scope): ₹ "/><Run Text="{Binding ResultTotal, StringFormat=N2, Mode=OneWay}"/>
+                </TextBlock>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                           FontFamily="{StaticResource AppFont}" FontSize="11" Foreground="#7A8699"
+                           Text="Confirmed invoices grouped by salesperson · net of returns"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>
