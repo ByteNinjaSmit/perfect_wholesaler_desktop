@@ -69,6 +69,7 @@ public partial class MainWindow : Window
             ["FranchiseReport"] = AppModules.FranchiseSales,
             ["ProfitReport"]    = AppModules.Sales,
             ["ProductSalesReport"]    = AppModules.Sales,
+            ["SalespersonReport"]     = AppModules.Sales,
             ["ProductPurchaseReport"] = AppModules.Purchases,
             ["TransferReport"]        = AppModules.Transfers,
             ["FranchiseAnalytics"]    = AppModules.FranchiseSales,
@@ -189,6 +190,7 @@ public partial class MainWindow : Window
             "FranchiseReport" => _serviceProvider.GetService(typeof(Reports.FranchiseReportView)),
             "ProfitReport"    => _serviceProvider.GetService(typeof(Reports.ProfitReportView)),
             "ProductSalesReport"    => _serviceProvider.GetService(typeof(Reports.ProductSalesReportView)),
+            "SalespersonReport"     => _serviceProvider.GetService(typeof(Reports.SalespersonReportView)),
             "ProductPurchaseReport" => _serviceProvider.GetService(typeof(Reports.ProductPurchaseReportView)),
             "TransferReport"        => _serviceProvider.GetService(typeof(Reports.TransferReportView)),
             "FranchiseAnalytics"    => _serviceProvider.GetService(typeof(Reports.FranchiseAnalyticsReportView)),
@@ -329,6 +331,10 @@ public partial class MainWindow : Window
                     break;
                 case Key.System when e.SystemKey == Key.F1:
                     _navigationService.NavigateTo("Help");
+                    e.Handled = true;
+                    break;
+                case Key.System when e.SystemKey == Key.C:
+                    _viewModel.OpenCalculatorCommand.Execute(null);
                     e.Handled = true;
                     break;
                 case Key.System when e.SystemKey == Key.H:

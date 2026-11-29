@@ -170,6 +170,7 @@ public partial class App : Application
         services.AddSingleton<IConnectivityService, ConnectivityService>();
         services.AddSingleton<IUpdateService, UpdateService>();
         services.AddTransient<IProductService, ProductService>();
+        services.AddTransient<IPurchaseExcelImportService, POS.Client.Services.Import.PurchaseExcelImportService>();
         services.AddTransient<ICustomerService, CustomerService>();
         services.AddTransient<ISalesService, SalesService>();
         services.AddTransient<IFranchiseSalesService, FranchiseSalesService>();
@@ -179,6 +180,7 @@ public partial class App : Application
         services.AddTransient<IDashboardService, DashboardService>();
         services.AddTransient<IStoreService, StoreService>();
         services.AddTransient<IPartyService, PartyService>();
+        services.AddTransient<IPaymentReminderService, PaymentReminderService>();
         services.AddTransient<ICashBankService, CashBankService>();
         services.AddTransient<ICashSessionService, CashSessionService>();
         services.AddTransient<ICashExchangeService, CashExchangeService>();
@@ -202,6 +204,7 @@ public partial class App : Application
         services.AddTransient<IDeadStockService, DeadStockService>();
         services.AddTransient<IExpenseService, ExpenseService>();
         services.AddTransient<IProfitReportService, ProfitReportService>();
+        services.AddTransient<ISalespersonReportService, SalespersonReportService>();
         services.AddTransient<IReportAnalyticsService, ReportAnalyticsService>();
         services.AddTransient<IInventoryReportService, InventoryReportService>();
         services.AddTransient<IDayBookReportService, DayBookReportService>();
@@ -227,6 +230,7 @@ public partial class App : Application
         services.AddTransient<LoginViewModel>();
         services.AddTransient<SaleReturnViewModel>();
         services.AddTransient<PartyViewModel>();
+        services.AddTransient<PaymentReminderViewModel>();
         services.AddTransient<TransferStockViewModel>();
         services.AddTransient<BusinessSettingsViewModel>();
         services.AddTransient<WarehouseSettingsViewModel>();
@@ -252,6 +256,7 @@ public partial class App : Application
         services.AddTransient<PurchaseReportViewModel>();
         services.AddTransient<FranchiseReportViewModel>();
         services.AddTransient<ProfitReportViewModel>();
+        services.AddTransient<SalespersonReportViewModel>();
         services.AddTransient<ProductSalesReportViewModel>();
         services.AddTransient<ProductPurchaseReportViewModel>();
         services.AddTransient<TransferReportViewModel>();
@@ -262,6 +267,7 @@ public partial class App : Application
         services.AddTransient<HelpViewModel>();
         services.AddTransient<AuditLogViewModel>();
         services.AddTransient<GstReportViewModel>();
+        services.AddTransient<CalculatorViewModel>();
 
         // Views
         services.AddSingleton<MainWindow>();
@@ -275,6 +281,7 @@ public partial class App : Application
         services.AddTransient<ProductView>();
         services.AddTransient<InventoryView>();
         services.AddTransient<PartyView>();
+        services.AddTransient<PaymentReminderWindow>();
         services.AddTransient<TransferStockView>();
         services.AddTransient<BusinessSettingsView>();
         services.AddTransient<WarehouseSettingsView>();
@@ -300,6 +307,7 @@ public partial class App : Application
         services.AddTransient<PurchaseReportView>();
         services.AddTransient<FranchiseReportView>();
         services.AddTransient<ProfitReportView>();
+        services.AddTransient<SalespersonReportView>();
         services.AddTransient<ProductSalesReportView>();
         services.AddTransient<ProductPurchaseReportView>();
         services.AddTransient<TransferReportView>();
@@ -308,6 +316,7 @@ public partial class App : Application
         services.AddTransient<DayBookReportView>();
         services.AddTransient<WhatsAppUsageView>();
         services.AddTransient<HelpWindow>();
+        services.AddTransient<Views.Calculator.CalculatorWindow>();
         services.AddTransient<AuditLogView>();
         services.AddTransient<GstReportView>();
 
