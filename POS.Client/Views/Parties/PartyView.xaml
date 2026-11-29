@@ -419,6 +419,8 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="8"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Grid.Column="0" Text="👥  Party List"
@@ -454,6 +456,11 @@
                             Command="{Binding InitCommand}"/>
 
                     <common:ExportMenuButton Grid.Column="10"/>
+
+                    <Button Grid.Column="12" Content="💬 Payment Reminders" Style="{StaticResource PtyGenBtn}"
+                            Background="#25A244" BorderBrush="#1B7A33"
+                            Click="OnOpenPaymentReminders"
+                            Visibility="{Binding CanSendReminders, Converter={StaticResource BoolToVis}}"/>
                 </Grid>
             </Border>
 

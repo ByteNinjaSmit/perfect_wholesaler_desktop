@@ -374,6 +374,9 @@ public partial class PartyViewModel : BaseViewModel, IExportableList
 
     public bool CanExport => _permissions.CanExport(AppModules.Parties);
 
+    /// <summary>Entry point to WhatsApp payment reminders; same Parties permission the ledger balances use.</summary>
+    public bool CanSendReminders => _permissions.CanRead(AppModules.Parties);
+
     public string ExportTitle => "Parties";
 
     public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<Party>()
