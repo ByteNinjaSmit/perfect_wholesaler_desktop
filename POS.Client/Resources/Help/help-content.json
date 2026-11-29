@@ -35,6 +35,7 @@
     { "id": "global.altPurchase", "section": "global", "key": "D2", "modifiers": "Alt", "display": "Alt+2", "action": "Open Purchase bill", "notes": "", "overrides": [] },
     { "id": "global.altDues", "section": "global", "key": "D3", "modifiers": "Alt", "display": "Alt+3", "action": "Open Dues & Receipts (Sales list)", "notes": "Open a credit bill and use its Settlement tab.", "overrides": [] },
     { "id": "global.altF4", "section": "global", "key": "F4", "modifiers": "Alt", "display": "Alt+F4", "action": "Disabled", "notes": "Alt+F4 is swallowed so the POS is not closed by accident. Use the Close POS button in the top bar.", "overrides": [] },
+    { "id": "global.calculator", "section": "global", "key": "C", "modifiers": "Alt", "display": "Alt+C", "action": "Open the Smart Calculator (general + GST/margin)", "notes": "", "overrides": [] },
 
     { "id": "dashboard.newSale", "section": "dashboard", "key": "N", "modifiers": "", "display": "N", "action": "New Sale", "notes": "Dashboard only.", "overrides": [] },
     { "id": "dashboard.items", "section": "dashboard", "key": "I", "modifiers": "", "display": "I", "action": "Items list", "notes": "Dashboard only.", "overrides": [] },
