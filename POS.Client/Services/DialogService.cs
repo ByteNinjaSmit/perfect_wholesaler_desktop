@@ -56,6 +56,36 @@ public static class DialogService
         });
     }
 
+    /// <summary>Open-file prompt. <paramref name="filter"/> uses the standard "Name|*.ext" form. Returns null if cancelled.</summary>
+    public static string? PickOpenFile(string title, string filter)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher == null) return null;
+
+        return dispatcher.Invoke(() =>
+        {
+            var dlg = new OpenFileDialog { Title = title, Filter = filter, CheckFileExists = true, Multiselect = false };
+            return dlg.ShowDialog() == true ? dlg.FileName : null;
+        });
+    }
+
+    /// <summary>Save-file prompt with overwrite confirmation. Returns null if cancelled.</summary>
+    public static string? PickSaveFile(string title, string filter, string defaultFileName)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher == null) return null;
+
+        return dispatcher.Invoke(() =>
+        {
+            var dlg = new SaveFileDialog
+            {
+                Title = title, Filter = filter, FileName = defaultFileName,
+                AddExtension = true, OverwritePrompt = true,
+            };
+            return dlg.ShowDialog() == true ? dlg.FileName : null;
+        });
+    }
+
     private static void Show(string message, string title, MessageBoxImage icon)
     {
         if (string.IsNullOrWhiteSpace(message)) message = FallbackMessage;

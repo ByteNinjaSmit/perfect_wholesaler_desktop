@@ -1,11 +1,14 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
+using POS.Client.Services.Import;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels;
@@ -17,6 +20,8 @@ public partial class PurchaseViewModel : BaseViewModel
     private readonly IAuthService     _authService;
     private readonly IStoreService    _storeService;
     private readonly INavigationService _navigationService;
+    private readonly IPermissionService _permissions;
+    private readonly IPurchaseExcelImportService _importService;
 
     // ── Purchase routing (replaces Within/Outside State dropdown) ─
     // GST split: "Within State"→SGST, "Outside State"→IGST
@@ -141,8 +146,12 @@ public partial class PurchaseViewModel : BaseViewModel
 
     public PurchaseViewModel(IProductService productService, IPurchaseService purchaseService,
                              IAuthService authService, IStoreService storeService,
-                             INavigationService navigationService)
+                             INavigationService navigationService,
+                             IPermissionService permissions,
+                             IPurchaseExcelImportService importService)
     {
+        _permissions     = permissions;
+        _importService   = importService;
         _productService  = productService;
         _purchaseService = purchaseService;
         _authService     = authService;
@@ -505,16 +514,22 @@ public partial class PurchaseViewModel : BaseViewModel
             return;
         }
 
-        var existing = InvoiceItems.FirstOrDefault(i => i.ProductId == _currentProductId);
-        if (existing != null)
-            UpdateExistingItem(existing, existing.Qty + EntryQty);
-        else
-            InvoiceItems.Add(BuildNewItem());
+        AddCurrentEntryToGrid();
 
         RecalculateTotals();
         ResetEntryFields();
         SetStatus(string.Empty);
         FocusBarcodeRequested?.Invoke();
+    }
+
+    /// <summary>Adds (or merges into the existing line for the same product) the entry row. Caller recalculates totals.</summary>
+    private void AddCurrentEntryToGrid()
+    {
+        var existing = InvoiceItems.FirstOrDefault(i => i.ProductId == _currentProductId);
+        if (existing != null)
+            UpdateExistingItem(existing, existing.Qty + EntryQty);
+        else
+            InvoiceItems.Add(BuildNewItem());
     }
 
     private PurchaseInvoiceItem BuildNewItem()
@@ -923,6 +938,92 @@ public partial class PurchaseViewModel : BaseViewModel
 
     [RelayCommand]
     public void OpenPurchaseReturn() => _navigationService.NavigateTo("PurchaseReturn");
+
+    // ═══════════════════════════════════════════════════════════════
+    // BULK IMPORT FROM EXCEL (parsing/validation lives in IPurchaseExcelImportService)
+    // ═══════════════════════════════════════════════════════════════
+
+    private const string ImportDialogTitle = "Import from Excel";
+
+    /// <summary>Import / template buttons are shown only to users who may create purchases (super admin bypasses).</summary>
+    public bool CanImportFromExcel => _permissions.CanCreate(AppModules.Purchases);
+
+    [RelayCommand]
+    public void DownloadImportTemplate()
+    {
+        if (!CanImportFromExcel) return;
+
+        var path = DialogService.PickSaveFile("Save purchase import template",
+            PurchaseImportColumns.ExcelFilter, PurchaseImportColumns.TemplateFileName);
+        if (path == null) return;
+
+        try
+        {
+            _importService.WriteTemplate(path);
+            DialogService.Info($"Template saved to:\n{path}", ImportDialogTitle);
+        }
+        catch (Exception ex) { DialogService.Error($"Could not save the template: {ex.Message}", ImportDialogTitle); }
+    }
+
+    [RelayCommand]
+    public Task ImportFromExcelAsync() => RunExclusiveAsync(ImportFromExcelCoreAsync);
+
+    private async Task ImportFromExcelCoreAsync()
+    {
+        if (!CanImportFromExcel) return;
+        if (IsViewMode)
+        {
+            DialogService.Warning("This bill is already saved and open in view mode. Click \"Reset Bill\" to start a new entry first.", ImportDialogTitle);
+            return;
+        }
+
+        var path = DialogService.PickOpenFile("Select purchase Excel file", PurchaseImportColumns.ExcelFilter);
+        if (path == null) return;
+
+        SetBusy(true, "Reading Excel file…");
+        try
+        {
+            var result = await _importService.ReadAsync(path);
+
+            foreach (var line in result.Lines)
+            {
+                ApplyImportLineToEntry(line);
+                AddCurrentEntryToGrid();
+            }
+            if (result.Lines.Count > 0)
+            {
+                RecalculateTotals();
+                ResetEntryFields();
+            }
+
+            SetBusy(false, string.Empty);
+            var summary = PurchaseImportSummary.Format(result);
+            if (result.SkippedCount > 0 || result.ImportedCount == 0) DialogService.Warning(summary, ImportDialogTitle);
+            else DialogService.Info(summary, ImportDialogTitle);
+        }
+        catch (InvalidDataException ex) { SetBusy(false, string.Empty); DialogService.Error(ex.Message, ImportDialogTitle); }
+        catch (Exception ex) { SetBusy(false, string.Empty); DialogService.Error($"Import failed: {ex.Message}", ImportDialogTitle); }
+    }
+
+    /// <summary>Loads the product's stored prices into the entry row, then overlays the values given in the sheet.</summary>
+    private void ApplyImportLineToEntry(PurchaseImportLine line)
+    {
+        var row = line.Row;
+        MapProductToEntryRow(line.Product);
+
+        EntryQty     = row.Quantity;
+        EntryFreeQty = row.FreeQuantity ?? 0;
+        if (row.GstPercent.HasValue) EntryGstPercent = row.GstPercent.Value;
+        EntryRate            = row.PurchaseRate;
+        EntryDiscountPercent = row.DiscountPercent ?? 0;
+        if (row.Mrp.HasValue) EntryMrp = row.Mrp.Value;   // same MRP->retail/wholesale recalculation as manual entry
+
+        // Explicit sheet rates win over derived ones, so apply them without triggering the MRP recalculation.
+        _mappingProduct = true;
+        if (row.RetailRate.HasValue)    EntryRetailRate    = row.RetailRate.Value;
+        if (row.WholesaleRate.HasValue) EntryWholesaleRate = row.WholesaleRate.Value;
+        _mappingProduct = false;
+    }
 
     [RelayCommand]
     public void ToggleBillType()

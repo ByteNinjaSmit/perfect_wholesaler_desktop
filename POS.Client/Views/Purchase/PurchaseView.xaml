@@ -223,6 +223,16 @@
 
                 <!-- Right: icon -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <!-- Bulk import (Purchases create permission; super admin bypasses) -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,8,0"
+                                Visibility="{Binding CanImportFromExcel, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                        <Button Style="{StaticResource PurAddNewBtnStyle}" Content="Import from Excel"
+                                Command="{Binding ImportFromExcelCommand}"
+                                ToolTip="Add purchase items from an .xlsx file for review before saving"/>
+                        <Button Style="{StaticResource PurAddNewBtnStyle}" Content="Download Template" Margin="4,0,0,0"
+                                Command="{Binding DownloadImportTemplateCommand}"
+                                ToolTip="Save a sample .xlsx showing the columns the import expects"/>
+                    </StackPanel>
                     <Button Style="{StaticResource PurIconBtnStyle}" Content="⟳" ToolTip="Refresh" Command="{Binding InitCommand}"/>
                     <Button Style="{StaticResource PurIconBtnStyle}" Content="👁" ToolTip="Preview" Margin="4,0,0,0" Command="{Binding TogglePastBillsPanelCommand}"/>
                 </StackPanel>
