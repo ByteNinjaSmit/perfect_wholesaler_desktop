@@ -52,6 +52,8 @@ public partial class MainViewModel : BaseViewModel
     public bool CanInventoryReport       => _permissions.HasModule(AppModules.Inventory);
     // Reorder Alerts — same gate as the Inventory / Stock report (Inventory module READ).
     public bool CanReorderAlerts         => _permissions.HasModule(AppModules.Inventory);
+    // Party Statement — Parties READ (the WhatsApp send button inside the screen additionally needs Parties UPDATE).
+    public bool CanPartyStatement        => _permissions.HasModule(AppModules.Parties);
     // Day Book — same gate as sales; store-scoped users see only their own store (enforced server-side).
     public bool CanDayBook               => _permissions.HasModule(AppModules.Sales);
     // Audit Log / GST Returns — their own RBAC modules (granted to managers in Roles & Permissions).
@@ -61,7 +63,7 @@ public partial class MainViewModel : BaseViewModel
     public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanProfitReport
                                   || CanProductSalesReport || CanSalespersonReport || CanProductPurchaseReport || CanTransferReport
                                   || CanFranchiseAnalytics || CanInventoryReport || CanDayBook
-                                  || CanAuditLog || CanGstReports;
+                                  || CanAuditLog || CanGstReports || CanPartyStatement;
     // Dead Stock — top-level navbar entry (separate damaged/returns bucket).
     public bool CanDeadStock => _permissions.HasModule(AppModules.DeadStock);
     // Expenses — top-level navbar entry (payable accounts / settlements).
@@ -234,6 +236,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanFranchiseAnalytics));
         OnPropertyChanged(nameof(CanInventoryReport));
         OnPropertyChanged(nameof(CanReorderAlerts));
+        OnPropertyChanged(nameof(CanPartyStatement));
         OnPropertyChanged(nameof(CanDayBook));
         OnPropertyChanged(nameof(CanAuditLog));
         OnPropertyChanged(nameof(CanGstReports));
@@ -293,6 +296,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToFranchiseAnalytics() => _navigationService.NavigateTo("FranchiseAnalytics");
     [RelayCommand] public void NavigateToInventoryReport() => _navigationService.NavigateTo("InventoryReport");
     [RelayCommand] public void NavigateToReorderAlerts() => _navigationService.NavigateTo("ReorderAlerts");
+    [RelayCommand] public void NavigateToPartyStatement() => _navigationService.NavigateTo("PartyStatement");
     [RelayCommand] public void NavigateToDayBook() => _navigationService.NavigateTo("DayBook");
     [RelayCommand] public void NavigateToAuditLog() => _navigationService.NavigateTo("AuditLog");
     [RelayCommand] public void NavigateToGstReports() => _navigationService.NavigateTo("GstReports");
