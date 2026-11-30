@@ -132,8 +132,39 @@ public partial class PartyStatementViewModel : BaseViewModel
     // ═══════════════════════════════════════════════════════════
     // INIT + PARTY SEARCH
     // ═══════════════════════════════════════════════════════════
+    /// <summary>
+    /// Deep link from the header quick-search: the next <see cref="InitAsync"/> selects this
+    /// customer (a SaleCustomer id) and loads its statement, even if it is not in the owing list.
+    /// </summary>
+    public void PreselectCustomer(string customerId, string name, string mobile)
+    {
+        if (string.IsNullOrWhiteSpace(customerId)) return;
+        _preselect = new StatementPartyOption
+        {
+            PartyId = customerId, Name = name, Mobile = mobile, Kind = PartyStatementConstants.KindCustomer,
+        };
+    }
+
+    private StatementPartyOption? _preselect;
+
     [RelayCommand]
-    public Task InitAsync() => SearchPartiesAsync();
+    public async Task InitAsync()
+    {
+        await SearchPartiesAsync();
+
+        var pre = _preselect;
+        _preselect = null;
+        if (pre == null) return;
+
+        var match = PartyOptions.FirstOrDefault(o => o.PartyId == pre.PartyId);
+        if (match == null)
+        {
+            PartyOptions.Insert(0, pre);
+            match = pre;
+        }
+        SelectedParty = match;
+        await LoadAsync();
+    }
 
     [RelayCommand]
     public async Task SearchPartiesAsync()

@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:const="clr-namespace:POS.Client.Constants"
+        xmlns:common="clr-namespace:POS.Client.Views.Common"
         mc:Ignorable="d"
         Title="Perfect Wholesaler | Billing Software"
         Icon="/Resources/Icons/app.ico"
@@ -219,6 +220,11 @@
                         </TextBlock>
                     </StackPanel>
                 </Border>
+
+                <!-- Right: global quick-search (products / customers / bills) -->
+                <common:GlobalSearchBox x:Name="GlobalSearch" DockPanel.Dock="Right"
+                                        DataContext="{Binding Search}"
+                                        VerticalAlignment="Center" Margin="6,0"/>
 
                 <!-- Menu items -->
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dashboard"

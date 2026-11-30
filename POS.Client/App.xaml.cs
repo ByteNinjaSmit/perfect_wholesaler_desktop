@@ -217,11 +217,13 @@ public partial class App : Application
         services.AddSingleton<ShortcutRegistry>();
         services.AddTransient<ITabularExportService, TabularExportService>();
         services.AddTransient<IAuditLogService, AuditLogService>();
+        services.AddTransient<IGlobalSearchService, GlobalSearchService>();
         services.AddTransient<IGstReportService, GstReportService>();
         services.AddTransient<IGstReconciliationService, GstReconciliationService>();
         services.AddSingleton<ILabelTemplateStore, LabelTemplateStore>();
 
         // ViewModels
+        services.AddSingleton<GlobalSearchViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<DashboardViewModel>();
         services.AddTransient<SalesViewModel>();

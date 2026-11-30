@@ -21,6 +21,15 @@ public partial class MainViewModel : BaseViewModel
     // Guards against overlapping update flows (startup check racing a manual click).
     private bool _updateFlowOpen;
 
+    /// <summary>Header quick-search box (products / customers / sales / purchases).</summary>
+    public GlobalSearchViewModel Search { get; }
+
+    /// <summary>
+    /// Raised right after a quick-search result's screen was opened, so the shell can hand the
+    /// freshly created screen its pre-filter (product text, bill no, customer).
+    /// </summary>
+    public event EventHandler<GlobalSearchResultItem>? SearchResultOpened;
+
     [ObservableProperty] private string _currentView = "Dashboard";
     [ObservableProperty] private string _firmName = "Perfect Wholesaler";
     [ObservableProperty] private string _currentUser = "Admin";
@@ -127,7 +136,8 @@ public partial class MainViewModel : BaseViewModel
 
     public MainViewModel(INavigationService navigationService, IAuthService authService,
         IPermissionService permissions, IServiceProvider serviceProvider,
-        IConnectivityService connectivity, IUpdateService updateService)
+        IConnectivityService connectivity, IUpdateService updateService,
+        GlobalSearchViewModel globalSearch)
     {
         _navigationService = navigationService;
         _authService = authService;
@@ -135,6 +145,8 @@ public partial class MainViewModel : BaseViewModel
         _serviceProvider = serviceProvider;
         _connectivity = connectivity;
         _updateService = updateService;
+        Search = globalSearch;
+        Search.ResultActivated += (_, item) => OpenSearchResult(item);
         _navigationService.NavigationChanged += (_, view) => CurrentView = view;
 
         // Live network/server indicator.
@@ -331,6 +343,22 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToCashTally() => _navigationService.NavigateTo("CashTally");
     [RelayCommand] public void NavigateToCashExchanges() => _navigationService.NavigateTo("CashExchanges");
     [RelayCommand] public void NavigateToCashAdvances() => _navigationService.NavigateTo("CashAdvances");
+
+    // ── Header quick-search: open the screen that best shows the picked record ───
+    private static string SearchTargetScreen(GlobalSearchKind kind) => kind switch
+    {
+        GlobalSearchKind.Product  => GlobalSearchConstants.ProductsScreen,
+        GlobalSearchKind.Customer => GlobalSearchConstants.CustomerScreen,
+        GlobalSearchKind.Sale     => GlobalSearchConstants.SalesScreen,
+        _                         => GlobalSearchConstants.PurchasesScreen,
+    };
+
+    private void OpenSearchResult(GlobalSearchResultItem item)
+    {
+        // Goes through the shared nav, so the RBAC guard in the shell still applies.
+        _navigationService.NavigateTo(SearchTargetScreen(item.Kind));
+        SearchResultOpened?.Invoke(this, item);
+    }
 
     [RelayCommand]
     public void OpenBarcodePrint()

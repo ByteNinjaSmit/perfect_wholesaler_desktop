@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using POS.Client.Constants;
 using POS.Client.Helpers;
+using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
@@ -112,6 +113,7 @@ public partial class MainWindow : Window
 
         _navigationService.NavigationChanged += OnNavigationChanged;
         NavigateTo("Dashboard");
+        _viewModel.SearchResultOpened += OnSearchResultOpened;
 
         SetupKeyBindings();
 
@@ -131,6 +133,30 @@ public partial class MainWindow : Window
     }
 
     private void OnNavigationChanged(object? sender, string viewName) => NavigateTo(viewName);
+
+    // Header quick-search: the target screen was just created (transient) and has not run its
+    // Loaded/Init yet, so a pre-filter set here is honoured by its first load. If navigation was
+    // denied (RBAC) the old screen is still shown and none of the VM checks below match.
+    private void OnSearchResultOpened(object? sender, GlobalSearchResultItem item)
+    {
+        if (MainContent.Content is not FrameworkElement { DataContext: { } vm }) return;
+
+        switch (item.Kind)
+        {
+            case Constants.GlobalSearchKind.Product when vm is ProductViewModel products:
+                products.SearchQuery = item.LookupText;
+                break;
+            case Constants.GlobalSearchKind.Customer when vm is ViewModels.Reports.PartyStatementViewModel statement:
+                statement.PreselectCustomer(item.Id, item.Title, item.Mobile);
+                break;
+            case Constants.GlobalSearchKind.Sale when vm is ViewModels.Reports.SalesReportViewModel sales:
+                sales.SearchText = item.LookupText;
+                break;
+            case Constants.GlobalSearchKind.Purchase when vm is ViewModels.Reports.PurchaseReportViewModel purchases:
+                purchases.SearchText = item.LookupText;
+                break;
+        }
+    }
 
     // Settings screens are super-admin only, regardless of module permissions.
     private static readonly HashSet<string> SuperAdminOnlyViews =
@@ -256,7 +282,8 @@ public partial class MainWindow : Window
     {
         PreviewKeyDown += (_, e) =>
         {
-            bool onDashboard = MainContent.Content is DashboardView;
+            // Letter shortcuts must never fire while typing (e.g. into the header search box).
+            bool onDashboard = MainContent.Content is DashboardView && !IsTextInputFocused();
 
             long nowMs = Environment.TickCount64;
             bool typedFast = nowMs - _lastKeyMs <= ScanBurstDetector.MaxInterKeyMs;
@@ -299,6 +326,10 @@ public partial class MainWindow : Window
                         _navigationService.NavigateTo("Sales");
                         e.Handled = true;
                     }
+                    break;
+                case Key.K when Keyboard.Modifiers == ModifierKeys.Control:
+                    GlobalSearch.FocusSearch();
+                    e.Handled = true;
                     break;
                 case Key.F9:
                     _navigationService.NavigateTo("Inventory");
