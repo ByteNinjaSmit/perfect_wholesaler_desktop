@@ -184,12 +184,11 @@ public partial class SaleReturnView : UserControl
         }
     }
 
-    private void ExchangeSearchBox_KeyDown(object sender, KeyEventArgs e)
+    private async void ExchangeSearchBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter && e.Key != Key.Return) return;
         e.Handled = true;
-        if (_viewModel.IsExchangeDropdownOpen && _viewModel.ExchangeSearchResults.Count > 0)
-            _viewModel.AddExchangeProductCommand.Execute(_viewModel.ExchangeSearchResults[0]);
+        await _viewModel.ScanExchangeCommand.ExecuteAsync(null);
     }
 
     private void ExchangeResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -19,7 +19,8 @@ public interface IInventoryService
         string? search = null,
         string? stockFilter = null,
         int page = 1,
-        int limit = 30);
+        int limit = 30,
+        CancellationToken ct = default);
 
     // Valuation totals over the whole stock at the resolved location (all pages),
     // honouring the current search / stock-status filters.

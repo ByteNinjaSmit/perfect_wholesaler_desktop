@@ -77,11 +77,10 @@ public partial class ProductQtyLinesControl : UserControl
             }
 
             // Exact barcode hit (scanner) or a single match → add straight away.
-            var exact = results.FirstOrDefault(p =>
-                string.Equals(p.Barcode, query, StringComparison.OrdinalIgnoreCase));
-            if (exact != null || results.Count == 1)
+            var pick = POS.Client.Helpers.ProductScanResolver.PickExactOrSingle(results, query, p => p.Barcode);
+            if (pick != null)
             {
-                AddProduct(exact ?? results[0]);
+                AddProduct(pick);
                 return;
             }
 

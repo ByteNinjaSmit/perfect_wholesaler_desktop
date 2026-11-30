@@ -35,7 +35,8 @@ public class InventoryService : IInventoryService
         string? search = null,
         string? stockFilter = null,
         int page = 1,
-        int limit = 30)
+        int limit = 30,
+        CancellationToken ct = default)
     {
         var query = new List<string>
         {
@@ -55,7 +56,7 @@ public class InventoryService : IInventoryService
             query.Add($"stockFilter={stockFilter}");
 
         var url = $"inventory?{string.Join("&", query)}";
-        var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<InventoryItem>>(url);
+        var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<InventoryItem>>(url, ct);
 
         return new PagedResponse<InventoryItem>
         {

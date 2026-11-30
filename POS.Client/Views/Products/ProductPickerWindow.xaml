@@ -22,6 +22,7 @@
             <TextBox x:Name="TxtSearch" Height="32" Padding="6,0"
                      VerticalContentAlignment="Center" FontSize="13"
                      TextChanged="TxtSearch_TextChanged"
+                     KeyDown="TxtSearch_KeyDown"
                      ToolTip="Search by product name or barcode"/>
         </Border>
 
@@ -35,7 +36,8 @@
                   Background="White" RowBackground="White" AlternatingRowBackground="#F4F9FF"
                   BorderBrush="#D0D0D0" BorderThickness="1"
                   FontSize="13" FontFamily="Segoe UI"
-                  MouseDoubleClick="GridProducts_MouseDoubleClick">
+                  MouseDoubleClick="GridProducts_MouseDoubleClick"
+                  KeyDown="GridProducts_KeyDown">
             <DataGrid.ColumnHeaderStyle>
                 <Style TargetType="DataGridColumnHeader">
                     <Setter Property="Background" Value="#D5E8F5"/>

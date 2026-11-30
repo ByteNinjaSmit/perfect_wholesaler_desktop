@@ -70,7 +70,9 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     private decimal _currentMrp          = 0;
     private decimal _currentRetailRate   = 0;   // product retail → becomes store's customer rate
     private decimal _currentWholesaleRate = 0;
-    private bool    _isLiveSearching;
+    private readonly DispatcherTimer _searchDebounce;
+    private CancellationTokenSource?  _searchCts;
+    private const int SearchDebounceMs = 180;
 
     // Currently selected warehouse batch (null = server FIFO)
     private string?  _currentBatchId      = null;
@@ -139,6 +141,15 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clockTimer.Tick += (_, _) => BillDate = DateTime.Now;
         clockTimer.Start();
+
+        // One search per typing/scan burst: fires 180 ms after the last keystroke.
+        _searchDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(SearchDebounceMs) };
+        _searchDebounce.Tick += (_, _) =>
+        {
+            _searchDebounce.Stop();
+            var q = ProductSearch?.Trim() ?? string.Empty;
+            if (q.Length >= 2) _ = LiveSearchAsync(q);
+        };
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -275,39 +286,63 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     // PRODUCT SEARCH (warehouse stock)
     // ═══════════════════════════════════════════════════════════════
 
+    // Enter / Search button. Exact barcode first (the scanner path), then a single hit; several
+    // non-exact hits stay in the dropdown. Barcode mode keeps the keyboard flow (Enter on an open
+    // dropdown takes the top row); Full Search mode never auto-picks one of several.
     [RelayCommand]
     public async Task SearchProductAsync()
     {
         var query = ProductSearch?.Trim();
         if (string.IsNullOrEmpty(query)) return;
 
-        if (IsSearchDropdownOpen && ProductSearchResults.Count > 0)
-        {
-            SelectSearchResult(ProductSearchResults[0]);
-            return;
-        }
+        _searchDebounce.Stop();
+        _searchCts?.Cancel();   // drop any in-flight live search; Enter is authoritative
+
+        // 1. Exact barcode already in the live dropdown → add, no round-trip.
+        var picked = ProductScanResolver.FindExact(ProductSearchResults, query, i => i.Barcode);
 
         SetBusy(true, "Searching…");
         try
         {
-            var result = await _inventoryService.GetInventoryAsync(warehouse: true, search: query, page: 1, limit: 10);
-            if (result.Items.Count > 1)
+            // 2. Exact barcode via the dedicated endpoint (true exact match, not ranked search).
+            picked ??= await ProductScanResolver.FindWarehouseItemByBarcodeAsync(
+                _productService, _inventoryService, query);
+
+            // 3. Otherwise a single hit adds; several hits show the dropdown.
+            if (picked == null)
             {
-                ProductSearchResults.Clear();
-                foreach (var r in result.Items) ProductSearchResults.Add(r);
-                IsSearchDropdownOpen = true;
-                return;
+                var dropdownWasOpen = IsSearchDropdownOpen && ProductSearchResults.Count > 0;
+                var hits = dropdownWasOpen
+                    ? ProductSearchResults.ToList()
+                    : (await _inventoryService.GetInventoryAsync(
+                          warehouse: true, search: query, page: 1, limit: ProductScanResolver.ScanSearchLimit)).Items;
+
+                picked = ProductScanResolver.PickExactOrSingle(hits, query, i => i.Barcode);
+
+                if (picked == null && hits.Count > 1)
+                {
+                    if (!dropdownWasOpen)
+                    {
+                        ProductSearchResults.Clear();
+                        foreach (var r in hits) ProductSearchResults.Add(r);
+                        IsSearchDropdownOpen = true;
+                    }
+                    else if (IsFullSearch) SetStatus($"{hits.Count} matches — click the product to add.");
+                    else picked = hits[0];   // barcode mode: Enter on an open dropdown takes the top row
+                    if (picked == null) return;
+                }
             }
 
-            var lookup = result.Items.FirstOrDefault();
-            if (lookup?.Product == null)
+            if (picked?.Product == null)
             {
                 SetStatus("Product not found in warehouse inventory.");
                 ProductNotFound?.Invoke("Product not found");
                 return;
             }
 
-            MapLookupToEntryRow(lookup);
+            ProductSearchResults.Clear();
+            IsSearchDropdownOpen = false;
+            MapLookupToEntryRow(picked);
             RequestBatchSelect();
         }
         catch (Exception ex)
@@ -357,15 +392,19 @@ public partial class FranchiseSalesViewModel : BaseViewModel
 
     partial void OnProductSearchChanged(string value)
     {
-        if (value.Length < 2)
+        _searchDebounce.Stop();
+        if ((value?.Trim().Length ?? 0) < 2)
         {
+            _searchCts?.Cancel();
             ProductSearchResults.Clear();
             IsSearchDropdownOpen = false;
             return;
         }
-        _ = LiveSearchAsync(value);
+        // Restart the debounce — only the final keystroke in a burst hits the API.
+        _searchDebounce.Start();
     }
 
+    // Full Search toggles Enter behaviour (see SearchProductAsync); reset any open results.
     partial void OnIsFullSearchChanged(bool value)
     {
         ProductSearchResults.Clear();
@@ -374,11 +413,16 @@ public partial class FranchiseSalesViewModel : BaseViewModel
 
     private async Task LiveSearchAsync(string query)
     {
-        if (_isLiveSearching) return;
-        _isLiveSearching = true;
+        // Cancel any in-flight search — its result is already stale.
+        _searchCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+
         try
         {
-            var result = await _inventoryService.GetInventoryAsync(warehouse: true, search: query, page: 1, limit: 10);
+            var result = await _inventoryService.GetInventoryAsync(
+                warehouse: true, search: query, page: 1, limit: ProductScanResolver.ScanSearchLimit, ct: cts.Token);
+            if (cts.IsCancellationRequested) return;
             if (ProductSearch?.Trim() == query.Trim())
             {
                 ProductSearchResults.Clear();
@@ -386,8 +430,8 @@ public partial class FranchiseSalesViewModel : BaseViewModel
                 IsSearchDropdownOpen = ProductSearchResults.Count > 0;
             }
         }
+        catch (OperationCanceledException) { /* superseded by a newer keystroke */ }
         catch { }
-        finally { _isLiveSearching = false; }
     }
 
     [RelayCommand]

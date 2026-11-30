@@ -4,6 +4,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
@@ -19,6 +20,7 @@ public partial class TransferStockViewModel : BaseViewModel, IExportableList
 {
     private readonly ITransferService _transferService;
     private readonly IInventoryService _inventoryService;
+    private readonly IProductService _productService;
     private readonly IStoreService _storeService;
     private readonly IPermissionService _permissions;
     private readonly ITabularExportService _exporter;
@@ -73,12 +75,14 @@ public partial class TransferStockViewModel : BaseViewModel, IExportableList
     public TransferStockViewModel(
         ITransferService transferService,
         IInventoryService inventoryService,
+        IProductService productService,
         IStoreService storeService,
         IPermissionService permissions,
         ITabularExportService exporter)
     {
         _transferService = transferService;
         _inventoryService = inventoryService;
+        _productService = productService;
         _storeService = storeService;
         _permissions = permissions;
         _exporter = exporter;
@@ -169,6 +173,60 @@ public partial class TransferStockViewModel : BaseViewModel, IExportableList
                 SearchResults.Add(item);
 
             IsSearchEmpty = SearchResults.Count == 0;
+        }
+        catch (Exception ex)
+        {
+            if (token == _searchToken) SetError($"Search failed: {ex.Message}");
+        }
+    }
+
+    // Enter / scan: an exact barcode (or a single match) is added to the cart straight away;
+    // several non-exact matches just stay listed so the operator picks one. Live typing never
+    // auto-adds - only this command does.
+    [RelayCommand]
+    public async Task ScanOrSearchAsync()
+    {
+        var query = ProductSearch?.Trim();
+        if (string.IsNullOrEmpty(query))
+        {
+            await SearchProductsAsync();
+            return;
+        }
+
+        _searchDebounce.Stop();
+        var token = ++_searchToken;   // supersedes any pending live search
+        ClearError();
+        try
+        {
+            var picked = ProductScanResolver.FindExact(SearchResults, query, i => i.Barcode)
+                ?? await ProductScanResolver.FindWarehouseItemByBarcodeAsync(_productService, _inventoryService, query);
+
+            IReadOnlyList<InventoryItem>? hits = null;
+            if (picked == null)
+            {
+                var result = await _inventoryService.GetInventoryAsync(
+                    warehouse: true, search: query, page: 1, limit: ProductSearchLimit);
+                if (token != _searchToken) return;
+                hits = result.Items;
+                picked = ProductScanResolver.PickExactOrSingle(hits, query, i => i.Barcode);
+            }
+            if (token != _searchToken) return;
+
+            if (hits != null)
+            {
+                SearchResults.Clear();
+                foreach (var item in hits) SearchResults.Add(item);
+                IsSearchEmpty = SearchResults.Count == 0;
+            }
+
+            if (picked == null)
+            {
+                if (hits is { Count: 0 }) SetError($"No warehouse product found for \"{query}\".");
+                return;
+            }
+
+            AddToCart(picked);
+            ProductSearch = string.Empty;   // ready for the next scan (live search reloads the full list)
         }
         catch (Exception ex)
         {

@@ -108,12 +108,22 @@ public class ProductService : IProductService
         };
     }
 
-    // ── Barcode lookup (no dedicated endpoint — search + client filter) ─
+    // ── Barcode lookup (dedicated exact-match endpoint) ────────────────
 
+    /// <summary>
+    /// Exact, business-scoped barcode match via GET /products/barcode/:barcode.
+    /// Server replies data = { product, pricing } on a hit and data = null (HTTP 200) on a miss.
+    /// </summary>
     public async Task<Product?> GetByBarcodeAsync(string barcode)
     {
-        var results = await SearchAsync(barcode);
-        return results.FirstOrDefault(p => p.Barcode == barcode);
+        var code = barcode?.Trim();
+        if (string.IsNullOrEmpty(code)) return null;
+
+        var resp = await _http.GetFromJsonAsync<ApiResponse<BackendProductWithPricing>>(
+            $"products/barcode/{Uri.EscapeDataString(code)}");
+        return resp?.Data?.Product is { Id.Length: > 0 }
+            ? ProductMapper.ToProduct(resp.Data)
+            : null;
     }
 
     // ── Store-scoped inventory lookups (used by Sales / Purchase) ──────

@@ -582,45 +582,139 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         try
         {
             await Task.Delay(90, ct);
-            var storeId = ScopedStoreId;
-
-            if (!string.IsNullOrEmpty(storeId))
-            {
-                // Retail exchange — pull products + live qty from the SAME store only.
-                var lookups = await _productService.SearchInStoreAsync(storeId, query, 15, ct);
-                if (ct.IsCancellationRequested) return;
-                ExchangeSearchResults.Clear();
-                _storeAvail.Clear();
-                foreach (var l in lookups)
-                {
-                    if (l.Product == null || string.IsNullOrEmpty(l.Product.Id)) continue;
-                    _storeAvail[l.Product.Id] = l.AvailableQty;
-                    ExchangeSearchResults.Add(new Product
-                    {
-                        Id            = l.Product.Id,
-                        Name          = l.Product.Name,
-                        Unit          = l.Product.Unit,
-                        GstPercent    = l.Product.GstPercent,
-                        Stock         = (int)Math.Floor(l.AvailableQty),
-                        Mrp           = l.Pricing?.Mrp ?? 0,
-                        RetailRate    = l.Pricing?.RetailRate ?? 0,
-                        WholesaleRate = l.Pricing?.WholesaleRate ?? 0,
-                    });
-                }
-                IsExchangeDropdownOpen = ExchangeSearchResults.Count > 0;
-                return;
-            }
-
-            // Warehouse scope — global product search.
-            var results = await _productService.SearchAsync(query);
+            var candidates = await FetchExchangeCandidatesAsync(query, ct);
             if (ct.IsCancellationRequested) return;
-            ExchangeSearchResults.Clear();
-            _storeAvail.Clear();
-            foreach (var r in results) ExchangeSearchResults.Add(r);
-            IsExchangeDropdownOpen = ExchangeSearchResults.Count > 0;
+            ShowExchangeCandidates(candidates);
         }
         catch (OperationCanceledException) { }
         catch { }
+    }
+
+    // Search products for the exchange grid: store scope → that store's stock only (with live qty),
+    // warehouse scope → global product search. Returns the rows plus their store availability.
+    private async Task<ExchangeCandidates> FetchExchangeCandidatesAsync(string query, CancellationToken ct)
+    {
+        var storeId = ScopedStoreId;
+        if (!string.IsNullOrEmpty(storeId))
+        {
+            var lookups = await _productService.SearchInStoreAsync(storeId, query, 15, ct);
+            var rows = new List<Product>();
+            var avail = new Dictionary<string, decimal>();
+            foreach (var l in lookups) AppendStoreLookup(l, rows, avail);
+            return new ExchangeCandidates(rows, avail);
+        }
+
+        var results = await _productService.SearchAsync(query);
+        return new ExchangeCandidates(results, new Dictionary<string, decimal>());
+    }
+
+    // Exact barcode lookup for the exchange grid: store-scoped inventory endpoint in store scope
+    // (keeps live qty), the business-wide exact endpoint in warehouse scope.
+    private async Task<ExchangeCandidates?> FetchExactExchangeAsync(string query)
+    {
+        var storeId = ScopedStoreId;
+        if (!string.IsNullOrEmpty(storeId))
+        {
+            StoreProductLookup? lookup;
+            try { lookup = await _productService.GetFromStoreByBarcodeAsync(storeId, query); }
+            catch (System.Net.Http.HttpRequestException) { return null; }   // not stocked in this store → fall back to search
+            if (lookup == null) return null;
+            var rows = new List<Product>();
+            var avail = new Dictionary<string, decimal>();
+            AppendStoreLookup(lookup, rows, avail);
+            return rows.Count == 0 ? null : new ExchangeCandidates(rows, avail);
+        }
+
+        var product = await _productService.GetByBarcodeAsync(query);
+        return product == null ? null : new ExchangeCandidates(new List<Product> { product }, new Dictionary<string, decimal>());
+    }
+
+    // Maps a store inventory row to an exchange Product (Barcode included so a re-scan matches).
+    private static void AppendStoreLookup(StoreProductLookup l, List<Product> rows, Dictionary<string, decimal> avail)
+    {
+        if (l.Product == null || string.IsNullOrEmpty(l.Product.Id)) return;
+        avail[l.Product.Id] = l.AvailableQty;
+        rows.Add(new Product
+        {
+            Id            = l.Product.Id,
+            Name          = l.Product.Name,
+            Barcode       = l.Product.Barcode,
+            Unit          = l.Product.Unit,
+            GstPercent    = l.Product.GstPercent,
+            Stock         = (int)Math.Floor(l.AvailableQty),
+            Mrp           = l.Pricing?.Mrp ?? 0,
+            RetailRate    = l.Pricing?.RetailRate ?? 0,
+            WholesaleRate = l.Pricing?.WholesaleRate ?? 0,
+        });
+    }
+
+    private void ShowExchangeCandidates(ExchangeCandidates candidates)
+    {
+        ExchangeSearchResults.Clear();
+        _storeAvail.Clear();
+        foreach (var kv in candidates.Availability) _storeAvail[kv.Key] = kv.Value;
+        foreach (var r in candidates.Products) ExchangeSearchResults.Add(r);
+        IsExchangeDropdownOpen = ExchangeSearchResults.Count > 0;
+    }
+
+    private sealed record ExchangeCandidates(List<Product> Products, Dictionary<string, decimal> Availability);
+
+    /// <summary>
+    /// Enter / scan in the exchange box: an exact barcode (or a single match) is added on the FIRST
+    /// Enter; several non-exact matches open the dropdown, and Enter on an open dropdown takes the
+    /// exact hit if listed, else the top row.
+    /// </summary>
+    [RelayCommand]
+    public async Task ScanExchangeAsync()
+    {
+        var query = ExchangeSearch?.Trim();
+        if (string.IsNullOrEmpty(query)) return;
+
+        _exchangeSearchCts?.Cancel();   // Enter supersedes the pending live search
+        var cts = new CancellationTokenSource();
+        _exchangeSearchCts = cts;
+
+        try
+        {
+            var wasOpen = IsExchangeDropdownOpen && ExchangeSearchResults.Count > 0;
+            var pick = ProductScanResolver.FindExact(ExchangeSearchResults, query, p => p.Barcode);
+
+            if (pick == null)
+            {
+                var exact = await FetchExactExchangeAsync(query);
+                if (cts.IsCancellationRequested) return;
+                if (exact != null)
+                {
+                    ShowExchangeCandidates(exact);
+                    pick = exact.Products[0];
+                }
+            }
+
+            if (pick == null)
+            {
+                var candidates = wasOpen
+                    ? new ExchangeCandidates(ExchangeSearchResults.ToList(), new Dictionary<string, decimal>(_storeAvail))
+                    : await FetchExchangeCandidatesAsync(query, cts.Token);
+                if (cts.IsCancellationRequested) return;
+
+                pick = ProductScanResolver.PickExactOrSingle(candidates.Products, query, p => p.Barcode);
+                if (pick == null && candidates.Products.Count > 1)
+                {
+                    if (!wasOpen) { ShowExchangeCandidates(candidates); return; }
+                    pick = candidates.Products[0];
+                }
+                if (pick == null)
+                {
+                    SetError($"No product found for \"{query}\".");
+                    return;
+                }
+                if (!wasOpen) ShowExchangeCandidates(candidates);
+            }
+
+            AddExchangeProduct(pick);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { SetError(ex.Message); }
     }
 
     [RelayCommand]

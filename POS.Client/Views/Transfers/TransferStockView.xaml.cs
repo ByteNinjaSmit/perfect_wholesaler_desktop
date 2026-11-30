@@ -37,7 +37,7 @@ public partial class TransferStockView : UserControl
 
         if (e.Key == Key.Enter && ProductSearchBox.IsKeyboardFocusWithin)
         {
-            _viewModel.SearchProductsCommand.Execute(null);
+            _viewModel.ScanOrSearchCommand.Execute(null);
             e.Handled = true;
         }
     }
