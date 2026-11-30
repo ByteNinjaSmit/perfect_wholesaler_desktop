@@ -130,6 +130,82 @@
             </Setter>
         </Style>
 
+        <!-- KPI tile button: flat card; hand cursor + hover only when the tile is clickable. -->
+        <Style x:Key="KpiTileButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource WhiteBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Arrow"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="4"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsClickable}" Value="True">
+                    <Setter Property="Cursor" Value="Hand"/>
+                    <Setter Property="Focusable" Value="True"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsClickable}" Value="True"/>
+                        <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="#ECF4FF"/>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- One KPI tile: muted label, bold figure, sub-line, optional coloured delta. -->
+        <DataTemplate x:Key="KpiTileTemplate">
+            <Button Style="{StaticResource KpiTileButton}"
+                    Command="{Binding DataContext.OpenKpiTargetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding NavigationKey}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Label, Mode=OneWay}" FontFamily="{StaticResource AppFont}"
+                               FontSize="11" Foreground="#7A8699" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Value, Mode=OneWay}" FontFamily="{StaticResource AppFont}"
+                               FontSize="16" FontWeight="Bold" Foreground="#0D5FB0" Margin="0,3,0,0"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding SubText, Mode=OneWay}" FontFamily="{StaticResource AppFont}"
+                               FontSize="11" Foreground="#7A8699" Margin="0,2,0,0"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding DeltaText, Mode=OneWay}" FontFamily="{StaticResource AppFont}"
+                               FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="#7A8699"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding DeltaKind}" Value="Up">
+                                        <Setter Property="Foreground" Value="#2E7D32"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding DeltaKind}" Value="Down">
+                                        <Setter Property="Foreground" Value="#C62828"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding DeltaText}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
     </UserControl.Resources>
 
     <Grid>
@@ -337,17 +413,70 @@
                     BorderThickness="1,1,1,1">
                 <Grid>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="2*"/>
                         <RowDefinition Height="3*"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Branding / Logo -->
-                    <Grid Grid.Row="0">
-                        <Button Style="{StaticResource RefreshBtn}"
+                    <!-- KPI row (GET /dashboard/kpis): five tiles in an even grid -->
+                    <ItemsControl Grid.Row="0" ItemsSource="{Binding KpiTiles}"
+                                  ItemTemplate="{StaticResource KpiTileTemplate}"
+                                  Margin="8,8,2,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <!-- Branding / Logo + Top Debtors card -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.ColumnSpan="2" Style="{StaticResource RefreshBtn}"
                                 Content="↻"
                                 HorizontalAlignment="Right" VerticalAlignment="Top"
                                 Margin="0,6,8,0"
                                 Command="{Binding LoadCommand}"/>
+
+                        <Border Grid.Column="1" Width="210" Margin="4,34,8,8" Padding="10,7"
+                                VerticalAlignment="Top" CornerRadius="4"
+                                Background="{StaticResource WhiteBrush}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="TOP DEBTORS" FontFamily="{StaticResource AppFont}"
+                                           FontSize="11" FontWeight="Bold" Foreground="#5B6B80" Margin="0,0,0,4"/>
+                                <ItemsControl ItemsSource="{Binding TopDebtors}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,2">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Balance, Mode=OneWay}"
+                                                           FontFamily="{StaticResource AppFont}" FontSize="12"
+                                                           FontWeight="SemiBold" Foreground="#C62828"
+                                                           Margin="8,0,0,0"/>
+                                                <TextBlock Text="{Binding Name, Mode=OneWay}"
+                                                           FontFamily="{StaticResource AppFont}" FontSize="12"
+                                                           Foreground="#1A2330" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="No dues" FontFamily="{StaticResource AppFont}"
+                                           FontSize="12" Foreground="#7A8699" Margin="0,2">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasTopDebtors}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
                                     Margin="20,0">
                             <Image Source="/Resources/Images/perfectwholesalerlogo.png"
@@ -364,7 +493,7 @@
                     </Grid>
 
                     <!-- Stock grid -->
-                    <Grid Grid.Row="1">
+                    <Grid Grid.Row="2">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="38"/>
                             <RowDefinition Height="*"/>

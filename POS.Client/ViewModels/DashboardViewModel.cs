@@ -17,6 +17,15 @@ public partial class DashboardViewModel : BaseViewModel
     private readonly INavigationService _navigationService;
     private readonly IProductService _productService;
     private readonly IExportService _exportService;
+    private readonly IDashboardKpiService _kpiService;
+
+    // KPI row constants.
+    private const string CurrencyPrefix = "₹ ";
+    private const string MoneyFormat = "N2";
+    private const string NoDeltaText = "—";
+    private const int MaxTopDebtors = 5;
+    private const string ReorderAlertsNavKey = "ReorderAlerts";
+    private int _kpiRequestId;
 
     // ── Tile / quick-action access (bound to button Visibility) ─────────────────
     // Document-raising quick actions are gated on CREATE, so a store-scoped role
@@ -54,6 +63,11 @@ public partial class DashboardViewModel : BaseViewModel
     public ObservableCollection<StockItem> StockItems { get; } = new();
     public ObservableCollection<RecentSale> RecentSales { get; } = new();
 
+    // KPI row (GET /dashboard/kpis) + Top Debtors card.
+    public ObservableCollection<DashboardKpiTile> KpiTiles { get; } = new();
+    public ObservableCollection<DashboardDebtorRow> TopDebtors { get; } = new();
+    public bool HasTopDebtors => TopDebtors.Count > 0;
+
     public DashboardViewModel(
         IDashboardService dashboardService,
         IInventoryService inventoryService,
@@ -62,7 +76,8 @@ public partial class DashboardViewModel : BaseViewModel
         IPermissionService permissions,
         INavigationService navigationService,
         IProductService productService,
-        IExportService exportService)
+        IExportService exportService,
+        IDashboardKpiService kpiService)
     {
         _dashboardService = dashboardService;
         _inventoryService = inventoryService;
@@ -72,7 +87,9 @@ public partial class DashboardViewModel : BaseViewModel
         _navigationService = navigationService;
         _productService = productService;
         _exportService = exportService;
+        _kpiService = kpiService;
 
+        ApplyKpis(null);
         StartClock();
     }
 
@@ -100,7 +117,11 @@ public partial class DashboardViewModel : BaseViewModel
     // Reload the inventory grid whenever the super admin switches store.
     partial void OnSelectedStoreChanged(Store? value)
     {
-        if (value != null) _ = LoadStockRowsAsync();
+        if (value != null)
+        {
+            _ = LoadStockRowsAsync();
+            _ = LoadKpisAsync();
+        }
     }
 
     [RelayCommand]
@@ -129,6 +150,7 @@ public partial class DashboardViewModel : BaseViewModel
             foreach (var sale in stats.RecentSales) RecentSales.Add(sale);
 
             await LoadStockRowsAsync();
+            await LoadKpisAsync();
         }
         catch (Exception ex)
         {
@@ -193,6 +215,94 @@ public partial class DashboardViewModel : BaseViewModel
             if (!_authService.IsAuthenticated) return;
             SetError($"Failed to load stock: {ex.Message}");
         }
+    }
+
+    // Loads the KPI row. Independent of the rest of the dashboard: a failure leaves
+    // the tiles at zero without an error banner. A newer request supersedes an older
+    // one so a quick store switch can't be overwritten by a slow earlier response.
+    private async Task LoadKpisAsync()
+    {
+        if (!_authService.IsAuthenticated) return;
+        int requestId = ++_kpiRequestId;
+        try
+        {
+            string? storeId = StoreComboEnabled ? SelectedStore?.Id : null;
+            var kpis = await _kpiService.GetKpisAsync(storeId);
+            if (requestId == _kpiRequestId) ApplyKpis(kpis);
+        }
+        catch
+        {
+            if (requestId == _kpiRequestId) ApplyKpis(null);
+        }
+    }
+
+    private void ApplyKpis(DashboardKpis? k)
+    {
+        k ??= new DashboardKpis();
+
+        var sales = k.Sales;
+        var (deltaText, deltaKind) = BuildSalesDelta(sales);
+
+        KpiTiles.Clear();
+        KpiTiles.Add(new DashboardKpiTile
+        {
+            Label = "Today's Sales",
+            Value = Money(sales.Today.Amount),
+            SubText = $"{sales.Today.Count} bills",
+            DeltaText = deltaText,
+            DeltaKind = deltaKind,
+        });
+        KpiTiles.Add(new DashboardKpiTile
+        {
+            Label = "Collections Today",
+            Value = Money(k.CollectionsToday),
+            SubText = "Received today",
+        });
+        KpiTiles.Add(new DashboardKpiTile
+        {
+            Label = "Purchases Today",
+            Value = Money(k.PurchasesToday.Amount),
+            SubText = $"{k.PurchasesToday.Count} bills",
+        });
+        KpiTiles.Add(new DashboardKpiTile
+        {
+            Label = "Dead Stock Value",
+            Value = Money(k.DeadStockValue),
+            SubText = "Stock not moving",
+        });
+        KpiTiles.Add(new DashboardKpiTile
+        {
+            Label = "Low Stock Items",
+            Value = k.LowStockCount.ToString("N0"),
+            SubText = "Below reorder level",
+            NavigationKey = CanInventory ? ReorderAlertsNavKey : null,
+        });
+
+        TopDebtors.Clear();
+        foreach (var d in k.TopDebtors.Take(MaxTopDebtors))
+            TopDebtors.Add(new DashboardDebtorRow { Name = d.Name, Balance = Money(d.Balance) });
+        OnPropertyChanged(nameof(HasTopDebtors));
+    }
+
+    private static string Money(decimal value) => CurrencyPrefix + value.ToString(MoneyFormat);
+
+    // "—" when there is no yesterday baseline; otherwise a signed ▲ / ▼ percentage.
+    private static (string Text, KpiDeltaKind Kind) BuildSalesDelta(DashboardKpiSales s)
+    {
+        if (s.Yesterday.Amount <= 0 || s.ChangePct is null) return (NoDeltaText, KpiDeltaKind.None);
+
+        decimal pct = s.ChangePct.Value;
+        if (pct > 0) return ($"▲ {pct:0.#}% vs yesterday", KpiDeltaKind.Up);
+        if (pct < 0) return ($"▼ {Math.Abs(pct):0.#}% vs yesterday", KpiDeltaKind.Down);
+        return ("0% vs yesterday", KpiDeltaKind.Flat);
+    }
+
+    // Clickable KPI tiles (currently Low Stock → Reorder Alerts).
+    [RelayCommand]
+    private void OpenKpiTarget(string? navigationKey)
+    {
+        if (string.IsNullOrEmpty(navigationKey)) return;
+        _navigationService.NavigateTo(navigationKey);
     }
 
     [RelayCommand]

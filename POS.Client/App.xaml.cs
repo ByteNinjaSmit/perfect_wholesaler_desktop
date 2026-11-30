@@ -178,6 +178,7 @@ public partial class App : Application
         services.AddTransient<IPurchaseReturnService, PurchaseReturnService>();
         services.AddTransient<IInventoryService, InventoryService>();
         services.AddTransient<IDashboardService, DashboardService>();
+        services.AddTransient<IDashboardKpiService, DashboardKpiService>();
         services.AddTransient<IStoreService, StoreService>();
         services.AddTransient<IPartyService, PartyService>();
         services.AddTransient<IPaymentReminderService, PaymentReminderService>();
