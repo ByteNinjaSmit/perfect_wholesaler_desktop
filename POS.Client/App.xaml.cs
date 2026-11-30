@@ -231,6 +231,7 @@ public partial class App : Application
         services.AddTransient<SaleReturnViewModel>();
         services.AddTransient<PartyViewModel>();
         services.AddTransient<PaymentReminderViewModel>();
+        services.AddTransient<PaymentReminderHistoryViewModel>();
         services.AddTransient<TransferStockViewModel>();
         services.AddTransient<BusinessSettingsViewModel>();
         services.AddTransient<WarehouseSettingsViewModel>();

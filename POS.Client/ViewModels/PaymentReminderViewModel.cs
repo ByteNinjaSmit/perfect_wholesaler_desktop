@@ -21,6 +21,7 @@ public partial class PaymentReminderViewModel : BaseViewModel
     private readonly IPaymentReminderService _reminders;
     private readonly IPermissionService _permissions;
 
+    [ObservableProperty] private bool _showHistory;
     [ObservableProperty] private string _minAmountText = string.Empty;
     [ObservableProperty] private string _minDaysText = string.Empty;
     [ObservableProperty] private bool _isEmpty;
@@ -30,10 +31,41 @@ public partial class PaymentReminderViewModel : BaseViewModel
     /// <summary>Same module permission the party ledger balances use (Parties).</summary>
     public bool CanSendReminders => _permissions.CanRead(AppModules.Parties);
 
-    public PaymentReminderViewModel(IPaymentReminderService reminders, IPermissionService permissions)
+    /// <summary>Paged log of past reminder attempts (the "History" tab).</summary>
+    public PaymentReminderHistoryViewModel History { get; }
+
+    /// <summary>History is gated by the same Parties READ permission as the reminders list.</summary>
+    public bool CanViewHistory => History.CanViewHistory;
+
+    public PaymentReminderViewModel(
+        IPaymentReminderService reminders, IPermissionService permissions, PaymentReminderHistoryViewModel history)
     {
         _reminders = reminders;
         _permissions = permissions;
+        History = history;
+    }
+
+    // ── Overdue / History tabs ─────────────────────────────────────────
+
+    [RelayCommand]
+    public void ShowOverdue() => ShowHistory = false;
+
+    /// <summary>Opens the History tab showing every customer's reminders.</summary>
+    [RelayCommand]
+    public async Task OpenHistoryAsync()
+    {
+        if (!CanViewHistory) return;
+        ShowHistory = true;
+        await History.SetPartyFilterAsync(null, null);
+    }
+
+    /// <summary>Opens the History tab narrowed to one customer.</summary>
+    [RelayCommand]
+    public async Task OpenCustomerHistoryAsync(OverdueCustomer? customer)
+    {
+        if (customer == null || !CanViewHistory) return;
+        ShowHistory = true;
+        await History.SetPartyFilterAsync(customer.PartyId, customer.Name);
     }
 
     [RelayCommand]
