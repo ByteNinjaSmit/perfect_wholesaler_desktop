@@ -59,11 +59,13 @@ public partial class MainViewModel : BaseViewModel
     // Audit Log / GST Returns — their own RBAC modules (granted to managers in Roles & Permissions).
     public bool CanAuditLog              => _permissions.HasModule(AppModules.AuditLogs);
     public bool CanGstReports            => _permissions.HasModule(AppModules.GstReports);
+    // GST Reconciliation — same module gate as GST Returns.
+    public bool CanGstReconciliation     => _permissions.HasModule(AppModules.GstReports);
     // The "Reports" button shows if any report is accessible.
     public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanProfitReport
                                   || CanProductSalesReport || CanSalespersonReport || CanProductPurchaseReport || CanTransferReport
                                   || CanFranchiseAnalytics || CanInventoryReport || CanDayBook
-                                  || CanAuditLog || CanGstReports || CanPartyStatement;
+                                  || CanAuditLog || CanGstReports || CanGstReconciliation || CanPartyStatement;
     // Dead Stock — top-level navbar entry (separate damaged/returns bucket).
     public bool CanDeadStock => _permissions.HasModule(AppModules.DeadStock);
     // Expenses — top-level navbar entry (payable accounts / settlements).
@@ -240,6 +242,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanDayBook));
         OnPropertyChanged(nameof(CanAuditLog));
         OnPropertyChanged(nameof(CanGstReports));
+        OnPropertyChanged(nameof(CanGstReconciliation));
         OnPropertyChanged(nameof(CanDeadStock));
         OnPropertyChanged(nameof(CanBusinessOps));
         OnPropertyChanged(nameof(CanOtherIncome));
@@ -300,6 +303,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToDayBook() => _navigationService.NavigateTo("DayBook");
     [RelayCommand] public void NavigateToAuditLog() => _navigationService.NavigateTo("AuditLog");
     [RelayCommand] public void NavigateToGstReports() => _navigationService.NavigateTo("GstReports");
+    [RelayCommand] public void NavigateToGstReconciliation() => _navigationService.NavigateTo("GstReconciliation");
     [RelayCommand] public void NavigateToDeadStock() => _navigationService.NavigateTo("DeadStock");
     [RelayCommand] public void NavigateToExpenses() => _navigationService.NavigateTo("Expenses");
     [RelayCommand] public void NavigateToOtherIncome() => _navigationService.NavigateTo("OtherIncome");

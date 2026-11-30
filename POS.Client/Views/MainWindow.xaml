@@ -385,6 +385,9 @@
                         <MenuItem x:Name="GstReportsMenuItem" Header="🧾  GST Returns" FontWeight="Bold"
                                   Command="{Binding NavigateToGstReportsCommand}"
                                   Visibility="{Binding CanGstReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem x:Name="GstReconciliationMenuItem" Header="⚖  GST Reconciliation" FontWeight="Bold"
+                                  Command="{Binding NavigateToGstReconciliationCommand}"
+                                  Visibility="{Binding CanGstReconciliation, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
                 </Menu>
                 <Menu Style="{StaticResource SpeedNavMenuStyle}"

@@ -217,6 +217,7 @@ public partial class App : Application
         services.AddTransient<ITabularExportService, TabularExportService>();
         services.AddTransient<IAuditLogService, AuditLogService>();
         services.AddTransient<IGstReportService, GstReportService>();
+        services.AddTransient<IGstReconciliationService, GstReconciliationService>();
         services.AddSingleton<ILabelTemplateStore, LabelTemplateStore>();
 
         // ViewModels
@@ -272,6 +273,7 @@ public partial class App : Application
         services.AddTransient<HelpViewModel>();
         services.AddTransient<AuditLogViewModel>();
         services.AddTransient<GstReportViewModel>();
+        services.AddTransient<GstReconciliationViewModel>();
         services.AddTransient<CalculatorViewModel>();
 
         // Views
@@ -326,6 +328,7 @@ public partial class App : Application
         services.AddTransient<Views.Calculator.CalculatorWindow>();
         services.AddTransient<AuditLogView>();
         services.AddTransient<GstReportView>();
+        services.AddTransient<GstReconciliationView>();
 
         services.AddSingleton<IServiceProvider>(sp => sp);
     }

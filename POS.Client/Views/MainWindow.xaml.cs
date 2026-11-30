@@ -80,6 +80,7 @@ public partial class MainWindow : Window
             ["WhatsAppUsage"]         = AppModules.Sales,
             ["AuditLog"]              = AppModules.AuditLogs,
             ["GstReports"]            = AppModules.GstReports,
+            ["GstReconciliation"]     = AppModules.GstReports,
             // Settings module screens
             ["BusinessSettings"] = AppModules.Business,
             ["Warehouse"]        = AppModules.Warehouse,
@@ -203,6 +204,7 @@ public partial class MainWindow : Window
             "WhatsAppUsage"         => _serviceProvider.GetService(typeof(Reports.WhatsAppUsageView)),
             "AuditLog"              => _serviceProvider.GetService(typeof(Reports.AuditLogView)),
             "GstReports"            => _serviceProvider.GetService(typeof(Reports.GstReportView)),
+            "GstReconciliation"     => _serviceProvider.GetService(typeof(Reports.GstReconciliationView)),
             // Help is a window, not a screen: open it for the screen on display and keep that screen.
             HelpNavKey              => OpenHelpKeepingContent(),
             "Reports"         => _serviceProvider.GetService(typeof(Reports.SalesReportView)),
