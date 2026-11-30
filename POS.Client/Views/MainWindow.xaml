@@ -371,6 +371,9 @@
                         <MenuItem Header="📊  Inventory / Stock Report" FontWeight="Bold"
                                   Command="{Binding NavigateToInventoryReportCommand}"
                                   Visibility="{Binding CanInventoryReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="⚠  Reorder Alerts" FontWeight="Bold"
+                                  Command="{Binding NavigateToReorderAlertsCommand}"
+                                  Visibility="{Binding CanReorderAlerts, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <Separator/>
                         <MenuItem x:Name="AuditLogMenuItem" Header="🛡  Audit Log" FontWeight="Bold"
                                   Command="{Binding NavigateToAuditLogCommand}"

@@ -41,6 +41,7 @@ public partial class ProductViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private decimal _wholesaleRate;
     [ObservableProperty] private decimal _creditRate;
     [ObservableProperty] private decimal _taxableRate;
+    [ObservableProperty] private decimal _reorderLevel;
     [ObservableProperty] private bool    _isActive     = true;
     [ObservableProperty] private bool    _isEditing;   // true = editing existing product
 
@@ -169,6 +170,7 @@ public partial class ProductViewModel : BaseViewModel, IExportableList
         }
         string? priceError =
             (Mrp < 0 || RetailRate < 0 || WholesaleRate < 0) ? "Prices cannot be negative." :
+            ReorderLevel < 0                                 ? "Reorder level cannot be negative." :
             (Mrp > 0 && RetailRate > Mrp)                    ? "Retail rate cannot be greater than MRP." :
             (GstPercent < 0 || GstPercent > 100)             ? "GST % must be between 0 and 100." : null;
         if (priceError != null)
@@ -227,6 +229,7 @@ public partial class ProductViewModel : BaseViewModel, IExportableList
         WholesaleRate = 0;
         CreditRate    = 0;
         TaxableRate   = 0;
+        ReorderLevel  = 0;
         IsActive      = true;
         GenerateBarcode();
         ClearError();
@@ -253,6 +256,7 @@ public partial class ProductViewModel : BaseViewModel, IExportableList
         WholesaleRate = product.WholesaleRate;
         CreditRate    = product.CreditRate;
         TaxableRate   = product.TaxableRate;
+        ReorderLevel  = product.ReorderLevel;
         IsActive      = product.IsActive;
         SetBusy(false, $"Editing: {product.Name}");
     }
@@ -303,6 +307,7 @@ public partial class ProductViewModel : BaseViewModel, IExportableList
                 WholesaleRate = product.WholesaleRate,
                 CreditRate    = product.CreditRate,
                 TaxableRate   = product.TaxableRate,
+                ReorderLevel  = product.ReorderLevel,
                 IsActive      = !product.IsActive,
             };
             var result = await _productService.UpdateAsync(updated);
@@ -487,6 +492,7 @@ public partial class ProductViewModel : BaseViewModel, IExportableList
         WholesaleRate = WholesaleRate,
         CreditRate    = CreditRate,
         TaxableRate   = TaxableRate,
+        ReorderLevel  = ReorderLevel,
         IsActive      = IsActive,
     };
 }

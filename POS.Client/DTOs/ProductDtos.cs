@@ -54,6 +54,9 @@ public class BackendProductDto
     [JsonPropertyName("isActive")]
     public bool IsActive { get; set; } = true;
 
+    [JsonPropertyName("reorderLevel")]
+    public decimal ReorderLevel { get; set; }
+
     [JsonPropertyName("isBatchEnabled")]
     public bool IsBatchEnabled { get; set; }
 
@@ -107,6 +110,7 @@ public static class ProductMapper
             Unit          = string.IsNullOrEmpty(dto.Product.Unit) ? "Pcs" : dto.Product.Unit,
             GstPercent    = gst,
             IsActive      = dto.Product.IsActive,
+            ReorderLevel  = dto.Product.ReorderLevel,
             Mrp           = mrp,
             RetailRate    = retail,
             WholesaleRate = wholesale,
@@ -127,6 +131,7 @@ public static class ProductMapper
         mrp           = (double)p.Mrp,
         retailRate    = (double)p.RetailRate,
         wholesaleRate = (double)p.WholesaleRate,
+        reorderLevel  = (double)p.ReorderLevel,
     };
 
     public static object ToUpdateRequest(Product p) => new
@@ -141,5 +146,6 @@ public static class ProductMapper
         mrp           = (double)p.Mrp,
         retailRate    = (double)p.RetailRate,
         wholesaleRate = (double)p.WholesaleRate,
+        reorderLevel  = (double)p.ReorderLevel,
     };
 }

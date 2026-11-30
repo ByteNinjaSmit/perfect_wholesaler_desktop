@@ -70,7 +70,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     public virtual bool SingleDayMode => false;
 
     /// <summary>The From/To range shows only when the report is not single-day.</summary>
-    public bool ShowDateRange => !SingleDayMode;
+    public virtual bool ShowDateRange => !SingleDayMode;
 
     // Keep To pinned to From while in single-day mode (one calendar day).
     partial void OnDateFromChanged(DateTime value)

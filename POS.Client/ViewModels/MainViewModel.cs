@@ -50,6 +50,8 @@ public partial class MainViewModel : BaseViewModel
     public bool CanTransferReport        => _permissions.HasModule(AppModules.Transfers);
     public bool CanFranchiseAnalytics    => _permissions.HasModule(AppModules.FranchiseSales);
     public bool CanInventoryReport       => _permissions.HasModule(AppModules.Inventory);
+    // Reorder Alerts — same gate as the Inventory / Stock report (Inventory module READ).
+    public bool CanReorderAlerts         => _permissions.HasModule(AppModules.Inventory);
     // Day Book — same gate as sales; store-scoped users see only their own store (enforced server-side).
     public bool CanDayBook               => _permissions.HasModule(AppModules.Sales);
     // Audit Log / GST Returns — their own RBAC modules (granted to managers in Roles & Permissions).
@@ -231,6 +233,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanTransferReport));
         OnPropertyChanged(nameof(CanFranchiseAnalytics));
         OnPropertyChanged(nameof(CanInventoryReport));
+        OnPropertyChanged(nameof(CanReorderAlerts));
         OnPropertyChanged(nameof(CanDayBook));
         OnPropertyChanged(nameof(CanAuditLog));
         OnPropertyChanged(nameof(CanGstReports));
@@ -289,6 +292,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToTransferReport() => _navigationService.NavigateTo("TransferReport");
     [RelayCommand] public void NavigateToFranchiseAnalytics() => _navigationService.NavigateTo("FranchiseAnalytics");
     [RelayCommand] public void NavigateToInventoryReport() => _navigationService.NavigateTo("InventoryReport");
+    [RelayCommand] public void NavigateToReorderAlerts() => _navigationService.NavigateTo("ReorderAlerts");
     [RelayCommand] public void NavigateToDayBook() => _navigationService.NavigateTo("DayBook");
     [RelayCommand] public void NavigateToAuditLog() => _navigationService.NavigateTo("AuditLog");
     [RelayCommand] public void NavigateToGstReports() => _navigationService.NavigateTo("GstReports");

@@ -17,6 +17,8 @@ public class Product
     /// <summary>Last purchase rate (pre-GST) from the product pricing record; 0 when never purchased.</summary>
     public decimal PurchaseRate { get; set; }
     public int Stock { get; set; }
+    /// <summary>Alert threshold: product is flagged on the Reorder Alerts report when stock is at or below this. 0 = no alert.</summary>
+    public decimal ReorderLevel { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsNegativeStock => Stock < 0;
 }
