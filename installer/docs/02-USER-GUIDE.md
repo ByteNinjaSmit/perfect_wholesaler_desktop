@@ -6,7 +6,7 @@
 ## 1. Logging In
 
 1. Launch **Perfect Wholesaler POS**.
-2. Enter your **email** and **password**, press **Enter**.
+2. Enter your **username** and **password**, press **Enter**.
 3. On success the main window opens on the **Dashboard**.
 
 The session uses JWT access + refresh tokens. If the session expires, the login window reappears automatically — saved documents are never affected.

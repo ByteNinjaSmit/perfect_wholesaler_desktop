@@ -65,7 +65,7 @@ Two separate prompts can still appear:
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| `Invalid credentials` | Wrong email or password | Re-enter; ask an administrator to reset the password |
+| `Invalid credentials` | Wrong username or password | Re-enter; ask an administrator to reset the password |
 | `Access token is required` after login | Token not being sent | Restart the application; if it persists, reinstall |
 | Login window hangs, then times out | API unreachable | Check DNS, proxy, firewall; run the health check |
 | Immediate connection error | Wrong `BaseUrl` | Correct `appsettings.json` and restart |

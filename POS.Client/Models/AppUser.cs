@@ -14,6 +14,10 @@ public class AppUser
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    [JsonPropertyName("username")]
+    public string Username { get; set; } = string.Empty;
+
+    // Optional contact detail — not used to sign in. May be "" or absent.
     [JsonPropertyName("email")]
     public string Email { get; set; } = string.Empty;
 

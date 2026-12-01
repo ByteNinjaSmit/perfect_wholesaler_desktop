@@ -7,7 +7,7 @@ namespace POS.Client.Helpers;
 
 /// <summary>
 /// Reads a Mongo user reference that may arrive as null, a bare id string
-/// (unpopulated, e.g. "665…"), or a populated object ({ _id, name, email }).
+/// (unpopulated, e.g. "665…"), or a populated object ({ _id, name, username, email }).
 /// Always yields a <see cref="UserRef"/>. Endpoints that don't populate
 /// openedBy/closedBy (active/getById/preview) return the bare id — without this
 /// the default object-only binding throws and the whole session fails to load.
@@ -33,6 +33,8 @@ public class UserRefConverter : JsonConverter<UserRef?>
                     u.Id = idEl.GetString() ?? string.Empty;
                 if (root.TryGetProperty("name", out var nameEl) && nameEl.ValueKind == JsonValueKind.String)
                     u.Name = nameEl.GetString() ?? string.Empty;
+                if (root.TryGetProperty("username", out var userEl) && userEl.ValueKind == JsonValueKind.String)
+                    u.Username = userEl.GetString() ?? string.Empty;
                 if (root.TryGetProperty("email", out var emailEl) && emailEl.ValueKind == JsonValueKind.String)
                     u.Email = emailEl.GetString() ?? string.Empty;
                 return u;

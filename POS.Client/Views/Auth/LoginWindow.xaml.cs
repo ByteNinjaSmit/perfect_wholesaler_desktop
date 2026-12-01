@@ -25,8 +25,8 @@ public partial class LoginWindow : Window
         Loaded += (_, _) =>
         {
             PasswordBox.Password = viewModel.Password;
-            // Prefilled login → jump straight to the button flow; otherwise start on email.
-            if (string.IsNullOrEmpty(viewModel.Password)) EmailBox.Focus();
+            // Prefilled login → jump straight to the button flow; otherwise start on username.
+            if (string.IsNullOrEmpty(viewModel.Password)) UsernameBox.Focus();
             else PasswordBox.Focus();
         };
     }

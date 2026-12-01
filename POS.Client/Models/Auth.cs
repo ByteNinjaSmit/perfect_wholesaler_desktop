@@ -5,8 +5,8 @@ namespace POS.Client.Models;
 // Sent to POST /auth/login
 public class LoginRequest
 {
-    [JsonPropertyName("email")]
-    public string Email { get; set; } = string.Empty;
+    [JsonPropertyName("username")]
+    public string Username { get; set; } = string.Empty;
 
     [JsonPropertyName("password")]
     public string Password { get; set; } = string.Empty;
@@ -94,7 +94,7 @@ public class MeStaff
 // Desktop-internal user info (built from MeResponse after login)
 public class UserInfo
 {
-    public string Email { get; set; } = string.Empty;
+    public string Username { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public string FirmName { get; set; } = string.Empty;

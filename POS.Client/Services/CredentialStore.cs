@@ -15,19 +15,19 @@ internal static class CredentialStore
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "PerfectWholesaler", "session.dat");
 
-    private record SessionData(string AccessToken, string RefreshToken, string Email);
+    private record SessionData(string AccessToken, string RefreshToken, string Username);
 
-    internal static void Save(string accessToken, string refreshToken, string email = "")
+    internal static void Save(string accessToken, string refreshToken, string username)
     {
         var dir = Path.GetDirectoryName(_path)!;
         Directory.CreateDirectory(dir);
 
-        var json = JsonSerializer.Serialize(new SessionData(accessToken, refreshToken, email));
+        var json = JsonSerializer.Serialize(new SessionData(accessToken, refreshToken, username));
         var cipher = ProtectedData.Protect(Encoding.UTF8.GetBytes(json), null, DataProtectionScope.CurrentUser);
         File.WriteAllBytes(_path, cipher);
     }
 
-    internal static (string? AccessToken, string? RefreshToken, string Email) Load()
+    internal static (string? AccessToken, string? RefreshToken, string Username) Load()
     {
         if (!File.Exists(_path)) return (null, null, "");
         try
@@ -35,7 +35,13 @@ internal static class CredentialStore
             var cipher = File.ReadAllBytes(_path);
             var plain = ProtectedData.Unprotect(cipher, null, DataProtectionScope.CurrentUser);
             var data = JsonSerializer.Deserialize<SessionData>(Encoding.UTF8.GetString(plain));
-            return (data?.AccessToken, data?.RefreshToken, data?.Email ?? "");
+            if (string.IsNullOrWhiteSpace(data?.Username))
+            {
+                // Session saved before username sign-in (email only) — sign in again.
+                Clear();
+                return (null, null, "");
+            }
+            return (data.AccessToken, data.RefreshToken, data.Username);
         }
         catch
         {

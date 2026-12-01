@@ -93,8 +93,13 @@ public class UserCreateRequest
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    [JsonPropertyName("username")]
+    public string Username { get; set; } = string.Empty;
+
+    // Optional contact email: omitted when blank.
     [JsonPropertyName("email")]
-    public string Email { get; set; } = string.Empty;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Email { get; set; }
 
     [JsonPropertyName("password")]
     public string Password { get; set; } = string.Empty;
@@ -113,8 +118,15 @@ public class UserUpdateRequest
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    // Optional: null is omitted (server keeps the current value).
+    [JsonPropertyName("username")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Username { get; set; }
+
+    // Optional: null is omitted; "" is sent and clears the stored email.
     [JsonPropertyName("email")]
-    public string Email { get; set; } = string.Empty;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Email { get; set; }
 
     [JsonPropertyName("roleId")]
     public string RoleId { get; set; } = string.Empty;

@@ -12,6 +12,9 @@ public class AuthService : IAuthService
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private string? _token;
     private string? _refreshToken;
+    // Kept apart from CurrentUser: a token refresh during session restore must
+    // persist the username before CurrentUser exists.
+    private string _username = string.Empty;
 
     public bool IsAuthenticated => !string.IsNullOrEmpty(_token) && CurrentUser != null;
     public string? Token => _token;
@@ -40,9 +43,9 @@ public class AuthService : IAuthService
             {
                 var body = await loginResponse.Content.ReadAsStringAsync();
                 var msg = loginResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized
-                    ? "Invalid email or password."
+                    ? "Invalid username or password."
                     : loginResponse.StatusCode == System.Net.HttpStatusCode.BadRequest
-                        ? "Enter a valid email address and password."
+                        ? "Enter a valid username and password."
                         : $"Login failed ({(int)loginResponse.StatusCode}).";
                 return new AuthResponse { Success = false, Message = msg };
             }
@@ -53,7 +56,8 @@ public class AuthService : IAuthService
 
             _token = loginResult.Data.AccessToken;
             _refreshToken = loginResult.Data.RefreshToken;
-            CredentialStore.Save(_token, _refreshToken, request.Email);
+            _username = request.Username;
+            CredentialStore.Save(_token, _refreshToken, _username);
 
             // Step 2 — fetch user info from /auth/me/permissions
             // "POS" client auto-attaches the Bearer token via AuthenticatedHttpHandler
@@ -68,8 +72,8 @@ public class AuthService : IAuthService
                 {
                     user = new UserInfo
                     {
-                        Email       = request.Email,
-                        FullName    = meResult.Data.Staff?.Name ?? request.Email,
+                        Username    = request.Username,
+                        FullName    = meResult.Data.Staff?.Name ?? request.Username,
                         Role        = meResult.Data.RoleName,
                         FirmName    = "Perfect Wholesaler",
                         StoreId     = meResult.Data.Store?.Id ?? meResult.Data.Staff?.StoreId,
@@ -82,8 +86,8 @@ public class AuthService : IAuthService
             // Fallback — still let user in even if /me call fails
             user ??= new UserInfo
             {
-                Email    = request.Email,
-                FullName = request.Email,
+                Username = request.Username,
+                FullName = request.Username,
                 Role     = "Staff",
                 FirmName = "Perfect Wholesaler",
             };
@@ -182,7 +186,7 @@ public class AuthService : IAuthService
 
             _token = tokens.AccessToken;
             _refreshToken = tokens.RefreshToken;
-            CredentialStore.Save(_token, _refreshToken, CurrentUser?.Email ?? "");
+            CredentialStore.Save(_token, _refreshToken, _username);
             return true;
         }
         finally
@@ -204,11 +208,12 @@ public class AuthService : IAuthService
 
     public async Task<bool> TryRestoreSessionAsync()
     {
-        var (accessToken, refreshToken, email) = CredentialStore.Load();
+        var (accessToken, refreshToken, username) = CredentialStore.Load();
         if (string.IsNullOrEmpty(accessToken)) return false;
 
         _token = accessToken;
         _refreshToken = refreshToken;
+        _username = username;
 
         try
         {
@@ -235,8 +240,8 @@ public class AuthService : IAuthService
 
             CurrentUser = new UserInfo
             {
-                Email       = email,
-                FullName    = meResult.Data.Staff?.Name ?? email,
+                Username    = username,
+                FullName    = meResult.Data.Staff?.Name ?? username,
                 Role        = meResult.Data.RoleName,
                 FirmName    = "Perfect Wholesaler",
                 StoreId     = meResult.Data.Store?.Id ?? meResult.Data.Staff?.StoreId,
@@ -257,6 +262,7 @@ public class AuthService : IAuthService
     {
         _token = null;
         _refreshToken = null;
+        _username = string.Empty;
         CurrentUser = null;
         CredentialStore.Clear();
         AuthStateChanged?.Invoke(this, null);

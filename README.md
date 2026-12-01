@@ -383,6 +383,7 @@ The desktop app calls these API endpoints:
 ### Login
 - Frameless draggable window
 - Company logo header
+- Sign-in with username and password
 - JWT authentication (access + refresh token)
 - Auto-shows login again on session expiry
 

@@ -109,7 +109,7 @@ Empty matrix — tick exactly what the role needs.
 ## 6. Assigning a User
 
 1. **Settings → Users → New User**.
-2. Enter name, email and password.
+2. Enter name, **username** and password. The user signs in with the username: 3–30 characters (letters, digits, dot, underscore or hyphen), saved in lowercase, and unique. Email is an optional contact detail.
 3. Select the **role** and the **store** the user belongs to.
 4. Save, then hand the credentials to the user.
 

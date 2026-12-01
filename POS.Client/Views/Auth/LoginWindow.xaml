@@ -138,8 +138,8 @@
                                    FontSize="12" TextWrapping="Wrap"/>
                     </Border>
 
-                    <!-- Email -->
-                    <TextBlock Text="Email Address" FontSize="12" FontWeight="SemiBold"
+                    <!-- Username -->
+                    <TextBlock Text="Username" FontSize="12" FontWeight="SemiBold"
                                Foreground="#666666" Margin="0,0,0,4"/>
                     <Border BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="4"
                             Background="White" Margin="0,0,0,14">
@@ -150,11 +150,11 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Background="#F3E5F5" CornerRadius="3,0,0,3">
-                                <TextBlock Text="📧" FontSize="16" HorizontalAlignment="Center"
+                                <TextBlock Text="👤" FontSize="16" HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
                             </Border>
-                            <TextBox Grid.Column="1" x:Name="EmailBox"
-                                     Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Grid.Column="1" x:Name="UsernameBox"
+                                     Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
                                      Style="{StaticResource LoginInputStyle}"/>
 
                             <!-- Saved logins dropdown -->
@@ -166,13 +166,13 @@
                                           IsEnabled="{Binding HasSavedLogins}"
                                           Visibility="{Binding HasSavedLogins, Converter={StaticResource BoolToVisibilityConverter}}"
                                           IsChecked="{Binding IsOpen, ElementName=SavedPopup, Mode=TwoWay}"/>
-                            <Popup x:Name="SavedPopup" PlacementTarget="{Binding ElementName=EmailBox}"
+                            <Popup x:Name="SavedPopup" PlacementTarget="{Binding ElementName=UsernameBox}"
                                    Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
                                    PopupAnimation="Fade">
                                 <Border Background="White" BorderBrush="#D0D0D0" BorderThickness="1"
                                         CornerRadius="4" MinWidth="280" MaxHeight="220" Margin="0,2,0,0">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                        <ItemsControl ItemsSource="{Binding SavedEmails}">
+                                        <ItemsControl ItemsSource="{Binding SavedUsernames}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Grid>

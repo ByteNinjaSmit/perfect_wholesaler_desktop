@@ -206,7 +206,7 @@
                                 </TextBlock>
 
                                 <TextBlock Foreground="#E2E8F0" FontSize="11.5" Margin="0,2,0,0">
-                                    <Run Text="By: "/><Run Text="{Binding SelectedDetail.Actor.Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" ("/><Run Text="{Binding SelectedDetail.Actor.RoleName, Mode=OneWay}"/><Run Text=")"/>
+                                    <Run Text="By: "/><Run Text="{Binding SelectedDetail.Actor.Display, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" ("/><Run Text="{Binding SelectedDetail.Actor.RoleName, Mode=OneWay}"/><Run Text=")"/>
                                 </TextBlock>
 
                                 <TextBlock Foreground="#A0C4E8" FontSize="11" Margin="0,2,0,0">

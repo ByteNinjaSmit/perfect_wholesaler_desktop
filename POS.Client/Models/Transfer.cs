@@ -158,7 +158,7 @@ public class TransferListItem
 }
 
 // User reference the API returns either as a bare id string (unpopulated) or a
-// populated object ({ _id, name, email }). The converter normalises both shapes.
+// populated object ({ _id, name, username, email }). The converter normalises both shapes.
 [JsonConverter(typeof(Helpers.UserRefConverter))]
 public class UserRef
 {
@@ -168,10 +168,13 @@ public class UserRef
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    [JsonPropertyName("username")]
+    public string Username { get; set; } = string.Empty;
+
     [JsonPropertyName("email")]
     public string Email { get; set; } = string.Empty;
 
-    public string Display => string.IsNullOrWhiteSpace(Name) ? Email : Name;
+    public string Display => string.IsNullOrWhiteSpace(Name) ? Username : Name;
 }
 
 // Populated product reference on a transfer detail line.

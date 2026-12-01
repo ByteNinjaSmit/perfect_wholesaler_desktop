@@ -42,7 +42,7 @@ public partial class ResetPasswordWindow : Window
     private static string BuildMeta(AppUser user)
     {
         var role = string.IsNullOrWhiteSpace(user.RoleName) ? "—" : user.RoleName;
-        return $"{user.Email}   •   Role: {role}   •   Store: {user.StoreName}";
+        return $"{user.Username}   •   Role: {role}   •   Store: {user.StoreName}";
     }
 
     // ── Current values (plain-text boxes mirror the PasswordBoxes) ─────────
@@ -168,7 +168,7 @@ public partial class ResetPasswordWindow : Window
         }
 
         var confirmed = DialogService.Confirm(
-            $"Reset the password for {_target.Name} ({_target.Email})?\n\n" +
+            $"Reset the password for {_target.Name} ({_target.Username})?\n\n" +
             "They will be signed out of all devices and must log in with the new password.",
             "Confirm Password Reset");
         if (!confirmed) return;

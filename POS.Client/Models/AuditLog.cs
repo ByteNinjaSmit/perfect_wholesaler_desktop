@@ -8,10 +8,13 @@ public class AuditActor
 {
     [JsonPropertyName("userId")] public string? UserId { get; set; }
     [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("username")] public string Username { get; set; } = string.Empty;
     [JsonPropertyName("email")] public string Email { get; set; } = string.Empty;
     [JsonPropertyName("roleId")] public string? RoleId { get; set; }
     [JsonPropertyName("roleName")] public string RoleName { get; set; } = string.Empty;
     [JsonPropertyName("storeId")] public string? StoreId { get; set; }
+
+    [JsonIgnore] public string Display => string.IsNullOrWhiteSpace(Name) ? Username : Name;
 }
 
 public class AuditEntity
@@ -82,7 +85,7 @@ public class AuditLogListItem
 
     // Display helpers for grid
     [JsonIgnore] public string TimeDisplay => OccurredAt.ToString("dd-MM-yyyy hh:mm tt");
-    [JsonIgnore] public string UserName => Actor.Name;
+    [JsonIgnore] public string UserName => Actor.Display;
     [JsonIgnore] public string UserRole => Actor.RoleName;
     [JsonIgnore] public string EntityType => Entity.Type;
     [JsonIgnore] public string RefNo => string.IsNullOrWhiteSpace(Entity.RefNo) ? Entity.Label : Entity.RefNo;

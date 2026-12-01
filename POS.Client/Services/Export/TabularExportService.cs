@@ -109,7 +109,7 @@ public sealed class TabularExportService : ITabularExportService
     {
         var user = _auth.CurrentUser;
         var business = string.IsNullOrWhiteSpace(PrintBranding.BusinessName) ? DefaultBusinessName : PrintBranding.BusinessName;
-        var by = string.IsNullOrWhiteSpace(user?.FullName) ? user?.Email : user.FullName;
+        var by = string.IsNullOrWhiteSpace(user?.FullName) ? user?.Username : user.FullName;
         return new ExportHeader(business, PrintBranding.BusinessGstin, by ?? string.Empty, ExportFormatting.NowIst());
     }
 

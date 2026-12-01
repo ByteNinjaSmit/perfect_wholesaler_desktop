@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -11,7 +12,7 @@ public partial class LoginViewModel : BaseViewModel
 {
     private readonly IAuthService _authService;
 
-    [ObservableProperty] private string _email = string.Empty;
+    [ObservableProperty] private string _username = string.Empty;
     [ObservableProperty] private string _password = string.Empty;
     [ObservableProperty] private string _firmName = "Perfect Wholesaler";
     [ObservableProperty] private bool _isLoginEnabled = true;
@@ -20,7 +21,7 @@ public partial class LoginViewModel : BaseViewModel
     [ObservableProperty] private bool _rememberMe;
     [ObservableProperty] private bool _hasSavedLogins;
 
-    public ObservableCollection<string> SavedEmails { get; } = new();
+    public ObservableCollection<string> SavedUsernames { get; } = new();
 
     public event EventHandler<UserInfo>? LoginSuccess;
 
@@ -34,7 +35,7 @@ public partial class LoginViewModel : BaseViewModel
         var last = SavedLoginStore.LoadAll().FirstOrDefault();
         if (last != null)
         {
-            Email = last.Email;
+            Username = last.Username;
             Password = last.Password;
             RememberMe = true;
         }
@@ -42,45 +43,39 @@ public partial class LoginViewModel : BaseViewModel
 
     private void RefreshSavedLogins()
     {
-        SavedEmails.Clear();
+        SavedUsernames.Clear();
         foreach (var l in SavedLoginStore.LoadAll())
-            SavedEmails.Add(l.Email);
-        HasSavedLogins = SavedEmails.Count > 0;
+            SavedUsernames.Add(l.Username);
+        HasSavedLogins = SavedUsernames.Count > 0;
     }
 
     [RelayCommand]
-    private void SelectSavedLogin(string? email)
+    private void SelectSavedLogin(string? username)
     {
-        var saved = string.IsNullOrWhiteSpace(email) ? null : SavedLoginStore.Find(email);
+        var saved = string.IsNullOrWhiteSpace(username) ? null : SavedLoginStore.Find(username);
         if (saved == null) return;
-        Email = saved.Email;
+        Username = saved.Username;
         Password = saved.Password;
         RememberMe = true;
         ClearError();
     }
 
     [RelayCommand]
-    private void RemoveSavedLogin(string? email)
+    private void RemoveSavedLogin(string? username)
     {
-        if (string.IsNullOrWhiteSpace(email)) return;
-        SavedLoginStore.Remove(email);
+        if (string.IsNullOrWhiteSpace(username)) return;
+        SavedLoginStore.Remove(username);
         RefreshSavedLogins();
     }
-
-    private static bool IsValidEmail(string value) =>
-        System.Net.Mail.MailAddress.TryCreate(value, out var addr) && addr.Address == value;
 
     [RelayCommand]
     public async Task LoginAsync()
     {
-        if (string.IsNullOrWhiteSpace(Email))
+        // No format check here — the server decides whether the credentials match.
+        var username = UsernamePolicy.Normalize(Username);
+        if (username.Length == 0)
         {
-            SetError("Email address is required.");
-            return;
-        }
-        if (!IsValidEmail(Email.Trim()))
-        {
-            SetError("Enter a valid email address (for example name@company.com).");
+            SetError("Username is required.");
             return;
         }
         Password = Password.Trim();
@@ -98,14 +93,14 @@ public partial class LoginViewModel : BaseViewModel
         {
             var result = await _authService.LoginAsync(new LoginRequest
             {
-                Email    = Email.Trim(),
+                Username = username,
                 Password = Password
             });
 
             if (result.Success && result.User != null)
             {
-                if (RememberMe) SavedLoginStore.Save(Email, Password);
-                else SavedLoginStore.Remove(Email);
+                if (RememberMe) SavedLoginStore.Save(username, Password);
+                else SavedLoginStore.Remove(username);
 
                 LoginSuccess?.Invoke(this, result.User);
             }

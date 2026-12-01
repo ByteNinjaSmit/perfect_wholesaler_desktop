@@ -52,7 +52,13 @@
                         <TextBox Style="{StaticResource SetInput}"
                                  Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <TextBlock Text="Email*" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                        <TextBlock Text="Username*" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                        <TextBox Style="{StaticResource SetInput}" MaxLength="30"
+                                 Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="Used to sign in. 3–30 characters: letters, digits, dot, underscore or hyphen. Saved in lowercase."
+                                   TextWrapping="Wrap" FontFamily="Segoe UI" FontSize="11" Foreground="#777" Margin="0,2,0,0"/>
+
+                        <TextBlock Text="Email" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
                         <TextBox Style="{StaticResource SetInput}"
                                  Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
 
@@ -174,6 +180,7 @@
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Name" Width="*" Binding="{Binding Name}"/>
+                    <DataGridTextColumn Header="Username" Width="*" MinWidth="100" Binding="{Binding Username}"/>
                     <DataGridTextColumn Header="Email" Width="*" Binding="{Binding Email}"/>
                     <DataGridTextColumn Header="Role" Width="120" Binding="{Binding RoleName}"/>
                     <DataGridTextColumn Header="Store" Width="130" Binding="{Binding StoreName}"/>

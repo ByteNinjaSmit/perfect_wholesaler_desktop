@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace POS.Client.Services;
 
 /// <summary>
-/// Local "Remember me" store: saved login list (email + password) encrypted with Windows DPAPI
+/// Local "Remember me" store: saved login list (username + password) encrypted with Windows DPAPI
 /// (current OS user only). File: %AppData%\PerfectWholesaler\saved_logins.dat.
 /// Independent of session.dat so logout never wipes saved logins.
 /// </summary>
@@ -20,7 +20,7 @@ internal static class SavedLoginStore
 
     private static readonly object _lock = new();
 
-    internal sealed record SavedLogin(string Email, string Password, DateTime LastUsedUtc);
+    internal sealed record SavedLogin(string Username, string Password, DateTime LastUsedUtc);
 
     private sealed record StoreData(List<SavedLogin> Logins);
 
@@ -31,35 +31,35 @@ internal static class SavedLoginStore
             return Read().Logins.OrderByDescending(l => l.LastUsedUtc).ToList();
     }
 
-    internal static SavedLogin? Find(string email)
+    internal static SavedLogin? Find(string username)
     {
-        if (string.IsNullOrWhiteSpace(email)) return null;
-        return LoadAll().FirstOrDefault(l => Same(l.Email, email));
+        if (string.IsNullOrWhiteSpace(username)) return null;
+        return LoadAll().FirstOrDefault(l => Same(l.Username, username));
     }
 
-    /// <summary>Insert or update the entry for this email (moves to top).</summary>
-    internal static void Save(string email, string password)
+    /// <summary>Insert or update the entry for this username (moves to top).</summary>
+    internal static void Save(string username, string password)
     {
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password)) return;
-        email = email.Trim();
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password)) return;
+        username = username.Trim();
 
         lock (_lock)
         {
             var data = Read();
-            data.Logins.RemoveAll(l => Same(l.Email, email));
-            data.Logins.Add(new SavedLogin(email, password, DateTime.UtcNow));
+            data.Logins.RemoveAll(l => Same(l.Username, username));
+            data.Logins.Add(new SavedLogin(username, password, DateTime.UtcNow));
 
             var trimmed = data.Logins.OrderByDescending(l => l.LastUsedUtc).Take(MaxSavedLogins).ToList();
             Write(new StoreData(trimmed));
         }
     }
 
-    internal static void Remove(string email)
+    internal static void Remove(string username)
     {
         lock (_lock)
         {
             var data = Read();
-            if (data.Logins.RemoveAll(l => Same(l.Email, email)) > 0)
+            if (data.Logins.RemoveAll(l => Same(l.Username, username)) > 0)
                 Write(data);
         }
     }
@@ -74,7 +74,12 @@ internal static class SavedLoginStore
         {
             var plain = ProtectedData.Unprotect(File.ReadAllBytes(_path), null, DataProtectionScope.CurrentUser);
             var data = JsonSerializer.Deserialize<StoreData>(Encoding.UTF8.GetString(plain));
-            return new StoreData(data?.Logins ?? new List<SavedLogin>());
+            var logins = data?.Logins ?? new List<SavedLogin>();
+            var store = new StoreData(logins.Where(l => !string.IsNullOrWhiteSpace(l?.Username)).ToList());
+            // Entries saved before username sign-in (email only) are unusable —
+            // rewrite so their passwords do not linger on disk.
+            if (store.Logins.Count != logins.Count) Write(store);
+            return store;
         }
         catch
         {

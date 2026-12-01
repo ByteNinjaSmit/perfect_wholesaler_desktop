@@ -27,6 +27,7 @@ public partial class UserSettingsViewModel : BaseViewModel
     [ObservableProperty] private string _editingId = string.Empty;
     [ObservableProperty] private bool   _isEditing;
     [ObservableProperty] private string _name      = string.Empty;
+    [ObservableProperty] private string _username  = string.Empty;
     [ObservableProperty] private string _email     = string.Empty;
     [ObservableProperty] private string _password  = string.Empty;
     [ObservableProperty] private Role?  _selectedRole;
@@ -163,9 +164,11 @@ public partial class UserSettingsViewModel : BaseViewModel
             SetError("Name is required (min 2 characters).");
             return;
         }
-        if (string.IsNullOrWhiteSpace(Email) || !Email.Contains('@'))
+        var usernameError = UsernamePolicy.Validate(Username);
+        if (usernameError != null) { SetError(usernameError); return; }
+        if (!string.IsNullOrWhiteSpace(Email) && !Email.Contains('@'))
         {
-            SetError("A valid email is required.");
+            SetError("Enter a valid email or leave it blank.");
             return;
         }
         if (SelectedRole == null || string.IsNullOrEmpty(SelectedRole.Id))
@@ -183,6 +186,8 @@ public partial class UserSettingsViewModel : BaseViewModel
         try
         {
             var storeId = string.IsNullOrWhiteSpace(SelectedStore?.Id) ? null : SelectedStore!.Id;
+            var username = UsernamePolicy.Normalize(Username);
+            var email = Email.Trim();
             ApiResponse<AppUser> result;
 
             if (IsEditing && !string.IsNullOrEmpty(EditingId))
@@ -190,7 +195,8 @@ public partial class UserSettingsViewModel : BaseViewModel
                 result = await _userService.UpdateAsync(EditingId, new UserUpdateRequest
                 {
                     Name     = Name.Trim(),
-                    Email    = Email.Trim(),
+                    Username = username,
+                    Email    = email,   // "" clears the stored email
                     RoleId   = SelectedRole.Id,
                     StoreId  = storeId,
                     IsActive = IsActive,
@@ -201,7 +207,8 @@ public partial class UserSettingsViewModel : BaseViewModel
                 result = await _userService.CreateAsync(new UserCreateRequest
                 {
                     Name     = Name.Trim(),
-                    Email    = Email.Trim(),
+                    Username = username,
+                    Email    = email.Length > 0 ? email : null,
                     Password = Password,
                     RoleId   = SelectedRole.Id,
                     StoreId  = storeId,
@@ -230,7 +237,8 @@ public partial class UserSettingsViewModel : BaseViewModel
         EditingId    = user.Id;
         IsEditing    = true;
         Name         = user.Name;
-        Email        = user.Email;
+        Username     = user.Username ?? string.Empty;
+        Email        = user.Email ?? string.Empty;
         Password     = string.Empty;
         IsActive     = user.IsActive;
         SelectedRole = Roles.FirstOrDefault(r => r.Id == user.Role?.Id);
@@ -246,6 +254,7 @@ public partial class UserSettingsViewModel : BaseViewModel
         EditingId     = string.Empty;
         IsEditing     = false;
         Name          = string.Empty;
+        Username      = string.Empty;
         Email         = string.Empty;
         Password      = string.Empty;
         IsActive      = true;
@@ -281,7 +290,6 @@ public partial class UserSettingsViewModel : BaseViewModel
                 var result = await _userService.UpdateAsync(user.Id, new UserUpdateRequest
                 {
                     Name     = user.Name,
-                    Email    = user.Email,
                     RoleId   = user.Role?.Id ?? string.Empty,
                     StoreId  = user.Store != null && user.Store.HasValue ? user.Store.Id : null,
                     IsActive = true,
@@ -310,7 +318,7 @@ public partial class UserSettingsViewModel : BaseViewModel
         }
 
         // Self-reset is refused by the server too — pre-empt it with a clearer message.
-        if (string.Equals(user.Email, _auth.CurrentUser?.Email, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(user.Username, _auth.CurrentUser?.Username, StringComparison.OrdinalIgnoreCase))
         {
             SetError("Use Change Password to update your own account.");
             return;

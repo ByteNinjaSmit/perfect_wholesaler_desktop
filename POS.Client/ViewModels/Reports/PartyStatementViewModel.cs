@@ -278,7 +278,7 @@ public partial class PartyStatementViewModel : BaseViewModel
             var doc = BuildPrintDocument();
             var user = _auth.CurrentUser;
             var business = string.IsNullOrWhiteSpace(PrintBranding.BusinessName) ? FallbackBusinessName : PrintBranding.BusinessName;
-            var by = string.IsNullOrWhiteSpace(user?.FullName) ? user?.Email : user.FullName;
+            var by = string.IsNullOrWhiteSpace(user?.FullName) ? user?.Username : user.FullName;
             var header = new ExportHeader(business, PrintBranding.BusinessGstin, by ?? string.Empty, ExportFormatting.NowIst());
 
             PrintOutput.Print(new PrintJob
