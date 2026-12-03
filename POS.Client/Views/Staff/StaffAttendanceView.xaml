@@ -46,8 +46,10 @@
                         <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding StatusOptions}"
                                   SelectedItem="{Binding SelectedStatus}" DisplayMemberPath="Label"/>
 
-                        <TextBlock Text="Date" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                        <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding AttendanceDate}"/>
+                        <TextBlock Text="Date (today)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                        <TextBlock FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold" Foreground="#1A237E"
+                                   Text="{Binding AttendanceDate, Mode=OneWay, StringFormat='dd-MMM-yyyy (ddd)'}"
+                                   ToolTip="Attendance is always marked for today"/>
 
                         <Border Margin="0,8,0,0" Background="#E3F2FD" BorderBrush="#90CAF9" BorderThickness="1"
                                 CornerRadius="3" Padding="8,5">

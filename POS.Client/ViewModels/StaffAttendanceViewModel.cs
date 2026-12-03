@@ -101,6 +101,10 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
             return;
         }
 
+        // Attendance is always marked for today (no date picker). Re-stamp in case the
+        // screen stayed open past midnight.
+        AttendanceDate = DateTime.Today;
+
         if (AttendanceDate.Date > DateTime.Today)
         {
             SetError("Attendance cannot be marked for a future date.");
