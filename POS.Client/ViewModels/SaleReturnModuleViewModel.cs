@@ -93,6 +93,12 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
     private readonly ICashSessionService _cashSessionService;
     private readonly IPermissionService  _permissions;
     private readonly ITabularExportService _exporter;
+    private readonly IFirmSelectionStore _firmSelection;
+    private readonly IBillingLookupCache _lookupCache;
+
+    // Armed once the initial scope is picked: later scope changes are the user's
+    // choice and are remembered per device (super admin only).
+    private bool _firmMemoryReady;
 
     // Daily cash-session gate — a store may only raise a Sale Return when it has
     // a cash session opened *today* (IST). See CashSessionGate. Warehouse-scoped
@@ -225,7 +231,9 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         IWarehouseService warehouseService,
         ICashSessionService cashSessionService,
         IPermissionService permissions,
-        ITabularExportService exporter)
+        ITabularExportService exporter,
+        IFirmSelectionStore firmSelection,
+        IBillingLookupCache lookupCache)
     {
         _salesService       = salesService;
         _productService     = productService;
@@ -235,6 +243,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         _cashSessionService = cashSessionService;
         _permissions        = permissions;
         _exporter           = exporter;
+        _firmSelection      = firmSelection;
+        _lookupCache        = lookupCache;
 
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clock.Tick += (_, _) =>
@@ -328,19 +338,26 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         if (IsSuperAdmin)
         {
             // No "All" — every sale return must be bound to exactly one store/warehouse.
+            // Firm list + warehouse go through the offline billing cache (4 s live budget).
             ScopeOptions.Clear();
+            DateTime? cachedAtUtc = null;
+            bool fromCache = false;
             try
             {
-                var stores = await _storeService.GetAllAsync();
-                foreach (var s in stores.Where(s => !string.IsNullOrEmpty(s.Id)))
+                var stores = await _lookupCache.GetStoresAsync();
+                if (stores.FromCache) { fromCache = true; cachedAtUtc = stores.CachedAtUtc; }
+                foreach (var s in stores.Value.Where(s => !string.IsNullOrEmpty(s.Id)))
                     ScopeOptions.Add(new ReturnScopeOption { Label = $"🏪 {s.Name} (Retail)", SaleType = "retail", StoreId = s.Id });
 
-                var wh = await _warehouseService.GetAsync();
-                if (wh != null && !string.IsNullOrEmpty(wh.Id))
-                    ScopeOptions.Add(new ReturnScopeOption { Label = $"🏬 {wh.Name} (Wholesale)", SaleType = "wholesale", WarehouseId = wh.Id });
+                var wh = await _lookupCache.GetWarehouseAsync();
+                if (wh.FromCache) { fromCache = true; cachedAtUtc ??= wh.CachedAtUtc; }
+                if (wh.Value != null && !string.IsNullOrEmpty(wh.Value.Id))
+                    ScopeOptions.Add(new ReturnScopeOption { Label = $"🏬 {wh.Value.Name} (Wholesale)", SaleType = "wholesale", WarehouseId = wh.Value.Id });
             }
             catch { /* leaves the picker empty — search stays blocked until it loads */ }
-            SelectedScope = ScopeOptions.FirstOrDefault();
+            SelectedScope = await PickRememberedScopeAsync() ?? ScopeOptions.FirstOrDefault();
+            _firmMemoryReady = true;
+            if (fromCache) StatusMessage = BillingCachePolicy.OfflineFirmListStatus(cachedAtUtc);
         }
         else
         {
@@ -364,8 +381,53 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
     private string? ScopedStoreId =>
         IsSuperAdmin ? SelectedScope?.StoreId : _authService.CurrentUser?.StoreId;
 
+    /// <summary>Firm memory key of a scope option: <c>store:&lt;id&gt;</c> or <c>warehouse:&lt;id&gt;</c>.</summary>
+    private static string ScopeOptionKey(ReturnScopeOption o) =>
+        !string.IsNullOrEmpty(o.StoreId) ? FirmOptionKeys.Store(o.StoreId) : FirmOptionKeys.Warehouse(o.WarehouseId);
+
+    /// <summary>
+    /// The scope this super admin last used on this device — only while it is still listed
+    /// and (for a store) its cash session allows a return today, so the screen never opens
+    /// blocked on a remembered store. Offline (gate unreachable) keeps the memory; the
+    /// warehouse scope is exempt from the gate.
+    /// </summary>
+    private async Task<ReturnScopeOption?> PickRememberedScopeAsync()
+    {
+        var remembered = FirmSelectionResolver.Resolve<ReturnScopeOption>(
+            ScopeOptions, ScopeOptionKey, _firmSelection.GetLast(FirmSelectionScreens.SaleReturn), null);
+        if (remembered == null || string.IsNullOrEmpty(remembered.StoreId)) return remembered;
+        try
+        {
+            var active = await _cashSessionService.GetActiveAsync(remembered.StoreId);
+            var name = remembered.Label.Replace("🏪", string.Empty).Trim();
+            return CashSessionGate.Evaluate(active, name, "Sale Return").Allowed ? remembered : null;
+        }
+        catch
+        {
+            return remembered;
+        }
+    }
+
+    /// <summary>Header "Firm:" text — the scoped store / warehouse, else the business name.</summary>
+    public string ScopeDisplayName
+    {
+        get
+        {
+            var name = ResolveScopeName();
+            return string.IsNullOrWhiteSpace(name) ? (_authService.CurrentUser?.FirmName ?? string.Empty) : name;
+        }
+    }
+
+    partial void OnScopeStoreNameChanged(string value) => OnPropertyChanged(nameof(ScopeDisplayName));
+
     partial void OnSelectedScopeChanged(ReturnScopeOption? value)
     {
+        OnPropertyChanged(nameof(ScopeDisplayName));
+
+        // A super admin's own scope change is remembered for this device + user.
+        if (_firmMemoryReady && IsSuperAdmin && value != null)
+            _firmSelection.Remember(FirmSelectionScreens.SaleReturn, ScopeOptionKey(value));
+
         // Re-check the daily cash-session gate for the newly picked store.
         if (_cashSessionGateInitialized) _ = EnforceCashSessionGateAsync();
 
@@ -1003,6 +1065,10 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
             var result  = await _salesService.CreateSaleReturnAsync(request);
             if (result.Success)
             {
+                // The scope actually used becomes this device's default (super admin).
+                if (IsSuperAdmin && SelectedScope != null)
+                    _firmSelection.Remember(FirmSelectionScreens.SaleReturn, ScopeOptionKey(SelectedScope));
+
                 var savedRef = result.Data?.ReferenceNumber ?? "Saved";
                 // Saved — the customer the credit / due is held for now names this return (print).
                 ApplyHeldCustomer();

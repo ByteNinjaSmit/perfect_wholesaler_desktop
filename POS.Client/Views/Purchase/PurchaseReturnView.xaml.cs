@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using POS.Client.Models;
 using POS.Client.ViewModels;
+using POS.Client.Views.Common.BillDetail;
 
 namespace POS.Client.Views.Purchase;
 
@@ -26,6 +27,10 @@ public partial class PurchaseReturnView : UserControl
             RefSearchBox.Focus();
             RefSearchBox.SelectAll();
         });
+
+        // Saved bills open in the shared read-only viewer; the editor stays untouched.
+        viewModel.ViewBillRequested += document => Dispatcher.BeginInvoke(() =>
+            BillDetailWindow.ShowModal(document, this));
 
         viewModel.PrintRequested += (data, auto) => Dispatcher.BeginInvoke(() =>
         {

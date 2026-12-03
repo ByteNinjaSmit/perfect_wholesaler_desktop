@@ -5,6 +5,7 @@ using System.Windows.Input;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
+using POS.Client.Views.Common.BillDetail;
 
 namespace POS.Client.Views.Purchase;
 
@@ -30,6 +31,10 @@ public partial class PurchaseView : UserControl
         viewModel.ProductNotFound += msg => Dispatcher.BeginInvoke(() => POS.Client.Helpers.InlineHint.Show(BarcodeBox, msg));
         viewModel.FocusQtyRequested     += () => Dispatcher.BeginInvoke(() => { EntryQtyBox.Focus();  EntryQtyBox.SelectAll();  });
         viewModel.FocusRateRequested    += () => Dispatcher.BeginInvoke(() => { EntryRateBox.Focus(); EntryRateBox.SelectAll(); });
+        // Saved bills open in the shared read-only viewer; the editor stays untouched.
+        viewModel.ViewBillRequested += document => Dispatcher.BeginInvoke(() =>
+            BillDetailWindow.ShowModal(document, this));
+
         viewModel.PrintRequested        += (data, auto) => Dispatcher.BeginInvoke(() =>
         {
             var win = new PurchaseInvoicePrintWindow(data, auto) { Owner = Application.Current.MainWindow };

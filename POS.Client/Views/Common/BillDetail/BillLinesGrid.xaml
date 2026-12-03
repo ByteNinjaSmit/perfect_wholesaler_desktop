@@ -1,0 +1,52 @@
+<UserControl x:Class="POS.Client.Views.Common.BillDetail.BillLinesGrid"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Read-only item grid of a saved bill. DataContext = IReadOnlyList<BillDetailLine>.
+         Shared by the main and secondary (exchange) lines of BillDetailWindow. -->
+    <UserControl.Resources>
+        <Style x:Key="NumCell" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="4,0"/>
+        </Style>
+        <Style x:Key="TextCell" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="4,2"/>
+        </Style>
+        <Style x:Key="WrapCell" TargetType="TextBlock" BasedOn="{StaticResource TextCell}">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </UserControl.Resources>
+
+    <DataGrid ItemsSource="{Binding Mode=OneWay}" AutoGenerateColumns="False" IsReadOnly="True"
+              CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False"
+              HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single"
+              HorizontalGridLinesBrush="#E3E6EA" Background="White" RowBackground="White"
+              AlternatingRowBackground="#F8F9FB" BorderThickness="1" BorderBrush="#D5D9DF"
+              FontFamily="Segoe UI" FontSize="12" MinRowHeight="24" MaxHeight="300"
+              ScrollViewer.VerticalScrollBarVisibility="Auto">
+        <DataGrid.ColumnHeaderStyle>
+            <Style TargetType="DataGridColumnHeader">
+                <Setter Property="Background" Value="#EEF0F3"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Padding" Value="4,4"/>
+                <Setter Property="BorderBrush" Value="#D5D9DF"/>
+                <Setter Property="BorderThickness" Value="0,0,1,1"/>
+            </Style>
+        </DataGrid.ColumnHeaderStyle>
+        <DataGrid.Columns>
+            <DataGridTextColumn Header="#"        Binding="{Binding No, Mode=OneWay}"                              Width="34"  ElementStyle="{StaticResource NumCell}"/>
+            <DataGridTextColumn Header="Item"     Binding="{Binding Name, Mode=OneWay}"                            Width="*"   MinWidth="180" ElementStyle="{StaticResource WrapCell}"/>
+            <DataGridTextColumn Header="Qty"      Binding="{Binding Qty, Mode=OneWay, StringFormat='0.##'}"       Width="52"  ElementStyle="{StaticResource NumCell}"/>
+            <DataGridTextColumn Header="Free"     Binding="{Binding FreeQty, Mode=OneWay, StringFormat='0.##'}"   Width="44"  ElementStyle="{StaticResource NumCell}"/>
+            <DataGridTextColumn Header="Unit"     Binding="{Binding Unit, Mode=OneWay}"                            Width="50"  ElementStyle="{StaticResource TextCell}"/>
+            <DataGridTextColumn Header="MRP"      Binding="{Binding Mrp, Mode=OneWay, StringFormat=N2}"            Width="72"  ElementStyle="{StaticResource NumCell}"/>
+            <DataGridTextColumn Header="Rate"     Binding="{Binding Rate, Mode=OneWay, StringFormat=N2}"           Width="72"  ElementStyle="{StaticResource NumCell}"/>
+            <DataGridTextColumn Header="Disc%"    Binding="{Binding DiscountPercent, Mode=OneWay, StringFormat='0.##'}" Width="50" ElementStyle="{StaticResource NumCell}"/>
+            <DataGridTextColumn Header="GST%"     Binding="{Binding GstPercent, Mode=OneWay, StringFormat='0.##'}" Width="46"  ElementStyle="{StaticResource NumCell}"/>
+            <DataGridTextColumn Header="Taxable"  Binding="{Binding Taxable, Mode=OneWay, StringFormat=N2}"        Width="84"  ElementStyle="{StaticResource NumCell}"/>
+            <DataGridTextColumn Header="GST"      Binding="{Binding Gst, Mode=OneWay, StringFormat=N2}"            Width="72"  ElementStyle="{StaticResource NumCell}"/>
+            <DataGridTextColumn Header="Total"    Binding="{Binding Total, Mode=OneWay, StringFormat=N2}"          Width="90"  ElementStyle="{StaticResource NumCell}"/>
+        </DataGrid.Columns>
+    </DataGrid>
+</UserControl>

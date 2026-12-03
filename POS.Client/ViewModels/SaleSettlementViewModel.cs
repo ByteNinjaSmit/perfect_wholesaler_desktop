@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -100,10 +101,12 @@ public partial class SaleSettlementViewModel : BaseViewModel
             foreach (var a in accounts.Where(a => a.IsActive && (_accountFilter?.Invoke(a) ?? true)))
                 Accounts.Add(a);
 
-            // Seed a single leg defaulted to the cash drawer for the full due.
+            // Seed a single leg for the full due on the cash account this store last
+            // deposited into (deposit-account memory), else its own drawer / first cash.
             Legs.Clear();
-            AddLeg(Accounts.FirstOrDefault(a => a.IsCash && !string.IsNullOrWhiteSpace(_accountStoreId) && a.ScopeStoreId == _accountStoreId)
-                   ?? Accounts.FirstOrDefault(a => a.IsCash) ?? Accounts.FirstOrDefault(), AmountDue);
+            var cashAccounts = Accounts.Where(a => a.IsCash).ToList();
+            var (lastCashId, _) = DepositAccountPreferenceStore.Get(_accountStoreId);
+            AddLeg(DepositAccountSelector.Pick(cashAccounts, lastCashId, _accountStoreId) ?? Accounts.FirstOrDefault(), AmountDue);
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
@@ -187,6 +190,7 @@ public partial class SaleSettlementViewModel : BaseViewModel
             var result = await _settleCall(request);
             if (result.Success)
             {
+                RememberDepositAccounts();
                 SetBusy(false, string.Empty);
                 DialogService.Info($"Payment of Rs. {TotalEntered:N2} received against bill {BillNo}.", "Payment Received");
                 Settled?.Invoke();
@@ -198,4 +202,12 @@ public partial class SaleSettlementViewModel : BaseViewModel
     }
 
     partial void OnAmountDueChanged(decimal value) => RecalcTotals();
+
+    /// <summary>Remember the cash / UPI-bank accounts this receipt used for the store (next default).</summary>
+    private void RememberDepositAccounts()
+    {
+        var cash = Legs.FirstOrDefault(l => l.Account?.IsCash == true)?.Account?.Id;
+        var bank = Legs.FirstOrDefault(l => l.Account != null && !l.Account.IsCash)?.Account?.Id;
+        DepositAccountPreferenceStore.Remember(_accountStoreId, cash, bank);
+    }
 }

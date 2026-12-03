@@ -19,20 +19,25 @@ public class CashBankService : ICashBankService
 
     public async Task<List<Account>> GetAccountsAsync(string? storeId = null)
     {
-        var url = "cash-bank/accounts?isActive=true";
-        if (!string.IsNullOrWhiteSpace(storeId))
-            url += $"&storeId={storeId}";
-
         try
         {
-            var resp = await _http.GetFromJsonAsync<ApiResponse<List<Account>>>(url);
-            return resp?.Data ?? new List<Account>();
+            return await GetAccountsOrThrowAsync(storeId, CancellationToken.None);
         }
         catch
         {
             // Non-fatal for the payment dialog: falls back to method-only splits.
             return new List<Account>();
         }
+    }
+
+    public async Task<List<Account>> GetAccountsOrThrowAsync(string? storeId, CancellationToken ct)
+    {
+        var url = "cash-bank/accounts?isActive=true";
+        if (!string.IsNullOrWhiteSpace(storeId))
+            url += $"&storeId={storeId}";
+
+        var resp = await _http.GetFromJsonAsync<ApiResponse<List<Account>>>(url, ct);
+        return resp?.Data ?? new List<Account>();
     }
 
     public async Task<CashBankSummary> GetSummaryAsync(string? storeId = null)

@@ -3,8 +3,11 @@ using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Models.BillDetail;
+using POS.Client.Helpers.BillDetail;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels;
@@ -24,6 +27,10 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     private readonly IInventoryService       _inventoryService;
     private readonly IFranchiseSalesService  _franchiseService;
     private readonly IStoreService           _storeService;
+    private readonly IFirmSelectionStore     _firmSelection;
+    // Firm memory: armed after the initial buyer pick; suppressed while a held bill loads its store.
+    private bool _firmMemoryReady;
+    private bool _suppressFirmMemory;
 
     // ── Source warehouse (seller) ─────────────────────────────────
     private string _warehouseId = string.Empty;
@@ -130,13 +137,15 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         IProductService         productService,
         IInventoryService       inventoryService,
         IFranchiseSalesService  franchiseService,
-        IStoreService           storeService)
+        IStoreService           storeService,
+        IFirmSelectionStore     firmSelection)
     {
         _authService      = authService;
         _productService   = productService;
         _inventoryService = inventoryService;
         _franchiseService = franchiseService;
         _storeService     = storeService;
+        _firmSelection    = firmSelection;
 
         var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clockTimer.Tick += (_, _) => BillDate = DateTime.Now;
@@ -268,6 +277,11 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     partial void OnSelectedStoreChanged(Store? value)
     {
         if (value != null) _ = LoadTodaySalesAsync();
+
+        // The user's own buyer-store change is remembered for this device + user
+        // (not the initial pick, not a held bill loading its store).
+        if (_firmMemoryReady && !_suppressFirmMemory && !string.IsNullOrEmpty(value?.Id))
+            _firmSelection.Remember(FirmSelectionScreens.FranchiseSale, FirmOptionKeys.Store(value!.Id));
     }
 
     private async Task LoadStoresAsync()
@@ -277,9 +291,13 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         // Keep the buyer the user already picked if the list is reloaded (re-entering the screen).
         var previousStoreId = SelectedStore?.Id;
         Stores = new ObservableCollection<Store>(allStores);
-        SelectedStore = Stores.FirstOrDefault(s => !string.IsNullOrEmpty(previousStoreId) && s.Id == previousStoreId)
-                        ?? Stores.FirstOrDefault();
+        var fallback = Stores.FirstOrDefault(s => !string.IsNullOrEmpty(previousStoreId) && s.Id == previousStoreId)
+                       ?? Stores.FirstOrDefault();
+        // Remembered buyer store first (only while still active / listed), else the default.
+        SelectedStore = FirmSelectionResolver.Resolve(
+            Stores, s => FirmOptionKeys.Store(s.Id), _firmSelection.GetLast(FirmSelectionScreens.FranchiseSale), fallback);
         StoreComboEnabled = Stores.Count > 1;
+        _firmMemoryReady  = true;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -671,8 +689,8 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     public event Action? FocusRateRequested;
     /// <summary>Raised after a confirmed sale so the view can offer Sale (warehouse) + Purchase (store) prints.</summary>
     public event Action<SalesPrintData, PurchasePrintData>? PrintOptionsRequested;
-    /// <summary>Raised when a confirmed/estimate bill must open read-only (draft bills load into the form instead).</summary>
-    public event Action<SaleDetail, string, string>? ViewSaleRequested;
+    /// <summary>Raised when a saved (non-hold) bill must open read-only (draft bills load into the form instead).</summary>
+    public event Action<BillDetailDocument>? ViewBillRequested;
     public event Func<decimal, bool, PaymentSplitResult?>? ShowPaymentSplitDialog;
 
     /// <summary>Raised when a product is resolved and a batch must be chosen (warehouse batches).</summary>
@@ -900,6 +918,10 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             {
                 var savedBillNo = result.Data?.BillNo ?? BillNo;
                 LastBillAmount  = GrandTotal;
+
+                // The buyer store actually billed becomes this device's default.
+                if (!string.IsNullOrEmpty(SelectedStore?.Id))
+                    _firmSelection.Remember(FirmSelectionScreens.FranchiseSale, FirmOptionKeys.Store(SelectedStore.Id));
 
                 // Build both prints BEFORE the bill is reset (they snapshot the live grid).
                 SalesPrintData?    salePrint     = (triggerPrint && !asDraft) ? BuildPrintData(savedBillNo, paymentResult) : null;
@@ -1176,14 +1198,13 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             var detail = await _franchiseService.GetDetailAsync(sale.Id);
             if (detail == null) { SetError("Bill not found."); return; }
 
-            // Only HELD (draft) bills load back into the editable invoice. A confirmed/
-            // estimate bill is already posted — it opens in a read-only viewer instead.
-            bool isDraft = string.Equals(detail.Status, "draft", StringComparison.OrdinalIgnoreCase);
-            if (!isDraft)
+            // Only HELD (draft) bills load back into the editable invoice. A saved bill
+            // (confirmed / estimate / cancelled) opens in the read-only viewer instead.
+            if (!BillLifecycle.IsHold(detail.Status))
             {
                 var storeName = Stores.FirstOrDefault(s => s.Id == detail.StoreId)?.Name
                                 ?? sale.FranchiseName ?? string.Empty;
-                ViewSaleRequested?.Invoke(detail, WarehouseName, storeName);
+                ViewBillRequested?.Invoke(FranchiseBillDetailMapper.From(detail, WarehouseName, storeName));
                 SetStatus($"Viewing saved bill {detail.BillNo} (read only).");
                 return;
             }
@@ -1205,9 +1226,14 @@ public partial class FranchiseSalesViewModel : BaseViewModel
                     _        => "Cash",
                 };
 
-            // Point the buyer combo at this bill's store.
+            // Point the buyer combo at this bill's store (not a user choice → not remembered).
             var store = Stores.FirstOrDefault(s => s.Id == detail.StoreId);
-            if (store != null) SelectedStore = store;
+            if (store != null)
+            {
+                _suppressFirmMemory = true;
+                try { SelectedStore = store; }
+                finally { _suppressFirmMemory = false; }
+            }
 
             InvoiceItems.Clear();
             foreach (var item in BuildItemsFromDetail(detail))

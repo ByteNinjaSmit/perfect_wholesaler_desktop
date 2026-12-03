@@ -6,6 +6,8 @@ using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
+using POS.Client.Views.Common.BillDetail;
+using POS.Client.Helpers.BillDetail;
 
 namespace POS.Client.Views.Sales;
 
@@ -14,8 +16,10 @@ public partial class SaleReturnView : UserControl
     private readonly SaleReturnModuleViewModel _viewModel;
     private readonly ICashBankService _cashBankService;
     private readonly INavigationService _navigation;
+    private readonly IBillingLookupCache _lookupCache;
 
-    public SaleReturnView(SaleReturnModuleViewModel viewModel, ICashBankService cashBankService, INavigationService navigation)
+    public SaleReturnView(SaleReturnModuleViewModel viewModel, ICashBankService cashBankService, INavigationService navigation,
+        IBillingLookupCache lookupCache)
     {
         InitializeComponent();
         // ↑ / ↓ highlight and Enter pick in the search dropdown(s).
@@ -24,6 +28,7 @@ public partial class SaleReturnView : UserControl
         _viewModel = viewModel;
         _cashBankService = cashBankService;
         _navigation = navigation;
+        _lookupCache = lookupCache;
         DataContext = viewModel;
 
         // USB reader chars land in the exchange scan box (when shown), else the bill-find box.
@@ -41,7 +46,7 @@ public partial class SaleReturnView : UserControl
         viewModel.CollectDialogRequested += (amount, storeId) =>
         {
             var dlg = new PaymentSplitDialog(amount, triggerPrint: false, cashBankService: _cashBankService,
-                storeId: storeId, billType: "Cash")
+                storeId: storeId, billType: "Cash", accountLoader: _lookupCache.GetDepositAccountsAsync)
             { Owner = Window.GetWindow(this) };
             return dlg.ShowDialog() == true ? dlg.Result : null;
         };
@@ -49,7 +54,8 @@ public partial class SaleReturnView : UserControl
         viewModel.RefundDialogRequested += (amount, storeId) =>
         {
             var dlg = new RefundAccountDialog(amount, _cashBankService, storeId,
-                viewModel.CustomerName, viewModel.CustomerMobile)
+                viewModel.CustomerName, viewModel.CustomerMobile,
+                accountLoader: _lookupCache.GetDepositAccountsAsync)
             { Owner = Window.GetWindow(this) };
             return dlg.ShowDialog() == true ? dlg.Result : null;
         };
@@ -72,11 +78,9 @@ public partial class SaleReturnView : UserControl
             win.Show();
         });
 
+        // Saved returns open in the shared read-only bill viewer.
         viewModel.ViewReturnRequested += (detail) => Dispatcher.BeginInvoke(() =>
-        {
-            var win = new SaleReturnViewWindow(detail) { Owner = Application.Current.MainWindow };
-            win.ShowDialog();
-        });
+            BillDetailWindow.ShowModal(SaleReturnBillDetailMapper.From(detail), this));
 
         // F-key shortcuts must work even when focus left the form (after a dialog closes,
         // a click on the header…): listen on the host window while this screen is shown.

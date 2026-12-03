@@ -5,6 +5,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.Models;
+using POS.Client.Models.BillDetail;
+using POS.Client.Helpers;
+using POS.Client.Helpers.BillDetail;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels.Export;
@@ -649,7 +652,10 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
         foreach (var r in q) TodayReturns.Add(r);
     }
 
-    // ── View / load a saved return into the form (edit mode) ──────────────────
+    /// <summary>Raised when a saved (non-draft) return must open in the read-only viewer.</summary>
+    public event Action<BillDetailDocument>? ViewBillRequested;
+
+    // ── View a saved return (read-only window); a draft loads into the form (edit mode) ──
     [RelayCommand]
     public async Task ViewReturnAsync(PurchaseReturnListItem? row)
     {
@@ -660,6 +666,12 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
         {
             var detail = await _service.GetByIdAsync(row.Id);
             if (detail == null) { SetError("Return not found."); return; }
+
+            if (!BillLifecycle.IsHold(detail.Status))
+            {
+                ViewBillRequested?.Invoke(PurchaseReturnBillDetailMapper.From(detail));
+                return;
+            }
 
             ResetForm();
 

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -19,6 +20,7 @@ public partial class RefundAccountDialog : Window
 {
     private readonly ICashBankService? _cashBankService;
     private readonly string? _storeId;
+    private readonly Func<string?, Task<LookupResult<List<Account>>>>? _accountLoader;
     private List<Account> _accounts = new();
 
     public RefundAccountResult? Result { get; private set; }
@@ -33,11 +35,13 @@ public partial class RefundAccountDialog : Window
     private const string RefundHint = "Posts an OUT movement (money leaving the drawer / bank) tagged to this sale return.";
 
     public RefundAccountDialog(decimal amount, ICashBankService? cashBankService = null, string? storeId = null,
-        string? customerName = null, string? customerMobile = null)
+        string? customerName = null, string? customerMobile = null,
+        Func<string?, Task<LookupResult<List<Account>>>>? accountLoader = null)
     {
         InitializeComponent();
         _cashBankService = cashBankService;
         _storeId         = storeId;
+        _accountLoader   = accountLoader;
 
         // Pre-fill the credit customer from the bill (walk-in bills start blank).
         NameBox.Text   = IsWalkIn(customerName) ? string.Empty : customerName?.Trim() ?? string.Empty;
@@ -52,10 +56,13 @@ public partial class RefundAccountDialog : Window
 
     private async Task LoadAccountsAsync()
     {
-        if (_cashBankService == null) { HintText.Text = "No account list — server will auto-route by tender."; return; }
+        if (_cashBankService == null && _accountLoader == null) { HintText.Text = "No account list — server will auto-route by tender."; return; }
         try
         {
-            var accounts = await _cashBankService.GetAccountsAsync(_storeId);
+            // Sale Return passes the offline billing cache loader; otherwise go live.
+            var accounts = _accountLoader != null
+                ? (await _accountLoader(_storeId)).Value
+                : await _cashBankService!.GetAccountsAsync(_storeId);
             _accounts = accounts.Where(a => a.IsActive).ToList();
             // A store pays refunds out of its OWN drawer / bank - not head-office money.
             // (Falls back to the full list only if the store has no account of its own.)
@@ -114,8 +121,9 @@ public partial class RefundAccountDialog : Window
 
         var (lastCashId, lastBankId) = DepositAccountPreferenceStore.Get(_storeId);
         string? preferred = wantCash ? lastCashId : lastBankId;
-        AccountCombo.SelectedItem =
-            (preferred != null ? filtered.FirstOrDefault(a => a.Id == preferred) : null) ?? filtered[0];
+        // Same rule as Payment & Save: remembered account only while in this store's
+        // scope (never another store's drawer), then the store's own, then first.
+        AccountCombo.SelectedItem = DepositAccountSelector.Pick(filtered, preferred, _storeId) ?? filtered[0];
 
         HintText.Text = RefundHint;
     }

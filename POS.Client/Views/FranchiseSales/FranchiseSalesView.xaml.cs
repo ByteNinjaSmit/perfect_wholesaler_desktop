@@ -7,6 +7,7 @@ using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 using POS.Client.Views.Common;
+using POS.Client.Views.Common.BillDetail;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
 
@@ -51,9 +52,9 @@ public partial class FranchiseSalesView : UserControl
             if (dialog.PrintPurchase) ShowOwnedPreview(new PurchaseInvoicePrintWindow(purchase, autoPrint: true));
         });
 
-        // Confirmed/estimate bills open read-only; only held drafts load into the form.
-        viewModel.ViewSaleRequested += (detail, warehouseName, storeName) => Dispatcher.BeginInvoke(() =>
-            ShowOwnedDialog(new FranchiseSaleViewWindow(detail, warehouseName, storeName)));
+        // Saved bills open in the shared read-only viewer; only held drafts load into the form.
+        viewModel.ViewBillRequested += document => Dispatcher.BeginInvoke(() =>
+            ShowOwnedDialog(new BillDetailWindow(document)));
 
         viewModel.ShowPaymentSplitDialog += (grandTotal, triggerPrint) =>
         {

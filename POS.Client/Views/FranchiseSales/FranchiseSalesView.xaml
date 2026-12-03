@@ -1,6 +1,7 @@
 <UserControl x:Class="POS.Client.Views.FranchiseSales.FranchiseSalesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
              xmlns:svc="clr-namespace:POS.Client.Services"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -8,6 +9,8 @@
              Background="White">
 
     <UserControl.Resources>
+        <!-- Trash / cancel icon in the Today's panel: held (draft) bills only. -->
+        <helpers:HoldStatusToVisibilityConverter x:Key="HoldStatusToVis"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
         <!-- Franchise Sale palette -->
@@ -834,13 +837,14 @@
                                                    FontFamily="Segoe UI" FontSize="13"
                                                    TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button Content="👁" Background="Transparent" BorderThickness="0" FontSize="15" Cursor="Hand" Margin="2,0" ToolTip="View / Load this bill"
+                                            <Button Content="👁" Background="Transparent" BorderThickness="0" FontSize="15" Cursor="Hand" Margin="2,0" ToolTip="View (read-only)"
                                                     Command="{Binding DataContext.LoadSaleCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                     CommandParameter="{Binding}"/>
                                             <Button Content="🖨" Background="Transparent" BorderThickness="0" FontSize="14" Cursor="Hand" Margin="2,0" ToolTip="Reprint"
                                                     Command="{Binding DataContext.ReprintSaleCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                     CommandParameter="{Binding}"/>
                                             <Button Content="🗑" Background="Transparent" BorderThickness="0" FontSize="14" Cursor="Hand" Margin="2,0" ToolTip="Cancel bill"
+                                                    Visibility="{Binding Status, Converter={StaticResource HoldStatusToVis}}"
                                                     Command="{Binding DataContext.DeleteSaleCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                     CommandParameter="{Binding}"/>
                                         </StackPanel>

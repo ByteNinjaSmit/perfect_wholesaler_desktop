@@ -8,6 +8,9 @@ public interface IStoreService
     /// <summary>Active stores for dropdowns (name + id). Kept for existing callers.</summary>
     Task<List<Store>> GetAllAsync();
 
+    /// <summary>Same as <see cref="GetAllAsync()"/>, cancellable (offline billing cache).</summary>
+    Task<List<Store>> GetAllAsync(CancellationToken ct);
+
     /// <summary>Paged store list for the settings management screen.</summary>
     Task<PagedResponse<Store>> GetPagedAsync(int page = 1, int pageSize = 50, string? search = null, bool? isActive = null);
 

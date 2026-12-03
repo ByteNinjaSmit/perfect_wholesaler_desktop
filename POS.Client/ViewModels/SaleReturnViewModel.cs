@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels;
@@ -111,13 +113,20 @@ public partial class SaleReturnViewModel : BaseViewModel
             SelectedAccount = PickDefaultAccount(value);
     }
 
+    // Store of the loaded sale — scopes the deposit-account memory (null = central / unknown).
+    private string? _saleStoreId;
+
     // Prefer an account whose type matches the settlement channel (cash → cash drawer,
-    // bank → bank/upi); fall back to the first available.
+    // bank → bank/upi): the one last used for this store + tender (deposit-account
+    // memory, scope-checked), else the selector's default; fall back to the first available.
     private Account? PickDefaultAccount(string type)
     {
         if (Accounts.Count == 0) return null;
         bool wantCash = type == "cash";
-        return Accounts.FirstOrDefault(a => a.IsCash == wantCash) ?? Accounts.FirstOrDefault();
+        var matching = Accounts.Where(a => a.IsCash == wantCash).ToList();
+        var (lastCashId, lastBankId) = DepositAccountPreferenceStore.Get(_saleStoreId);
+        return DepositAccountSelector.Pick(matching, wantCash ? lastCashId : lastBankId, _saleStoreId)
+               ?? Accounts.FirstOrDefault();
     }
 
     // ── Load Cash & Bank accounts for the refund picker ───────────────────────
@@ -189,6 +198,7 @@ public partial class SaleReturnViewModel : BaseViewModel
             { SetError("This sale has been cancelled and cannot be returned."); return; }
 
             OriginalSaleId   = sale.Id;
+            _saleStoreId     = string.IsNullOrWhiteSpace(sale.StoreId) ? null : sale.StoreId;
             OriginalBillNo   = sale.BillNo;
             OriginalBillDate = sale.BillDate.ToString("dd/MM/yyyy");
             CustomerName     = sale.Customer?.Name   ?? string.Empty;
@@ -317,6 +327,11 @@ public partial class SaleReturnViewModel : BaseViewModel
             var result = await _salesService.CreateSaleReturnAsync(request);
             if (result.Success)
             {
+                // Remember the refund account for this store + tender (next default).
+                if (SettlementType is "cash" or "bank" && SelectedAccount != null)
+                    DepositAccountPreferenceStore.Remember(_saleStoreId,
+                        SelectedAccount.IsCash ? SelectedAccount.Id : null,
+                        SelectedAccount.IsCash ? null : SelectedAccount.Id);
                 MessageBox.Show($"Sale return created successfully.\nRefund: Rs. {SettlementAmount:N2}",
                     "Success", MessageBoxButton.OK, MessageBoxImage.Information);
                 ReturnSubmitted?.Invoke();

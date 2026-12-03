@@ -7,6 +7,7 @@ using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
+using POS.Client.Views.Common.BillDetail;
 
 namespace POS.Client.Views.Sales;
 
@@ -42,11 +43,18 @@ public partial class SalesView : UserControl
                 new SalesInvoicePrintWindow(data, autoPrint: true).Show();
         });
 
+        // Saved bills open in the shared read-only viewer; the editor stays untouched.
+        viewModel.ViewBillRequested += document => Dispatcher.BeginInvoke(() =>
+            BillDetailWindow.ShowModal(document, this));
+
         viewModel.ShowPaymentSplitDialog += (grandTotal, triggerPrint) =>
         {
             var cashBankService = _serviceProvider.GetService<ICashBankService>();
+            // Accounts through the offline billing cache (slow / no internet → last known list).
+            var lookupCache = _serviceProvider.GetService<IBillingLookupCache>();
             var dialog = new PaymentSplitDialog(grandTotal, triggerPrint, cashBankService, viewModel.SelectedStore?.Id,
-                billType: viewModel.BillType)
+                billType: viewModel.BillType,
+                accountLoader: lookupCache == null ? null : lookupCache.GetDepositAccountsAsync)
             {
                 Owner = Window.GetWindow(this),
             };

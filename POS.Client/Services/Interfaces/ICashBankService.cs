@@ -11,6 +11,12 @@ public interface ICashBankService
     /// </summary>
     Task<List<Account>> GetAccountsAsync(string? storeId = null);
 
+    /// <summary>
+    /// Same list as <see cref="GetAccountsAsync"/> but errors propagate, so a caller can
+    /// tell "offline" from "no accounts" (offline billing cache).
+    /// </summary>
+    Task<List<Account>> GetAccountsOrThrowAsync(string? storeId, CancellationToken ct);
+
     Task<CashBankSummary> GetSummaryAsync(string? storeId = null);
     Task<Account?> CreateAccountAsync(CreateAccountRequest request);
     Task<Account?> UpdateAccountAsync(string id, UpdateAccountRequest request);

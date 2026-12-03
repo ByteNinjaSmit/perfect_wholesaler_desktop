@@ -19,6 +19,11 @@ public class SaleForReturn
     [JsonPropertyName("customer")]
     public SaleCustomerNested? Customer { get; set; }
 
+    /// <summary>Sale's store (server populates { _id, name } → id). Empty for warehouse sales.</summary>
+    [JsonPropertyName("storeId")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string StoreId { get; set; } = string.Empty;
+
     [JsonPropertyName("status")]
     public string Status { get; set; } = string.Empty;
 

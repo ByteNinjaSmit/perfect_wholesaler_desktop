@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Services;
+using POS.Client.Services.Preferences;
 using POS.Client.Services.Export;
 using POS.Client.Services.Help;
 using POS.Client.Services.Interfaces;
@@ -223,6 +224,16 @@ public partial class App : Application
         services.AddTransient<IGstReportService, GstReportService>();
         services.AddTransient<IGstReconciliationService, GstReconciliationService>();
         services.AddSingleton<ILabelTemplateStore, LabelTemplateStore>();
+
+        // Per-device billing memory + offline lookup cache (Sale Invoice / Franchise / Sale Return).
+        services.AddSingleton<IUserScopeKeyProvider, UserScopeKeyProvider>();
+        services.AddSingleton<IFirmSelectionStore>(sp =>
+            new FirmSelectionStore(sp.GetRequiredService<IUserScopeKeyProvider>()));
+        services.AddSingleton<IBillingLookupCache>(sp => new BillingLookupCache(
+            sp.GetRequiredService<IStoreService>(),
+            sp.GetRequiredService<IWarehouseService>(),
+            sp.GetRequiredService<ICashBankService>(),
+            sp.GetRequiredService<IUserScopeKeyProvider>()));
 
         // ViewModels
         services.AddSingleton<GlobalSearchViewModel>();

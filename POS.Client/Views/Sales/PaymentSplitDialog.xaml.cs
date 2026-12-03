@@ -4,6 +4,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -16,6 +18,7 @@ public partial class PaymentSplitDialog : Window
     private readonly ICashBankService? _cashBankService;
     private readonly string? _storeId;
     private readonly string _billType;
+    private readonly Func<string?, Task<LookupResult<List<Account>>>>? _accountLoader;
     private bool _suppressUpdate;
 
     public PaymentSplitResult? Result { get; private set; }
@@ -30,12 +33,14 @@ public partial class PaymentSplitDialog : Window
         bool triggerPrint = false,
         ICashBankService? cashBankService = null,
         string? storeId = null,
-        string? billType = null)
+        string? billType = null,
+        Func<string?, Task<LookupResult<List<Account>>>>? accountLoader = null)
     {
         InitializeComponent();
         _grandTotal      = grandTotal;
         _cashBankService = cashBankService;
         _storeId         = storeId;
+        _accountLoader   = accountLoader;
         _billType        = string.IsNullOrWhiteSpace(billType) ? CashMethodName : billType;
 
         // Prefill the full bill amount into the tender that matches the selected
@@ -69,73 +74,46 @@ public partial class PaymentSplitDialog : Window
     }
 
     /// <summary>
-    /// Populate the cash and UPI/bank account pickers from Cash &amp; Bank.
-    /// Non-fatal: if the service is unavailable the combos stay empty and the
+    /// Populate the cash and UPI/bank account pickers from Cash &amp; Bank — through the
+    /// optional loader (offline billing cache on Sale Invoice / Sale Return), else the
+    /// service directly. Non-fatal: if nothing loads the combos stay empty and the
     /// sale posts with method-only splits (server auto-routes).
     /// </summary>
     private async Task LoadAccountsAsync()
     {
-        if (_cashBankService == null) return;
+        List<Account> accounts;
+        if (_accountLoader != null)
+        {
+            LookupResult<List<Account>> loaded;
+            try { loaded = await _accountLoader(_storeId); }
+            catch { return; }
+            accounts = loaded.Value;
+            if (loaded.FromCache && accounts.Count > 0)
+            {
+                OfflineAccountsHint.Text       = BillingCachePolicy.OfflineAccountsHint;
+                OfflineAccountsHint.Visibility = Visibility.Visible;
+            }
+        }
+        else if (_cashBankService != null)
+        {
+            accounts = await _cashBankService.GetAccountsAsync(_storeId);
+        }
+        else return;
 
-        var accounts = await _cashBankService.GetAccountsAsync(_storeId);
         if (accounts.Count == 0) return;
 
         var cashAccounts = accounts.Where(a => a.IsCash).ToList();
         var bankAccounts = accounts.Where(a => !a.IsCash).ToList();
 
         // Default each picker to the account this store last deposited into for
-        // that tender; fall back to the first account when there is no memory yet.
+        // that tender; see DepositAccountSelector for the fallback order.
         var (lastCashId, lastBankId) = DepositAccountPreferenceStore.Get(_storeId);
 
         CashAccountCombo.ItemsSource = cashAccounts;
-        SelectAccountOrFirst(CashAccountCombo, cashAccounts, lastCashId, _storeId);
+        CashAccountCombo.SelectedItem = DepositAccountSelector.Pick(cashAccounts, lastCashId, _storeId);
 
         BankAccountCombo.ItemsSource = bankAccounts;
-        SelectAccountOrFirst(BankAccountCombo, bankAccounts, lastBankId, _storeId);
-    }
-
-    /// <summary>
-    /// Select the account matching <paramref name="preferredId"/> if it is still
-    /// in the list, otherwise the first account (nothing when the list is empty).
-    /// </summary>
-    private const string WebAccountPrefix = "WEB-";
-
-    private static bool IsWebAccount(Account a) =>
-        a.Name.StartsWith(WebAccountPrefix, StringComparison.OrdinalIgnoreCase);
-
-    private static void SelectAccountOrFirst(ComboBox combo, List<Account> accounts, string? preferredId, string? storeId = null)
-    {
-        if (accounts.Count == 0) { combo.SelectedIndex = -1; return; }
-
-        // A remembered account is only honoured while it is still valid for this scope:
-        // central / warehouse bills (no store) must not default to a store's own drawer,
-        // and a store must not default to another store's drawer. Head-office accounts
-        // (no store) are valid everywhere.
-        bool InScope(Account a) => string.IsNullOrWhiteSpace(storeId)
-            ? string.IsNullOrEmpty(a.ScopeStoreId)
-            : string.IsNullOrEmpty(a.ScopeStoreId) || a.ScopeStoreId == storeId;
-
-        var match = string.IsNullOrWhiteSpace(preferredId)
-            ? null
-            : accounts.FirstOrDefault(a => a.Id == preferredId && InScope(a));
-
-        // No memory yet: prefer the account that belongs to THIS store (its own drawer / UPI)
-        // over whichever account sorts first (often a head-office account).
-        var storeOwn = string.IsNullOrWhiteSpace(storeId)
-            ? null
-            : accounts.FirstOrDefault(a => a.ScopeStoreId == storeId);
-
-        // Central / warehouse scope with no memory: prefer a head-office account.
-        // E-commerce ("WEB-…") accounts are never the right default for a counter / warehouse bill.
-        var headOffice = string.IsNullOrWhiteSpace(storeId)
-            ? accounts
-                .Where(a => string.IsNullOrEmpty(a.ScopeStoreId))
-                .OrderBy(IsWebAccount)
-                .ThenByDescending(a => a.IsSystem)
-                .FirstOrDefault()
-            : null;
-
-        combo.SelectedItem = match ?? storeOwn ?? headOffice ?? accounts.OrderBy(IsWebAccount).First();
+        BankAccountCombo.SelectedItem = DepositAccountSelector.Pick(bankAccounts, lastBankId, _storeId);
     }
 
     private void UpdateTotals()

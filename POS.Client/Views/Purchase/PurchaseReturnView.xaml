@@ -1,6 +1,7 @@
 <UserControl x:Class="POS.Client.Views.Purchase.PurchaseReturnView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:common="clr-namespace:POS.Client.Views.Common"
@@ -8,6 +9,8 @@
              Background="#EFE7D8">
 
     <UserControl.Resources>
+        <!-- Trash / cancel icon in the Today's panel: held (draft) bills only. -->
+        <helpers:HoldStatusToVisibilityConverter x:Key="HoldStatusToVis"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
         <!-- Purchase Return palette (red-accented debit note) -->
@@ -781,13 +784,14 @@
                                             </StackPanel>
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button Content="👁" Background="Transparent" BorderThickness="0" FontSize="15" Cursor="Hand" Margin="2,0" ToolTip="View / Edit"
+                                            <Button Content="👁" Background="Transparent" BorderThickness="0" FontSize="15" Cursor="Hand" Margin="2,0" ToolTip="View (read-only)"
                                                     Command="{Binding DataContext.ViewReturnCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                     CommandParameter="{Binding}"/>
                                             <Button Content="🖨" Background="Transparent" BorderThickness="0" FontSize="14" Cursor="Hand" Margin="2,0" ToolTip="Reprint A5"
                                                     Command="{Binding DataContext.ReprintReturnCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                     CommandParameter="{Binding}"/>
                                             <Button Content="🗑" Background="Transparent" BorderThickness="0" FontSize="14" Cursor="Hand" Margin="2,0" ToolTip="Cancel return"
+                                                    Visibility="{Binding Status, Converter={StaticResource HoldStatusToVis}}"
                                                     Command="{Binding DataContext.CancelReturnCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                     CommandParameter="{Binding}"/>
                                         </StackPanel>

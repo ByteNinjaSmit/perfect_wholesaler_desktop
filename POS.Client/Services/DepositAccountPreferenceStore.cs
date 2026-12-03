@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
+using POS.Client.Constants;
+using POS.Client.Services.LocalStore;
 
 namespace POS.Client.Services;
 
@@ -11,16 +11,17 @@ namespace POS.Client.Services;
 ///
 /// Plain local preference — not security-sensitive, so stored as clear JSON in
 /// %AppData%\PerfectWholesaler\deposit-accounts.json (same folder as the session
-/// store). All operations are non-fatal: a missing / unreadable file just means
-/// "no preference yet".
+/// store). Built on <see cref="LocalJsonFileStore"/>; the file path and JSON shape
+/// (<c>{ "storeId": { "CashAccountId", "BankAccountId" } }</c>) are unchanged.
+/// All operations are non-fatal: a missing / unreadable file just means
+/// "no preference yet". Intentionally per device + store, not per user: a drawer
+/// belongs to the store.
 /// </summary>
 internal static class DepositAccountPreferenceStore
 {
     private const string CentralKey = "__central__";
 
-    private static readonly string _path = Path.Combine(
-        System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
-        "PerfectWholesaler", "deposit-accounts.json");
+    private static readonly LocalJsonFileStore PreferenceFile = new(LocalStorePaths.DepositAccountsFile);
 
     private sealed class StorePreference
     {
@@ -31,24 +32,10 @@ internal static class DepositAccountPreferenceStore
     private static string Key(string? storeId) =>
         string.IsNullOrWhiteSpace(storeId) ? CentralKey : storeId!;
 
-    private static Dictionary<string, StorePreference> Load()
-    {
-        try
-        {
-            if (!File.Exists(_path)) return new();
-            var json = File.ReadAllText(_path);
-            return JsonSerializer.Deserialize<Dictionary<string, StorePreference>>(json) ?? new();
-        }
-        catch
-        {
-            return new();
-        }
-    }
-
     /// <summary>Last-used (cash, bank) account ids for a store — null when unset.</summary>
     public static (string? CashAccountId, string? BankAccountId) Get(string? storeId)
     {
-        var map = Load();
+        var map = PreferenceFile.Read<Dictionary<string, StorePreference>>();
         return map.TryGetValue(Key(storeId), out var pref)
             ? (pref.CashAccountId, pref.BankAccountId)
             : (null, null);
@@ -60,9 +47,10 @@ internal static class DepositAccountPreferenceStore
     /// </summary>
     public static void Remember(string? storeId, string? cashAccountId, string? bankAccountId)
     {
-        try
+        if (string.IsNullOrWhiteSpace(cashAccountId) && string.IsNullOrWhiteSpace(bankAccountId)) return;
+
+        PreferenceFile.Update<Dictionary<string, StorePreference>>(map =>
         {
-            var map = Load();
             var key = Key(storeId);
             if (!map.TryGetValue(key, out var pref))
             {
@@ -72,14 +60,6 @@ internal static class DepositAccountPreferenceStore
 
             if (!string.IsNullOrWhiteSpace(cashAccountId)) pref.CashAccountId = cashAccountId;
             if (!string.IsNullOrWhiteSpace(bankAccountId)) pref.BankAccountId = bankAccountId;
-
-            var dir = Path.GetDirectoryName(_path)!;
-            Directory.CreateDirectory(dir);
-            File.WriteAllText(_path, JsonSerializer.Serialize(map, new JsonSerializerOptions { WriteIndented = true }));
-        }
-        catch
-        {
-            // Preference persistence is best-effort — never block a sale on it.
-        }
+        });
     }
 }

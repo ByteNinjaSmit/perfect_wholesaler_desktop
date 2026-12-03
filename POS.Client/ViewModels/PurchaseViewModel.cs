@@ -7,6 +7,9 @@ using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Models.BillDetail;
+using POS.Client.Helpers;
+using POS.Client.Helpers.BillDetail;
 using POS.Client.Services;
 using POS.Client.Services.Import;
 using POS.Client.Services.Interfaces;
@@ -1146,6 +1149,9 @@ public partial class PurchaseViewModel : BaseViewModel
         foreach (var p in q) TodayPurchases.Add(p);
     }
 
+    /// <summary>Raised when a saved (non-hold) purchase must open in the read-only viewer.</summary>
+    public event Action<BillDetailDocument>? ViewBillRequested;
+
     [RelayCommand]
     public async Task LoadPurchaseAsync(PurchaseInvoice? purchase)
     {
@@ -1157,6 +1163,14 @@ public partial class PurchaseViewModel : BaseViewModel
             // List rows carry no line items — pull the full detail by id.
             var full = await _purchaseService.GetByIdAsync(purchase.Id);
             if (full == null) { SetError("Bill not found."); return; }
+
+            // Saved purchases are view + print only: open the read-only viewer and
+            // leave the form untouched. Held drafts (if any) keep the load path below.
+            if (!BillLifecycle.IsHold(full.Status))
+            {
+                ViewBillRequested?.Invoke(PurchaseBillDetailMapper.From(full));
+                return;
+            }
 
             _loadedPurchaseId = purchase.Id;
             IsViewMode        = true;

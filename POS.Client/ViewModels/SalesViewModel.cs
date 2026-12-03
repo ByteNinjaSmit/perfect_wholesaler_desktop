@@ -4,8 +4,11 @@ using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Models.BillDetail;
+using POS.Client.Helpers.BillDetail;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.ViewModels;
@@ -18,6 +21,12 @@ public partial class SalesViewModel : BaseViewModel
     private readonly ISalesService   _salesService;
     private readonly IStoreService   _storeService;
     private readonly ICashSessionService _cashSessionService;
+    private readonly IFirmSelectionStore _firmSelection;
+    private readonly IBillingLookupCache _lookupCache;
+
+    // True once the initial (programmatic) firm selection is done for a super admin —
+    // from then on a firm change is the user's choice and is remembered per device.
+    private bool _firmMemoryReady;
 
     // Daily cash-session gate: billing is allowed only when the selected store
     // has a cash session opened *today* (IST). Re-evaluated on init, on store
@@ -156,7 +165,9 @@ public partial class SalesViewModel : BaseViewModel
         ICustomerService customerService,
         ISalesService    salesService,
         IStoreService    storeService,
-        ICashSessionService cashSessionService)
+        ICashSessionService cashSessionService,
+        IFirmSelectionStore firmSelection,
+        IBillingLookupCache lookupCache)
     {
         _authService     = authService;
         _productService  = productService;
@@ -164,6 +175,8 @@ public partial class SalesViewModel : BaseViewModel
         _salesService    = salesService;
         _storeService    = storeService;
         _cashSessionService = cashSessionService;
+        _firmSelection   = firmSelection;
+        _lookupCache     = lookupCache;
 
         var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clockTimer.Tick += (_, _) => BillDate = DateTime.Now;
@@ -304,6 +317,10 @@ public partial class SalesViewModel : BaseViewModel
             // (super admin switching firms in the invoice header). Skipped during
             // the initial store load — InitAsync owns the first check.
             if (_cashSessionGateInitialized) _ = EnforceCashSessionGateAsync();
+
+            // A super admin's own firm change is remembered for this device + user.
+            if (_firmMemoryReady && !string.IsNullOrEmpty(value.Id))
+                _firmSelection.Remember(FirmSelectionScreens.SaleInvoice, FirmOptionKeys.Store(value.Id));
         }
     }
 
@@ -316,10 +333,15 @@ public partial class SalesViewModel : BaseViewModel
 
         if (isSuperAdmin)
         {
-            var allStores = await _storeService.GetAllAsync();
-            Stores = new ObservableCollection<Store>(allStores);
-            SelectedStore = await PickDefaultBillingStoreAsync() ?? Stores.FirstOrDefault();
+            // Live firm list with a 4 s budget; slow / offline falls back to the cache.
+            var lookup = await _lookupCache.GetStoresAsync();
+            Stores = new ObservableCollection<Store>(lookup.Value);
+            SelectedStore = await PickRememberedBillingStoreAsync()
+                            ?? await PickDefaultBillingStoreAsync()
+                            ?? Stores.FirstOrDefault();
             StoreComboEnabled = true;
+            _firmMemoryReady  = true;
+            if (lookup.FromCache) SetStatus(BillingCachePolicy.OfflineFirmListStatus(lookup.CachedAtUtc));
         }
         else
         {
@@ -332,6 +354,28 @@ public partial class SalesViewModel : BaseViewModel
             Stores = new ObservableCollection<Store> { store };
             SelectedStore = store;
             StoreComboEnabled = false;
+        }
+    }
+
+    /// <summary>
+    /// The firm this super admin last billed from on this device — only while it is still
+    /// in the list and its cash session allows billing (same check as the default pick).
+    /// A gate transport error (offline) keeps the remembered firm; a block falls through
+    /// to <see cref="PickDefaultBillingStoreAsync"/>, so the invoice never opens blocked.
+    /// </summary>
+    private async Task<Store?> PickRememberedBillingStoreAsync()
+    {
+        var remembered = FirmSelectionResolver.Resolve<Store>(
+            Stores, s => FirmOptionKeys.Store(s.Id), _firmSelection.GetLast(FirmSelectionScreens.SaleInvoice), null);
+        if (remembered == null || string.IsNullOrEmpty(remembered.Id)) return null;
+        try
+        {
+            var active = await _cashSessionService.GetActiveAsync(remembered.Id);
+            return CashSessionGate.Evaluate(active, remembered.Name).Allowed ? remembered : null;
+        }
+        catch
+        {
+            return remembered;
         }
     }
 
@@ -1214,6 +1258,10 @@ public partial class SalesViewModel : BaseViewModel
                 var savedBillNo = result.Data?.BillNo ?? BillNo;
                 LastBillAmount  = GrandTotal;
 
+                // The firm actually billed from becomes this device's default (super admin).
+                if (_firmMemoryReady && !string.IsNullOrEmpty(SelectedStore?.Id))
+                    _firmSelection.Remember(FirmSelectionScreens.SaleInvoice, FirmOptionKeys.Store(SelectedStore.Id));
+
                 // Draft = held bill: no print.
                 SalesPrintData? printData = (triggerPrint && !asDraft) ? BuildPrintData(savedBillNo, paymentResult) : null;
 
@@ -1520,16 +1568,29 @@ public partial class SalesViewModel : BaseViewModel
     // LOAD SAVED BILL (eye button in Today's Sales panel)
     // ═══════════════════════════════════════════════════════════════
 
+    /// <summary>Raised when a saved (non-hold) bill must open in the read-only viewer.</summary>
+    public event Action<BillDetailDocument>? ViewBillRequested;
+
     [RelayCommand]
     public async Task LoadSaleAsync(SaleInvoice? sale)
     {
         if (sale == null || string.IsNullOrEmpty(sale.Id)) return;
 
+        string doneStatus = string.Empty;
         SetBusy(true, "Loading bill…");
         try
         {
             var detail = await _salesService.GetDetailAsync(sale.Id);
             if (detail == null) { SetError("Bill not found."); return; }
+
+            // Saved bills are view + print only: open the read-only viewer and leave
+            // the editor untouched. Only held (draft) bills load into the form.
+            if (!BillLifecycle.IsHold(detail.Status))
+            {
+                ViewBillRequested?.Invoke(SaleBillDetailMapper.From(detail, SelectedStore?.Name));
+                doneStatus = $"Viewing saved bill {detail.BillNo} (read only).";
+                return;
+            }
 
             await ResetBillAsync();   // clear form first
 
@@ -1573,17 +1634,13 @@ public partial class SalesViewModel : BaseViewModel
             _syncingReceived = false;
             ReturnAmount = detail.ReturnAmount;
 
-            // Only held drafts are editable in place; confirmed bills load as a
-            // fresh copy (re-save creates a new bill).
-            _loadedDraftId = string.Equals(detail.Status, "draft", StringComparison.OrdinalIgnoreCase)
-                ? detail.Id : null;
+            // Held draft → editable in place (save/hold updates it).
+            _loadedDraftId = detail.Id;
 
-            SetStatus(_loadedDraftId != null
-                ? $"Editing held bill {detail.BillNo} — save/hold updates it."
-                : $"Viewing saved bill {detail.BillNo}");
+            SetStatus($"Editing held bill {detail.BillNo} — save/hold updates it.");
         }
         catch (Exception ex) { SetError(ex.Message); }
-        finally { SetBusy(false, string.Empty); }
+        finally { SetBusy(false, doneStatus); }
     }
 
     // Reprint a saved bill (printer button in Today's Sales panel).

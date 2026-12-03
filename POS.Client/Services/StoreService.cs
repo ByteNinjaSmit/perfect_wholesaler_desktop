@@ -15,9 +15,11 @@ public class StoreService : IStoreService
         _http = factory.CreateClient("POS");
     }
 
-    public async Task<List<Store>> GetAllAsync()
+    public Task<List<Store>> GetAllAsync() => GetAllAsync(CancellationToken.None);
+
+    public async Task<List<Store>> GetAllAsync(CancellationToken ct)
     {
-        var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<Store>>("stores?limit=200&isActive=true");
+        var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<Store>>("stores?limit=200&isActive=true", ct);
         return resp?.Data ?? new List<Store>();
     }
 

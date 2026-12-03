@@ -16,14 +16,16 @@ public class WarehouseService : IWarehouseService
         _http = factory.CreateClient("POS");
     }
 
-    public async Task<Warehouse?> GetAsync()
+    public Task<Warehouse?> GetAsync() => GetAsync(CancellationToken.None);
+
+    public async Task<Warehouse?> GetAsync(CancellationToken ct)
     {
         // No warehouse yet → server returns 404; surface as null so the UI
         // can switch to "create" mode rather than erroring.
-        var httpResp = await _http.GetAsync("warehouse");
+        var httpResp = await _http.GetAsync("warehouse", ct);
         if (httpResp.StatusCode == HttpStatusCode.NotFound) return null;
 
-        var resp = await httpResp.Content.ReadFromJsonAsync<ApiResponse<Warehouse>>();
+        var resp = await httpResp.Content.ReadFromJsonAsync<ApiResponse<Warehouse>>(ct);
         return resp?.Data;
     }
 
