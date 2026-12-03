@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using POS.Client.Constants;
+using POS.Client.Views.Common;
 using POS.Client.Views.Sales;
 using POS.Client.ViewModels.Reports;
 
@@ -20,6 +22,18 @@ public partial class SaleReturnReportView : UserControl
         _vm.ViewReturnRequested += detail =>
             new SaleReturnViewWindow(detail) { Owner = Window.GetWindow(this) }.ShowDialog();
 
+        // Exchange Dues ▸ Receive → the shared receive-payment window; refresh cards + grid after a receipt.
+        _vm.ReceivePaymentRequested += async settlement =>
+        {
+            bool settled = false;
+            settlement.Settled += () => settled = true;
+            new SettlementWindow(settlement, SaleReturnReportConstants.ReceiveDueTitle)
+            {
+                Owner = Window.GetWindow(this)
+            }.ShowDialog();
+            if (settled) await _vm.RefreshAsync();
+        };
+
         // Store column lives outside the visual tree — mirror ShowStoreColumn in code.
         _vm.PropertyChanged += OnVmPropertyChanged;
 
@@ -28,6 +42,7 @@ public partial class SaleReturnReportView : UserControl
             if (_vm.InitCommand.CanExecute(null))
                 await _vm.InitCommand.ExecuteAsync(null);
             ApplyStoreColumnVisibility();
+            ReceiveDueColumn.Visibility = _vm.CanReceiveDue ? Visibility.Visible : Visibility.Collapsed;
         };
     }
 

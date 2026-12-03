@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 
@@ -20,6 +21,7 @@ public partial class SaleReturnReportViewModel : ReportListViewModel
 {
     private readonly ISaleReturnReportService _report;
     private readonly ISalesService _sales;
+    private readonly ICashBankService _cashBank;
 
     public ObservableCollection<SaleReturnReportRow> Rows { get; } = new();
     public ObservableCollection<SaleReturnCreditRow> CreditRows { get; } = new();
@@ -43,12 +45,17 @@ public partial class SaleReturnReportViewModel : ReportListViewModel
     public bool IsReturnsView => !IsCreditView && !IsDuesView;
     public bool ShowReturnRows => !IsCreditView;
 
+    /// <summary>Same permission the server's POST /sales/:id/settle requires (Sales ▸ update).</summary>
+    public bool CanReceiveDue => Permissions.CanUpdate(AppModules.Sales);
+    public bool ShowReceiveDue => IsDuesView && CanReceiveDue;
+
     partial void OnSelectedTabChanged(FilterOption? value)
     {
         OnPropertyChanged(nameof(IsCreditView));
         OnPropertyChanged(nameof(IsDuesView));
         OnPropertyChanged(nameof(IsReturnsView));
         OnPropertyChanged(nameof(ShowReturnRows));
+        OnPropertyChanged(nameof(ShowReceiveDue));
         if (!_ready) return;
         Page = 1;
         _ = ReloadAsync();
@@ -66,9 +73,13 @@ public partial class SaleReturnReportViewModel : ReportListViewModel
     /// <summary>Raised so the view can open the read-only sale-return viewer.</summary>
     public event Action<SaleReturnDetail>? ViewReturnRequested;
 
+    /// <summary>Raised so the view can open the shared receive-payment window for an exchange due.</summary>
+    public event Action<SaleSettlementViewModel>? ReceivePaymentRequested;
+
     public SaleReturnReportViewModel(
         ISaleReturnReportService report,
         ISalesService sales,
+        ICashBankService cashBank,
         IFinancialYearService financialYearService,
         IStoreService storeService,
         IAuthService auth,
@@ -78,6 +89,7 @@ public partial class SaleReturnReportViewModel : ReportListViewModel
     {
         _report = report;
         _sales = sales;
+        _cashBank = cashBank;
 
         Replace(StatusOptions, new FilterOption[]
         {
@@ -148,6 +160,50 @@ public partial class SaleReturnReportViewModel : ReportListViewModel
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
+    }
+
+    /// <summary>
+    /// Exchange Dues ▸ Receive: collect the open due on the ORIGINAL bill through the existing
+    /// sales settle endpoint + shared settlement form (cash / UPI / bank split, store-scoped
+    /// accounts). Prefilled with this row's balance, capped at it; partial receipts allowed.
+    /// </summary>
+    [RelayCommand]
+    private async Task ReceiveDueAsync(SaleReturnReportRow? row)
+    {
+        row ??= SelectedRow;
+        if (!ShowReceiveDue || row == null) return;
+        if (string.IsNullOrWhiteSpace(row.OriginalSaleId))
+        {
+            DialogService.Warning(SaleReturnReportConstants.ReceiveDueNoBill, SaleReturnReportConstants.ReceiveDueTitle);
+            return;
+        }
+        if (!row.HasOpenDue)
+        {
+            DialogService.Info(SaleReturnReportConstants.ReceiveDueNothingOpen, SaleReturnReportConstants.ReceiveDueTitle);
+            return;
+        }
+
+        SetBusy(true, "Loading bill…");
+        try
+        {
+            var detail = await _sales.GetDetailAsync(row.OriginalSaleId);
+            if (detail == null) { DialogService.Error("Original bill not found.", SaleReturnReportConstants.ReceiveDueTitle); return; }
+            if (!detail.HasPendingDue)
+            {
+                DialogService.Info(SaleReturnReportConstants.ReceiveDueNothingOpen, SaleReturnReportConstants.ReceiveDueTitle);
+                return;
+            }
+
+            var settlement = new SaleSettlementViewModel(_sales, _cashBank, detail)
+            {
+                // Collect only this return's due (the bill may also carry other credit).
+                AmountDue = Math.Min(row.DueBalance, detail.AmountDue),
+            };
+            SetBusy(false, string.Empty);
+            ReceivePaymentRequested?.Invoke(settlement);
+        }
+        catch (Exception ex) { DialogService.Error(ex.Message, SaleReturnReportConstants.ReceiveDueTitle); }
+        finally { if (IsBusy) SetBusy(false, string.Empty); }
     }
 
     // -- Export (Excel / PDF): the current tab --

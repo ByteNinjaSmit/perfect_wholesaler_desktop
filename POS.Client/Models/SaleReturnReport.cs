@@ -48,6 +48,9 @@ public class SaleReturnReportRow
     [JsonIgnore] public decimal RefundTotal => RefundCash + RefundBank + RefundWallet + RefundAdjustNext + RefundPending;
     /// <summary>Exchange difference collected now (cash + UPI + store credit).</summary>
     [JsonIgnore] public decimal CollectedTotal => CollectCash + CollectBank + CollectWallet;
+    /// <summary>An exchange due still open on a linked original bill — can be received now.</summary>
+    [JsonIgnore] public bool HasOpenDue =>
+        CountsTowardTotals && DueBalance > SaleReturnReportConstants.MoneyEpsilon && !string.IsNullOrWhiteSpace(OriginalSaleId);
 }
 
 /// <summary>One customer row of the Store Credit tab.</summary>

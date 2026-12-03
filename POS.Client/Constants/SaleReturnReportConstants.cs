@@ -37,6 +37,14 @@ public static class SaleReturnReportConstants
 
     public const string Title = "Sale Return Report";
 
+    /// <summary>Rounding tolerance for money comparisons (matches the server's MONEY_EPSILON).</summary>
+    public const decimal MoneyEpsilon = 0.01m;
+
+    // Exchange Dues ▸ Receive Payment.
+    public const string ReceiveDueTitle = "Receive Exchange Due";
+    public const string ReceiveDueNothingOpen = "This exchange due has already been received in full.";
+    public const string ReceiveDueNoBill = "This return is not linked to an original bill, so its due cannot be received here.";
+
     /// <summary>Human label of a return mode.</summary>
     public static string ModeLabel(string mode) => mode switch
     {
