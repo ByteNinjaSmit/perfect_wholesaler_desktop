@@ -212,6 +212,7 @@ public partial class App : Application
         services.AddTransient<IInventoryReportService, InventoryReportService>();
         services.AddTransient<IDayBookReportService, DayBookReportService>();
         services.AddTransient<IWhatsAppUsageService, WhatsAppUsageService>();
+        services.AddTransient<IReportShareService, ReportShareService>();
         services.AddTransient<IExportService, ExportService>();
         services.AddSingleton<IHelpContentService, HelpContentService>();
         services.AddSingleton<ShortcutRegistry>();

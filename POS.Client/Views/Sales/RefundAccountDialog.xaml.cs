@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -22,13 +23,25 @@ public partial class RefundAccountDialog : Window
 
     public RefundAccountResult? Result { get; private set; }
 
-    private static readonly string[] Methods = { "cash", "upi", "bank" };
+    private static readonly string[] Methods =
+        { RefundMethods.Cash, RefundMethods.Upi, RefundMethods.Bank, RefundMethods.Credit };
 
-    public RefundAccountDialog(decimal amount, ICashBankService? cashBankService = null, string? storeId = null)
+    private static readonly Regex MobilePattern = new(@"^[6-9]\d{9}$", RegexOptions.Compiled);
+    // Same rule as the server: "Walk-in", "walkin", "Walk in" are not a customer.
+    private static readonly Regex WalkInPattern = new(@"^walk-?\s?in$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static bool IsWalkIn(string? name) => WalkInPattern.IsMatch(name?.Trim() ?? string.Empty);
+    private const string RefundHint = "Posts an OUT movement (money leaving the drawer / bank) tagged to this sale return.";
+
+    public RefundAccountDialog(decimal amount, ICashBankService? cashBankService = null, string? storeId = null,
+        string? customerName = null, string? customerMobile = null)
     {
         InitializeComponent();
         _cashBankService = cashBankService;
         _storeId         = storeId;
+
+        // Pre-fill the credit customer from the bill (walk-in bills start blank).
+        NameBox.Text   = IsWalkIn(customerName) ? string.Empty : customerName?.Trim() ?? string.Empty;
+        MobileBox.Text = customerMobile?.Trim() ?? string.Empty;
 
         AmountText.Text        = $"Rs. {amount:N2}";
         MethodCombo.ItemsSource = Methods;
@@ -59,11 +72,39 @@ public partial class RefundAccountDialog : Window
         }
     }
 
-    private void MethodCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyMethodFilter();
+    private bool IsCreditSelected => (MethodCombo.SelectedItem as string) == RefundMethods.Credit;
+
+    private void MethodCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        ApplyCreditMode();
+        ApplyMethodFilter();
+    }
+
+    /// <summary>Credit keeps the money with the store: hide the account, ask who the credit belongs to.</summary>
+    private void ApplyCreditMode()
+    {
+        bool credit = IsCreditSelected;
+        var accountVis = credit ? Visibility.Collapsed : Visibility.Visible;
+        var customerVis = credit ? Visibility.Visible : Visibility.Collapsed;
+        AccountLabel.Visibility = AccountCombo.Visibility = accountVis;
+        MobileLabel.Visibility = MobileBox.Visibility = NameLabel.Visibility = NameBox.Visibility = customerVis;
+        if (credit)
+        {
+            HintText.Text = "No cash is paid out. The amount is kept as store credit on this customer's mobile number.";
+            Dispatcher.BeginInvoke(() => (string.IsNullOrWhiteSpace(MobileBox.Text) ? MobileBox : NameBox).Focus());
+        }
+        else
+        {
+            HintText.Text = RefundHint;
+        }
+    }
+
+    private void MobileBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        => e.Handled = !e.Text.All(char.IsDigit);
 
     private void ApplyMethodFilter()
     {
-        if (_accounts.Count == 0) return;
+        if (_accounts.Count == 0 || IsCreditSelected) return;
         string method = MethodCombo.SelectedItem as string ?? "cash";
         bool wantCash = method == "cash";
         var filtered = _accounts.Where(a => a.IsCash == wantCash).ToList();
@@ -76,11 +117,13 @@ public partial class RefundAccountDialog : Window
         AccountCombo.SelectedItem =
             (preferred != null ? filtered.FirstOrDefault(a => a.Id == preferred) : null) ?? filtered[0];
 
-        HintText.Text = "Posts an OUT movement (money leaving the drawer / bank) tagged to this sale return.";
+        HintText.Text = RefundHint;
     }
 
     private void Ok_Click(object sender, RoutedEventArgs e)
     {
+        if (IsCreditSelected) { ConfirmCredit(); return; }
+
         string method = MethodCombo.SelectedItem as string ?? "cash";
         var account = AccountCombo.SelectedItem as Account;
 
@@ -99,6 +142,34 @@ public partial class RefundAccountDialog : Window
         Close();
     }
 
+    private void ConfirmCredit()
+    {
+        string mobile = MobileBox.Text.Trim();
+        string name   = NameBox.Text.Trim();
+        if (!MobilePattern.IsMatch(mobile))
+        {
+            DialogService.Warning("Enter the customer's 10-digit mobile number for store credit.", "Store Credit");
+            MobileBox.Focus();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(name) || IsWalkIn(name))
+        {
+            DialogService.Warning("Enter the customer name for store credit.", "Store Credit");
+            NameBox.Focus();
+            return;
+        }
+
+        Result = new RefundAccountResult
+        {
+            Method         = RefundMethods.Credit,
+            AccountName    = "Store Credit",
+            CustomerName   = name,
+            CustomerMobile = mobile,
+        };
+        DialogResult = true;
+        Close();
+    }
+
     private void Cancel_Click(object sender, RoutedEventArgs e)
     {
         DialogResult = false;
@@ -108,7 +179,9 @@ public partial class RefundAccountDialog : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         if (e.Key == Key.Escape)     { Cancel_Click(this, new RoutedEventArgs()); e.Handled = true; }
-        else if (e.Key == Key.Enter) { Ok_Click(this, new RoutedEventArgs());     e.Handled = true; }
+        // Enter inside an open Tender dropdown commits the highlighted item — not the dialog.
+        else if (e.Key == Key.Enter && !MethodCombo.IsDropDownOpen && !AccountCombo.IsDropDownOpen)
+        { Ok_Click(this, new RoutedEventArgs()); e.Handled = true; }
         base.OnPreviewKeyDown(e);
     }
 }

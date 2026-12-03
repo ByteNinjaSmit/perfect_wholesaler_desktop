@@ -31,6 +31,9 @@ public partial class ProfitReportViewModel : ReportListViewModel
 
     protected override string ModuleKey => AppModules.Sales;
 
+    /// <summary>Reports ▸ Send on WhatsApp (shared dialog, see ReportListViewModel).</summary>
+    public override string? WhatsAppShareReportType => ReportShareConstants.Profit;
+
     // Profit has no status / bill-type / payment / search filters, but is scope-aware.
     public override bool SupportsScope => true;
     public override bool ShowTypeFilters => false;

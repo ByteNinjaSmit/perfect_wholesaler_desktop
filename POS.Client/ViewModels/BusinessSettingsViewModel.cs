@@ -65,6 +65,7 @@ public partial class BusinessSettingsViewModel : BaseViewModel
     public IReadOnlyList<string> PrinterOptions { get; private set; } = new[] { DefaultPrinterLabel };
     [ObservableProperty] private string _selectedPrinter = DefaultPrinterLabel;
     [ObservableProperty] private bool _alwaysSavePdf;
+    [ObservableProperty] private bool _directPrint = true;
     [ObservableProperty] private string _pdfFolder = string.Empty;
     [ObservableProperty] private string _printerInfo = string.Empty;
     public string DefaultPdfFolder => PrintOutputSettings.DefaultPdfFolder;
@@ -78,6 +79,7 @@ public partial class BusinessSettingsViewModel : BaseViewModel
                           && names.Contains(PrintOutputSettings.PrinterName, StringComparer.OrdinalIgnoreCase)
             ? PrintOutputSettings.PrinterName : DefaultPrinterLabel;
         AlwaysSavePdf = PrintOutputSettings.AlwaysSavePdf;
+        DirectPrint = PrintOutputSettings.DirectPrint;
         PdfFolder = PrintOutputSettings.PdfFolder;
         PrinterInfo = names.Count == 0
             ? "No physical printer found on this PC - every print is saved as a PDF."
@@ -91,7 +93,8 @@ public partial class BusinessSettingsViewModel : BaseViewModel
         {
             var printer = SelectedPrinter == DefaultPrinterLabel ? string.Empty : SelectedPrinter;
             var folder = string.Equals(PdfFolder?.Trim(), DefaultPdfFolder, StringComparison.OrdinalIgnoreCase) ? string.Empty : PdfFolder;
-            PrintOutputSettings.SaveLocal(printer, folder, AlwaysSavePdf);
+            PrintOutputSettings.SaveLocal(printer, folder, AlwaysSavePdf, DirectPrint);
+            Services.PrinterStatusMonitor.Instance.Refresh();
             PdfFolder = PrintOutputSettings.PdfFolder;
             PrinterInfo = $"Saved. Current output: {PrintOutput.StatusText()}.";
         }

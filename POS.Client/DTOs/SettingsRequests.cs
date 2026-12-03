@@ -101,6 +101,11 @@ public class UserCreateRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Email { get; set; }
 
+    // Optional 10-digit mobile: omitted when blank.
+    [JsonPropertyName("mobile")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Mobile { get; set; }
+
     [JsonPropertyName("password")]
     public string Password { get; set; } = string.Empty;
 
@@ -127,6 +132,11 @@ public class UserUpdateRequest
     [JsonPropertyName("email")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Email { get; set; }
+
+    // Optional: null is omitted; "" is sent and clears the stored mobile.
+    [JsonPropertyName("mobile")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Mobile { get; set; }
 
     [JsonPropertyName("roleId")]
     public string RoleId { get; set; } = string.Empty;

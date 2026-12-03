@@ -10,6 +10,9 @@ namespace POS.Client.Helpers;
 /// </summary>
 public static class IndianFormats
 {
+    /// <summary>Digits in a canonical Indian mobile (input MaxLength on forms).</summary>
+    public const int MobileLength = 10;
+
     public const string MobileMessage = "Enter a valid 10-digit mobile number (starts with 6-9).";
     public const string GstinMessage  = "Enter a valid 15-character GSTIN (e.g. 27ABCDE1234F1Z5).";
     public const string PanMessage    = "Enter a valid 10-character PAN (e.g. ABCDE1234F).";

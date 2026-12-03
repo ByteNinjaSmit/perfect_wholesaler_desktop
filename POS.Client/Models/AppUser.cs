@@ -21,6 +21,10 @@ public class AppUser
     [JsonPropertyName("email")]
     public string Email { get; set; } = string.Empty;
 
+    // Optional 10-digit mobile used for report delivery. May be "" or absent.
+    [JsonPropertyName("mobile")]
+    public string Mobile { get; set; } = string.Empty;
+
     [JsonPropertyName("roleId")]
     public PopulatedRef? Role { get; set; }
 

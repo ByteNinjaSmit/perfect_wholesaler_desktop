@@ -1,4 +1,4 @@
-using System.Printing;
+﻿using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
 using POS.Client.Helpers;
@@ -45,7 +45,7 @@ public partial class SalesInvoicePrintWindow : Window
         if (autoPrint)
             Loaded += (_, _) => Dispatcher.BeginInvoke(
                 new Action(ShowPrintDialog),
-                System.Windows.Threading.DispatcherPriority.Loaded);
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
     private void Print_Click(object sender, RoutedEventArgs e) => ShowPrintDialog();
@@ -55,6 +55,7 @@ public partial class SalesInvoicePrintWindow : Window
         Title    = $"Sale Invoice - {_data.BillNo}",
         FileStem = $"SaleInvoice-{_data.BillNo}",
         Paper    = _paper,
+        Silent   = true,
         Root     = _printRoot,
     };
 

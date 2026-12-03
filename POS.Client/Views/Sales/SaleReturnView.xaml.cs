@@ -45,8 +45,15 @@ public partial class SaleReturnView : UserControl
 
         viewModel.RefundDialogRequested += (amount, storeId) =>
         {
-            var dlg = new RefundAccountDialog(amount, _cashBankService, storeId)
+            var dlg = new RefundAccountDialog(amount, _cashBankService, storeId,
+                viewModel.CustomerName, viewModel.CustomerMobile)
             { Owner = Window.GetWindow(this) };
+            return dlg.ShowDialog() == true ? dlg.Result : null;
+        };
+
+        viewModel.CustomerCaptureRequested += request =>
+        {
+            var dlg = new CustomerCaptureDialog(request) { Owner = Window.GetWindow(this) };
             return dlg.ShowDialog() == true ? dlg.Result : null;
         };
 

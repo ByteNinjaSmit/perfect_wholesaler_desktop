@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
              mc:Ignorable="d"
              Background="{DynamicResource SetPanelBg}">
 
@@ -61,6 +62,14 @@
                         <TextBlock Text="Email" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
                         <TextBox Style="{StaticResource SetInput}"
                                  Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
+
+                        <TextBlock Text="Mobile" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                        <TextBox Style="{StaticResource SetInput}"
+                                 MaxLength="{x:Static helpers:IndianFormats.MobileLength}"
+                                 helpers:TextBoxHelper.DigitsOnly="True"
+                                 Text="{Binding Mobile, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="Optional. 10-digit mobile (starts with 6-9); used to send reports."
+                                   TextWrapping="Wrap" FontFamily="Segoe UI" FontSize="11" Foreground="#777" Margin="0,2,0,0"/>
 
                         <StackPanel Visibility="{Binding ShowPassword, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="Password*" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
@@ -182,6 +191,7 @@
                     <DataGridTextColumn Header="Name" Width="*" Binding="{Binding Name}"/>
                     <DataGridTextColumn Header="Username" Width="*" MinWidth="100" Binding="{Binding Username}"/>
                     <DataGridTextColumn Header="Email" Width="*" Binding="{Binding Email}"/>
+                    <DataGridTextColumn Header="Mobile" Width="100" Binding="{Binding Mobile}"/>
                     <DataGridTextColumn Header="Role" Width="120" Binding="{Binding RoleName}"/>
                     <DataGridTextColumn Header="Store" Width="130" Binding="{Binding StoreName}"/>
                     <DataGridTemplateColumn Header="Actions" Width="300">

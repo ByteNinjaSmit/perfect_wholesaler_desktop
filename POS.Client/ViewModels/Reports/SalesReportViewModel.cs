@@ -29,6 +29,9 @@ public partial class SalesReportViewModel : ReportListViewModel
 
     protected override string ModuleKey => AppModules.Sales;
 
+    /// <summary>Reports ▸ Send on WhatsApp (shared dialog, see ReportListViewModel).</summary>
+    public override string? WhatsAppShareReportType => ReportShareConstants.Sales;
+
     /// <summary>Sales carry a receivable, so expose the payment-status (pending) filter.</summary>
     public override bool ShowPaymentStatusFilter => true;
 

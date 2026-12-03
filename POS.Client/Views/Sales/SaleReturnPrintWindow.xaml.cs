@@ -1,4 +1,4 @@
-using System.Printing;
+﻿using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -35,7 +35,7 @@ public partial class SaleReturnPrintWindow : Window
         if (autoPrint)
             Loaded += (_, _) => Dispatcher.BeginInvoke(
                 new Action(DoPrint),
-                System.Windows.Threading.DispatcherPriority.Loaded);
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
@@ -52,6 +52,7 @@ public partial class SaleReturnPrintWindow : Window
         Title    = $"Sale Return - {_data.ReturnNo}",
         FileStem = $"SaleReturn-{_data.ReturnNo}",
         Paper    = _isA5 ? PrintPaper.A5 : PrintPaper.Thermal80,
+        Silent   = true,
         Root     = _printRoot,
     };
 

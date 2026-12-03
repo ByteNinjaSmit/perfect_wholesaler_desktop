@@ -185,7 +185,13 @@ public class SaleReturnSettlementRequest
     [JsonPropertyName("accountId")]  public string? AccountId { get; set; }
     // collect_from_customer only — per-tender split (cash + UPI) from Payment & Save.
     [JsonPropertyName("collectSplits")] public List<CollectSplitRequest>? CollectSplits { get; set; }
+    // collect_from_customer only — part of the exchange difference left unpaid on the customer's
+    // account (udhaar). Needs CustomerName + CustomerMobile. Null when collected in full.
+    [JsonPropertyName("dueAmount")]  public decimal? DueAmount { get; set; }
     [JsonPropertyName("notes")]      public string? Notes    { get; set; }
+    // wallet (store credit) or unpaid exchange due — customer the credit / due is held for.
+    [JsonPropertyName("customerName")]   public string? CustomerName   { get; set; }
+    [JsonPropertyName("customerMobile")] public string? CustomerMobile { get; set; }
 }
 
 public class CollectSplitRequest

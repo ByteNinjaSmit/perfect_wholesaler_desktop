@@ -45,6 +45,9 @@ public partial class DayBookReportViewModel : ReportListViewModel
 
     protected override string ModuleKey => AppModules.Sales;
 
+    /// <summary>Reports ▸ Send on WhatsApp (shared dialog, see ReportListViewModel).</summary>
+    public override string? WhatsAppShareReportType => ReportShareConstants.DayBook;
+
     public override bool SupportsScope => true;
     public override bool ShowTypeFilters => false;
     public override bool ShowStatusFilter => false;

@@ -27,6 +27,9 @@ public partial class PurchaseReportViewModel : ReportListViewModel
 
     protected override string ModuleKey => AppModules.Purchases;
 
+    /// <summary>Reports ▸ Send on WhatsApp (shared dialog, see ReportListViewModel).</summary>
+    public override string? WhatsAppShareReportType => ReportShareConstants.Purchase;
+
     // Purchase has no estimate / payment-method list filter — keep the bar lean.
     public override bool ShowTypeFilters => false;
 

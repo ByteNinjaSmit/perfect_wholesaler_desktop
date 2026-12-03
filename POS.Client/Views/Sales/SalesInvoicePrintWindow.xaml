@@ -1,4 +1,4 @@
-<Window x:Class="POS.Client.Views.Sales.SalesInvoicePrintWindow"
+﻿<Window x:Class="POS.Client.Views.Sales.SalesInvoicePrintWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Print Preview — Thermal Receipt (80mm)"
@@ -22,29 +22,26 @@
                       Padding="0,12,0,12">
             <Border HorizontalAlignment="Center">
                 <Border x:Name="PrintRoot"
-                        Width="302"
+                        Width="272"
                         Background="White"
-                        BorderBrush="#9E9E9E" BorderThickness="0.5">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#222" BlurRadius="10" ShadowDepth="3" Opacity="0.3"/>
-                    </Border.Effect>
+                        BorderBrush="#9E9E9E" BorderThickness="0">
 
                     <!-- Receipt content — 6px L/R margin → 290px usable -->
-                    <StackPanel Margin="6,8,6,10">
+                    <StackPanel Margin="3,6,3,12">
 
                         <!-- ── Firm name ─────────────────────────────────── -->
                         <TextBlock Text="{Binding FirmName}"
-                                   FontFamily="Arial" FontSize="16" FontWeight="Bold"
-                                   TextAlignment="Center" Margin="0,0,0,2"/>
+                                   FontFamily="Arial" FontSize="20" FontWeight="Bold"
+                                   TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,2"/>
 
                         <!-- ── Firm address ──────────────────────────────── -->
                         <TextBlock Text="{Binding FirmAddress}"
-                                   FontFamily="Arial" FontSize="7.5" Foreground="Black"
+                                   FontFamily="Arial" FontSize="10" Foreground="Black"
                                    TextAlignment="Center" TextWrapping="Wrap"
                                    Margin="0,0,0,1"/>
 
                         <!-- ── Phone + GSTIN ─────────────────────────────── -->
-                        <TextBlock FontFamily="Arial" FontSize="7.5" Foreground="Black"
+                        <TextBlock FontFamily="Arial" FontSize="10" Foreground="Black"
                                    TextAlignment="Center" Margin="0,0,0,4">
                             <Run Text="Ph: "/><Run Text="{Binding FirmPhone}"/>
                             <Run Text="   GSTIN: "/><Run Text="{Binding FirmGstin}"/>
@@ -55,7 +52,7 @@
 
                         <!-- ── Title ─────────────────────────────────────── -->
                         <TextBlock Text="TAX INVOICE"
-                                   FontFamily="Arial" FontSize="11" FontWeight="Bold"
+                                   FontFamily="Arial" FontSize="13.5" FontWeight="Bold"
                                    TextAlignment="Center" Margin="0,0,0,3"/>
 
                         <!-- ── Separator ─────────────────────────────────── -->
@@ -75,29 +72,29 @@
                             </Grid.RowDefinitions>
 
                             <TextBlock Grid.Row="0" Grid.Column="0"
-                                       Text="Bill No :" FontFamily="Arial" FontSize="8" FontWeight="SemiBold"
+                                       Text="Bill No :" FontFamily="Arial" FontSize="10.5" FontWeight="SemiBold"
                                        Margin="0,0,3,2"/>
                             <TextBlock Grid.Row="0" Grid.Column="1"
-                                       Text="{Binding BillNo}" FontFamily="Arial" FontSize="8" FontWeight="Bold"
+                                       Text="{Binding BillNo}" FontFamily="Arial" FontSize="10.5" FontWeight="Bold"
                                        Margin="0,0,0,2"/>
                             <TextBlock Grid.Row="0" Grid.Column="2"
-                                       Text="Date :" FontFamily="Arial" FontSize="8" FontWeight="SemiBold"
+                                       Text="Date :" FontFamily="Arial" FontSize="10.5" FontWeight="SemiBold"
                                        Margin="8,0,3,2"/>
                             <TextBlock Grid.Row="0" Grid.Column="3"
                                        Text="{Binding BillDate, StringFormat='dd/MM/yy'}"
-                                       FontFamily="Arial" FontSize="8" Margin="0,0,0,2"/>
+                                       FontFamily="Arial" FontSize="10.5" Margin="0,0,0,2"/>
 
                             <TextBlock Grid.Row="1" Grid.Column="0"
-                                       Text="Time    :" FontFamily="Arial" FontSize="8" FontWeight="SemiBold"
+                                       Text="Time    :" FontFamily="Arial" FontSize="10.5" FontWeight="SemiBold"
                                        Margin="0,0,3,0"/>
                             <TextBlock Grid.Row="1" Grid.Column="1"
                                        Text="{Binding BillDate, StringFormat='HH:mm'}"
-                                       FontFamily="Arial" FontSize="8"/>
+                                       FontFamily="Arial" FontSize="10.5"/>
                             <TextBlock Grid.Row="1" Grid.Column="2"
-                                       Text="Type :" FontFamily="Arial" FontSize="8" FontWeight="SemiBold"
+                                       Text="Type :" FontFamily="Arial" FontSize="10.5" FontWeight="SemiBold"
                                        Margin="8,0,3,0"/>
                             <TextBlock Grid.Row="1" Grid.Column="3"
-                                       Text="{Binding TypeLabel, Mode=OneWay}" FontFamily="Arial" FontSize="8"/>
+                                       Text="{Binding TypeLabel, Mode=OneWay}" FontFamily="Arial" FontSize="10.5"/>
                         </Grid>
 
                         <!-- ── Customer info ──────────────────────────────── -->
@@ -113,25 +110,25 @@
                             </Grid.RowDefinitions>
 
                             <TextBlock Grid.Row="0" Grid.Column="0"
-                                       Text="Customer :" FontFamily="Arial" FontSize="8" FontWeight="SemiBold"
+                                       Text="Customer :" FontFamily="Arial" FontSize="10.5" FontWeight="SemiBold"
                                        Margin="0,0,3,2"/>
                             <TextBlock Grid.Row="0" Grid.Column="1"
                                        Text="{Binding CustomerName}"
-                                       FontFamily="Arial" FontSize="8" TextWrapping="Wrap" Margin="0,0,0,2"/>
+                                       FontFamily="Arial" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,2"/>
 
                             <TextBlock Grid.Row="1" Grid.Column="0"
-                                       Text="Mobile    :" FontFamily="Arial" FontSize="8" FontWeight="SemiBold"
+                                       Text="Mobile    :" FontFamily="Arial" FontSize="10.5" FontWeight="SemiBold"
                                        Margin="0,0,3,2"/>
                             <TextBlock Grid.Row="1" Grid.Column="1"
                                        Text="{Binding CustomerMobile}"
-                                       FontFamily="Arial" FontSize="8" Margin="0,0,0,2"/>
+                                       FontFamily="Arial" FontSize="10.5" Margin="0,0,0,2"/>
 
                             <TextBlock Grid.Row="2" Grid.Column="0"
-                                       Text="GSTIN     :" FontFamily="Arial" FontSize="8" FontWeight="SemiBold"
+                                       Text="GSTIN     :" FontFamily="Arial" FontSize="10.5" FontWeight="SemiBold"
                                        Margin="0,0,3,0"/>
                             <TextBlock Grid.Row="2" Grid.Column="1"
                                        Text="{Binding CustomerGstin}"
-                                       FontFamily="Arial" FontSize="8"/>
+                                       FontFamily="Arial" FontSize="10.5"/>
                         </Grid>
 
                         <!-- ── Separator ─────────────────────────────────── -->
@@ -141,26 +138,26 @@
                         <!-- Column widths: 18 | * | 28 | 50 | 55 (usable=290) -->
                         <Grid Background="Transparent" Margin="0,0,0,1">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="18"/>
+                                <ColumnDefinition Width="20"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="28"/>
-                                <ColumnDefinition Width="50"/>
-                                <ColumnDefinition Width="55"/>
+                                <ColumnDefinition Width="56"/>
+                                <ColumnDefinition Width="64"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="#"
-                                       FontFamily="Arial" FontSize="7.5" FontWeight="Bold"
+                                       FontFamily="Arial" FontSize="10" FontWeight="Bold"
                                        TextAlignment="Center" Padding="1,2"/>
                             <TextBlock Grid.Column="1" Text="Item"
-                                       FontFamily="Arial" FontSize="7.5" FontWeight="Bold"
+                                       FontFamily="Arial" FontSize="10" FontWeight="Bold"
                                        Padding="2,2"/>
                             <TextBlock Grid.Column="2" Text="Qty"
-                                       FontFamily="Arial" FontSize="7.5" FontWeight="Bold"
+                                       FontFamily="Arial" FontSize="10" FontWeight="Bold"
                                        TextAlignment="Center" Padding="1,2"/>
                             <TextBlock Grid.Column="3" Text="Rate(₹)"
-                                       FontFamily="Arial" FontSize="7.5" FontWeight="Bold"
+                                       FontFamily="Arial" FontSize="10" FontWeight="Bold"
                                        TextAlignment="Right" Padding="1,2"/>
                             <TextBlock Grid.Column="4" Text="Amt (₹)"
-                                       FontFamily="Arial" FontSize="7.5" FontWeight="Bold"
+                                       FontFamily="Arial" FontSize="10" FontWeight="Bold"
                                        TextAlignment="Right" Padding="2,2"/>
                         </Grid>
 
@@ -174,34 +171,34 @@
                                     <Border BorderBrush="Black" BorderThickness="0,0,0,0.5" Margin="0,0,0,0">
                                         <Grid Margin="0,1,0,1">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="18"/>
+                                                <ColumnDefinition Width="20"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="28"/>
-                                                <ColumnDefinition Width="50"/>
-                                                <ColumnDefinition Width="55"/>
+                                                <ColumnDefinition Width="56"/>
+                                                <ColumnDefinition Width="64"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0"
                                                        Text="{Binding No}"
-                                                       FontFamily="Arial" FontSize="8"
+                                                       FontFamily="Arial" FontSize="10.5"
                                                        TextAlignment="Center" VerticalAlignment="Top"
                                                        Padding="1,1"/>
                                             <TextBlock Grid.Column="1"
                                                        Text="{Binding ProductName}"
-                                                       FontFamily="Arial" FontSize="8"
+                                                       FontFamily="Arial" FontSize="10.5"
                                                        TextWrapping="Wrap" Padding="2,1"/>
                                             <TextBlock Grid.Column="2"
-                                                       Text="{Binding Qty, StringFormat=N2}"
-                                                       FontFamily="Arial" FontSize="8"
+                                                       Text="{Binding Qty, StringFormat={}{0:0.##}}"
+                                                       FontFamily="Arial" FontSize="10.5"
                                                        TextAlignment="Center" VerticalAlignment="Top"
                                                        Padding="1,1"/>
                                             <TextBlock Grid.Column="3"
                                                        Text="{Binding RateWithGst, StringFormat=N2}"
-                                                       FontFamily="Arial" FontSize="8"
+                                                       FontFamily="Arial" FontSize="10.5"
                                                        TextAlignment="Right" VerticalAlignment="Top"
                                                        Padding="1,1"/>
                                             <TextBlock Grid.Column="4"
                                                        Text="{Binding TotalAmount, StringFormat=N2}"
-                                                       FontFamily="Arial" FontSize="8" FontWeight="SemiBold"
+                                                       FontFamily="Arial" FontSize="10.5" FontWeight="SemiBold"
                                                        TextAlignment="Right" VerticalAlignment="Top"
                                                        Padding="2,1"/>
                                         </Grid>
@@ -221,10 +218,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Taxable Amount"
-                                       FontFamily="Arial" FontSize="8.5" Padding="0,1"/>
+                                       FontFamily="Arial" FontSize="11" Padding="0,1"/>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding TaxableAmount, StringFormat='₹ #,##0.00'}"
-                                       FontFamily="Arial" FontSize="8.5" TextAlignment="Right"
+                                       FontFamily="Arial" FontSize="11" TextAlignment="Right"
                                        MinWidth="80" Padding="0,1"/>
                         </Grid>
 
@@ -234,10 +231,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="CGST"
-                                       FontFamily="Arial" FontSize="8.5" Padding="0,1"/>
+                                       FontFamily="Arial" FontSize="11" Padding="0,1"/>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding Cgst, StringFormat='₹ #,##0.00'}"
-                                       FontFamily="Arial" FontSize="8.5" TextAlignment="Right"
+                                       FontFamily="Arial" FontSize="11" TextAlignment="Right"
                                        MinWidth="80" Padding="0,1"/>
                         </Grid>
 
@@ -247,10 +244,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="SGST"
-                                       FontFamily="Arial" FontSize="8.5" Padding="0,1"/>
+                                       FontFamily="Arial" FontSize="11" Padding="0,1"/>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding Sgst, StringFormat='₹ #,##0.00'}"
-                                       FontFamily="Arial" FontSize="8.5" TextAlignment="Right"
+                                       FontFamily="Arial" FontSize="11" TextAlignment="Right"
                                        MinWidth="80" Padding="0,1"/>
                         </Grid>
 
@@ -260,10 +257,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Discount"
-                                       FontFamily="Arial" FontSize="8.5" Padding="0,1"/>
+                                       FontFamily="Arial" FontSize="11" Padding="0,1"/>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding TotalDiscount, StringFormat='₹ #,##0.00'}"
-                                       FontFamily="Arial" FontSize="8.5" TextAlignment="Right"
+                                       FontFamily="Arial" FontSize="11" TextAlignment="Right"
                                        MinWidth="80" Padding="0,1"/>
                         </Grid>
 
@@ -273,10 +270,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Freight"
-                                       FontFamily="Arial" FontSize="8.5" Padding="0,1"/>
+                                       FontFamily="Arial" FontSize="11" Padding="0,1"/>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding FreightCharges, StringFormat='₹ #,##0.00'}"
-                                       FontFamily="Arial" FontSize="8.5" TextAlignment="Right"
+                                       FontFamily="Arial" FontSize="11" TextAlignment="Right"
                                        MinWidth="80" Padding="0,1"/>
                         </Grid>
 
@@ -286,10 +283,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Round Off"
-                                       FontFamily="Arial" FontSize="8.5" Padding="0,1"/>
+                                       FontFamily="Arial" FontSize="11" Padding="0,1"/>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding RoundOff, StringFormat='₹ #,##0.00'}"
-                                       FontFamily="Arial" FontSize="8.5" TextAlignment="Right"
+                                       FontFamily="Arial" FontSize="11" TextAlignment="Right"
                                        MinWidth="80" Padding="0,1"/>
                         </Grid>
 
@@ -304,11 +301,11 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="GRAND TOTAL"
-                                           FontFamily="Arial" FontSize="11" FontWeight="ExtraBold"
+                                           FontFamily="Arial" FontSize="13.5" FontWeight="ExtraBold"
                                            Foreground="Black" Padding="5,5"/>
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding GrandTotal, StringFormat='₹ #,##0.00'}"
-                                           FontFamily="Arial" FontSize="11" FontWeight="ExtraBold"
+                                           FontFamily="Arial" FontSize="13.5" FontWeight="ExtraBold"
                                            Foreground="Black" TextAlignment="Right"
                                            Padding="5,5" MinWidth="85"/>
                             </Grid>
@@ -316,7 +313,7 @@
 
                         <!-- ── Amount In Words ────────────────────────────── -->
                         <TextBlock Text="{Binding AmountInWords}"
-                                   FontFamily="Arial" FontSize="10" FontWeight="Bold"
+                                   FontFamily="Arial" FontSize="12.5" FontWeight="Bold"
                                    TextAlignment="Center" TextWrapping="Wrap"
                                    Margin="0,2,0,5"/>
 
@@ -330,10 +327,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Cash"
-                                       FontFamily="Arial" FontSize="8.5" Padding="0,1"/>
+                                       FontFamily="Arial" FontSize="11" Padding="0,1"/>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding CashAmount, StringFormat='₹ #,##0.00'}"
-                                       FontFamily="Arial" FontSize="8.5" TextAlignment="Right"
+                                       FontFamily="Arial" FontSize="11" TextAlignment="Right"
                                        MinWidth="80" Padding="0,1"/>
                         </Grid>
 
@@ -343,10 +340,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Bank / UPI"
-                                       FontFamily="Arial" FontSize="8.5" Padding="0,1"/>
+                                       FontFamily="Arial" FontSize="11" Padding="0,1"/>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding BankAmount, StringFormat='₹ #,##0.00'}"
-                                       FontFamily="Arial" FontSize="8.5" TextAlignment="Right"
+                                       FontFamily="Arial" FontSize="11" TextAlignment="Right"
                                        MinWidth="80" Padding="0,1"/>
                         </Grid>
 
@@ -356,11 +353,11 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Received"
-                                       FontFamily="Arial" FontSize="8.5" FontWeight="SemiBold"
+                                       FontFamily="Arial" FontSize="11" FontWeight="SemiBold"
                                        Padding="0,1"/>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding ReceivedAmount, StringFormat='₹ #,##0.00'}"
-                                       FontFamily="Arial" FontSize="8.5" FontWeight="SemiBold"
+                                       FontFamily="Arial" FontSize="11" FontWeight="SemiBold"
                                        TextAlignment="Right" MinWidth="80" Padding="0,1"/>
                         </Grid>
 
@@ -370,17 +367,17 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Return / Change"
-                                       FontFamily="Arial" FontSize="8.5" FontWeight="SemiBold"
+                                       FontFamily="Arial" FontSize="11" FontWeight="SemiBold"
                                        Padding="0,1"/>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding ReturnAmount, StringFormat='₹ #,##0.00'}"
-                                       FontFamily="Arial" FontSize="8.5" FontWeight="SemiBold"
+                                       FontFamily="Arial" FontSize="11" FontWeight="SemiBold"
                                        TextAlignment="Right" MinWidth="80" Padding="0,1"/>
                         </Grid>
 
                         <!-- ── Narration ──────────────────────────────────── -->
                         <TextBlock Text="{Binding Narration}"
-                                   FontFamily="Arial" FontSize="7.5"
+                                   FontFamily="Arial" FontSize="10"
                                    TextWrapping="Wrap" Foreground="Black"
                                    Margin="0,0,0,4"/>
 
@@ -389,32 +386,28 @@
 
                         <!-- ── Terms ──────────────────────────────────────── -->
                         <StackPanel Margin="0,0,0,4">
-                            <TextBlock Text="Terms and Conditions" FontFamily="Arial" FontSize="8" FontWeight="Bold" Foreground="Black" TextAlignment="Center" Margin="0,0,0,2"/>
-                            <TextBlock Text="* FIX RATE *" FontFamily="Arial" FontSize="9" FontWeight="Bold" Foreground="Black" TextAlignment="Center" Margin="0,0,0,2"/>
-                            <TextBlock Text="एकदा विकलेला माल परत घेतला जाणार नाही , बदलून दिला जाईल ." FontFamily="Arial" FontSize="8" Foreground="Black" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,1"/>
-                            <TextBlock Text="बिल आणि बारकोड शिवाय माल बदलून दिला जाईल." FontFamily="Arial" FontSize="8" Foreground="Black" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,1"/>
-                            <TextBlock Text="फैशन च्या दुनियेत कलरची कुठलीही ग्यारंटी नाही." FontFamily="Arial" FontSize="8" Foreground="Black" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,1"/>
+                            <TextBlock Text="Terms and Conditions" FontFamily="Arial" FontSize="10.5" FontWeight="Bold" Foreground="Black" TextAlignment="Center" Margin="0,0,0,2"/>
+                            <TextBlock Text="* FIX RATE *" FontFamily="Arial" FontSize="11.5" FontWeight="Bold" Foreground="Black" TextAlignment="Center" Margin="0,0,0,2"/>
+                            <TextBlock Text="एकदा विकलेला माल परत घेतला जाणार नाही , बदलून दिला जाईल ." FontFamily="Arial" FontSize="10.5" Foreground="Black" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,1"/>
+                            <TextBlock Text="बिल आणि बारकोड शिवाय माल बदलून दिला जाईल." FontFamily="Arial" FontSize="10.5" Foreground="Black" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,1"/>
+                            <TextBlock Text="फैशन च्या दुनियेत कलरची कुठलीही ग्यारंटी नाही." FontFamily="Arial" FontSize="10.5" Foreground="Black" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,1"/>
                         </StackPanel>
 
                         <!-- ── Thank you ──────────────────────────────────── -->
                         <TextBlock Text="*** Thank You!  Please Visit Again ***"
-                                   FontFamily="Arial" FontSize="8.5" FontWeight="Bold"
-                                   TextAlignment="Center" Margin="0,0,0,15"/>
+                                   FontFamily="Arial" FontSize="11" FontWeight="Bold"
+                                   TextAlignment="Center" Margin="0,0,0,8"/>
 
-                        <!-- ── Authorized Signatory ───────────────────────── -->
-                        <TextBlock Text="{Binding FirmName, StringFormat='For {0}'}"
-                                   FontFamily="Arial" FontSize="9" FontWeight="Bold"
-                                   TextAlignment="Right" Margin="0,0,10,4"/>
-                        <Image Source="{Binding SignatureUrl, Converter={StaticResource UrlToImageConverter}}"
-                               Visibility="{Binding HasSignature, Converter={StaticResource BoolToVisibilityConverter}}"
-                               Height="40" HorizontalAlignment="Right" Stretch="Uniform"
-                               Margin="0,0,10,2"/>
-                        <TextBlock Text="Auth. Signatory"
-                                   FontFamily="Arial" FontSize="8" FontWeight="SemiBold"
-                                   TextAlignment="Right" Margin="0,0,10,10"/>
+                        <!-- ── Electronic bill note (no signatory on thermal receipt) ── -->
+                        <TextBlock Text="This is an electronically generated bill."
+                                   FontFamily="Arial" FontSize="10" FontStyle="Italic"
+                                   TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,1"/>
+                        <TextBlock Text="No signature required."
+                                   FontFamily="Arial" FontSize="10" FontStyle="Italic"
+                                   TextAlignment="Center" Margin="0,0,0,8"/>
 
                         <!-- ── Store phone footer ─────────────────────────── -->
-                        <TextBlock FontFamily="Arial" FontSize="7" Foreground="Black"
+                        <TextBlock FontFamily="Arial" FontSize="9.5" Foreground="Black"
                                    TextAlignment="Center">
                             <Run Text="{Binding FirmPhone}"/>
                         </TextBlock>

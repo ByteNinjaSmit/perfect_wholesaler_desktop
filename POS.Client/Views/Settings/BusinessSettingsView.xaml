@@ -198,9 +198,14 @@
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="Printer" Style="{StaticResource SetLbl}"/>
                     <ComboBox  Grid.Row="0" Grid.Column="1" Style="{StaticResource SetCombo}" AutomationProperties.Name="Printer"
                                ItemsSource="{Binding PrinterOptions}" SelectedItem="{Binding SelectedPrinter}"/>
-                    <CheckBox  Grid.Row="0" Grid.Column="3" Grid.ColumnSpan="2" Content="Always save as PDF (never open the printer dialog)"
-                               FontFamily="Segoe UI" FontSize="13" VerticalAlignment="Center"
-                               IsChecked="{Binding AlwaysSavePdf}"/>
+                    <StackPanel Grid.Row="0" Grid.Column="3" Grid.ColumnSpan="2" VerticalAlignment="Center">
+                        <CheckBox Content="Always save as PDF (never open the printer dialog)"
+                                  FontFamily="Segoe UI" FontSize="13"
+                                  IsChecked="{Binding AlwaysSavePdf}"/>
+                        <CheckBox Content="Print sale / return bills directly (no print window)"
+                                  FontFamily="Segoe UI" FontSize="13" Margin="0,6,0,0"
+                                  IsChecked="{Binding DirectPrint}"/>
+                    </StackPanel>
                     <TextBlock Grid.Row="2" Grid.Column="0" Text="PDF folder" Style="{StaticResource SetLbl}"/>
                     <TextBox   Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="4" Style="{StaticResource SetInput}" AutomationProperties.Name="PDF folder"
                                Text="{Binding PdfFolder, UpdateSourceTrigger=PropertyChanged}"/>

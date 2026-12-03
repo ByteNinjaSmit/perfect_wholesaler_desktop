@@ -47,6 +47,13 @@ public class SaleDetail
     public decimal PaidAmount { get; set; }
 
     /// <summary>
+    /// Unpaid exchange differences a sale return left on this bill (customer owes it on
+    /// account). Collected through the same Settlement / Receive Payment flow.
+    /// </summary>
+    [JsonPropertyName("exchangeDueAmount")]
+    public decimal ExchangeDueAmount { get; set; }
+
+    /// <summary>
     /// Settled payment legs (cash / upi / credit). Empty for a single-tender
     /// sale — fall back to <see cref="PaymentMethod"/> + <see cref="PaidAmount"/>.
     /// </summary>
@@ -100,9 +107,9 @@ public class SaleDetail
     public decimal BillTotal =>
         Summary == null ? 0 : (Summary.GrandTotal > 0 ? Summary.GrandTotal : Summary.FinalAmount);
 
-    /// <summary>Outstanding receivable on this bill (never negative).</summary>
+    /// <summary>Outstanding receivable on this bill incl. unpaid exchange differences (never negative).</summary>
     [JsonIgnore]
-    public decimal AmountDue => Math.Max(0, decimal.Round(BillTotal - PaidAmount, 2));
+    public decimal AmountDue => Math.Max(0, decimal.Round(BillTotal + ExchangeDueAmount - PaidAmount, 2));
 
     /// <summary>
     /// True when this invoice still owes money and can be settled — a confirmed

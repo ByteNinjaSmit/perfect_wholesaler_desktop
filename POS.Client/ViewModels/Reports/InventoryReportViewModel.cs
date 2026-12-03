@@ -38,6 +38,12 @@ public partial class InventoryReportViewModel : ReportListViewModel
 
     protected override string ModuleKey => AppModules.Inventory;
 
+    /// <summary>Reports ▸ Send on WhatsApp (shared dialog, see ReportListViewModel).</summary>
+    public override string? WhatsAppShareReportType => ReportShareConstants.Inventory;
+
+    /// <summary>The inventory search narrows products, so the shared PDF honours it.</summary>
+    protected override bool ShareIncludesSearch => true;
+
     // Inventory report: scope-aware, category + stock-status + search (name/barcode).
     // No bill-type / status / payment — those are transaction-only filters.
     public override bool SupportsScope => true;

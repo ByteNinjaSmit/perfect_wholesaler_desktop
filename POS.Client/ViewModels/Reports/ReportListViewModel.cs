@@ -321,6 +321,52 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     [RelayCommand]
     private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 
+    // ── Send on WhatsApp ───────────────────────────────────────────
+    /// <summary>
+    /// Server report type (<see cref="ReportShareConstants"/>) for reports that can be
+    /// shared on WhatsApp; null hides the button. Viewing the report is the only
+    /// permission needed (the server re-checks it).
+    /// </summary>
+    public virtual string? WhatsAppShareReportType => null;
+
+    public bool CanShareOnWhatsApp => !string.IsNullOrEmpty(WhatsAppShareReportType);
+
+    /// <summary>True when the search box filters the shared report's products (inventory); other reports search bills/customers, which the shared PDF does not.</summary>
+    protected virtual bool ShareIncludesSearch => false;
+
+    /// <summary>Freezes the current filter bar into a share request context (same filters as the screen).</summary>
+    public ReportShareContext BuildShareContext()
+    {
+        var to = SingleDayMode ? DateFrom : DateTo;
+        var storeId = EffectiveStoreId;
+        var scope = SupportsScope
+            ? SelectedScope?.Value ?? ReportShareConstants.ScopeCompany
+            : (storeId != null ? ReportShareConstants.ScopeStore : ReportShareConstants.ScopeCompany);
+
+        string? NonEmpty(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+
+        return new ReportShareContext
+        {
+            ReportType = WhatsAppShareReportType ?? string.Empty,
+            ReportName = ExportTitle,
+            PeriodLabel = SingleDayMode
+                ? ExportFormatting.FormatDate(DateFrom)
+                : $"{ExportFormatting.FormatDate(DateFrom)} to {ExportFormatting.FormatDate(to)}",
+            ScopeLabel = ExportScopeLabel(),
+            FinancialYearId = SelectedFinancialYear?.Id,
+            Filters = new ReportShareFilters
+            {
+                Scope = scope,
+                StoreId = storeId,
+                DateFrom = DateFrom.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                DateTo = to.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                CategoryId = ShowCategoryFilter ? NonEmpty(SelectedCategory?.Id) : null,
+                StockStatus = ShowStockStatusFilter ? NonEmpty(SelectedStockStatus?.Value) : null,
+                Search = ShareIncludesSearch && ShowSearch ? NonEmpty(SearchText) : null,
+            },
+        };
+    }
+
     protected ReportListViewModel(
         IFinancialYearService financialYearService,
         IStoreService storeService,

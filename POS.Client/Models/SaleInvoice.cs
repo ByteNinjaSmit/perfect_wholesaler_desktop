@@ -102,9 +102,13 @@ public class SaleInvoice
     [JsonPropertyName("paidAmount")]
     public decimal PaidAmount { get; set; }
 
-    /// <summary>Outstanding receivable on this bill (never negative).</summary>
+    /// <summary>Unpaid exchange differences a sale return left on this bill (owed on account).</summary>
+    [JsonPropertyName("exchangeDueAmount")]
+    public decimal ExchangeDueAmount { get; set; }
+
+    /// <summary>Outstanding receivable on this bill incl. unpaid exchange differences (never negative).</summary>
     [JsonIgnore]
-    public decimal AmountDue => Math.Max(0, decimal.Round(GrandTotal - PaidAmount, 2));
+    public decimal AmountDue => Math.Max(0, decimal.Round(GrandTotal + ExchangeDueAmount - PaidAmount, 2));
 
     /// <summary>
     /// True when a confirmed invoice still owes money — drives the red highlight

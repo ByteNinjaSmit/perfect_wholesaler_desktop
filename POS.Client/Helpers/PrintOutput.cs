@@ -36,6 +36,8 @@ public sealed class PrintJob
     public DocumentPaginator? Paginator { get; init; }
     /// <summary>Optional custom page size in device-independent units (used for Roll paper).</summary>
     public Size? CustomPageSizePx { get; init; }
+    /// <summary>Counter bill (sale / sale return): may print without the dialog when DirectPrint is on.</summary>
+    public bool Silent { get; init; }
 }
 
 public enum PrintOutcome
@@ -68,6 +70,8 @@ public static class PrintOutputSettings
     public static string PrinterName { get; private set; } = string.Empty;
     public static string PdfFolder { get; private set; } = DefaultFolder();
     public static bool AlwaysSavePdf { get; private set; }
+    /// <summary>Print straight to the printer with no Windows print dialog (POS counter mode). Default on.</summary>
+    public static bool DirectPrint { get; private set; } = true;
 
     public static void Load(IConfiguration config)
     {
@@ -75,6 +79,7 @@ public static class PrintOutputSettings
         var folder = config["PrintSettings:PdfFolder"];
         PdfFolder = string.IsNullOrWhiteSpace(folder) ? DefaultFolder() : Environment.ExpandEnvironmentVariables(folder.Trim());
         AlwaysSavePdf = bool.TryParse(config["PrintSettings:AlwaysSavePdf"], out var always) && always;
+        DirectPrint = !bool.TryParse(config["PrintSettings:DirectPrint"], out var direct) || direct;
 
         ApplyLocalOverrides();
 
@@ -90,6 +95,7 @@ public static class PrintOutputSettings
         public string? PrinterName { get; set; }
         public string? PdfFolder { get; set; }
         public bool AlwaysSavePdf { get; set; }
+        public bool? DirectPrint { get; set; }
     }
 
     private static string LocalFilePath => Path.Combine(
@@ -107,22 +113,25 @@ public static class PrintOutputSettings
             PdfFolder = string.IsNullOrWhiteSpace(f.PdfFolder)
                 ? DefaultFolder() : Environment.ExpandEnvironmentVariables(f.PdfFolder.Trim());
             AlwaysSavePdf = f.AlwaysSavePdf;
+            if (f.DirectPrint.HasValue) DirectPrint = f.DirectPrint.Value;
         }
         catch { /* unreadable file -> keep appsettings values */ }
     }
 
     /// <summary>Applies and persists the per-PC print choices (blank printer = Windows default, blank folder = default).</summary>
-    public static void SaveLocal(string? printerName, string? pdfFolder, bool alwaysSavePdf)
+    public static void SaveLocal(string? printerName, string? pdfFolder, bool alwaysSavePdf, bool? directPrint = null)
     {
         PrinterName = printerName?.Trim() ?? string.Empty;
         PdfFolder = string.IsNullOrWhiteSpace(pdfFolder) ? DefaultFolder() : Environment.ExpandEnvironmentVariables(pdfFolder.Trim());
         AlwaysSavePdf = alwaysSavePdf;
+        if (directPrint.HasValue) DirectPrint = directPrint.Value;
         Directory.CreateDirectory(Path.GetDirectoryName(LocalFilePath)!);
         File.WriteAllText(LocalFilePath, System.Text.Json.JsonSerializer.Serialize(new LocalPrintFile
         {
             PrinterName = PrinterName,
             PdfFolder = string.IsNullOrWhiteSpace(pdfFolder) ? string.Empty : pdfFolder.Trim(),
             AlwaysSavePdf = alwaysSavePdf,
+            DirectPrint = DirectPrint,
         }));
     }
 
@@ -142,8 +151,11 @@ public static class PrintOutput
     private const double Dpi = 96.0;
     private const double RenderDpi = 192.0;            // 2x - crisp text in the PDF
     private const double ExportRenderDpi = 150.0;      // table exports: readable text, smaller files
+    private const double PrinterRenderDpi = 203.0;     // native thermal head resolution (8 dots/mm)
+    private const byte MonoThreshold = 170;            // gray < this prints as a black dot (bolder text)
     private const double PtPerUnit = 72.0 / Dpi;
     private const double ThermalWidthUnits = 302;      // 80 mm @ 96 dpi
+    private const double ThermalPrintableUnits = 272;  // 72 mm: printable head width of an 80 mm roll (driver media)
     private const double A5W = 148 / 25.4 * 72, A5H = 210 / 25.4 * 72;
     private const double A4W = 210 / 25.4 * 72, A4H = 297 / 25.4 * 72;
 
@@ -159,24 +171,125 @@ public static class PrintOutput
 
         var dlg = new PrintDialog();
         TryPreselectPrinter(dlg);
-        if (dlg.ShowDialog() != true) return new PrintResult(PrintOutcome.NotPrinted);
+        // Counter bills (job.Silent) skip the dialog only when the target printer is unambiguous;
+        // everything else (labels, A4 reports, a missing/virtual printer) keeps the dialog.
+        bool silent = job.Silent && PrintOutputSettings.DirectPrint && IsSilentTargetReady(dlg);
+        if (!silent && dlg.ShowDialog() != true) return new PrintResult(PrintOutcome.NotPrinted);
 
         ApplyTicket(dlg, job);
-        Action? restore = null;
         try
         {
             if (job.Paginator != null)
-            {
                 dlg.PrintDocument(job.Paginator, job.Title);
-            }
             else if (job.Root != null)
-            {
-                restore = ScaleToPrintableWidth(dlg, job);
-                dlg.PrintVisual(job.Root, job.Title);
-            }
+                dlg.PrintVisual(BuildPrintVisual(dlg, job), job.Title);
             return new PrintResult(PrintOutcome.Printed);
         }
-        finally { restore?.Invoke(); }
+        catch (Exception ex)
+        {
+            DialogService.Error($"Printing failed.\n\n{ex.Message}", "Print");
+            return new PrintResult(PrintOutcome.NotPrinted);
+        }
+    }
+
+    /// <summary>
+    /// Snapshot the on-screen element into a bitmap and wrap it in a detached visual anchored at (0,0).
+    /// Printing the live element directly carries its window offset / scroll position, which on narrow
+    /// thermal media pushes the content off the printable area and yields a blank receipt.
+    /// </summary>
+    private static Visual BuildPrintVisual(PrintDialog dlg, PrintJob job)
+    {
+        var root = job.Root!;
+        root.UpdateLayout();
+        double w = root.ActualWidth;
+        double h = job.Paper == PrintPaper.Thermal80 ? ContentHeight(root) : root.ActualHeight;
+        if (w <= 0 || h <= 0) throw new InvalidOperationException("Nothing to print (content not laid out).");
+
+        // Place content inside the driver's imageable area (some 80 mm drivers keep a left margin).
+        var (ox, oy, area) = ImageableArea(dlg);
+        double fit = area > 0 && w > area ? area / w : 1.0;
+        var target = new Rect(ox, oy, w * fit, h * fit);
+
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            if (job.Paper is PrintPaper.Thermal80 or PrintPaper.Roll)
+            {
+                // Thermal heads print dots, not greys: render at the head's native dpi and threshold to
+                // pure black/white so anti-aliased grey edges don't get dithered into fuzzy text.
+                var bmp = ToMonochrome(RenderVisual(root, w, h, fromBounds: true, PrinterRenderDpi));
+                RenderOptions.SetBitmapScalingMode(dv, BitmapScalingMode.NearestNeighbor);
+                dc.DrawImage(bmp, target);
+            }
+            else
+            {
+                // Laser / inkjet (A4/A5): stay vector via an anchored VisualBrush — crisp at any dpi.
+                var brush = new VisualBrush(root)
+                {
+                    Stretch = Stretch.Fill,
+                    ViewboxUnits = BrushMappingMode.Absolute,
+                    Viewbox = new Rect(0, 0, w, h),
+                };
+                dc.DrawRectangle(brush, null, target);
+            }
+        }
+        return dv;
+    }
+
+    /// <summary>Imageable origin + width of the selected queue/ticket; falls back to the dialog's page width.</summary>
+    private static (double OriginX, double OriginY, double Width) ImageableArea(PrintDialog dlg)
+    {
+        try
+        {
+            var area = dlg.PrintQueue?.GetPrintCapabilities(dlg.PrintTicket)?.PageImageableArea;
+            if (area != null && area.ExtentWidth > 0)
+                return (area.OriginWidth, area.OriginHeight, area.ExtentWidth);
+        }
+        catch { /* driver without capabilities - use page width */ }
+        return (0, 0, dlg.PrintableAreaWidth);
+    }
+
+    /// <summary>
+    /// Silent printing needs an unambiguous physical target: the configured printer must exist,
+    /// or (none configured) the Windows default must be a real printer. Otherwise show the dialog.
+    /// </summary>
+    private static bool IsSilentTargetReady(PrintDialog dlg)
+    {
+        try
+        {
+            var queue = dlg.PrintQueue;
+            if (queue == null || IsVirtual(queue.Name) || IsVirtual(queue.FullName)) return false;
+            var wanted = PrintOutputSettings.PrinterName;
+            bool isTarget = string.IsNullOrWhiteSpace(wanted)
+                || string.Equals(queue.Name, wanted, StringComparison.OrdinalIgnoreCase);
+            // Disconnected / offline / paper-out: show the dialog so the cashier knows it did not print.
+            return isTarget && Services.PrinterStatusMonitor.Instance.IsReady;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Name + full name of every installed queue; disposes the spooler handles it opens.</summary>
+    private static List<(string Name, string FullName)> ListQueues()
+    {
+        var result = new List<(string, string)>();
+        using var server = new LocalPrintServer();
+        using var queues = server.GetPrintQueues();
+        foreach (var q in queues)
+            using (q) result.Add((q.Name, q.FullName));
+        return result;
+    }
+
+    /// <summary>Hard black/white threshold (no dithering) for thermal output.</summary>
+    private static BitmapSource ToMonochrome(BitmapSource src)
+    {
+        var gray = new FormatConvertedBitmap(src, PixelFormats.Gray8, null, 0);
+        int stride = gray.PixelWidth;
+        var px = new byte[stride * gray.PixelHeight];
+        gray.CopyPixels(px, stride, 0);
+        for (int i = 0; i < px.Length; i++) px[i] = px[i] < MonoThreshold ? (byte)0 : (byte)255;
+        var bw = BitmapSource.Create(gray.PixelWidth, gray.PixelHeight, src.DpiX, src.DpiY, PixelFormats.Gray8, null, px, stride);
+        bw.Freeze();
+        return bw;
     }
 
     /// <summary>Always write a PDF (explicit "Save PDF" button, or the no-printer fallback).</summary>
@@ -212,8 +325,7 @@ public static class PrintOutput
     {
         try
         {
-            using var server = new LocalPrintServer();
-            return server.GetPrintQueues().Any(q => !IsVirtual(q.Name) && !IsVirtual(q.FullName));
+            return ListQueues().Any(q => !IsVirtual(q.Name) && !IsVirtual(q.FullName));
         }
         catch
         {
@@ -226,8 +338,7 @@ public static class PrintOutput
     {
         try
         {
-            using var server = new LocalPrintServer();
-            return server.GetPrintQueues()
+            return ListQueues()
                 .Where(q => !IsVirtual(q.Name) && !IsVirtual(q.FullName))
                 .Select(q => q.Name).OrderBy(n => n).ToList();
         }
@@ -244,6 +355,9 @@ public static class PrintOutput
         return HasPhysicalPrinter() ? "Ready" : "No printer - PDF";
     }
 
+    /// <summary>True for PDF / XPS / OneNote style queues that do not put ink on paper.</summary>
+    public static bool IsVirtualPrinter(string? name) => IsVirtual(name);
+
     private static bool IsVirtual(string? name)
         => !string.IsNullOrEmpty(name) &&
            VirtualPrinterHints.Any(h => name.Contains(h, StringComparison.OrdinalIgnoreCase));
@@ -254,12 +368,10 @@ public static class PrintOutput
         if (string.IsNullOrWhiteSpace(wanted)) return;
         try
         {
-            using var server = new LocalPrintServer();
-            var queue = server.GetPrintQueues()
-                .FirstOrDefault(q => string.Equals(q.Name, wanted, StringComparison.OrdinalIgnoreCase));
-            if (queue != null) dlg.PrintQueue = queue;
+            // Opened by name — throws when the printer no longer exists. The dialog owns the queue.
+            dlg.PrintQueue = new PrintQueue(new LocalPrintServer(), wanted);
         }
-        catch { /* keep the Windows default */ }
+        catch { /* missing printer: keep the Windows default */ }
     }
 
     private static void ApplyTicket(PrintDialog dlg, PrintJob job)
@@ -272,7 +384,7 @@ public static class PrintOutput
                 PrintPaper.A4 => new PageMediaSize(PageMediaSizeName.ISOA4),
                 PrintPaper.Roll when job.CustomPageSizePx.HasValue =>
                     new PageMediaSize(job.CustomPageSizePx.Value.Width, job.CustomPageSizePx.Value.Height),
-                _ => new PageMediaSize(ThermalWidthUnits, Math.Max(100, job.Root == null ? 800 : ContentHeight(job.Root))),
+                _ => new PageMediaSize(ThermalPrintableUnits, Math.Max(100, job.Root == null ? 800 : ContentHeight(job.Root))),
             };
             dlg.PrintTicket.PageOrientation = PageOrientation.Portrait;
         }
@@ -285,21 +397,6 @@ public static class PrintOutput
     /// </summary>
     private static double ContentHeight(FrameworkElement root)
         => root.DesiredSize.Height > 0 ? Math.Min(root.ActualHeight, root.DesiredSize.Height) : root.ActualHeight;
-
-    /// <summary>Shrinks wide content to the printable width so nothing clips; returns an undo action.</summary>
-    private static Action? ScaleToPrintableWidth(PrintDialog dlg, PrintJob job)
-    {
-        var root = job.Root!;
-        if (job.Paper == PrintPaper.Thermal80) return null;
-        var area = dlg.PrintableAreaWidth;
-        if (area <= 0 || root.ActualWidth <= 0 || root.ActualWidth <= area) return null;
-
-        var original = root.LayoutTransform;
-        var scale = area / root.ActualWidth;
-        root.LayoutTransform = new ScaleTransform(scale, scale);
-        root.UpdateLayout();
-        return () => root.LayoutTransform = original;
-    }
 
     // ── PDF rendering ───────────────────────────────────────────────
 

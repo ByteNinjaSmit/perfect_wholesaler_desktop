@@ -208,6 +208,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
     public event Func<decimal, string?, PaymentSplitResult?>? CollectDialogRequested;
     /// <summary>Ask the view to open the refund-account dialog. Returns null if cancelled.</summary>
     public event Func<decimal, string?, RefundAccountResult?>? RefundDialogRequested;
+    /// <summary>Ask the view for the customer an unpaid exchange difference is held against. Null if cancelled.</summary>
+    public event Func<CustomerCaptureRequest, CustomerCaptureResult?>? CustomerCaptureRequested;
     /// <summary>
     /// Raised when the scoped store cannot raise a return yet — no cash session
     /// opened today, or a stale prior-day session still open. The view warns and
@@ -894,7 +896,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
     {
         SettlementSummary = ComputedDirection switch
         {
-            "collect_from_customer" => $"Collect from customer: Rs. {SettlementAmount:N2} (choose account on save)",
+            "collect_from_customer" => $"Collect from customer: Rs. {SettlementAmount:N2} (Cash / UPI on save; any unpaid part stays due on account)",
             "refund_to_customer"    => $"Refund to customer: Rs. {SettlementAmount:N2} (choose account on save)",
             _                       => "Even exchange — no settlement",
         };
@@ -909,6 +911,15 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
     // Settlement dialog outcomes captured for the current save.
     private PaymentSplitResult?  _collectResult;
     private RefundAccountResult? _refundResult;
+    // Exchange difference left unpaid on account (udhaar) + the customer it is held against.
+    private decimal                _collectDue;
+    private CustomerCaptureResult? _dueCustomer;
+
+    /// <summary>
+    /// Shortfalls up to Rs. 0.50 are rounding, not a due — matches the server's
+    /// EXCHANGE_DIFF_TOLERANCE (0.5), which accepts them without a dueAmount.
+    /// </summary>
+    private const decimal MinExchangeDue = 0.51m;
 
     private Task SaveCoreAsync(bool triggerPrint)
         => RunExclusiveAsync(() => PostSaleReturnAsync(triggerPrint));
@@ -937,6 +948,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
 
         _collectResult = null;
         _refundResult  = null;
+        _collectDue    = 0m;
+        _dueCustomer   = null;
 
         // Money movement: 0 diff → straight save; positive → Payment & Save (collect);
         // negative → withdraw from a Cash & Bank account (wallet / adjust-next skip both).
@@ -944,14 +957,34 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         {
             var r = CollectDialogRequested?.Invoke(SettlementAmount, ScopedStoreId);
             if (r == null) { StatusMessage = "Save cancelled — payment not collected."; return; }
-            decimal received = r.CashAmount + r.BankAmount;
-            if (received + 0.5m < SettlementAmount)
+            decimal received = decimal.Round(r.CashAmount + r.BankAmount, 2);
+            decimal due      = decimal.Round(Math.Max(0m, SettlementAmount - received), 2);
+            if (due >= MinExchangeDue)
             {
-                MessageBox.Show(
-                    $"The exchange difference (Rs. {SettlementAmount:N2}) must be collected in full via Cash / UPI.\n" +
-                    $"Credit / part payment is not allowed on an exchange.",
-                    "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+                // Part / all of the difference stays unpaid on the customer's account (udhaar):
+                // the due must be held against a named customer (mobile = identity).
+                var customer = CustomerCaptureRequested?.Invoke(new CustomerCaptureRequest
+                {
+                    Title         = "Exchange Difference Due",
+                    Caption       = "Unpaid exchange difference (due on account)",
+                    Amount        = due,
+                    Hint          = $"Rs. {received:N2} collected now. Rs. {due:N2} stays due on this customer's account " +
+                                    "and can be received later from Dues & Receipts.",
+                    ConfirmText   = "Keep as Due",
+                    PrefillName   = CustomerName,
+                    PrefillMobile = CustomerMobile,
+                });
+                if (customer == null) { StatusMessage = "Save cancelled — customer details are needed for the unpaid amount."; return; }
+
+                var dueConfirm = MessageBox.Show(
+                    $"Exchange difference: Rs. {SettlementAmount:N2}\n" +
+                    $"Collected now: Rs. {received:N2}\n" +
+                    $"Due on account: Rs. {due:N2} — {customer.Name} ({customer.Mobile})\n\nSave this return?",
+                    "Confirm Due on Account", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (dueConfirm != MessageBoxResult.Yes) { StatusMessage = "Save cancelled."; return; }
+
+                _collectDue  = due;
+                _dueCustomer = customer;
             }
             _collectResult = r;
         }
@@ -959,6 +992,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         {
             var r = RefundDialogRequested?.Invoke(SettlementAmount, ScopedStoreId);
             if (r == null) { StatusMessage = "Save cancelled — refund account not chosen."; return; }
+            // Store-credit customer is applied to the form only after the save succeeds.
             _refundResult = r;
         }
 
@@ -970,8 +1004,12 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
             if (result.Success)
             {
                 var savedRef = result.Data?.ReferenceNumber ?? "Saved";
+                // Saved — the customer the credit / due is held for now names this return (print).
+                ApplyHeldCustomer();
                 SaleReturnPrintData? printData = triggerPrint ? BuildPrintData(savedRef) : null;
-                StatusMessage = $"Sale return {savedRef} created.";
+                StatusMessage = _collectDue >= MinExchangeDue
+                    ? $"Sale return {savedRef} created. Rs. {_collectDue:N2} due on account — {CustomerName} ({CustomerMobile})."
+                    : $"Sale return {savedRef} created.";
                 ResetForm();
                 await LoadTodayAsync();
                 if (printData != null) PrintRequested?.Invoke(printData, true);
@@ -981,6 +1019,24 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
+
+    /// <summary>
+    /// After a successful save, show the customer a store credit / unpaid due is held for.
+    /// Never applied before the save, so a failed save keeps the bill's original customer.
+    /// </summary>
+    private void ApplyHeldCustomer()
+    {
+        var (name, mobile) = HeldCustomer();
+        if (name == null) return;
+        CustomerName   = name;
+        CustomerMobile = mobile ?? CustomerMobile;
+    }
+
+    /// <summary>Customer the counter captured for this save (store credit or unpaid exchange due), if any.</summary>
+    private (string? Name, string? Mobile) HeldCustomer() =>
+        _refundResult is { IsCredit: true } ? (_refundResult.CustomerName, _refundResult.CustomerMobile)
+        : _dueCustomer != null && _collectDue >= MinExchangeDue ? (_dueCustomer.Name, _dueCustomer.Mobile)
+        : (null, null);
 
     private string? Validate()
     {
@@ -1050,15 +1106,34 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
                 splits.Add(new CollectSplitRequest { Method = "upi", AccountId = _collectResult.BankAccountId, Amount = _collectResult.BankAmount });
 
             bool cashDominant = _collectResult.CashAmount >= _collectResult.BankAmount;
+            bool hasDue = _collectDue >= MinExchangeDue && _dueCustomer != null;
             req.Settlement = new SaleReturnSettlementRequest
             {
                 Type      = cashDominant ? "cash" : "bank",
                 Direction = "collect_from_customer",
-                Amount    = _collectResult.CashAmount + _collectResult.BankAmount,
+                // Full difference = collected now (splits) + unpaid on account (dueAmount).
+                Amount    = decimal.Round(_collectResult.CashAmount + _collectResult.BankAmount + (hasDue ? _collectDue : 0m), 2),
                 AccountId = cashDominant ? _collectResult.CashAccountId : _collectResult.BankAccountId,
                 RefundMode = cashDominant ? "cash" : "upi",
                 CollectSplits = splits.Count > 0 ? splits : null,
+                DueAmount      = hasDue ? _collectDue : null,
+                CustomerName   = hasDue ? _dueCustomer!.Name : null,
+                CustomerMobile = hasDue ? _dueCustomer!.Mobile : null,
                 Notes     = notes,
+            };
+        }
+        else if (_refundResult is { IsCredit: true })
+        {
+            // Store credit — no money leaves the drawer; credit is held against the customer's mobile.
+            req.Settlement = new SaleReturnSettlementRequest
+            {
+                Type           = "wallet",
+                Direction      = "refund_to_customer",
+                Amount         = SettlementAmount,
+                RefundMode     = RefundMethods.Credit,
+                CustomerName   = _refundResult.CustomerName,
+                CustomerMobile = _refundResult.CustomerMobile,
+                Notes          = notes,
             };
         }
         else if (_refundResult != null)
@@ -1146,6 +1221,12 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
                 lines.Add($"Cash Rs. {_collectResult.CashAmount:N2} → {_collectResult.CashAccountName}");
             if (_collectResult.BankAmount > 0)
                 lines.Add($"UPI Rs. {_collectResult.BankAmount:N2} → {_collectResult.BankAccountName}");
+            if (_collectDue >= MinExchangeDue && _dueCustomer != null)
+                lines.Add($"Due on account Rs. {_collectDue:N2} — {_dueCustomer.Name} ({_dueCustomer.Mobile})");
+        }
+        else if (_refundResult is { IsCredit: true })
+        {
+            lines.Add($"Store credit Rs. {SettlementAmount:N2} to {_refundResult.CustomerName} ({_refundResult.CustomerMobile})");
         }
         else if (_refundResult != null)
         {

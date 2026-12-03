@@ -54,16 +54,29 @@
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="42"/>
-                <RowDefinition Height="42"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <TextBlock Grid.Row="0" Grid.Column="0" Text="Tender" Style="{StaticResource Lbl}"/>
             <ComboBox Grid.Row="0" Grid.Column="1" x:Name="MethodCombo" Style="{StaticResource Fld}"
                       SelectionChanged="MethodCombo_SelectionChanged"/>
 
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="From account" Style="{StaticResource Lbl}"/>
+            <TextBlock Grid.Row="1" Grid.Column="0" x:Name="AccountLabel" Text="From account" Style="{StaticResource Lbl}" Height="42"/>
             <ComboBox Grid.Row="1" Grid.Column="1" x:Name="AccountCombo" Style="{StaticResource Fld}"
                       DisplayMemberPath="DisplayName"/>
+
+            <!-- Store credit: customer the credit is held for (mobile = identity) -->
+            <TextBlock Grid.Row="2" Grid.Column="0" x:Name="MobileLabel" Text="Mobile *" Style="{StaticResource Lbl}"
+                       Height="42" Visibility="Collapsed"/>
+            <TextBox Grid.Row="2" Grid.Column="1" x:Name="MobileBox" Height="30" FontSize="13" MaxLength="10"
+                     VerticalContentAlignment="Center" Visibility="Collapsed"
+                     PreviewTextInput="MobileBox_PreviewTextInput"/>
+            <TextBlock Grid.Row="3" Grid.Column="0" x:Name="NameLabel" Text="Name *" Style="{StaticResource Lbl}"
+                       Height="42" Visibility="Collapsed"/>
+            <TextBox Grid.Row="3" Grid.Column="1" x:Name="NameBox" Height="30" FontSize="13" MaxLength="100"
+                     VerticalContentAlignment="Center" Visibility="Collapsed"/>
         </Grid>
 
         <TextBlock x:Name="HintText" FontSize="11" Foreground="#90A4AE" Margin="0,10,0,0" TextWrapping="Wrap"/>

@@ -29,6 +29,7 @@ public partial class UserSettingsViewModel : BaseViewModel
     [ObservableProperty] private string _name      = string.Empty;
     [ObservableProperty] private string _username  = string.Empty;
     [ObservableProperty] private string _email     = string.Empty;
+    [ObservableProperty] private string _mobile    = string.Empty;
     [ObservableProperty] private string _password  = string.Empty;
     [ObservableProperty] private Role?  _selectedRole;
     // True while the server catalogue still has presets this business has not added yet.
@@ -171,6 +172,11 @@ public partial class UserSettingsViewModel : BaseViewModel
             SetError("Enter a valid email or leave it blank.");
             return;
         }
+        if (!IndianFormats.IsValidMobile(Mobile))
+        {
+            SetError(IndianFormats.MobileMessage);
+            return;
+        }
         if (SelectedRole == null || string.IsNullOrEmpty(SelectedRole.Id))
         {
             SetError("Please select a role.");
@@ -188,6 +194,7 @@ public partial class UserSettingsViewModel : BaseViewModel
             var storeId = string.IsNullOrWhiteSpace(SelectedStore?.Id) ? null : SelectedStore!.Id;
             var username = UsernamePolicy.Normalize(Username);
             var email = Email.Trim();
+            var mobile = IndianFormats.NormalizeMobile(Mobile);
             ApiResponse<AppUser> result;
 
             if (IsEditing && !string.IsNullOrEmpty(EditingId))
@@ -197,6 +204,7 @@ public partial class UserSettingsViewModel : BaseViewModel
                     Name     = Name.Trim(),
                     Username = username,
                     Email    = email,   // "" clears the stored email
+                    Mobile   = mobile,  // "" clears the stored mobile
                     RoleId   = SelectedRole.Id,
                     StoreId  = storeId,
                     IsActive = IsActive,
@@ -209,6 +217,7 @@ public partial class UserSettingsViewModel : BaseViewModel
                     Name     = Name.Trim(),
                     Username = username,
                     Email    = email.Length > 0 ? email : null,
+                    Mobile   = mobile.Length > 0 ? mobile : null,
                     Password = Password,
                     RoleId   = SelectedRole.Id,
                     StoreId  = storeId,
@@ -239,6 +248,7 @@ public partial class UserSettingsViewModel : BaseViewModel
         Name         = user.Name;
         Username     = user.Username ?? string.Empty;
         Email        = user.Email ?? string.Empty;
+        Mobile       = user.Mobile ?? string.Empty;
         Password     = string.Empty;
         IsActive     = user.IsActive;
         SelectedRole = Roles.FirstOrDefault(r => r.Id == user.Role?.Id);
@@ -256,6 +266,7 @@ public partial class UserSettingsViewModel : BaseViewModel
         Name          = string.Empty;
         Username      = string.Empty;
         Email         = string.Empty;
+        Mobile        = string.Empty;
         Password      = string.Empty;
         IsActive      = true;
         SelectedRole  = null;
