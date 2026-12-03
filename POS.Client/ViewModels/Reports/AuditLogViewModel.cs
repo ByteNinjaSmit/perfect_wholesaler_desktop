@@ -26,6 +26,7 @@ public partial class AuditLogViewModel : ReportListViewModel
     private readonly IPurchaseService _purchaseService;
 
     private AuditMetaResponse? _meta;
+    private Dictionary<string, string>? _actionLabels;
     private bool _lookupsLoaded;
 
     public ObservableCollection<AuditLogListItem> Rows { get; } = new();
@@ -92,7 +93,7 @@ public partial class AuditLogViewModel : ReportListViewModel
         .Text("Role", r => r.UserRole)
         .Text("Store", r => r.StoreName)
         .Text("Category", r => r.Category)
-        .Text("Action", r => r.Action)
+        .Text("Action", r => r.ActionLabel)
         .Text("Entity", r => r.EntityType)
         .Text("Ref No", r => r.RefNo)
         .Currency("Amount", r => r.Amount, ExportTotal.Sum)
@@ -207,7 +208,9 @@ public partial class AuditLogViewModel : ReportListViewModel
         DetailErrorMessage = string.Empty;
         try
         {
-            SelectedDetail = await _auditLogService.GetByIdAsync(id);
+            var detail = await _auditLogService.GetByIdAsync(id);
+            if (detail != null) detail.ActionLabel = ResolveActionLabel(detail.Action);
+            SelectedDetail = detail;
         }
         catch (Exception ex)
         {
@@ -244,6 +247,7 @@ public partial class AuditLogViewModel : ReportListViewModel
         foreach (var item in paged.Items)
         {
             item.StoreName = ResolveStoreName(item.StoreId);
+            item.ActionLabel = ResolveActionLabel(item.Action);
             Rows.Add(item);
         }
 
@@ -259,6 +263,19 @@ public partial class AuditLogViewModel : ReportListViewModel
         {
             SelectedItem = null;
         }
+    }
+
+    /// <summary>Server meta label for an action enum; the humanized enum when meta is missing.</summary>
+    private string ResolveActionLabel(string action)
+    {
+        if (_actionLabels == null && _meta != null)
+            _actionLabels = _meta.Actions
+                .Where(a => !string.IsNullOrWhiteSpace(a.Value) && !string.IsNullOrWhiteSpace(a.Label))
+                .GroupBy(a => a.Value, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().Label, StringComparer.OrdinalIgnoreCase);
+        return _actionLabels != null && _actionLabels.TryGetValue(action ?? string.Empty, out var label)
+            ? label
+            : TextHumanizer.Humanize(action);
     }
 
     private string ResolveStoreName(string? storeId)
@@ -288,6 +305,7 @@ public partial class AuditLogViewModel : ReportListViewModel
         foreach (var item in paged.Items)
         {
             item.StoreName = ResolveStoreName(item.StoreId);
+            item.ActionLabel = ResolveActionLabel(item.Action);
         }
         return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
     }

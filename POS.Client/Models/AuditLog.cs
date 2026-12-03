@@ -1,5 +1,5 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
+using POS.Client.Constants;
 using POS.Client.Helpers;
 
 namespace POS.Client.Models;
@@ -40,28 +40,14 @@ public class AuditChange
     [JsonPropertyName("before")] public object? Before { get; set; }
     [JsonPropertyName("after")] public object? After { get; set; }
 
-    [JsonIgnore] public string BeforeDisplay => FormatValue(Before);
-    [JsonIgnore] public string AfterDisplay => FormatValue(After);
+    [JsonIgnore] public string FieldLabel => AuditFieldLabels.For(Field);
+    [JsonIgnore] public string BeforeDisplay => AuditValueFormatter.Format(Before);
+    [JsonIgnore] public string AfterDisplay => AuditValueFormatter.Format(After);
+    /// <summary>Unformatted values, shown as cell tooltips.</summary>
+    [JsonIgnore] public string BeforeRaw => AuditValueFormatter.Raw(Before);
+    [JsonIgnore] public string AfterRaw => AuditValueFormatter.Raw(After);
     [JsonIgnore] public bool IsModified => !string.Equals(BeforeDisplay, AfterDisplay, StringComparison.Ordinal);
     [JsonIgnore] public bool IsRedacted => BeforeDisplay == "***" || AfterDisplay == "***";
-
-    private static string FormatValue(object? v)
-    {
-        if (v == null) return "—";
-        if (v is JsonElement el)
-        {
-            return el.ValueKind switch
-            {
-                JsonValueKind.Null or JsonValueKind.Undefined => "—",
-                JsonValueKind.String => el.GetString() ?? "—",
-                JsonValueKind.True => "true",
-                JsonValueKind.False => "false",
-                JsonValueKind.Number => el.GetRawText(),
-                _ => el.GetRawText()
-            };
-        }
-        return v.ToString() ?? "—";
-    }
 }
 
 public class AuditLogListItem
@@ -91,6 +77,15 @@ public class AuditLogListItem
     [JsonIgnore] public string RefNo => string.IsNullOrWhiteSpace(Entity.RefNo) ? Entity.Label : Entity.RefNo;
     [JsonIgnore] public string AmountDisplay => Amount.HasValue ? $"₹ {Amount.Value:N2}" : "—";
     [JsonIgnore] public string StoreName { get; set; } = string.Empty;
+
+    private string _actionLabel = string.Empty;
+    /// <summary>Readable action (server meta label); falls back to the humanized enum.</summary>
+    [JsonIgnore]
+    public string ActionLabel
+    {
+        get => string.IsNullOrWhiteSpace(_actionLabel) ? TextHumanizer.Humanize(Action) : _actionLabel;
+        set => _actionLabel = value ?? string.Empty;
+    }
 }
 
 public class AuditLogDetail
@@ -118,6 +113,20 @@ public class AuditLogDetail
     [JsonIgnore] public string TimeDisplay => OccurredAt.ToString("dd-MM-yyyy hh:mm tt");
     [JsonIgnore] public string ClientDisplay => $"{Source.Client} {Source.ClientVersion} ({Source.Ip})";
     [JsonIgnore] public string EntityDisplay => $"{Entity.Type}: {(string.IsNullOrEmpty(Entity.RefNo) ? Entity.Label : Entity.RefNo)}";
+
+    private string _actionLabel = string.Empty;
+    /// <summary>Readable action (server meta label); falls back to the humanized enum.</summary>
+    [JsonIgnore]
+    public string ActionLabel
+    {
+        get => string.IsNullOrWhiteSpace(_actionLabel) ? TextHumanizer.Humanize(Action) : _actionLabel;
+        set => _actionLabel = value ?? string.Empty;
+    }
+
+    private IReadOnlyList<KeyValuePair<string, string>>? _metaDisplay;
+    /// <summary>Metadata as readable (key, value) rows.</summary>
+    [JsonIgnore] public IReadOnlyList<KeyValuePair<string, string>> MetaDisplay => _metaDisplay ??= AuditValueFormatter.FormatMeta(Meta);
+    [JsonIgnore] public bool HasMeta => MetaDisplay.Count > 0;
 }
 
 public class AuditMetaAction

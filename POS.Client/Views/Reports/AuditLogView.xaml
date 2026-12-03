@@ -7,6 +7,30 @@
              xmlns:common="clr-namespace:POS.Client.Views.Common"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
              Background="{StaticResource SpeedWindowBgBrush}">
+    <UserControl.Resources>
+        <!-- Grid cell text: one line, ellipsis, full text as tooltip. -->
+        <Style x:Key="AuditCellTextStyle" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="ToolTip" Value="{x:Null}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="AuditAmountCellStyle" TargetType="TextBlock" BasedOn="{StaticResource AuditCellTextStyle}">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <!-- Detail pane text: wraps, never clipped. -->
+        <Style x:Key="AuditWrapTextStyle" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="Margin" Value="4,3"/>
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -99,7 +123,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="500"/>
                 <ColumnDefinition Width="5"/>
-                <ColumnDefinition Width="380" MinWidth="280"/>
+                <ColumnDefinition Width="460" MinWidth="320"/>
             </Grid.ColumnDefinitions>
 
             <!-- LEFT: Audit Logs DataGrid + Pagination -->
@@ -116,29 +140,40 @@
                           HorizontalGridLinesBrush="#ECECEC"
                           Background="White" RowBackground="White" AlternatingRowBackground="#F9FBFC"
                           BorderThickness="0" HeadersVisibility="Column"
-                          FontFamily="{StaticResource AppFont}" FontSize="12.5" RowHeight="28"
+                          FontFamily="{StaticResource AppFont}" FontSize="12.5" MinRowHeight="28"
                           ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}">
                     <DataGrid.InputBindings>
                         <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ViewSelectedCommand}"/>
                     </DataGrid.InputBindings>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Time (IST)" Binding="{Binding TimeDisplay}" Width="135"/>
-                        <DataGridTextColumn Header="User" Binding="{Binding UserName}" Width="100"/>
-                        <DataGridTextColumn Header="Role" Binding="{Binding UserRole}" Width="85"/>
-                        <DataGridTextColumn Header="Store" Binding="{Binding StoreName}" Width="110"/>
-                        <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="85"/>
-                        <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="120"/>
-                        <DataGridTextColumn Header="Entity" Binding="{Binding EntityType}" Width="80"/>
-                        <DataGridTextColumn Header="Ref No" Binding="{Binding RefNo}" Width="95"/>
-                        <DataGridTextColumn Header="Summary" Binding="{Binding Summary}" Width="*"/>
-                        <DataGridTextColumn Header="Amount" Binding="{Binding AmountDisplay}" Width="90">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="HorizontalAlignment" Value="Right"/>
-                                    <Setter Property="FontWeight" Value="SemiBold"/>
-                                </Style>
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Time (IST)" Binding="{Binding TimeDisplay, Mode=OneWay}" Width="130"
+                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
+                        <DataGridTextColumn Header="User" Binding="{Binding UserName, Mode=OneWay}" Width="110"
+                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
+                        <DataGridTextColumn Header="Role" Binding="{Binding UserRole, Mode=OneWay}" Width="90"
+                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
+                        <DataGridTextColumn Header="Store" Binding="{Binding StoreName, Mode=OneWay}" Width="120"
+                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
+                        <DataGridTextColumn Header="Category" Binding="{Binding Category, Mode=OneWay}" Width="90"
+                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
+                        <DataGridTextColumn Header="Action" Binding="{Binding ActionLabel, Mode=OneWay}" Width="160"
+                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
+                        <DataGridTextColumn Header="Entity" Binding="{Binding EntityType, Mode=OneWay}" Width="90"
+                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
+                        <DataGridTextColumn Header="Ref No" Binding="{Binding RefNo, Mode=OneWay}" Width="120"
+                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
+                        <!-- Summary: up to two wrapped lines, full text in the tooltip. -->
+                        <DataGridTemplateColumn Header="Summary" Width="*" MinWidth="220">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Summary, Mode=OneWay}" ToolTip="{Binding Summary, Mode=OneWay}"
+                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="36"
+                                               VerticalAlignment="Center" Margin="2,2"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Amount" Binding="{Binding AmountDisplay, Mode=OneWay}" Width="95"
+                                            ElementStyle="{StaticResource AuditAmountCellStyle}"/>
                     </DataGrid.Columns>
                 </DataGrid>
 
@@ -193,23 +228,24 @@
                         <Border Grid.Row="0" Background="#1C3A5C" Padding="12,10">
                             <StackPanel>
                                 <DockPanel LastChildFill="True">
-                                    <TextBlock Text="{Binding SelectedDetail.Action, Mode=OneWay}"
-                                               Foreground="White" FontSize="14" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding SelectedDetail.ActionLabel, Mode=OneWay}"
+                                               ToolTip="{Binding SelectedDetail.Action, Mode=OneWay}"
+                                               Foreground="White" FontSize="14" FontWeight="Bold" TextWrapping="Wrap"/>
                                 </DockPanel>
                                 <TextBlock Text="{Binding SelectedDetail.TimeDisplay, Mode=OneWay}"
                                            Foreground="#CFE3F5" FontSize="11" Margin="0,2,0,0"/>
 
                                 <Separator Background="#2C5282" Margin="0,6"/>
 
-                                <TextBlock Foreground="White" FontSize="12.5" FontWeight="SemiBold">
+                                <TextBlock Foreground="White" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap">
                                     <Run Text="{Binding SelectedDetail.EntityDisplay, Mode=OneWay}"/>
                                 </TextBlock>
 
-                                <TextBlock Foreground="#E2E8F0" FontSize="11.5" Margin="0,2,0,0">
+                                <TextBlock Foreground="#E2E8F0" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap">
                                     <Run Text="By: "/><Run Text="{Binding SelectedDetail.Actor.Display, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" ("/><Run Text="{Binding SelectedDetail.Actor.RoleName, Mode=OneWay}"/><Run Text=")"/>
                                 </TextBlock>
 
-                                <TextBlock Foreground="#A0C4E8" FontSize="11" Margin="0,2,0,0">
+                                <TextBlock Foreground="#A0C4E8" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap">
                                     <Run Text="Source: "/><Run Text="{Binding SelectedDetail.ClientDisplay, Mode=OneWay}"/>
                                 </TextBlock>
 
@@ -237,7 +273,8 @@
                                               AutoGenerateColumns="False" IsReadOnly="True"
                                               GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#ECECEC"
                                               Background="White" RowBackground="White" AlternatingRowBackground="#F9FBFC"
-                                              HeadersVisibility="Column" FontSize="12" RowHeight="26"
+                                              HeadersVisibility="Column" FontSize="12" MinRowHeight="26"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                               ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                                               BorderThickness="0">
                                         <DataGrid.RowStyle>
@@ -254,9 +291,41 @@
                                             </Style>
                                         </DataGrid.RowStyle>
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="Field" Binding="{Binding Field}" Width="95"/>
-                                            <DataGridTextColumn Header="Before" Binding="{Binding BeforeDisplay}" Width="*"/>
-                                            <DataGridTextColumn Header="After" Binding="{Binding AfterDisplay}" Width="*"/>
+                                            <DataGridTemplateColumn Header="Field" Width="110">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding FieldLabel, Mode=OneWay}" ToolTip="{Binding Field, Mode=OneWay}"
+                                                                   FontWeight="SemiBold" Style="{StaticResource AuditWrapTextStyle}"/>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="Before" Width="*">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding BeforeDisplay, Mode=OneWay}" ToolTip="{Binding BeforeRaw, Mode=OneWay}">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource AuditWrapTextStyle}">
+                                                                    <Style.Triggers>
+                                                                        <!-- Replaced value: struck through, grey. -->
+                                                                        <DataTrigger Binding="{Binding IsModified}" Value="True">
+                                                                            <Setter Property="TextDecorations" Value="Strikethrough"/>
+                                                                            <Setter Property="Foreground" Value="#888"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="After" Width="*">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding AfterDisplay, Mode=OneWay}" ToolTip="{Binding AfterRaw, Mode=OneWay}"
+                                                                   Style="{StaticResource AuditWrapTextStyle}"/>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </Grid>
@@ -264,27 +333,34 @@
 
                             <!-- Tab 2: Metadata -->
                             <TabItem Header="Metadata">
-                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                                              Background="White" Padding="10">
-                                    <ItemsControl ItemsSource="{Binding SelectedDetail.Meta}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border BorderBrush="#ECECEC" BorderThickness="0,0,0,1" Padding="4,4">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="100"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Text="{Binding Key}" FontWeight="SemiBold"
-                                                                   FontSize="11.5" Foreground="#555"/>
-                                                        <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"
-                                                                   FontSize="11.5" Foreground="#111"/>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
+                                <Grid Background="White">
+                                    <TextBlock Text="No metadata recorded." FontSize="12" Foreground="#888" Margin="12"
+                                               Visibility="{Binding SelectedDetail.HasMeta, Converter={StaticResource InverseBoolToVisibilityConverter}, FallbackValue=Collapsed}"/>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                                  Padding="10">
+                                        <ItemsControl ItemsSource="{Binding SelectedDetail.MetaDisplay}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="#ECECEC" BorderThickness="0,0,0,1" Padding="4,4">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="130"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="{Binding Key, Mode=OneWay}" FontWeight="SemiBold"
+                                                                       FontSize="11.5" Foreground="#555" TextWrapping="Wrap" Margin="0,0,8,0"/>
+                                                            <!-- Read-only TextBox styled as text so the value can be selected and copied. -->
+                                                            <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneWay}"
+                                                                     IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0"
+                                                                     Background="Transparent" Padding="0" Margin="0"
+                                                                     FontSize="11.5" Foreground="#111" IsTabStop="False"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Grid>
                             </TabItem>
                         </TabControl>
                     </Grid>
