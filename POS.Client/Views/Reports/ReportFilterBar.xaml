@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:common="clr-namespace:POS.Client.Views.Common"
+             xmlns:local="clr-namespace:POS.Client.Views.Reports"
              mc:Ignorable="d">
     <!-- Reusable filter bar for every report screen. Binds to the report view
          model (ReportListViewModel) via the inherited DataContext, so a single
@@ -54,36 +55,8 @@
                             Command="{Binding SetYesterdayCommand}"/>
                 </StackPanel>
 
-                <!-- Report scope (super admin, scope-aware reports) -->
-                <StackPanel Margin="0,0,14,6"
-                            Visibility="{Binding ShowScopeFilter, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="Scope" Style="{StaticResource LabelStyle}"/>
-                    <ComboBox Width="170" Style="{StaticResource ComboBoxStyle}"
-                              ItemsSource="{Binding ScopeOptions}"
-                              SelectedItem="{Binding SelectedScope}"
-                              DisplayMemberPath="Label"/>
-                </StackPanel>
-
-                <!-- Store scope (super admin) -->
-                <StackPanel Margin="0,0,14,6"
-                            Visibility="{Binding ShowStoreFilter, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="Store" Style="{StaticResource LabelStyle}"/>
-                    <ComboBox Width="170" Style="{StaticResource ComboBoxStyle}"
-                              ItemsSource="{Binding Stores}"
-                              SelectedItem="{Binding SelectedStore}"
-                              DisplayMemberPath="Name"/>
-                </StackPanel>
-
-                <!-- Locked store (scoped user) -->
-                <StackPanel Margin="0,0,14,6"
-                            Visibility="{Binding ShowStoreFilter, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                    <TextBlock Text="Store (scoped)" Style="{StaticResource LabelStyle}"/>
-                    <Border Background="#EEF1F6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="3" Height="26" Padding="8,0" MinWidth="150">
-                        <TextBlock Text="{Binding LockedStoreName}" VerticalAlignment="Center"
-                                   FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold"/>
-                    </Border>
-                </StackPanel>
+                <!-- Single scope picker (super admin) or locked store badge (scoped user) -->
+                <local:ScopePickerControl/>
 
                 <!-- Category (inventory report) -->
                 <StackPanel Margin="0,0,14,6"

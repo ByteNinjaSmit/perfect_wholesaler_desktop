@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
@@ -43,8 +44,8 @@ public sealed class ScopeOption
 /// visibility, so each concrete report only supplies its fetch + row mapping.
 ///
 /// Scope rules:
-///   • super admin  → store combo visible ("All Stores" + every store); free choice.
-///   • scoped user  → store combo hidden; every query forced to their own store.
+///   • super admin  → one scope picker (aggregate scopes on scope-aware reports, "All Stores" + every store); free choice.
+///   • scoped user  → picker hidden (locked badge); every query forced to their own store.
 /// Financial year:
 ///   • the selected FY id is sent as the X-Financial-Year-Id header and its date
 ///     range seeds the From/To range, so the report always stays within one FY.
@@ -92,32 +93,65 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     protected readonly Dictionary<string, string> StoreNames = new();
     public ObservableCollection<StoreOption> Stores { get; } = new();
     [ObservableProperty] private StoreOption? _selectedStore;
-    [ObservableProperty] private bool _showStoreFilter;
     [ObservableProperty] private string _lockedStoreName = string.Empty;
 
-    // ── Report scope selector (5-way) ──────────────────────────
-    /// <summary>Reports opt in to the scope selector by overriding this to true.</summary>
+    // ── Report scope (internal source of truth for the query) ──
+    /// <summary>Reports opt in to the company / warehouse / all-stores scopes by overriding this to true.</summary>
     public virtual bool SupportsScope => false;
 
+    /// <summary>
+    /// Scope values the query can carry. Not shown directly: the single scope picker
+    /// below drives <see cref="SelectedScope"/>. Franchise is server-only (never offered).
+    /// </summary>
     public ObservableCollection<ScopeOption> ScopeOptions { get; } = new()
     {
-        new("Entire Company", "company"),
-        new("Warehouse", "warehouse"),
-        new("All Stores", "all_stores"),
-        new("Franchise Stores", "franchise"),
-        new("Individual Store", "store"),
+        new(ReportScopes.CompanyLabel, ReportScopes.Company),
+        new(ReportScopes.WarehouseLabel, ReportScopes.Warehouse),
+        new(ReportScopes.AllStoresLabel, ReportScopes.AllStores),
+        new(ReportScopes.IndividualStoreLabel, ReportScopes.Store),
     };
     [ObservableProperty] private ScopeOption? _selectedScope;
 
-    /// <summary>Scope combo shows only for a super admin on a scope-aware report.</summary>
-    public bool ShowScopeFilter => Permissions.IsSuperAdmin && SupportsScope;
+    partial void OnSelectedScopeChanged(ScopeOption? value) => OnPropertyChanged(nameof(ShowStoreColumn));
 
-    // When the scope changes, the Individual-Store picker is shown only for the "store" scope.
-    partial void OnSelectedScopeChanged(ScopeOption? value)
+    // ── Single scope picker (replaces the Scope + Store pair) ──
+    /// <summary>Entire Company, Warehouse, All Stores, "— Stores —", then each store (super admin).</summary>
+    public ObservableCollection<ScopePickerOption> ScopePickerOptions { get; } = new();
+    [ObservableProperty] private ScopePickerOption? _selectedScopePick;
+
+    /// <summary>The picker shows only for a super admin with more than one selectable option; otherwise the locked badge.</summary>
+    public bool ShowScopePicker => Permissions.IsSuperAdmin && ScopePickerOptions.Count(o => o.IsSelectable) > 1;
+
+    // Maps the picked option onto SelectedScope + SelectedStore. Picking a non-store
+    // option always resets the store to "All Stores", so a store chosen earlier is
+    // never sent with the warehouse / company / all-stores scope.
+    partial void OnSelectedScopePickChanged(ScopePickerOption? oldValue, ScopePickerOption? newValue)
     {
-        if (SupportsScope && Permissions.IsSuperAdmin)
-            ShowStoreFilter = value?.Value == "store";
-        OnPropertyChanged(nameof(ShowStoreColumn));
+        if (newValue == null) return;
+        if (!newValue.IsSelectable)
+        {
+            SelectedScopePick = oldValue;
+            return;
+        }
+
+        var scopeValue = ReportScopes.Normalize(newValue.ScopeValue);
+        SelectedScope = ScopeOptions.FirstOrDefault(o => o.Value == scopeValue) ?? ScopeOptions.FirstOrDefault();
+        SelectedStore = newValue.Kind == ScopePickerKind.Store
+            ? Stores.FirstOrDefault(s => s.Id == newValue.StoreId) ?? Stores.FirstOrDefault()
+            : Stores.FirstOrDefault(s => string.IsNullOrEmpty(s.Id));
+    }
+
+    private void RebuildScopePicker()
+    {
+        ScopePickerOptions.Clear();
+        foreach (var option in ScopePickerOptionsBuilder.Build(Stores, SupportsScope))
+            ScopePickerOptions.Add(option);
+        SelectedScopePick = ScopePickerOptions.FirstOrDefault(o => o.IsSelectable);
+        OnPropertyChanged(nameof(ShowScopePicker));
+
+        // Super admin with a single choice (e.g. store list failed on a list report): show it as the badge.
+        if (Permissions.IsSuperAdmin && !ShowScopePicker)
+            LockedStoreName = SelectedScopePick?.Label ?? ReportScopes.AllStoresLabel;
     }
 
     // ── Category filter (inventory report) ─────────────────────
@@ -295,7 +329,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
         var store = string.IsNullOrEmpty(SelectedStore?.Id) ? null : SelectedStore!.Name;
         if (!Permissions.IsSuperAdmin) return LockedStoreName;
         if (!SupportsScope) return store ?? "All Stores";
-        return SelectedScope?.Value == "store" && store != null ? store : SelectedScope?.Label ?? "Entire Company";
+        return SelectedScope?.Value == ReportScopes.Store && store != null ? store : SelectedScope?.Label ?? ReportScopes.CompanyLabel;
     }
 
     public IReadOnlyList<(string, string)> ExportFilterSummary()
@@ -423,16 +457,14 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     {
         if (Permissions.IsSuperAdmin)
         {
-            // Scope-aware reports drive store visibility off the scope combo (Individual
-            // Store only); legacy list reports keep the always-on store combo.
+            // One scope picker: aggregate scopes (scope-aware reports) + every store.
             SelectedScope ??= ScopeOptions.FirstOrDefault();
-            ShowStoreFilter = !SupportsScope || SelectedScope?.Value == "store";
             try
             {
                 var stores = await _storeService.GetAllAsync();
                 Stores.Clear();
                 StoreNames.Clear();
-                Stores.Add(new StoreOption("", "All Stores"));
+                Stores.Add(new StoreOption("", ReportScopes.AllStoresLabel));
                 foreach (var s in stores)
                 {
                     Stores.Add(new StoreOption(s.Id, s.Name));
@@ -440,12 +472,12 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
                 }
                 SelectedStore = Stores.FirstOrDefault();
             }
-            catch { /* combo stays with All only */ }
+            catch { /* picker keeps the aggregate scopes only */ }
+            RebuildScopePicker();
         }
         else
         {
-            // Store-scoped role — locked to their own store, no combo.
-            ShowStoreFilter = false;
+            // Store-scoped role — locked to their own store, no picker.
             LockedStoreName = Auth.CurrentUser?.StoreName ?? "Your Store";
             var sid = Auth.CurrentUser?.StoreId;
             if (!string.IsNullOrWhiteSpace(sid))
@@ -473,7 +505,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
         PaymentMethod   = ShowTypeFilters ? SelectedPayment?.Value : null,
         PaymentStatus   = ShowPaymentStatusFilter ? SelectedPaymentStatus?.Value : null,
         StoreId         = EffectiveStoreId,
-        Scope           = SupportsScope ? (SelectedScope?.Value ?? "company") : null,
+        Scope           = SupportsScope ? (SelectedScope?.Value ?? ReportScopes.Company) : null,
         CategoryId      = ShowCategoryFilter ? (string.IsNullOrEmpty(SelectedCategory?.Id) ? null : SelectedCategory!.Id) : null,
         StockStatus     = ShowStockStatusFilter ? SelectedStockStatus?.Value : null,
         FinancialYearId = SelectedFinancialYear?.Id,
@@ -542,8 +574,8 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
         SelectedPaymentStatus = PaymentStatusOptions[0];
         SelectedStockStatus = StockStatusOptions[0];
         if (ShowCategoryFilter) SelectedCategory = Categories.FirstOrDefault();
-        if (SupportsScope) SelectedScope = ScopeOptions.FirstOrDefault();
-        if (ShowStoreFilter) SelectedStore = Stores.FirstOrDefault();
+        if (Permissions.IsSuperAdmin && ScopePickerOptions.Count > 0)
+            SelectedScopePick = ScopePickerOptions.First(o => o.IsSelectable);
         if (SelectedFinancialYear != null) OnSelectedFinancialYearChanged(SelectedFinancialYear);
         Page = 1;
         await ReloadAsync();
