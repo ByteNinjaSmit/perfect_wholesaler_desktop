@@ -11,6 +11,7 @@ public static class ReportShareConstants
     public const string Profit = "profit";
     public const string Inventory = "inventory";
     public const string Purchase = "purchase";
+    public const string SaleReturn = "sale_return";
 
     public const string SharePath = "reports/share";
     public const string RecipientsPath = "reports/share/recipients";

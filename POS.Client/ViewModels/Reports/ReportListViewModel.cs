@@ -166,6 +166,12 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     /// <summary>Override to false on reports that don't filter by bill type / payment (e.g. purchase).</summary>
     public virtual bool ShowTypeFilters => true;
 
+    /// <summary>Caption of the bill-type combo (reports that re-use it for another dimension rename it).</summary>
+    public virtual string BillTypeFilterLabel => "Bill Type";
+
+    /// <summary>Caption of the payment combo (reports that re-use it for another dimension rename it).</summary>
+    public virtual string PaymentFilterLabel => "Payment";
+
     /// <summary>Override to true on reports that carry a receivable (e.g. sales).</summary>
     public virtual bool ShowPaymentStatusFilter => false;
 
@@ -223,7 +229,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     /// "Choose fields..." (server-registry dialog) is offered only when the role has export
     /// permission AND the module has a live server-side export registry entry.
     /// </summary>
-    public bool CanChooseFields => Permissions.CanExport(ModuleKey) && ExportableModules.IsSupported(ModuleKey);
+    public virtual bool CanChooseFields => Permissions.CanExport(ModuleKey) && ExportableModules.IsSupported(ModuleKey);
 
     /// <summary>
     /// Raised so the concrete report's View can open the export dialog (which owns
@@ -306,8 +312,8 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
             if (visible && !string.IsNullOrEmpty(option?.Value)) items.Add((label, option!.Label));
         }
         AddOption(ShowStatusFilter, "Status", SelectedStatus);
-        AddOption(ShowTypeFilters, "Type", SelectedBillType);
-        AddOption(ShowTypeFilters, "Payment", SelectedPayment);
+        AddOption(ShowTypeFilters, BillTypeFilterLabel, SelectedBillType);
+        AddOption(ShowTypeFilters, PaymentFilterLabel, SelectedPayment);
         AddOption(ShowPaymentStatusFilter, "Payment Status", SelectedPaymentStatus);
         AddOption(ShowStockStatusFilter, "Stock", SelectedStockStatus);
         if (ShowCategoryFilter && !string.IsNullOrEmpty(SelectedCategory?.Id)) items.Add(("Category", SelectedCategory!.Name));

@@ -206,6 +206,7 @@ public partial class App : Application
         services.AddTransient<IExpenseService, ExpenseService>();
         services.AddTransient<IProfitReportService, ProfitReportService>();
         services.AddTransient<ISalespersonReportService, SalespersonReportService>();
+        services.AddTransient<ISaleReturnReportService, SaleReturnReportService>();
         services.AddTransient<IReorderAlertService, ReorderAlertService>();
         services.AddTransient<IPartyStatementService, PartyStatementService>();
         services.AddTransient<IReportAnalyticsService, ReportAnalyticsService>();
@@ -265,6 +266,7 @@ public partial class App : Application
         services.AddTransient<FranchiseReportViewModel>();
         services.AddTransient<ProfitReportViewModel>();
         services.AddTransient<SalespersonReportViewModel>();
+        services.AddTransient<SaleReturnReportViewModel>();
         services.AddTransient<ReorderAlertViewModel>();
         services.AddTransient<PartyStatementViewModel>();
         services.AddTransient<ProductSalesReportViewModel>();
@@ -319,6 +321,7 @@ public partial class App : Application
         services.AddTransient<FranchiseReportView>();
         services.AddTransient<ProfitReportView>();
         services.AddTransient<SalespersonReportView>();
+        services.AddTransient<SaleReturnReportView>();
         services.AddTransient<ReorderAlertView>();
         services.AddTransient<PartyStatementView>();
         services.AddTransient<ProductSalesReportView>();

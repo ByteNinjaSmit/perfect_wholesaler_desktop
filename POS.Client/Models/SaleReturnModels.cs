@@ -232,7 +232,32 @@ public class SaleReturnSettlementInfo
     [JsonPropertyName("refundMode")] public string RefundMode { get; set; } = string.Empty;
     [JsonPropertyName("accountId")] public PopulatedRef? Account { get; set; }
     [JsonPropertyName("collectSplits")] public List<SaleReturnCollectSplitInfo> CollectSplits { get; set; } = new();
+    /// <summary>collect_from_customer only — part of the exchange difference left unpaid (udhaar).</summary>
+    [JsonPropertyName("dueAmount")] public decimal? DueAmount { get; set; }
     [JsonPropertyName("notes")]     public string Notes     { get; set; } = string.Empty;
+
+    // ── Read-only viewer helpers ──
+    [JsonIgnore] public decimal Due => DueAmount ?? 0m;
+    [JsonIgnore] public bool HasDue => Due > 0.01m;
+    [JsonIgnore] public bool IsCollect => Direction == "collect_from_customer";
+    /// <summary>Collected now (Cash / UPI) = splits, else amount − unpaid due.</summary>
+    [JsonIgnore] public decimal Collected => CollectSplits.Count > 0 ? CollectSplits.Sum(c => c.Amount) : Math.Max(0m, Amount - Due);
+    [JsonIgnore] public bool ShowCollected => IsCollect && (Type == "cash" || Type == "bank");
+    [JsonIgnore] public bool HasRail => !string.IsNullOrWhiteSpace(RailLine);
+    /// <summary>"UPI · HDFC Current" / "Cash 250 + UPI 150" — how the money actually moved.</summary>
+    [JsonIgnore]
+    public string RailLine
+    {
+        get
+        {
+            if (CollectSplits.Count > 0)
+                return string.Join(" + ", CollectSplits.Select(c =>
+                    $"{c.Method.ToUpperInvariant()} {c.Amount:N2}{(c.Account?.HasValue == true ? $" ({c.Account.Name})" : string.Empty)}"));
+            var rail = string.IsNullOrWhiteSpace(RefundMode) ? (Type is "cash" or "bank" ? Type : string.Empty) : RefundMode;
+            if (string.IsNullOrWhiteSpace(rail)) return string.Empty;
+            return Account?.HasValue == true ? $"{rail.ToUpperInvariant()}  ·  {Account.Name}" : rail.ToUpperInvariant();
+        }
+    }
 }
 
 public class SaleReturnCollectSplitInfo

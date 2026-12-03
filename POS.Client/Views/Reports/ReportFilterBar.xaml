@@ -118,7 +118,7 @@
                 <!-- Bill type / payment (hidden on purchase) -->
                 <StackPanel Margin="0,0,14,6"
                             Visibility="{Binding ShowTypeFilters, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="Bill Type" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock Text="{Binding BillTypeFilterLabel, Mode=OneWay}" Style="{StaticResource LabelStyle}"/>
                     <ComboBox Width="120" Style="{StaticResource ComboBoxStyle}"
                               ItemsSource="{Binding BillTypeOptions}"
                               SelectedItem="{Binding SelectedBillType}"
@@ -126,7 +126,7 @@
                 </StackPanel>
                 <StackPanel Margin="0,0,14,6"
                             Visibility="{Binding ShowTypeFilters, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="Payment" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock Text="{Binding PaymentFilterLabel, Mode=OneWay}" Style="{StaticResource LabelStyle}"/>
                     <ComboBox Width="130" Style="{StaticResource ComboBoxStyle}"
                               ItemsSource="{Binding PaymentOptions}"
                               SelectedItem="{Binding SelectedPayment}"

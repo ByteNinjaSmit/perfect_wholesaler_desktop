@@ -363,6 +363,9 @@
                         <MenuItem Header="👤  Salesperson Report" FontWeight="Bold"
                                   Command="{Binding NavigateToSalespersonReportCommand}"
                                   Visibility="{Binding CanSalespersonReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="↩  Sale Return Report" FontWeight="Bold"
+                                  Command="{Binding NavigateToSaleReturnReportCommand}"
+                                  Visibility="{Binding CanSaleReturnReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <MenuItem Header="🧮  Product-wise Purchase" FontWeight="Bold"
                                   Command="{Binding NavigateToProductPurchaseReportCommand}"
                                   Visibility="{Binding CanProductPurchaseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
