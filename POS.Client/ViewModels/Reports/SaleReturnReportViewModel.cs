@@ -47,7 +47,8 @@ public partial class SaleReturnReportViewModel : ReportListViewModel
 
     /// <summary>Same permission the server's POST /sales/:id/settle requires (Sales ▸ update).</summary>
     public bool CanReceiveDue => Permissions.CanUpdate(AppModules.Sales);
-    public bool ShowReceiveDue => IsDuesView && CanReceiveDue;
+    /// <summary>Receive is offered on every return tab (All / Refunds / Exchanges / Exchange Dues).</summary>
+    public bool ShowReceiveDue => ShowReturnRows && CanReceiveDue;
 
     partial void OnSelectedTabChanged(FilterOption? value)
     {
@@ -172,6 +173,11 @@ public partial class SaleReturnReportViewModel : ReportListViewModel
     {
         row ??= SelectedRow;
         if (!ShowReceiveDue || row == null) return;
+        if (row.DueRaised <= SaleReturnReportConstants.MoneyEpsilon || row.IsCancelled)
+        {
+            DialogService.Info(SaleReturnReportConstants.ReceiveDueNoDue, SaleReturnReportConstants.ReceiveDueTitle);
+            return;
+        }
         if (string.IsNullOrWhiteSpace(row.OriginalSaleId))
         {
             DialogService.Warning(SaleReturnReportConstants.ReceiveDueNoBill, SaleReturnReportConstants.ReceiveDueTitle);
@@ -206,6 +212,11 @@ public partial class SaleReturnReportViewModel : ReportListViewModel
         finally { if (IsBusy) SetBusy(false, string.Empty); }
     }
 
+    /// <summary>Enter on a grid row: receive only when that row still has an open due (no nag otherwise).</summary>
+    [RelayCommand]
+    private Task ReceiveDueOnEnterAsync() =>
+        SelectedRow?.HasOpenDue == true ? ReceiveDueAsync(SelectedRow) : Task.CompletedTask;
+
     // -- Export (Excel / PDF): the current tab --
     private static readonly IReadOnlyList<ExportColumn> ReturnColumns = ExportColumnBuilder.For<SaleReturnReportRow>()
         .DateTime("Date", r => r.ReturnDate)
@@ -225,8 +236,10 @@ public partial class SaleReturnReportViewModel : ReportListViewModel
         .Currency("Adjust Next", r => r.CountsTowardTotals ? r.RefundAdjustNext : 0m, ExportTotal.Sum)
         .Currency("Collected Cash", r => r.CountsTowardTotals ? r.CollectCash : 0m, ExportTotal.Sum)
         .Currency("Collected UPI/Bank", r => r.CountsTowardTotals ? r.CollectBank : 0m, ExportTotal.Sum)
-        .Currency("Due", r => r.CountsTowardTotals ? r.DueBalance : 0m, ExportTotal.Sum)
-        .Text("Status", r => r.Status)
+        .Currency("Due Received", r => r.CountsTowardTotals ? r.DueReceived : 0m, ExportTotal.Sum)
+        .Currency("Due Balance", r => r.CountsTowardTotals ? r.DueBalance : 0m, ExportTotal.Sum)
+        .Text("Settlement Status", r => r.SettlementStatusText)
+        .Text("Return Status", r => r.Status)
         .Build();
 
     private static readonly IReadOnlyList<ExportColumn> DueColumns = ExportColumnBuilder.For<SaleReturnReportRow>()

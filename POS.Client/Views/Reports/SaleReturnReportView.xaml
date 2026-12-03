@@ -58,6 +58,30 @@
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
+            <!-- Live due settlement status: Due red, Partly received orange, Settled green. -->
+            <Style x:Key="SettlementStatusCol" TargetType="TextBlock">
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Foreground" Value="#9AA3AD"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding SettlementStatus}" Value="due">
+                        <Setter Property="Foreground" Value="#C0392B"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding SettlementStatus}" Value="partly_received">
+                        <Setter Property="Foreground" Value="#D9822B"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding SettlementStatus}" Value="settled">
+                        <Setter Property="Foreground" Value="#1E8E4E"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <!-- Row "Receive" button: only for an open due (column hidden without Sales ▸ update, code-behind). -->
+            <DataTemplate x:Key="ReceiveDueCellTemplate">
+                <Button Content="Receive" Height="22" Padding="8,0" Margin="2,1"
+                        Style="{StaticResource ActionButtonStyle}"
+                        Visibility="{Binding HasOpenDue, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Command="{Binding DataContext.ReceiveDueCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        CommandParameter="{Binding}"/>
+            </DataTemplate>
         </Grid.Resources>
 
         <!-- Title -->
@@ -239,7 +263,7 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="Receive Payment" Width="130" Height="28" Margin="0,0,8,0"
                             Style="{StaticResource PrimaryButtonStyle}"
-                            ToolTip="Receive the selected exchange due (Enter)"
+                            ToolTip="Receive the selected return's exchange due / udhaar (Enter)"
                             Visibility="{Binding ShowReceiveDue, Converter={StaticResource BoolToVisibilityConverter}}"
                             Command="{Binding ReceiveDueCommand}"/>
                     <Button Content="View" Width="90" Height="28" Margin="0,0,8,0"
@@ -263,6 +287,7 @@
                   IsReadOnly="True">
             <DataGrid.InputBindings>
                 <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ViewSelectedCommand}"/>
+                <KeyBinding Key="Enter" Command="{Binding ReceiveDueOnEnterCommand}"/>
             </DataGrid.InputBindings>
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Date" Binding="{Binding ReturnDate, StringFormat='dd/MM/yyyy hh:mm tt'}" Width="150"/>
@@ -276,8 +301,11 @@
                 <DataGridTextColumn Header="Exchange Value" Binding="{Binding ExchangeValue, StringFormat=N2}" Width="105" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Settlement" Binding="{Binding SettlementLabel}" Width="140"/>
                 <DataGridTextColumn Header="Amount" Binding="{Binding SettlementAmount, StringFormat=N2}" Width="90" ElementStyle="{StaticResource AmountCol}"/>
+                <DataGridTextColumn Header="Received" Binding="{Binding DueReceived, StringFormat=N2}" Width="80" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Due" Binding="{Binding DueBalance, StringFormat=N2}" Width="80" ElementStyle="{StaticResource AmountCol}"/>
-                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90"/>
+                <DataGridTextColumn Header="Settlement Status" Binding="{Binding SettlementStatusText, Mode=OneWay}" Width="115" ElementStyle="{StaticResource SettlementStatusCol}"/>
+                <DataGridTextColumn Header="Return Status" Binding="{Binding Status}" Width="95"/>
+                <DataGridTemplateColumn x:Name="ReceiveDueReturnsColumn" Header="" Width="90" CellTemplate="{StaticResource ReceiveDueCellTemplate}"/>
             </DataGrid.Columns>
         </DataGrid>
 
@@ -290,7 +318,7 @@
                   IsReadOnly="True">
             <DataGrid.InputBindings>
                 <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ViewSelectedCommand}"/>
-                <KeyBinding Key="Enter" Command="{Binding ReceiveDueCommand}"/>
+                <KeyBinding Key="Enter" Command="{Binding ReceiveDueOnEnterCommand}"/>
             </DataGrid.InputBindings>
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Date" Binding="{Binding ReturnDate, StringFormat='dd/MM/yyyy'}" Width="100"/>
@@ -302,19 +330,9 @@
                 <DataGridTextColumn Header="Amount Due" Binding="{Binding DueRaised, StringFormat=N2}" Width="110" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Received" Binding="{Binding DueReceived, StringFormat=N2}" Width="110" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Balance" Binding="{Binding DueBalance, StringFormat=N2}" Width="110" ElementStyle="{StaticResource AmountCol}"/>
+                <DataGridTextColumn Header="Settlement Status" Binding="{Binding SettlementStatusText, Mode=OneWay}" Width="115" ElementStyle="{StaticResource SettlementStatusCol}"/>
                 <DataGridTextColumn Header="Age (days)" Binding="{Binding AgeDays}" Width="90"/>
-                <!-- Receive: only for an open due; column hidden without Sales ▸ update (code-behind). -->
-                <DataGridTemplateColumn x:Name="ReceiveDueColumn" Header="" Width="90">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <Button Content="Receive" Height="22" Padding="8,0" Margin="2,1"
-                                    Style="{StaticResource ActionButtonStyle}"
-                                    Visibility="{Binding HasOpenDue, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
-                                    Command="{Binding DataContext.ReceiveDueCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                    CommandParameter="{Binding}"/>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
+                <DataGridTemplateColumn x:Name="ReceiveDueColumn" Header="" Width="90" CellTemplate="{StaticResource ReceiveDueCellTemplate}"/>
             </DataGrid.Columns>
         </DataGrid>
 

@@ -43,7 +43,23 @@ public static class SaleReturnReportConstants
     // Exchange Dues ▸ Receive Payment.
     public const string ReceiveDueTitle = "Receive Exchange Due";
     public const string ReceiveDueNothingOpen = "This exchange due has already been received in full.";
+    public const string ReceiveDueNoDue = "This return has no exchange due (udhaar) to receive.";
     public const string ReceiveDueNoBill = "This return is not linked to an original bill, so its due cannot be received here.";
+
+    // Live due settlement status (server settlementStatus).
+    public const string SettlementStatusNone = "none";
+    public const string SettlementStatusDue = "due";
+    public const string SettlementStatusPartlyReceived = "partly_received";
+    public const string SettlementStatusSettled = "settled";
+
+    /// <summary>Human label of a due settlement status.</summary>
+    public static string SettlementStatusLabel(string status) => status switch
+    {
+        SettlementStatusDue => "Due",
+        SettlementStatusPartlyReceived => "Partly received",
+        SettlementStatusSettled => "Settled",
+        _ => "—",
+    };
 
     /// <summary>Human label of a return mode.</summary>
     public static string ModeLabel(string mode) => mode switch

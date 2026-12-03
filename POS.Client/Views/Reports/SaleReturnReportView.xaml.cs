@@ -42,7 +42,9 @@ public partial class SaleReturnReportView : UserControl
             if (_vm.InitCommand.CanExecute(null))
                 await _vm.InitCommand.ExecuteAsync(null);
             ApplyStoreColumnVisibility();
-            ReceiveDueColumn.Visibility = _vm.CanReceiveDue ? Visibility.Visible : Visibility.Collapsed;
+            var receive = _vm.CanReceiveDue ? Visibility.Visible : Visibility.Collapsed;
+            ReceiveDueColumn.Visibility = receive;
+            ReceiveDueReturnsColumn.Visibility = receive;
         };
     }
 

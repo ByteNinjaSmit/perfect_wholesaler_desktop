@@ -39,11 +39,14 @@ public class SaleReturnReportRow
     [JsonPropertyName("dueRaised")] public decimal DueRaised { get; set; }
     [JsonPropertyName("dueReceived")] public decimal DueReceived { get; set; }
     [JsonPropertyName("dueBalance")] public decimal DueBalance { get; set; }
+    [JsonPropertyName("settlementStatus")] public string SettlementStatus { get; set; } = SaleReturnReportConstants.SettlementStatusNone;
     [JsonPropertyName("ageDays")] public int AgeDays { get; set; }
     [JsonPropertyName("countsTowardTotals")] public bool CountsTowardTotals { get; set; } = true;
 
     [JsonIgnore] public string ModeLabel => SaleReturnReportConstants.ModeLabel(ReturnMode);
     [JsonIgnore] public bool IsCancelled => !CountsTowardTotals;
+    /// <summary>Due / Partly received / Settled / — (live, from Dues &amp; Receipts).</summary>
+    [JsonIgnore] public string SettlementStatusText => SaleReturnReportConstants.SettlementStatusLabel(SettlementStatus);
     /// <summary>Refunded / credited to the customer (any channel).</summary>
     [JsonIgnore] public decimal RefundTotal => RefundCash + RefundBank + RefundWallet + RefundAdjustNext + RefundPending;
     /// <summary>Exchange difference collected now (cash + UPI + store credit).</summary>
