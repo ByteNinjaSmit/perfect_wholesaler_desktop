@@ -21,6 +21,8 @@ public static class WhatsAppUsageConstants
     public const string TypeStaffDailyClosing = "staff_daily_closing";
     public const string TypeStaffCashSessionClosed = "staff_cash_session_closed";
     public const string TypeStaffReportShare = "staff_report_share";
+    public const string TypeStaffCashSessionOpenAlert = "staff_cash_session_open_alert";
+    public const string TypeStaffCashSessionOpenList = "staff_cash_session_open_list";
 
     /// <summary>Template filter choices; empty value = every template.</summary>
     public static readonly IReadOnlyList<(string Label, string Value)> TemplateFilters = new[]
@@ -33,6 +35,8 @@ public static class WhatsAppUsageConstants
         ("Daily Closing Summary (staff)", TypeStaffDailyClosing),
         ("Cash Session Closed (staff)", TypeStaffCashSessionClosed),
         ("Report Share (staff)", TypeStaffReportShare),
+        ("Cash Session Still Open (staff)", TypeStaffCashSessionOpenAlert),
+        ("Open Cash Sessions List (staff)", TypeStaffCashSessionOpenList),
     };
 
     // ── Unified statuses ──────────────────────────────────────
