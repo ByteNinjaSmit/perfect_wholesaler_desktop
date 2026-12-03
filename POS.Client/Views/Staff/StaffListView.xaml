@@ -142,8 +142,28 @@
                                       IsChecked="{Binding IncentiveEligible}"/>
                         </StackPanel>
 
-                        <TextBlock Text="Joining Date" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
-                        <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding JoiningDate}"/>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Joining Date" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
+                                <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding JoiningDate}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Shift (hours)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
+                                <TextBox Style="{StaticResource SetInput}" Text="{Binding ShiftHours, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="Time worked beyond the shift counts as overtime (when allowed)"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Visibility="{Binding CanSetOpeningAdvance, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Opening credit / advance balance (₹)" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
+                            <TextBox Style="{StaticResource SetInput}" Text="{Binding OpeningAdvance, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Advance the staff already owes. It is deducted from salary automatically."/>
+                        </StackPanel>
 
                         <Border Margin="0,12,0,0" Background="#DCE8FA" CornerRadius="3" Padding="8,4">
                             <TextBlock Text="🏦  Bank / KYC (optional)" FontFamily="Segoe UI" FontWeight="Bold"
@@ -314,6 +334,8 @@
                     <DataGridTextColumn Header="Mobile" Width="110" Binding="{Binding Mobile}"/>
                     <DataGridTextColumn Header="Store" Width="120" Binding="{Binding StoreName}"/>
                     <DataGridTextColumn Header="Pay" Width="110" Binding="{Binding PayLabel}"/>
+                    <DataGridTextColumn Header="Credit (₹)" Width="95" Binding="{Binding CreditBalance, StringFormat=N2}"/>
+                    <DataGridTextColumn Header="Payable (₹)" Width="100" Binding="{Binding PayableToDate, StringFormat=N2}"/>
                     <DataGridTextColumn Header="Status" Width="90" Binding="{Binding StatusLabel}"/>
                     <DataGridTemplateColumn Header="Actions" Width="80">
                         <DataGridTemplateColumn.CellTemplate>

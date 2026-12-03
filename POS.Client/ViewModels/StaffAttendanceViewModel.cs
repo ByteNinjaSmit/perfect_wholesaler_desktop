@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
@@ -22,10 +21,16 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
     // ── Mark form ───────────────────────────────────────────────────
     [ObservableProperty] private Staff? _selectedStaff;
     [ObservableProperty] private StaffEnums.Option? _selectedStatus;
-    [ObservableProperty] private DateTime _attendanceDate = DateTime.Today;
-    [ObservableProperty] private string _checkInTime = string.Empty;   // HH:mm
-    [ObservableProperty] private string _checkOutTime = string.Empty;  // HH:mm
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPastDate))]
+    private DateTime _attendanceDate = DateTime.Today;
     [ObservableProperty] private int _overtimeMinutes;
+
+    /// <summary>
+    /// Check-in / check-out times are stamped by the server. Only a past day has no
+    /// live clock, so overtime may be entered by hand for it.
+    /// </summary>
+    public bool IsPastDate => AttendanceDate.Date < DateTime.Today;
     [ObservableProperty] private string _notes = string.Empty;
 
     // ── List / filter / pagination ──────────────────────────────────
@@ -91,21 +96,9 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
             return;
         }
 
-        string? checkInIso, checkOutIso;
-        try
+        if (AttendanceDate.Date > DateTime.Today)
         {
-            checkInIso = BuildIso(AttendanceDate, CheckInTime);
-            checkOutIso = BuildIso(AttendanceDate, CheckOutTime);
-        }
-        catch
-        {
-            SetError("Enter time as HH:mm (24-hour), e.g. 09:30.");
-            return;
-        }
-        if (checkInIso != null && checkOutIso != null &&
-            DateTimeOffset.Parse(checkOutIso) < DateTimeOffset.Parse(checkInIso))
-        {
-            SetError("Check-out time cannot be before check-in time.");
+            SetError("Attendance cannot be marked for a future date.");
             return;
         }
 
@@ -114,9 +107,7 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
             StaffId = SelectedStaff.Id,
             Status = SelectedStatus?.Value ?? "present",
             Date = AttendanceDate.ToString("yyyy-MM-dd"),
-            CheckInAt = checkInIso,
-            CheckOutAt = checkOutIso,
-            OvertimeMinutes = OvertimeMinutes > 0 ? OvertimeMinutes : null,
+            OvertimeMinutes = IsPastDate && OvertimeMinutes > 0 ? OvertimeMinutes : null,
             Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
         };
 
@@ -126,7 +117,10 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
             var result = await _staffService.MarkAttendanceAsync(request);
             if (result.Success)
             {
-                SetBusy(false, "Attendance recorded.");
+                var checkIn = result.Data?.CheckInLabel;
+                SetBusy(false, !string.IsNullOrEmpty(result.Data?.CheckInAt)
+                    ? $"Attendance recorded. Checked in at {checkIn}."
+                    : "Attendance recorded.");
                 ClearForm();
                 await LoadRecordsAsync();
             }
@@ -136,9 +130,8 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
         finally { SetBusy(false, StatusMessage); }
     }
 
-    // Once a row carries a check-out time there is nothing left to check out.
-    private static bool CanCheckOut(StaffAttendance? record) =>
-        record != null && string.IsNullOrWhiteSpace(record.CheckOutAt);
+    // Only today's checked-in row without a check-out can be checked out (server rule).
+    private static bool CanCheckOut(StaffAttendance? record) => record?.CanCheckOut == true;
 
     [RelayCommand(CanExecute = nameof(CanCheckOut))]
     public async Task CheckOutAsync(StaffAttendance? record)
@@ -164,8 +157,6 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
         SelectedStaff = null;
         SelectedStatus = StatusOptions.FirstOrDefault();
         AttendanceDate = DateTime.Today;
-        CheckInTime = string.Empty;
-        CheckOutTime = string.Empty;
         OvertimeMinutes = 0;
         Notes = string.Empty;
         ClearError();
@@ -209,17 +200,6 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
-    }
-
-    // Combines a date with an "HH:mm" time into a local ISO-8601 string with
-    // offset (so the server's new Date(iso) lands on the right instant).
-    // Returns null when the time is blank. Throws on a malformed time.
-    private static string? BuildIso(DateTime date, string time)
-    {
-        if (string.IsNullOrWhiteSpace(time)) return null;
-        var t = TimeSpan.ParseExact(time.Trim(), new[] { @"hh\:mm", @"h\:mm" }, CultureInfo.InvariantCulture);
-        var local = new DateTime(date.Year, date.Month, date.Day, t.Hours, t.Minutes, 0, DateTimeKind.Local);
-        return new DateTimeOffset(local).ToString("o");
     }
 
     // ── Export (Excel / PDF) ───────────────────────────────────────────

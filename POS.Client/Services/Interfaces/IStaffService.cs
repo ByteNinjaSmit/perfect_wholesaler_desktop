@@ -8,7 +8,8 @@ public interface IStaffService
 {
     // ── Master ──────────────────────────────────────────────────────
     Task<PagedResponse<Staff>> GetPagedAsync(int page = 1, int pageSize = 30,
-        string? search = null, string? role = null, string? status = null, string? storeId = null);
+        string? search = null, string? role = null, string? status = null, string? storeId = null,
+        bool includePayroll = false);
     Task<ApiResponse<Staff>> CreateAsync(StaffSaveRequest request);
     Task<ApiResponse<Staff>> UpdateAsync(string id, StaffSaveRequest request);
 
@@ -23,6 +24,8 @@ public interface IStaffService
         string? staffId = null, string? status = null, string? startDate = null, string? endDate = null, string? storeId = null);
     /// <summary>Single salary with full staff details populated (for the salary slip).</summary>
     Task<StaffSalary?> GetSalaryByIdAsync(string id);
+    /// <summary>Dry-run salary (attendance up to today, advances, net) — nothing is saved.</summary>
+    Task<ApiResponse<SalaryPreview>> PreviewSalaryAsync(GenerateSalaryRequest request);
     Task<ApiResponse<StaffSalary>> GenerateSalaryAsync(GenerateSalaryRequest request);
     Task<ApiResponse<PayrollBatchResult>> GeneratePayrollBatchAsync(GeneratePayrollBatchRequest request);
     Task<ApiResponse<StaffSalary>> PaySalaryAsync(string id, PaySalaryRequest request);

@@ -38,6 +38,15 @@ public class StaffSaveRequest
     [JsonPropertyName("overtimeRate")] public decimal OvertimeRate { get; set; }
     [JsonPropertyName("incentiveEligible")] public bool IncentiveEligible { get; set; } = true;
 
+    [JsonPropertyName("shiftMinutes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ShiftMinutes { get; set; }
+
+    /// <summary>Create only: advance/credit the staff already owes, recorded as an opening advance.</summary>
+    [JsonPropertyName("openingAdvance")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? OpeningAdvance { get; set; }
+
     [JsonPropertyName("joiningDate")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? JoiningDate { get; set; }
@@ -94,14 +103,6 @@ public class MarkAttendanceRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Date { get; set; }
 
-    [JsonPropertyName("checkInAt")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? CheckInAt { get; set; }
-
-    [JsonPropertyName("checkOutAt")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? CheckOutAt { get; set; }
-
     [JsonPropertyName("overtimeMinutes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? OvertimeMinutes { get; set; }
@@ -114,10 +115,6 @@ public class MarkAttendanceRequest
 public class CheckOutRequest
 {
     [JsonPropertyName("staffId")] public string StaffId { get; set; } = string.Empty;
-
-    [JsonPropertyName("at")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? At { get; set; }
 }
 
 // ── Salary ──────────────────────────────────────────────────────────

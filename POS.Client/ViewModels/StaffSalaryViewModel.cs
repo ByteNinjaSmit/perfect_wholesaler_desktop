@@ -35,6 +35,17 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private bool _autoDeductAdvances = true;
     [ObservableProperty] private string _notes = string.Empty;
 
+    // ── Preview (dry run of the selected staff's salary) ────────────
+    private const int PreviewDebounceMs = 300;
+    private CancellationTokenSource? _previewCts;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreview))]
+    [NotifyCanExecuteChangedFor(nameof(GenerateCommand))]
+    private SalaryPreview? _preview;
+    [ObservableProperty] private bool _isPreviewLoading;
+    [ObservableProperty] private string _previewError = string.Empty;
+    public bool HasPreview => Preview != null;
+
     // ── Batch ───────────────────────────────────────────────────────
     [ObservableProperty] private Store? _batchStore;
     [ObservableProperty] private bool _batchAutoDeduct = true;
@@ -80,6 +91,60 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         _filterStatus = StatusFilters.FirstOrDefault();
     }
 
+    partial void OnSelectedStaffChanged(Staff? value) => SchedulePreview();
+    partial void OnPeriodStartChanged(DateTime value) => SchedulePreview();
+    partial void OnPeriodEndChanged(DateTime value) => SchedulePreview();
+    partial void OnBonusChanged(decimal value) => SchedulePreview();
+    partial void OnOvertimeChanged(decimal value) => SchedulePreview();
+    partial void OnPenaltyChanged(decimal value) => SchedulePreview();
+    partial void OnDeductionOtherChanged(decimal value) => SchedulePreview();
+    partial void OnAutoDeductAdvancesChanged(bool value) => SchedulePreview();
+
+    private GenerateSalaryRequest BuildSalaryRequest() => new()
+    {
+        StaffId = SelectedStaff?.Id ?? string.Empty,
+        PeriodStart = PeriodStart.ToString("yyyy-MM-dd"),
+        PeriodEnd = PeriodEnd.ToString("yyyy-MM-dd"),
+        Bonus = Bonus,
+        Overtime = Overtime,
+        Penalty = Penalty,
+        DeductionOther = DeductionOther,
+        AutoDeductAdvances = AutoDeductAdvances,
+        Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
+    };
+
+    /// <summary>Reload the salary preview shortly after the inputs settle (latest request wins).</summary>
+    private void SchedulePreview()
+    {
+        _previewCts?.Cancel();
+        Preview = null;
+        PreviewError = string.Empty;
+        if (SelectedStaff == null || string.IsNullOrEmpty(SelectedStaff.Id)) return;
+        if (PeriodEnd < PeriodStart || (PeriodEnd - PeriodStart).TotalDays > 31) return;
+
+        var cts = new CancellationTokenSource();
+        _previewCts = cts;
+        _ = LoadPreviewAsync(BuildSalaryRequest(), cts.Token);
+    }
+
+    private async Task LoadPreviewAsync(GenerateSalaryRequest request, CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(PreviewDebounceMs, ct);
+            IsPreviewLoading = true;
+            var result = await _staffService.PreviewSalaryAsync(request);
+            if (ct.IsCancellationRequested) return;
+            if (result.Success && result.Data != null) Preview = result.Data;
+            else PreviewError = result.Message.Length > 0 ? result.Message : "Could not load the salary preview.";
+        }
+        catch (TaskCanceledException) { /* superseded by a newer input */ }
+        catch (Exception ex) { if (!ct.IsCancellationRequested) PreviewError = ex.Message; }
+        finally { if (!ct.IsCancellationRequested) IsPreviewLoading = false; }
+    }
+
+    private bool CanGenerate() => Preview != null && Preview.AlreadyGenerated == null;
+
     partial void OnSelectedSalaryChanged(StaffSalary? value)
     {
         OnPropertyChanged(nameof(HasSelection));
@@ -101,7 +166,7 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     {
         try
         {
-            var paged = await _staffService.GetPagedAsync(1, 200, status: "active");
+            var paged = await _staffService.GetPagedAsync(1, 200, status: "active", includePayroll: true);
             StaffList.Clear();
             StaffFilters.Clear();
             StaffFilters.Add(new Staff { Id = string.Empty, Name = "— All Staff —" });
@@ -150,7 +215,7 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         finally { SetBusy(false, StatusMessage); }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanGenerate))]
     public async Task GenerateAsync()
     {
         if (!CanCreate) { SetError("You don't have permission to generate salary."); return; }
@@ -162,24 +227,20 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         if (PeriodEnd < PeriodStart) { SetError("Period end cannot be before start."); return; }
         if ((PeriodEnd - PeriodStart).TotalDays > 31) { SetError("Salary period cannot be longer than one month (31 days)."); return; }
 
-        var request = new GenerateSalaryRequest
-        {
-            StaffId = SelectedStaff.Id,
-            PeriodStart = PeriodStart.ToString("yyyy-MM-dd"),
-            PeriodEnd = PeriodEnd.ToString("yyyy-MM-dd"),
-            Bonus = Bonus,
-            Overtime = Overtime,
-            Penalty = Penalty,
-            DeductionOther = DeductionOther,
-            AutoDeductAdvances = AutoDeductAdvances,
-            Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
-        };
+        if (Preview == null) { SetError("Wait for the salary preview to load."); return; }
+        if (Preview.AlreadyGenerated != null) { SetError("Salary is already generated for an overlapping period."); return; }
+        if (!DialogService.Confirm(
+                $"Generate salary for {SelectedStaff.Name} up to {Preview.AsOfLabel}?\nNet payable: ₹{Preview.NetPayable:N2}",
+                "Generate Salary"))
+            return;
+
+        var request = BuildSalaryRequest();
 
         SetBusy(true, "Generating salary…");
         try
         {
             var result = await _staffService.GenerateSalaryAsync(request);
-            if (result.Success) { SetBusy(false, "Salary generated."); await LoadSalariesAsync(); }
+            if (result.Success) { SetBusy(false, "Salary generated."); SchedulePreview(); await LoadSalariesAsync(); }
             else SetError(result.Message.Length > 0 ? result.Message : "Generation failed.");
         }
         catch (Exception ex) { SetError(ex.Message); }

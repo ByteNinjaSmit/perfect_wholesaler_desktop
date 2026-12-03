@@ -49,28 +49,18 @@
                         <TextBlock Text="Date" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
                         <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding AttendanceDate}"/>
 
-                        <Grid Margin="0,8,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Check-In (HH:mm)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                                <TextBox Style="{StaticResource SetInput}"
-                                         Text="{Binding CheckInTime, UpdateSourceTrigger=PropertyChanged}"
-                                         ToolTip="e.g. 09:30 — leave blank to mark without time"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Check-Out (HH:mm)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                                <TextBox Style="{StaticResource SetInput}"
-                                         Text="{Binding CheckOutTime, UpdateSourceTrigger=PropertyChanged}"/>
-                            </StackPanel>
-                        </Grid>
+                        <Border Margin="0,8,0,0" Background="#E3F2FD" BorderBrush="#90CAF9" BorderThickness="1"
+                                CornerRadius="3" Padding="8,5">
+                            <TextBlock FontFamily="Segoe UI" FontSize="13" Foreground="#0D47A1" TextWrapping="Wrap"
+                                       Text="Check-in time is recorded automatically when you mark Present / Half Day for today. Use Check Out on the row to record the check-out time."/>
+                        </Border>
 
-                        <TextBlock Text="Overtime (minutes)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                        <TextBox Style="{StaticResource SetInput}"
-                                 Text="{Binding OvertimeMinutes, UpdateSourceTrigger=PropertyChanged}"/>
+                        <StackPanel Visibility="{Binding IsPastDate, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Overtime (minutes)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                            <TextBox Style="{StaticResource SetInput}"
+                                     Text="{Binding OvertimeMinutes, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Past dates only — today's overtime is worked out from check-in / check-out"/>
+                        </StackPanel>
 
                         <TextBlock Text="Notes" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
                         <TextBox Style="{StaticResource SetInput}" Height="50" TextWrapping="Wrap" AcceptsReturn="True"
@@ -157,7 +147,8 @@
                                 <Button Content="Check Out" HorizontalAlignment="Center"
                                         Style="{StaticResource SetActionBtn}" Background="#E65100" Foreground="White" BorderBrush="#BF360C"
                                         Command="{Binding DataContext.CheckOutCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}"/>
+                                        CommandParameter="{Binding}"
+                                        Visibility="{Binding CanCheckOut, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>

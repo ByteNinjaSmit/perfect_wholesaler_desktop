@@ -137,9 +137,17 @@ public class Staff
     [JsonPropertyName("overtimeAllowed")] public bool OvertimeAllowed { get; set; }
     [JsonPropertyName("overtimeRate")] public decimal OvertimeRate { get; set; }
     [JsonPropertyName("incentiveEligible")] public bool IncentiveEligible { get; set; } = true;
+    [JsonPropertyName("shiftMinutes")] public int ShiftMinutes { get; set; } = 480;
 
     [JsonPropertyName("joiningDate")] public string? JoiningDate { get; set; }
     [JsonPropertyName("exitDate")] public string? ExitDate { get; set; }
+
+    // ── Payroll summary (only when listed with include=payroll) ──────
+    /// <summary>Outstanding advance / credit the staff still owes.</summary>
+    [JsonPropertyName("creditBalance")] public decimal CreditBalance { get; set; }
+    /// <summary>Earned this month from attendance, after the last generated salary.</summary>
+    [JsonPropertyName("payableToDate")] public decimal PayableToDate { get; set; }
+    [JsonPropertyName("payrollGenerated")] public bool PayrollGenerated { get; set; }
 
     [JsonPropertyName("bankName")] public string BankName { get; set; } = string.Empty;
     [JsonPropertyName("bankAccount")] public string BankAccount { get; set; } = string.Empty;
@@ -164,6 +172,8 @@ public class Staff
     public string PayLabel => SalaryFrequency == "daily"
         ? $"₹{DailyRate:N0}/day"
         : $"₹{SalaryAmount:N0}/{(SalaryFrequency == "weekly" ? "wk" : "mo")}";
+    /// <summary>Staff picker text on the salary screen.</summary>
+    [JsonIgnore] public string PayablePickerLabel => $"{Name} · payable ₹{PayableToDate:N0}";
 }
 
 public class StaffAttendance
@@ -184,6 +194,12 @@ public class StaffAttendance
     [JsonIgnore] public string StatusLabel => StaffEnums.AttendanceLabel(Status);
     [JsonIgnore] public string CheckInLabel => FormatTime(CheckInAt);
     [JsonIgnore] public string CheckOutLabel => FormatTime(CheckOutAt);
+    /// <summary>Only today's row that is checked in and not yet out can be checked out (server rule).</summary>
+    [JsonIgnore]
+    public bool CanCheckOut => !string.IsNullOrEmpty(CheckInAt)
+        && string.IsNullOrEmpty(CheckOutAt)
+        && Date is { Length: >= 10 }
+        && Date[..10] == DateTime.Today.ToString("yyyy-MM-dd");
     [JsonIgnore]
     public string WorkedLabel => WorkedMinutes <= 0
         ? "—"
@@ -194,6 +210,60 @@ public class StaffAttendance
 
     private static string FormatTime(string? iso) =>
         DateTime.TryParse(iso, out var d) ? d.ToLocalTime().ToString("hh:mm tt") : "—";
+}
+
+/// <summary>Dry-run salary from POST staff/salary/preview (attendance up to today).</summary>
+public class SalaryPreview
+{
+    [JsonPropertyName("asOf")] public string? AsOf { get; set; }
+    [JsonPropertyName("days")] public SalaryPreviewDays Days { get; set; } = new();
+    [JsonPropertyName("workedMinutes")] public int WorkedMinutes { get; set; }
+    [JsonPropertyName("overtimeMinutes")] public int OvertimeMinutes { get; set; }
+    [JsonPropertyName("basic")] public decimal Basic { get; set; }
+    [JsonPropertyName("deductionLeave")] public decimal DeductionLeave { get; set; }
+    [JsonPropertyName("overtime")] public decimal Overtime { get; set; }
+    [JsonPropertyName("incentive")] public decimal Incentive { get; set; }
+    [JsonPropertyName("bonus")] public decimal Bonus { get; set; }
+    [JsonPropertyName("penalty")] public decimal Penalty { get; set; }
+    [JsonPropertyName("deductionOther")] public decimal DeductionOther { get; set; }
+    [JsonPropertyName("gross")] public decimal Gross { get; set; }
+    [JsonPropertyName("advance")] public SalaryPreviewAdvance Advance { get; set; } = new();
+    [JsonPropertyName("netPayable")] public decimal NetPayable { get; set; }
+    [JsonPropertyName("warnings")] public List<string> Warnings { get; set; } = new();
+    [JsonPropertyName("alreadyGenerated")] public SalaryPreviewExisting? AlreadyGenerated { get; set; }
+
+    [JsonIgnore] public string AsOfLabel => DateTime.TryParse(AsOf, out var d) ? d.ToUniversalTime().ToString("dd-MMM-yyyy") : "—";
+    [JsonIgnore] public string WorkedLabel => $"{WorkedMinutes / 60}h {WorkedMinutes % 60}m";
+    [JsonIgnore] public string OvertimeLabel => $"{OvertimeMinutes / 60}h {OvertimeMinutes % 60}m";
+    [JsonIgnore] public string DaysLabel =>
+        $"Present {Days.Present} · Half {Days.Half} · Absent {Days.Absent} · Leave {Days.Leave} · Off {Days.Holiday + Days.WeekOff} · Unmarked {Days.Unmarked} (of {Days.Elapsed})";
+    [JsonIgnore] public string WarningsText => string.Join(Environment.NewLine, Warnings);
+    [JsonIgnore] public bool HasWarnings => Warnings.Count > 0;
+}
+
+public class SalaryPreviewDays
+{
+    [JsonPropertyName("present")] public int Present { get; set; }
+    [JsonPropertyName("half")] public int Half { get; set; }
+    [JsonPropertyName("absent")] public int Absent { get; set; }
+    [JsonPropertyName("leave")] public int Leave { get; set; }
+    [JsonPropertyName("holiday")] public int Holiday { get; set; }
+    [JsonPropertyName("weekOff")] public int WeekOff { get; set; }
+    [JsonPropertyName("unmarked")] public int Unmarked { get; set; }
+    [JsonPropertyName("elapsed")] public int Elapsed { get; set; }
+}
+
+public class SalaryPreviewAdvance
+{
+    [JsonPropertyName("openBalance")] public decimal OpenBalance { get; set; }
+    [JsonPropertyName("reservedByUnpaidSalaries")] public decimal ReservedByUnpaidSalaries { get; set; }
+    [JsonPropertyName("deducted")] public decimal Deducted { get; set; }
+}
+
+public class SalaryPreviewExisting
+{
+    [JsonPropertyName("salaryId")] public string SalaryId { get; set; } = string.Empty;
+    [JsonPropertyName("status")] public string Status { get; set; } = string.Empty;
 }
 
 public class StaffSalary

@@ -24,12 +24,14 @@ public class StaffService : IStaffService
 
     // ── Master ──────────────────────────────────────────────────────
     public async Task<PagedResponse<Staff>> GetPagedAsync(int page = 1, int pageSize = 30,
-        string? search = null, string? role = null, string? status = null, string? storeId = null)
+        string? search = null, string? role = null, string? status = null, string? storeId = null,
+        bool includePayroll = false)
     {
         var url = HttpQuery.Build("staff", new()
         {
             ["page"] = page, ["limit"] = pageSize,
             ["search"] = search, ["role"] = role, ["status"] = status, ["storeId"] = storeId,
+            ["include"] = includePayroll ? "payroll" : null,
         });
         return await GetPagedAsync<Staff>(url);
     }
@@ -80,6 +82,9 @@ public class StaffService : IStaffService
         var resp = await _http.GetFromJsonAsync<ApiResponse<StaffSalary>>($"staff/salary/{id}");
         return resp?.Data;
     }
+
+    public Task<ApiResponse<SalaryPreview>> PreviewSalaryAsync(GenerateSalaryRequest request) =>
+        PostAsync<SalaryPreview>("staff/salary/preview", request);
 
     public Task<ApiResponse<StaffSalary>> GenerateSalaryAsync(GenerateSalaryRequest request) =>
         PostAsync<StaffSalary>("staff/salary/generate", request);

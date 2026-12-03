@@ -23,7 +23,9 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
 
     // ── Form ────────────────────────────────────────────────────────
     [ObservableProperty] private string _editingId = string.Empty;
-    [ObservableProperty] private bool _isEditing;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSetOpeningAdvance))]
+    private bool _isEditing;
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private string _staffCode = string.Empty;
     [ObservableProperty] private string _mobile = string.Empty;
@@ -37,6 +39,10 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private bool _overtimeAllowed;
     [ObservableProperty] private decimal _overtimeRate;
     [ObservableProperty] private bool _incentiveEligible = true;
+    /// <summary>Standard shift in hours; time worked beyond it counts as overtime.</summary>
+    [ObservableProperty] private decimal _shiftHours = 8;
+    /// <summary>Create only: advance / credit the staff already owes (recorded as an opening advance).</summary>
+    [ObservableProperty] private decimal _openingAdvance;
     [ObservableProperty] private DateTime? _joiningDate = DateTime.Today;
     [ObservableProperty] private string _bankName = string.Empty;
     [ObservableProperty] private string _bankAccount = string.Empty;
@@ -68,6 +74,8 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
 
     public bool CanCreate => _permissions.CanCreate(AppModules.Staff);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.Staff);
+    /// <summary>The opening credit is a cash-advance record: new staff only, with that module's create right.</summary>
+    public bool CanSetOpeningAdvance => !IsEditing && _permissions.CanCreate(AppModules.CashAdvances);
 
     public StaffListViewModel(IStaffService staffService, IStoreService storeService, IPermissionService permissions, IAuthService authService, ITabularExportService exporter)
     {
@@ -152,9 +160,14 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
             SetError(IndianFormats.PanMessage);
             return;
         }
-        if (SalaryAmount < 0 || DailyRate < 0 || OvertimeRate < 0)
+        if (SalaryAmount < 0 || DailyRate < 0 || OvertimeRate < 0 || OpeningAdvance < 0)
         {
-            SetError("Salary, daily rate and overtime rate cannot be negative.");
+            SetError("Salary, daily rate, overtime rate and opening credit cannot be negative.");
+            return;
+        }
+        if (ShiftHours < 1 || ShiftHours > 24)
+        {
+            SetError("Shift must be between 1 and 24 hours.");
             return;
         }
         if (!string.IsNullOrWhiteSpace(Email) && !Email.Contains('@'))
@@ -178,6 +191,8 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
             OvertimeAllowed = OvertimeAllowed,
             OvertimeRate = OvertimeRate,
             IncentiveEligible = IncentiveEligible,
+            ShiftMinutes = (int)Math.Round(ShiftHours * 60),
+            OpeningAdvance = !IsEditing && CanSetOpeningAdvance && OpeningAdvance > 0 ? OpeningAdvance : null,
             JoiningDate = JoiningDate?.ToString("yyyy-MM-dd"),
             BankName = NullIfBlank(BankName),
             BankAccount = NullIfBlank(BankAccount),
@@ -236,6 +251,8 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
         OvertimeAllowed = staff.OvertimeAllowed;
         OvertimeRate = staff.OvertimeRate;
         IncentiveEligible = staff.IncentiveEligible;
+        ShiftHours = staff.ShiftMinutes > 0 ? Math.Round(staff.ShiftMinutes / 60m, 2) : 8;
+        OpeningAdvance = 0;
         JoiningDate = DateTime.TryParse(staff.JoiningDate, out var jd) ? jd : null;
         BankName = staff.BankName;
         BankAccount = staff.BankAccount;
@@ -266,6 +283,8 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
         OvertimeAllowed = false;
         OvertimeRate = 0;
         IncentiveEligible = true;
+        ShiftHours = 8;
+        OpeningAdvance = 0;
         JoiningDate = DateTime.Today;
         BankName = string.Empty;
         BankAccount = string.Empty;
@@ -315,7 +334,8 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
                 CurrentPage, PageSize,
                 search: NullIfBlank(SearchQuery),
                 role: NullIfBlank(FilterRole?.Value),
-                status: NullIfBlank(FilterStatus?.Value));
+                status: NullIfBlank(FilterStatus?.Value),
+                includePayroll: _permissions.CanRead(AppModules.StaffSalary));
             Staff.Clear();
             foreach (var s in paged.Items) Staff.Add(s);
             TotalCount = paged.TotalCount;
@@ -344,6 +364,8 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
         .Text("Pay Type", s => s.SalaryFrequency)
         .Currency("Salary", s => s.SalaryAmount)
         .Currency("Daily Rate", s => s.DailyRate)
+        .Currency("Credit", s => s.CreditBalance)
+        .Currency("Payable", s => s.PayableToDate)
         .Text("Status", s => s.StatusLabel)
         .Build();
 
@@ -360,7 +382,8 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
     {
         var role = string.IsNullOrEmpty(FilterRole?.Value) ? null : FilterRole.Value;
         var status = string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus.Value;
-        var result = await _staffService.GetPagedAsync(page, pageSize, SearchQuery, role, status);
+        var result = await _staffService.GetPagedAsync(page, pageSize, SearchQuery, role, status,
+            includePayroll: _permissions.CanRead(AppModules.StaffSalary));
         return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
     }
 
