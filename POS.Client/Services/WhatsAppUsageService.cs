@@ -1,5 +1,4 @@
 using System.Net.Http;
-using System.Text;
 using POS.Client.DTOs;
 using POS.Client.Helpers;
 using POS.Client.Models;
@@ -8,10 +7,10 @@ using POS.Client.Services.Interfaces;
 namespace POS.Client.Services;
 
 /// <summary>
-/// Calls <c>/whatsapp/usage/summary</c> with the FY header (via
-/// <see cref="ReportHttp.GetWithFyAsync"/>). Only date range + scope + store are
-/// sent — the template catalogue, delivery-status counts and derived spend are
-/// all assembled server-side.
+/// Calls <c>/whatsapp/usage/summary</c> and <c>/whatsapp/usage/messages</c> with the
+/// FY header (via <see cref="ReportHttp.GetWithFyAsync"/>). Only the filters are
+/// sent; the catalogue, day-wise tallies, derived cost and message rows are all
+/// assembled (and store-scoped) server-side.
 /// </summary>
 public class WhatsAppUsageService : IWhatsAppUsageService
 {
@@ -22,20 +21,25 @@ public class WhatsAppUsageService : IWhatsAppUsageService
         _http = factory.CreateClient("POS");
     }
 
-    private static string BuildUrl(string baseUrl, ReportQuery q)
-    {
-        var sb = new StringBuilder(baseUrl).Append('?');
-        if (q.From.HasValue) sb.Append($"dateFrom={q.From.Value:yyyy-MM-dd}&");
-        if (q.To.HasValue) sb.Append($"dateTo={q.To.Value:yyyy-MM-dd}&");
-        if (!string.IsNullOrWhiteSpace(q.Scope)) sb.Append($"scope={Uri.EscapeDataString(q.Scope)}&");
-        if (!string.IsNullOrWhiteSpace(q.StoreId)) sb.Append($"storeId={Uri.EscapeDataString(q.StoreId)}&");
-        return sb.ToString().TrimEnd('&', '?');
-    }
-
     public async Task<WhatsAppUsageSummary> GetSummaryAsync(ReportQuery query)
     {
-        var url = BuildUrl("whatsapp/usage/summary", query);
+        var url = WhatsAppUsageQuery.SummaryUrl(query);
         var resp = await _http.GetWithFyAsync<ApiResponse<WhatsAppUsageSummary>>(url, query.FinancialYearId);
         return resp?.Data ?? new WhatsAppUsageSummary();
+    }
+
+    public async Task<PagedResponse<WhatsAppMessageRow>> GetMessagesAsync(ReportQuery query, WhatsAppMessageFilter filter)
+    {
+        var url = WhatsAppUsageQuery.MessagesUrl(query, filter);
+        var resp = await _http.GetWithFyAsync<PaginatedApiResponse<WhatsAppMessageRow>>(url, query.FinancialYearId);
+        if (resp == null) return new PagedResponse<WhatsAppMessageRow> { Page = 1, PageSize = query.PageSize };
+
+        return new PagedResponse<WhatsAppMessageRow>
+        {
+            Items = resp.Data,
+            TotalCount = resp.Pagination.Total,
+            Page = resp.Pagination.Page,
+            PageSize = resp.Pagination.Limit == 0 ? query.PageSize : resp.Pagination.Limit,
+        };
     }
 }
