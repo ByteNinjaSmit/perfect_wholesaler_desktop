@@ -31,7 +31,27 @@ public enum PrinterState
 /// </summary>
 public sealed partial class PrinterStatusMonitor : ObservableObject
 {
-    public static PrinterStatusMonitor Instance { get; } = new();
+    // Lazy: created on first use, after every static field below is initialised.
+    private static readonly Lazy<PrinterStatusMonitor> LazyInstance = new(() => new PrinterStatusMonitor());
+    public static PrinterStatusMonitor Instance => LazyInstance.Value;
+
+    /// <summary>
+    /// Gate for silent counter-bill printing: false only when a finished probe says the printer
+    /// is definitely not usable (disconnected / offline / missing / paper out). Before the first
+    /// probe, or if the monitor itself fails, printing proceeds.
+    /// </summary>
+    public static bool AllowsSilentPrint()
+    {
+        try
+        {
+            var m = Instance;
+            return !m._probed || m.State is not (PrinterState.Disconnected or PrinterState.Offline
+                                                 or PrinterState.NotFound or PrinterState.PaperOut);
+        }
+        catch { return true; }
+    }
+
+    private volatile bool _probed;
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(3);
     private const string UsbPortPrefix = "USB";
@@ -93,6 +113,7 @@ public sealed partial class PrinterStatusMonitor : ObservableObject
             _ => BadBrush,
         };
         OnPropertyChanged(nameof(IsReady));
+        _probed = true;
     }
 
     // ── Probe (background thread) ─────────────────────────────────────────────

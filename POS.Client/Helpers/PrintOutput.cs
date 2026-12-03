@@ -263,7 +263,7 @@ public static class PrintOutput
             bool isTarget = string.IsNullOrWhiteSpace(wanted)
                 || string.Equals(queue.Name, wanted, StringComparison.OrdinalIgnoreCase);
             // Disconnected / offline / paper-out: show the dialog so the cashier knows it did not print.
-            return isTarget && Services.PrinterStatusMonitor.Instance.IsReady;
+            return isTarget && Services.PrinterStatusMonitor.AllowsSilentPrint();
         }
         catch { return false; }
     }
