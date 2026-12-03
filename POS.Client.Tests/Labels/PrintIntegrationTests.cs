@@ -162,7 +162,8 @@ public sealed class PrintIntegrationTests : IDisposable
         public Task<List<StockItem>> GetStockAsync(string? search = null) => Task.FromResult(new List<StockItem>());
         public Task<int> GetStockByProductIdAsync(int productId) => Task.FromResult(0);
         public Task<PagedResponse<InventoryItem>> GetInventoryAsync(
-            string? storeId = null, bool warehouse = false, string? search = null, string? stockFilter = null, int page = 1, int limit = 30)
+            string? storeId = null, bool warehouse = false, string? search = null, string? stockFilter = null, int page = 1, int limit = 30,
+            CancellationToken ct = default)
             => Task.FromResult(new PagedResponse<InventoryItem> { Items = new List<InventoryItem>(), TotalCount = 0, Page = 1, PageSize = 30 });
         public Task<InventoryValuation> GetInventorySummaryAsync(
             string? storeId = null, bool warehouse = false, string? search = null, string? stockFilter = null)
