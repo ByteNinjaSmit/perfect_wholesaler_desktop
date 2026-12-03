@@ -42,14 +42,14 @@ public static class WhatsAppUsageConstants
     public const string StatusFailed = "failed";
     public const string StatusSkipped = "skipped";
 
-    /// <summary>Status filter choices; empty value = every status.</summary>
+    /// <summary>Status filter choices; empty value = every status except skipped
+    /// (never-sent rows are hidden by the server, so they are not offered here).</summary>
     public static readonly IReadOnlyList<(string Label, string Value)> StatusFilters = new[]
     {
         ("All Status", ""),
         ("Sent", StatusSent),
         ("Pending / Retrying", StatusPending),
         ("Failed", StatusFailed),
-        ("Skipped (not sent)", StatusSkipped),
     };
 
     /// <summary>Display label of a status value (unknown values shown as-is).</summary>
