@@ -6,7 +6,8 @@ public enum ExportCellKind { Text, Integer, Decimal, Currency, Percent, Date, Da
 /// <summary>Footer aggregate for a column.</summary>
 public enum ExportTotal { None, Sum, Count }
 
-public enum ExportFileType { Excel, Pdf }
+/// <summary>Csv is opt-in per screen (plain data, no letterhead) — see <c>ReportListViewModel.SupportsCsvExport</c>.</summary>
+public enum ExportFileType { Excel, Pdf, Csv }
 
 /// <summary>
 /// One column of an export table. <see cref="Value"/> receives the row object handed back by

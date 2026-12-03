@@ -13,6 +13,9 @@
             <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                 <MenuItem Header="Excel (.xlsx)" Command="{Binding ExportExcelCommand}"/>
                 <MenuItem Header="PDF" Command="{Binding ExportPdfCommand}"/>
+                <!-- Opt-in per screen (SupportsCsvExport + ExportCsvCommand); hidden everywhere else. -->
+                <MenuItem Header="CSV (.csv)" Command="{Binding ExportCsvCommand}"
+                          Visibility="{Binding SupportsCsvExport, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"/>
                 <MenuItem Header="Choose fields..." Command="{Binding ExportCommand}"
                           Visibility="{Binding CanChooseFields, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"/>
             </ContextMenu>

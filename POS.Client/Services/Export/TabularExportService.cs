@@ -11,7 +11,7 @@ namespace POS.Client.Services.Export;
 
 /// <summary>
 /// One export engine for every list / report: pages through the screen's own list API (so the
-/// server applies the same filters and store scope as on screen), builds an .xlsx or PDF, asks
+/// server applies the same filters and store scope as on screen), builds an .xlsx, PDF or CSV, asks
 /// where to save it and offers to open it. Cancel or a failed page writes no file.
 /// </summary>
 public sealed class TabularExportService : ITabularExportService
@@ -20,8 +20,10 @@ public sealed class TabularExportService : ITabularExportService
     private const string DefaultBusinessName = "Perfect Wholesaler";
     private const string ExcelFilter = "Excel workbook (*.xlsx)|*.xlsx";
     private const string PdfFilter = "PDF document (*.pdf)|*.pdf";
+    private const string CsvFilter = "CSV file (*.csv)|*.csv";
     private const string ExcelExtension = "xlsx";
     private const string PdfExtension = "pdf";
+    private const string CsvExtension = "csv";
 
     private readonly IAuthService _auth;
 
@@ -102,8 +104,16 @@ public sealed class TabularExportService : ITabularExportService
         DialogService.Confirm(
             type == ExportFileType.Pdf
                 ? $"{total:N0} rows match, but a PDF holds at most {max:N0}.\n\nExport the first {max:N0} rows to PDF? (Choose No and use Excel to export every row.)"
-                : $"{total:N0} rows match, but an Excel export holds at most {max:N0}.\n\nExport the first {max:N0} rows?",
+                : $"{total:N0} rows match, but {(type == ExportFileType.Csv ? "a CSV" : "an Excel")} export holds at most {max:N0}.\n\nExport the first {max:N0} rows?",
             DialogTitle);
+
+    /// <summary>Save-dialog title, filter and extension per file type.</summary>
+    private static (string Title, string Filter, string Extension) FileTypeInfo(ExportFileType type) => type switch
+    {
+        ExportFileType.Excel => ("Save Excel export", ExcelFilter, ExcelExtension),
+        ExportFileType.Csv => ("Save CSV export", CsvFilter, CsvExtension),
+        _ => ("Save PDF export", PdfFilter, PdfExtension),
+    };
 
     private ExportHeader BuildHeader()
     {
@@ -115,18 +125,18 @@ public sealed class TabularExportService : ITabularExportService
 
     private static string? PickPath(ExportFileType type, IExportableList source, DateTime generatedAt)
     {
-        var excel = type == ExportFileType.Excel;
+        var info = FileTypeInfo(type);
         var period = source.ExportPeriod;
         var dialog = new SaveFileDialog
         {
-            Title = excel ? "Save Excel export" : "Save PDF export",
-            Filter = excel ? ExcelFilter : PdfFilter,
-            DefaultExt = excel ? ExcelExtension : PdfExtension,
+            Title = info.Title,
+            Filter = info.Filter,
+            DefaultExt = info.Extension,
             AddExtension = true,
             OverwritePrompt = true,
             InitialDirectory = ExportPreferences.ResolveFolder(),
             FileName = ExportFileName.Build(source.ExportFileSlug, source.ExportScope, period?.From, period?.To,
-                generatedAt, excel ? ExcelExtension : PdfExtension),
+                generatedAt, info.Extension),
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
@@ -136,6 +146,11 @@ public sealed class TabularExportService : ITabularExportService
         if (type == ExportFileType.Excel)
         {
             XlsxTableWriter.Save(doc, header, path);
+            return;
+        }
+        if (type == ExportFileType.Csv)
+        {
+            CsvTableWriter.Save(doc, path);
             return;
         }
 

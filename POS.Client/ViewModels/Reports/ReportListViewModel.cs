@@ -361,6 +361,13 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     [RelayCommand]
     private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
 
+    /// <summary>Override to true on reports whose rows are plain data worth a bare CSV (e.g. customer contacts).</summary>
+    public virtual bool SupportsCsvExport => false;
+
+    [RelayCommand]
+    private Task ExportCsvAsync() =>
+        SupportsCsvExport ? _exporter.ExportAsync(this, ExportFileType.Csv) : Task.CompletedTask;
+
     // ── Send on WhatsApp ───────────────────────────────────────────
     /// <summary>
     /// Server report type (<see cref="ReportShareConstants"/>) for reports that can be
