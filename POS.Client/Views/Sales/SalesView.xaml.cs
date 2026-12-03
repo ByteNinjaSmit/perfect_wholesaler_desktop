@@ -19,6 +19,8 @@ public partial class SalesView : UserControl
     public SalesView(SalesViewModel viewModel, IProductService productService, IServiceProvider serviceProvider)
     {
         InitializeComponent();
+        // ↑ / ↓ highlight and Enter pick in the search dropdown(s).
+        POS.Client.Helpers.SearchDropdownNav.Attach(BarcodeBox, SearchResultsList);
         _viewModel        = viewModel;
         _productService   = productService;
         _serviceProvider  = serviceProvider;
@@ -207,7 +209,7 @@ public partial class SalesView : UserControl
     // ── Dropdown ─────────────────────────────────────────────────────
     private void SearchResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox lb && lb.SelectedItem is StoreProductLookup lookup)
+        if (sender is ListBox lb && !POS.Client.Helpers.SearchDropdownNav.IsNavigating(lb) && lb.SelectedItem is StoreProductLookup lookup)
         {
             lb.SelectedItem = null;
             _viewModel.SelectSearchResultCommand.Execute(lookup);

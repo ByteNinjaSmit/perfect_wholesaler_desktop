@@ -13,6 +13,8 @@ public partial class PurchaseReturnView : UserControl
     public PurchaseReturnView(PurchaseReturnViewModel viewModel)
     {
         InitializeComponent();
+        // ↑ / ↓ highlight and Enter pick in the search dropdown(s).
+        POS.Client.Helpers.SearchDropdownNav.Attach(RefSearchBox, SearchResultsList);
         _viewModel = viewModel;
         DataContext = viewModel;
 
@@ -94,7 +96,7 @@ public partial class PurchaseReturnView : UserControl
 
     private void SearchResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox lb && lb.SelectedItem is PurchaseForReturn purchase)
+        if (sender is ListBox lb && !POS.Client.Helpers.SearchDropdownNav.IsNavigating(lb) && lb.SelectedItem is PurchaseForReturn purchase)
         {
             lb.SelectedItem = null;
             _viewModel.SelectPurchaseCommand.Execute(purchase);

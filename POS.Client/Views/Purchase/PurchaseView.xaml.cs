@@ -16,6 +16,9 @@ public partial class PurchaseView : UserControl
     public PurchaseView(PurchaseViewModel viewModel, IProductService productService)
     {
         InitializeComponent();
+        // ↑ / ↓ highlight and Enter pick in the search dropdown(s).
+        POS.Client.Helpers.SearchDropdownNav.Attach(BarcodeBox, SearchResultsList);
+        POS.Client.Helpers.SearchDropdownNav.Attach(SupplierEnglishBox, SupplierSuggestionsList);
         _viewModel = viewModel;
         _productService = productService;
         DataContext = viewModel;
@@ -218,7 +221,7 @@ public partial class PurchaseView : UserControl
     // ── Product search dropdown ───────────────────────────────────────
     private void SearchResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox lb && lb.SelectedItem is Product product)
+        if (sender is ListBox lb && !POS.Client.Helpers.SearchDropdownNav.IsNavigating(lb) && lb.SelectedItem is Product product)
         {
             lb.SelectedItem = null;
             _viewModel.SelectSearchResultCommand.Execute(product);
@@ -228,7 +231,7 @@ public partial class PurchaseView : UserControl
     // ── Supplier search dropdown ──────────────────────────────────────
     private void SupplierList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox lb && lb.SelectedItem is Supplier supplier)
+        if (sender is ListBox lb && !POS.Client.Helpers.SearchDropdownNav.IsNavigating(lb) && lb.SelectedItem is Supplier supplier)
         {
             lb.SelectedItem = null;
             _viewModel.SelectSupplierCommand.Execute(supplier);

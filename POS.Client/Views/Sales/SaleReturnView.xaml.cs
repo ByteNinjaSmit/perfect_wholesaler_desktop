@@ -18,6 +18,9 @@ public partial class SaleReturnView : UserControl
     public SaleReturnView(SaleReturnModuleViewModel viewModel, ICashBankService cashBankService, INavigationService navigation)
     {
         InitializeComponent();
+        // ↑ / ↓ highlight and Enter pick in the search dropdown(s).
+        POS.Client.Helpers.SearchDropdownNav.Attach(RefSearchBox, SearchResultsList);
+        POS.Client.Helpers.SearchDropdownNav.Attach(ExchangeSearchBox, ExchangeResultsList);
         _viewModel = viewModel;
         _cashBankService = cashBankService;
         _navigation = navigation;
@@ -199,7 +202,7 @@ public partial class SaleReturnView : UserControl
 
     private void SearchResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox lb && lb.SelectedItem is EligibleSale sale)
+        if (sender is ListBox lb && !POS.Client.Helpers.SearchDropdownNav.IsNavigating(lb) && lb.SelectedItem is EligibleSale sale)
         {
             lb.SelectedItem = null;
             _viewModel.SelectSaleCommand.Execute(sale);
@@ -215,7 +218,7 @@ public partial class SaleReturnView : UserControl
 
     private void ExchangeResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox lb && lb.SelectedItem is Product product)
+        if (sender is ListBox lb && !POS.Client.Helpers.SearchDropdownNav.IsNavigating(lb) && lb.SelectedItem is Product product)
         {
             lb.SelectedItem = null;
             _viewModel.AddExchangeProductCommand.Execute(product);

@@ -27,6 +27,8 @@ public partial class FranchiseSalesView : UserControl
     public FranchiseSalesView(FranchiseSalesViewModel viewModel, IProductService productService, IServiceProvider serviceProvider)
     {
         InitializeComponent();
+        // ↑ / ↓ highlight and Enter pick in the search dropdown(s).
+        POS.Client.Helpers.SearchDropdownNav.Attach(BarcodeBox, SearchResultsList);
         _viewModel       = viewModel;
         _productService  = productService;
         _serviceProvider = serviceProvider;
@@ -163,7 +165,7 @@ public partial class FranchiseSalesView : UserControl
 
     private void SearchResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is ListBox lb && lb.SelectedItem is InventoryItem lookup)
+        if (sender is ListBox lb && !POS.Client.Helpers.SearchDropdownNav.IsNavigating(lb) && lb.SelectedItem is InventoryItem lookup)
         {
             lb.SelectedItem = null;
             _viewModel.SelectSearchResultCommand.Execute(lookup);
