@@ -37,6 +37,19 @@ public class BillLifecycleTests
         Assert.Equal(expected, result);
     }
 
+    [Theory]
+    [InlineData("draft", Visibility.Collapsed)]
+    [InlineData("confirmed", Visibility.Visible)]
+    [InlineData("completed", Visibility.Visible)]
+    [InlineData("approved", Visibility.Visible)]
+    public void HoldStatusConverter_Invert_ShowsPrintOnlyForSavedBills(string? status, Visibility expected)
+    {
+        var converter = new HoldStatusToVisibilityConverter();
+        var result = converter.Convert(status, typeof(Visibility),
+            HoldStatusToVisibilityConverter.InvertParameter, CultureInfo.InvariantCulture);
+        Assert.Equal(expected, result);
+    }
+
     [Fact]
     public void HoldStatusConverter_NonStringValue_IsCollapsed()
     {
