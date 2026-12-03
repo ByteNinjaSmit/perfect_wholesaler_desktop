@@ -141,14 +141,21 @@
                     <DataGridTextColumn Header="In" Width="90" Binding="{Binding CheckInLabel}"/>
                     <DataGridTextColumn Header="Out" Width="90" Binding="{Binding CheckOutLabel}"/>
                     <DataGridTextColumn Header="Worked" Width="80" Binding="{Binding WorkedLabel}"/>
-                    <DataGridTemplateColumn Header="Actions" Width="100">
+                    <DataGridTemplateColumn Header="Actions" Width="140">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <Button Content="Check Out" HorizontalAlignment="Center"
-                                        Style="{StaticResource SetActionBtn}" Background="#E65100" Foreground="White" BorderBrush="#BF360C"
-                                        Command="{Binding DataContext.CheckOutCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}"
-                                        Visibility="{Binding CanCheckOut, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <Button Content="📅" ToolTip="Monthly attendance" AutomationProperties.Name="Monthly attendance"
+                                            Style="{StaticResource SetActionBtn}" Padding="6,0" Margin="0,0,6,0"
+                                            Command="{Binding DataContext.OpenMonthViewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Visibility="{Binding DataContext.CanViewMonth, Mode=OneWay, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"/>
+                                    <Button Content="Check Out"
+                                            Style="{StaticResource SetActionBtn}" Background="#E65100" Foreground="White" BorderBrush="#BF360C"
+                                            Command="{Binding DataContext.CheckOutCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Visibility="{Binding CanCheckOut, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>

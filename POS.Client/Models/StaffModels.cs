@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 
 namespace POS.Client.Models;
 
@@ -251,6 +252,14 @@ public class SalaryPreviewDays
     [JsonPropertyName("weekOff")] public int WeekOff { get; set; }
     [JsonPropertyName("unmarked")] public int Unmarked { get; set; }
     [JsonPropertyName("elapsed")] public int Elapsed { get; set; }
+
+    /// <summary>Per-day statuses of the period (server <c>days.list</c>); empty when an older server omits it.</summary>
+    [JsonPropertyName("list")] public List<AttendanceDayDto>? List { get; set; }
+
+    private IReadOnlyList<AttendanceDayCell>? _cells;
+    /// <summary>Coloured day chips built from <see cref="List"/>.</summary>
+    [JsonIgnore] public IReadOnlyList<AttendanceDayCell> Cells => _cells ??= AttendanceMatrixBuilder.FromPreviewDays(List);
+    [JsonIgnore] public bool HasCells => Cells.Count > 0;
 }
 
 public class SalaryPreviewAdvance

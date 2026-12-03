@@ -11,6 +11,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
+                <ResourceDictionary Source="/Views/Staff/AttendanceDayResources.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         </ResourceDictionary>
@@ -156,6 +157,15 @@
                                     <Run Text="Preview — attendance up to "/><Run Text="{Binding Preview.AsOfLabel, Mode=OneWay}"/>
                                 </TextBlock>
                                 <TextBlock Margin="0,4,0,0" Foreground="#455A64" TextWrapping="Wrap" Text="{Binding Preview.DaysLabel, Mode=OneWay}"/>
+                                <!-- Per-day chips (day number + code, colour-coded); hidden when the server sends no day list. -->
+                                <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding Preview.Days.Cells, Mode=OneWay}"
+                                              ItemTemplate="{StaticResource AttendanceDayChipTemplate}"
+                                              Focusable="False"
+                                              Visibility="{Binding Preview.Days.HasCells, Mode=OneWay, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
                                 <TextBlock Margin="0,2,0,6" Foreground="#455A64">
                                     <Run Text="Worked "/><Run Text="{Binding Preview.WorkedLabel, Mode=OneWay}"/>
                                     <Run Text=" · Overtime "/><Run Text="{Binding Preview.OvertimeLabel, Mode=OneWay}"/>

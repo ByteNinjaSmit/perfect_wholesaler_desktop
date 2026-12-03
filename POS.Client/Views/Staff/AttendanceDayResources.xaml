@@ -1,0 +1,80 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:models="clr-namespace:POS.Client.Models">
+    <!-- Shared attendance-day look: salary-preview chips (StaffSalaryView) and the
+         monthly matrix (StaffAttendanceMonthWindow). Codes + labels come from
+         Helpers/AttendanceDayCodes; the colours below are keyed on the same status
+         values (AttendanceDayCell.Status). -->
+
+    <!-- Status colours (background + text) on any Border whose DataContext is an AttendanceDayCell. -->
+    <Style x:Key="AttendanceDayBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="TextElement.Foreground" Value="#455A64"/>
+        <Setter Property="ToolTip" Value="{Binding ToolTipText, Mode=OneWay}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Status}" Value="present">
+                <Setter Property="Background" Value="#C8E6C9"/>
+                <Setter Property="TextElement.Foreground" Value="#1B5E20"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="absent">
+                <Setter Property="Background" Value="#FFCDD2"/>
+                <Setter Property="TextElement.Foreground" Value="#B71C1C"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="half_day">
+                <Setter Property="Background" Value="#FFE0B2"/>
+                <Setter Property="TextElement.Foreground" Value="#E65100"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="leave">
+                <Setter Property="Background" Value="#BBDEFB"/>
+                <Setter Property="TextElement.Foreground" Value="#0D47A1"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="holiday">
+                <Setter Property="Background" Value="#E1BEE7"/>
+                <Setter Property="TextElement.Foreground" Value="#4A148C"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="week_off">
+                <Setter Property="Background" Value="#CFD8DC"/>
+                <Setter Property="TextElement.Foreground" Value="#37474F"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="unmarked">
+                <Setter Property="Background" Value="#F5F5F5"/>
+                <Setter Property="TextElement.Foreground" Value="#9E9E9E"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="not_joined">
+                <Setter Property="TextElement.Foreground" Value="#BDBDBD"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Salary-preview chip: day number on top, code below. -->
+    <DataTemplate x:Key="AttendanceDayChipTemplate" DataType="{x:Type models:AttendanceDayCell}">
+        <Border Style="{StaticResource AttendanceDayBorderStyle}" Width="26" Height="32" Margin="0,0,2,2"
+                CornerRadius="3" BorderBrush="#DDE3EA" BorderThickness="1">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding Day, Mode=OneWay}" FontSize="9.5" HorizontalAlignment="Center" Opacity="0.8"/>
+                <TextBlock Text="{Binding Code, Mode=OneWay}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+
+    <!-- Matrix cell: centred code filling the cell. -->
+    <DataTemplate x:Key="AttendanceDayCellTemplate" DataType="{x:Type models:AttendanceDayCell}">
+        <Border Style="{StaticResource AttendanceDayBorderStyle}" Margin="1" CornerRadius="2" MinHeight="26">
+            <TextBlock Text="{Binding Code, Mode=OneWay}" FontSize="12" FontWeight="Bold"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+    </DataTemplate>
+
+    <!-- Legend item: swatch with code + label. -->
+    <DataTemplate x:Key="AttendanceDayLegendTemplate" DataType="{x:Type models:AttendanceDayCell}">
+        <StackPanel Orientation="Horizontal" Margin="0,0,12,4">
+            <Border Style="{StaticResource AttendanceDayBorderStyle}" ToolTip="{x:Null}" Width="24" Height="20"
+                    CornerRadius="2" BorderBrush="#DDE3EA" BorderThickness="1">
+                <TextBlock Text="{Binding Code, Mode=OneWay}" FontSize="11" FontWeight="Bold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <TextBlock Text="{Binding Label, Mode=OneWay}" Margin="4,0,0,0" FontSize="12" Foreground="#455A64"
+                       VerticalAlignment="Center"/>
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

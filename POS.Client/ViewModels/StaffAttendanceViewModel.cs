@@ -52,6 +52,11 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
 
     public bool CanCreate => _permissions.CanCreate(AppModules.StaffAttendance);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.StaffAttendance);
+    /// <summary>Monthly matrix needs attendance READ (the server still limits non-managers to their own rows).</summary>
+    public bool CanViewMonth => _permissions.CanRead(AppModules.StaffAttendance);
+
+    /// <summary>Raised with a ready matrix view model; the view opens the monthly attendance window.</summary>
+    public event Action<StaffAttendanceMonthViewModel>? MonthViewRequested;
 
     public StaffAttendanceViewModel(IStaffService staffService, IPermissionService permissions, ITabularExportService exporter)
     {
@@ -150,6 +155,25 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, StatusMessage); }
     }
+
+    /// <summary>Opens the monthly matrix for the row's staff (resolved from the loaded staff list).</summary>
+    [RelayCommand]
+    private void OpenMonthView(StaffAttendance? record)
+    {
+        if (!CanViewMonth || record?.StaffRef == null || !record.StaffRef.HasValue) return;
+        var staff = StaffList.FirstOrDefault(s => s.Id == record.StaffRef.Id) ?? StaffFromRecord(record);
+        MonthViewRequested?.Invoke(new StaffAttendanceMonthViewModel(_staffService, staff));
+    }
+
+    // Staff outside the active list (inactive / terminated): build what the matrix needs from the row.
+    private static Staff StaffFromRecord(StaffAttendance record) => new()
+    {
+        Id = record.StaffRef!.Id,
+        Name = record.StaffRef.Name,
+        StaffCode = record.StaffRef.StaffCode,
+        Role = record.StaffRef.Role,
+        StoreRef = record.StoreRef,
+    };
 
     [RelayCommand]
     public void ClearForm()
