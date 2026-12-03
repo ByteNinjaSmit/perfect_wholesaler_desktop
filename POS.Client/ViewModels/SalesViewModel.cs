@@ -575,9 +575,58 @@ public partial class SalesViewModel : BaseViewModel
             _ = SearchProductAsync();
     }
 
+    // ── Barcode reader: direct add, no dropdown ─────────────────────
+    private bool _scanInProgress;
+
+    /// <summary>A reader burst started in the scan box — stop the type-ahead dropdown.</summary>
+    public void BeginBarcodeScan()
+    {
+        _scanInProgress = true;
+        _searchDebounce.Stop();
+        _searchCts?.Cancel();
+        ProductSearchResults.Clear();
+        IsSearchDropdownOpen = false;
+    }
+
+    /// <summary>
+    /// The reader finished a code: exact-barcode lookup and add straight away (no Enter, no
+    /// dropdown). Falls back to the normal search when the code is not a barcode in this store.
+    /// </summary>
+    public async Task AddScannedBarcodeAsync(string code)
+    {
+        _searchDebounce.Stop();
+        ProductSearchResults.Clear();
+        IsSearchDropdownOpen = false;
+        try
+        {
+            if (string.IsNullOrEmpty(SelectedStore?.Id)) { SetStatus("Select a store first."); return; }
+
+            SetBusy(true, "Adding…");
+            StoreProductLookup? lookup;
+            try { lookup = await _productService.GetFromStoreByBarcodeAsync(SelectedStore.Id, code); }
+            finally { SetBusy(false, string.Empty); }
+
+            if (lookup?.Product != null)
+            {
+                MapLookupToEntryRow(lookup);
+                RequestBatchSelect();
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Search error: {ex.Message}");
+            return;
+        }
+        finally { _scanInProgress = false; }
+
+        await SearchProductAsync(); // not an exact barcode — same as pressing Enter
+    }
+
     partial void OnProductSearchChanged(string value)
     {
         _searchDebounce.Stop();
+        if (_scanInProgress) return; // reader burst — the scan adds directly, no dropdown
         if ((value?.Trim().Length ?? 0) < 2)
         {
             _searchCts?.Cancel();

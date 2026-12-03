@@ -26,6 +26,8 @@ public partial class SalesView : UserControl
 
         // USB reader chars always land in the barcode box, whatever has focus.
         POS.Client.Helpers.BarcodeScanCapture.Attach(this, BarcodeBox, () => !viewModel.IsBusy);
+        // A reader burst adds the item as soon as the code is complete — no Enter, no dropdown.
+        POS.Client.Helpers.ScanAutoSubmit.Attach(BarcodeBox, viewModel.BeginBarcodeScan, viewModel.AddScannedBarcodeAsync);
 
         viewModel.FocusBarcodeRequested += () => Dispatcher.BeginInvoke(() => { BarcodeBox.Focus(); BarcodeBox.SelectAll(); });
         viewModel.ProductNotFound += msg => Dispatcher.BeginInvoke(() => POS.Client.Helpers.InlineHint.Show(BarcodeBox, msg));
