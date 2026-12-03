@@ -75,6 +75,11 @@ public partial class SaleReturnView : UserControl
             win.ShowDialog();
         });
 
+        // F-key shortcuts must work even when focus left the form (after a dialog closes,
+        // a click on the header…): listen on the host window while this screen is shown.
+        Loaded   += (_, _) => { if (Window.GetWindow(this) is { } w) { w.PreviewKeyDown -= HostWindow_PreviewKeyDown; w.PreviewKeyDown += HostWindow_PreviewKeyDown; } };
+        Unloaded += (_, _) => { if (Window.GetWindow(this) is { } w) w.PreviewKeyDown -= HostWindow_PreviewKeyDown; };
+
         Loaded += async (_, _) =>
         {
             try { await viewModel.InitCommand.ExecuteAsync(null); } catch { }
@@ -130,6 +135,16 @@ public partial class SaleReturnView : UserControl
             ItemsGrid.CommitEdit(DataGridEditingUnit.Row, true);
         }
         catch { }
+    }
+
+    private static readonly Key[] ScreenFunctionKeys = { Key.F2, Key.F3, Key.F4, Key.F6, Key.F7, Key.F8, Key.F10 };
+
+    /// <summary>Forwards F-key shortcuts when keyboard focus is outside this screen.</summary>
+    private void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Handled || !IsVisible || IsKeyboardFocusWithin) return; // inside: OnPreviewKeyDown runs natively
+        if (Array.IndexOf(ScreenFunctionKeys, e.Key) < 0) return;
+        OnPreviewKeyDown(e);
     }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
