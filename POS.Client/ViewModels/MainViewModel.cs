@@ -523,6 +523,30 @@ public partial class MainViewModel : BaseViewModel
         }
     }
 
+    /// <summary>
+    /// Help ▸ Test Print: prints a marked sample bill through the real print window
+    /// (template, terms, signature, QR) or the printer test page. Nothing is saved.
+    /// </summary>
+    [RelayCommand]
+    private void TestPrint(string? kind)
+    {
+        System.Windows.Window? preview = kind switch
+        {
+            TestPrintKinds.SaleInvoice => new Views.Sales.SalesInvoicePrintWindow(SampleBillFactory.SaleInvoice(), autoPrint: true),
+            TestPrintKinds.SaleReturn  => new Views.Sales.SaleReturnPrintWindow(SampleBillFactory.SaleReturn(), autoPrint: true),
+            _ => null,
+        };
+
+        if (preview is null)
+        {
+            PrintOutput.PrintTestPage();
+            return;
+        }
+
+        preview.Owner = System.Windows.Application.Current.MainWindow;
+        preview.Show();
+    }
+
     [RelayCommand]
     private void OpenAbout()
     {

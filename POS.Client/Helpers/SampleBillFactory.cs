@@ -1,0 +1,89 @@
+using POS.Client.Models;
+
+namespace POS.Client.Helpers;
+
+/// <summary>
+/// Dummy bills for Help ▸ Test Print. They go through the real print windows, so the
+/// test shows the business's chosen template (thermal / A5), terms, signature and the
+/// shop-online QR exactly as a real bill would. Clearly marked so nobody mistakes one
+/// for a valid invoice. Nothing is saved to the server.
+/// </summary>
+public static class SampleBillFactory
+{
+    private const string SampleBillNo = "TEST-PRINT";
+    private const string SampleCustomer = "TEST PRINT - SAMPLE BILL";
+    private const string SampleMobile = "9999999999";
+    private const string SampleNote = "Sample bill for printer testing only. Not a valid invoice.";
+    private const decimal GstPercent = 5m;
+
+    private static readonly (string Name, decimal Qty, decimal Rate, decimal Mrp)[] SampleLines =
+    {
+        ("Formal Shirt Slim Fit", 2, 999m, 1299m),
+        ("Denim Jeans Stretch", 1, 1399m, 1799m),
+        ("Round Neck T-Shirt", 3, 399m, 499m),
+    };
+
+    public static SalesPrintData SaleInvoice()
+    {
+        var items = SampleLines.Select((l, i) => Line(i + 1, l.Name, l.Qty, l.Rate, l.Mrp)).ToList();
+        var total = items.Sum(i => i.TotalAmount);
+        var taxable = items.Sum(i => i.TotalTaxable);
+        var gst = total - taxable;
+        var mrpTotal = items.Sum(i => i.TotalMrp);
+
+        return new SalesPrintData
+        {
+            BillNo = SampleBillNo,
+            BillDate = DateTime.Now,
+            BillType = "invoice",
+            CustomerName = SampleCustomer,
+            CustomerMobile = SampleMobile,
+            Items = items,
+            TaxableAmount = taxable,
+            Cgst = gst / 2,
+            Sgst = gst / 2,
+            MrpTotal = mrpTotal,
+            MrpDiscount = mrpTotal - total,
+            GrandTotal = total,
+            ReceivedAmount = total,
+            CashAmount = total,
+            Narration = SampleNote,
+        };
+    }
+
+    public static SaleReturnPrintData SaleReturn()
+    {
+        var (name, _, rate, _) = SampleLines[^1];
+        var rows = new List<SaleReturnPrintRow> { new() { No = 1, ProductName = name, Qty = 1, Rate = rate, Amount = rate } };
+
+        return new SaleReturnPrintData
+        {
+            ReturnNo = SampleBillNo,
+            ReturnDate = DateTime.Now,
+            OriginalBillNo = SampleBillNo,
+            OriginalBillDate = DateTime.Now.ToString("dd/MM/yy"),
+            CustomerName = SampleCustomer,
+            CustomerMobile = SampleMobile,
+            ReturnMode = "exchange",
+            Reason = SampleNote,
+            Items = rows,
+            ReturnTotal = rate,
+            SettlementAmount = rate,
+            TotalQty = 1,
+        };
+    }
+
+    private static SaleInvoiceItem Line(int no, string name, decimal qty, decimal rate, decimal mrp)
+    {
+        var total = qty * rate;
+        var taxable = Math.Round(total * 100m / (100m + GstPercent), 2);
+        var gst = total - taxable;
+        return new SaleInvoiceItem
+        {
+            No = no, ProductName = name, Unit = "Pcs", Qty = qty, Mrp = mrp, RateWithGst = rate,
+            TaxableRate = Math.Round(rate * 100m / (100m + GstPercent), 2), GstPercent = GstPercent,
+            TotalTaxable = taxable, GstAmount = gst, CgstAmount = gst / 2, SgstAmount = gst / 2,
+            TotalAmount = total, TotalMrp = qty * mrp,
+        };
+    }
+}

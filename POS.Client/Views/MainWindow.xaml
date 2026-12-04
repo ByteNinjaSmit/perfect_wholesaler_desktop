@@ -437,6 +437,18 @@
                                   Command="{Binding OpenHelpCommand}"
                                   CommandParameter="{x:Static const:HelpTargets.HowTo}"/>
                         <Separator/>
+                        <MenuItem Header="🖨  Test Print" FontWeight="Bold">
+                            <MenuItem Header="Sample Sale Invoice"
+                                      Command="{Binding TestPrintCommand}"
+                                      CommandParameter="{x:Static const:TestPrintKinds.SaleInvoice}"/>
+                            <MenuItem Header="Sample Sale Return"
+                                      Command="{Binding TestPrintCommand}"
+                                      CommandParameter="{x:Static const:TestPrintKinds.SaleReturn}"/>
+                            <MenuItem Header="Printer Test Page"
+                                      Command="{Binding TestPrintCommand}"
+                                      CommandParameter="{x:Static const:TestPrintKinds.PrinterPage}"/>
+                        </MenuItem>
+                        <Separator/>
                         <MenuItem Header="🔄  Check for Update" FontWeight="Bold"
                                   Command="{Binding CheckForUpdateCommand}"/>
                         <Separator/>
