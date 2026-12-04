@@ -1,6 +1,7 @@
 ﻿<Window x:Class="POS.Client.Views.Sales.SaleReturnPrintWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:common="clr-namespace:POS.Client.Views.Common"
         Title="Print Preview — Sale Return"
         Width="640" Height="880"
         WindowStartupLocation="CenterScreen"
@@ -280,6 +281,8 @@
 
                         <TextBlock Text="Goods accepted back as above."
                                    FontFamily="Arial" FontSize="10.5" TextAlignment="Center" Margin="0,0,0,4"/>
+                        <Rectangle Height="1" Fill="Black" Margin="0,0,0,4"/>
+                        <common:BillTermsBlock FontSize="10.5" Margin="0,0,0,4"/>
                         <TextBlock Text="*** Thank You!  Please Visit Again ***"
                                    FontFamily="Arial" FontSize="11" FontWeight="Bold"
                                    TextAlignment="Center" Margin="0,0,0,8"/>
@@ -411,6 +414,10 @@
                                 <Rectangle Height="1" Fill="Black"/>
 
                                 <TextBlock Text="{Binding AmountInWords}" FontSize="11" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" Margin="0,5" TextWrapping="Wrap" TextAlignment="Center"/>
+                                <Rectangle Height="1" Fill="Black"/>
+
+                                <!-- Terms -->
+                                <common:BillTermsBlock FontSize="8.5" TitleAlignment="Left" Margin="6,4,6,2"/>
                                 <Rectangle Height="1" Fill="Black"/>
 
                                 <!-- Footer -->
