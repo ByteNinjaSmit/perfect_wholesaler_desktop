@@ -169,6 +169,7 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="{Binding Narration}" Style="{StaticResource A5Txt}" FontSize="7.5" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                            <common:StorePromoBlock FontSize="8" QrSize="50" HorizontalAlignment="Left" Margin="0,0,0,3"/>
                             <TextBlock Text="Subject to local jurisdiction." Style="{StaticResource A5Txt}" FontSize="7"/>
                             <TextBlock Text="*** Thank You!  Please Visit Again ***" Style="{StaticResource A5Txt}" FontSize="8.5" FontWeight="Bold" Margin="0,2,0,0"/>
                         </StackPanel>

@@ -391,6 +391,9 @@
                             <common:BillTermsBlock FontSize="10.5"/>
                         </StackPanel>
 
+                        <!-- ── Shop online promotion ─────────────────────── -->
+                        <common:StorePromoBlock FontSize="10.5" QrSize="70" Margin="0,2,0,6"/>
+
                         <!-- ── Thank you ──────────────────────────────────── -->
                         <TextBlock Text="*** Thank You!  Please Visit Again ***"
                                    FontFamily="Arial" FontSize="11" FontWeight="Bold"

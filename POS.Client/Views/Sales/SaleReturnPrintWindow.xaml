@@ -283,6 +283,7 @@
                                    FontFamily="Arial" FontSize="10.5" TextAlignment="Center" Margin="0,0,0,4"/>
                         <Rectangle Height="1" Fill="Black" Margin="0,0,0,4"/>
                         <common:BillTermsBlock FontSize="10.5" Margin="0,0,0,4"/>
+                        <common:StorePromoBlock FontSize="10.5" QrSize="70" Margin="0,2,0,6"/>
                         <TextBlock Text="*** Thank You!  Please Visit Again ***"
                                    FontFamily="Arial" FontSize="11" FontWeight="Bold"
                                    TextAlignment="Center" Margin="0,0,0,8"/>
@@ -423,7 +424,10 @@
                                 <!-- Footer -->
                                 <Grid Margin="5,6,5,10">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="Goods accepted back as above." FontFamily="Arial" FontSize="8" Foreground="Black" VerticalAlignment="Bottom"/>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Bottom" HorizontalAlignment="Left">
+                                        <common:StorePromoBlock FontSize="8" QrSize="50" Margin="0,0,0,4"/>
+                                        <TextBlock Text="Goods accepted back as above." FontFamily="Arial" FontSize="8" Foreground="Black"/>
+                                    </StackPanel>
                                     <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,10,0,0">
                                         <Image Source="{Binding SignatureUrl, Converter={StaticResource UrlToImageConverter}}"
                                                Visibility="{Binding HasSignature, Converter={StaticResource BoolToVisibilityConverter}}"
