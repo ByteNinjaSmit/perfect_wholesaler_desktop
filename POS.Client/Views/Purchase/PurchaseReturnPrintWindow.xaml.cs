@@ -24,10 +24,10 @@ public partial class PurchaseReturnPrintWindow : Window
         DataContext = data;
 
         // Layout follows Settings > Business > Print Templates > Purchase Return.
-        if (PrintTemplateSettings.IsA5(PrintTemplateSettings.PurchaseReturn))
+        if (PrintTemplateSettings.IsA4(PrintTemplateSettings.PurchaseReturn))
         {
             _printRoot = PrintRoot;
-            _paper = PrintPaper.A5;
+            _paper = PrintPaper.A4;
         }
         else
         {

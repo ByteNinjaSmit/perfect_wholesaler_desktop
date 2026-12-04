@@ -24,10 +24,10 @@ public partial class PurchaseInvoicePrintWindow : Window
         DataContext = data;
 
         // Layout follows Settings > Business > Print Templates > Purchase.
-        if (PrintTemplateSettings.IsA5(PrintTemplateSettings.Purchase))
+        if (PrintTemplateSettings.IsA4(PrintTemplateSettings.Purchase))
         {
             _printRoot = PrintRoot;
-            _paper = PrintPaper.A5;
+            _paper = PrintPaper.A4;
         }
         else
         {

@@ -1,6 +1,7 @@
 ﻿using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
+using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
 
@@ -24,16 +25,23 @@ public partial class SalesInvoicePrintWindow : Window
         DataContext = data;
 
         // Layout follows Settings > Business > Print Templates > Sale Invoice.
-        if (PrintTemplateSettings.IsA5(PrintTemplateSettings.SaleInvoice))
+        if (PrintTemplateSettings.IsA4(PrintTemplateSettings.SaleInvoice))
         {
-            var doc = new SaleInvoiceA5Document();
-            AltHost.Child = doc;
+            var doc = new SaleInvoiceA4Document();
+            // The A4 page is taller than most screens: let the preview scroll.
+            AltHost.Child = new ScrollViewer
+            {
+                Content = doc,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(0, 12, 0, 12),
+            };
             AltHost.Visibility = Visibility.Visible;
             DefaultHost.Visibility = Visibility.Collapsed;
-            Width = 610; Height = 880;
-            Title = "Print Preview — Sale Invoice (A5)";
+            Width = PrintLayout.A4PreviewWindowWidth; Height = PrintLayout.A4PreviewWindowHeight;
+            Title = "Print Preview — Sale Invoice (A4)";
             _printRoot = doc.Root;
-            _paper = PrintPaper.A5;
+            _paper = PrintPaper.A4;
         }
         else
         {

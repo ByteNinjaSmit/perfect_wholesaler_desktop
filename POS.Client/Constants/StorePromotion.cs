@@ -2,7 +2,7 @@ namespace POS.Client.Constants;
 
 /// <summary>
 /// "Shop online" promotion printed at the foot of every customer bill (Sale Invoice and
-/// Sale Return, thermal and A5): a QR code to the e-commerce site plus a short line.
+/// Sale Return, thermal and A4): a QR code to the e-commerce site plus a short line.
 /// </summary>
 public static class StorePromotion
 {

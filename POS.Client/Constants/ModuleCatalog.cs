@@ -46,15 +46,51 @@ public static class ModuleCatalog
     };
 }
 
-/// <summary>Print template identifiers — must match server printSettings enum.</summary>
+/// <summary>One print-template choice shown in Settings (stored id + user-facing label).</summary>
+public sealed record PrintTemplateOption(string Value, string Label);
+
+/// <summary>
+/// Print template identifiers — must match server printSettings enum.
+/// The paper layouts print on A4. Their stored ids keep the legacy "a5_" spelling because
+/// the server enum and every saved business setting use them; <see cref="Normalize"/> also
+/// accepts "a4_" ids so a future server rename keeps working.
+/// </summary>
 public static class PrintTemplates
 {
     public const string Thermal80mm = "thermal_80mm";
-    public const string A5Portrait  = "a5_portrait";
-    public const string A5Kot       = "a5_kot";
+    /// <summary>A4 portrait bill (legacy stored id "a5_portrait").</summary>
+    public const string A4Portrait  = "a5_portrait";
+    /// <summary>KOT template, printed on the A4 layout (legacy stored id "a5_kot").</summary>
+    public const string A4Kot       = "a5_kot";
+
+    // Accepted on read only; never sent to the server (its enum does not list them).
+    private const string A4PortraitAlias = "a4_portrait";
+    private const string A4KotAlias      = "a4_kot";
+    private const string A4ShortAlias    = "a4";
+    private const string A5ShortAlias    = "a5";
 
     public static readonly IReadOnlyList<string> All = new List<string>
     {
-        Thermal80mm, A5Portrait, A5Kot,
+        Thermal80mm, A4Portrait, A4Kot,
+    };
+
+    /// <summary>Settings dropdown entries (value = stored id, label = what the user sees).</summary>
+    public static readonly IReadOnlyList<PrintTemplateOption> Options = new List<PrintTemplateOption>
+    {
+        new(Thermal80mm, "Thermal 80 mm"),
+        new(A4Portrait,  "A4 Portrait"),
+        new(A4Kot,       "A4 KOT"),
+    };
+
+    /// <summary>
+    /// Maps a stored template id onto a known one: legacy "a5_*" and future "a4_*" ids both
+    /// resolve to the A4 layouts. Returns null for an unknown or empty id.
+    /// </summary>
+    public static string? Normalize(string? id) => id?.Trim().ToLowerInvariant() switch
+    {
+        Thermal80mm                                                  => Thermal80mm,
+        A4Portrait or A4PortraitAlias or A4ShortAlias or A5ShortAlias => A4Portrait,
+        A4Kot or A4KotAlias                                          => A4Kot,
+        _                                                            => null,
     };
 }

@@ -2,7 +2,7 @@ using POS.Client.Helpers;
 
 namespace POS.Client.Models;
 
-// A5 credit-note print payload for a sale return.
+// A4 credit-note print payload for a sale return.
 public class SaleReturnPrintData
 {
     public string FirmName    { get; set; } = "Perfect Wholesaler";

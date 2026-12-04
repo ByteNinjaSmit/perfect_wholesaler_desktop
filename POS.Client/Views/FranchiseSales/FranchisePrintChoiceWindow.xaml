@@ -28,7 +28,7 @@
         <Button Style="{StaticResource ChoiceBtn}" Background="#2E7D32" Click="Sale_Click"
                 Content="Sale Invoice  —  Warehouse copy (Thermal 80mm)"/>
         <Button Style="{StaticResource ChoiceBtn}" Background="#411A42" Click="Purchase_Click"
-                Content="Purchase Invoice  —  Store copy (A5)"/>
+                Content="Purchase Invoice  —  Store copy (A4)"/>
         <Button Style="{StaticResource ChoiceBtn}" Background="#1565C0" Click="Both_Click"
                 Content="Print Both"/>
 

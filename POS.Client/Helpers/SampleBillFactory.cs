@@ -4,7 +4,7 @@ namespace POS.Client.Helpers;
 
 /// <summary>
 /// Dummy bills for Help ▸ Test Print. They go through the real print windows, so the
-/// test shows the business's chosen template (thermal / A5), terms, signature and the
+/// test shows the business's chosen template (thermal / A4), terms, signature and the
 /// shop-online QR exactly as a real bill would. Clearly marked so nobody mistakes one
 /// for a valid invoice. Nothing is saved to the server.
 /// </summary>

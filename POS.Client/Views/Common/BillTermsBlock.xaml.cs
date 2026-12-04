@@ -10,7 +10,7 @@ public partial class BillTermsBlock : UserControl
         DependencyProperty.Register(nameof(TitleAlignment), typeof(HorizontalAlignment), typeof(BillTermsBlock),
             new PropertyMetadata(HorizontalAlignment.Center));
 
-    /// <summary>Where the heading sits: centred on thermal rolls, left on A5.</summary>
+    /// <summary>Where the heading sits: centred on thermal rolls, left on A4.</summary>
     public HorizontalAlignment TitleAlignment
     {
         get => (HorizontalAlignment)GetValue(TitleAlignmentProperty);

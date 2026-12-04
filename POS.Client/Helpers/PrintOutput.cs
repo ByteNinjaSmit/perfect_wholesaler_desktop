@@ -16,7 +16,7 @@ public enum PrintPaper
 {
     /// <summary>80 mm roll: fixed width, height follows the content.</summary>
     Thermal80,
-    A5,
+    /// <summary>A4 portrait sheet (all bill layouts and reports; A5 is no longer used).</summary>
     A4,
     /// <summary>Continuous label roll: custom width and height per label.</summary>
     Roll,
@@ -156,7 +156,6 @@ public static class PrintOutput
     private const double PtPerUnit = 72.0 / Dpi;
     private const double ThermalWidthUnits = 302;      // 80 mm @ 96 dpi
     private const double ThermalPrintableUnits = 272;  // 72 mm: printable head width of an 80 mm roll (driver media)
-    private const double A5W = 148 / 25.4 * 72, A5H = 210 / 25.4 * 72;
     private const double A4W = 210 / 25.4 * 72, A4H = 297 / 25.4 * 72;
 
     /// <summary>Virtual queues that are not real paper printers.</summary>
@@ -223,7 +222,7 @@ public static class PrintOutput
             }
             else
             {
-                // Laser / inkjet (A4/A5): stay vector via an anchored VisualBrush — crisp at any dpi.
+                // Laser / inkjet (A4): stay vector via an anchored VisualBrush — crisp at any dpi.
                 var brush = new VisualBrush(root)
                 {
                     Stretch = Stretch.Fill,
@@ -380,7 +379,6 @@ public static class PrintOutput
         {
             dlg.PrintTicket.PageMediaSize = job.Paper switch
             {
-                PrintPaper.A5 => new PageMediaSize(PageMediaSizeName.ISOA5),
                 PrintPaper.A4 => new PageMediaSize(PageMediaSizeName.ISOA4),
                 PrintPaper.Roll when job.CustomPageSizePx.HasValue =>
                     new PageMediaSize(job.CustomPageSizePx.Value.Width, job.CustomPageSizePx.Value.Height),
@@ -436,7 +434,7 @@ public static class PrintOutput
                 break;
             default:
             {
-                var (pw, ph) = job.Paper == PrintPaper.A5 ? (A5W, A5H) : (A4W, A4H);
+                var (pw, ph) = (A4W, A4H);
                 // Shrink (never enlarge) so content wider/taller than the sheet still fits.
                 double fit = Math.Min(1.0, Math.Min(pw / imgWidthPt, ph / (h * PtPerUnit)));
                 pages.Add(new PdfPageImage { Bitmap = image, PageWidthPt = pw, PageHeightPt = ph, ImageWidthPt = imgWidthPt * fit });

@@ -10,7 +10,7 @@ public sealed record BillTermLine(string Text, bool IsCondition = false, bool Is
 
 /// <summary>
 /// Return / refund terms printed on every customer bill: the Sale Invoice and the
-/// Sale Return, on both the thermal and the A5 layouts. Single source of truth, so the
+/// Sale Return, on both the thermal and the A4 layouts. Single source of truth, so the
 /// four layouts can never drift apart.
 /// </summary>
 public static class BillTerms

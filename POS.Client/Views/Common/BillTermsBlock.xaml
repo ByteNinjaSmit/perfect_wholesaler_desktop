@@ -6,7 +6,7 @@
              FontFamily="{x:Static c:BillTerms.Font}"
              Foreground="Black">
     <!-- Marathi return / refund terms printed on Sale Invoice and Sale Return bills
-         (thermal + A5). Text comes from Constants/BillTerms. The host sets FontSize;
+         (thermal + A4). Text comes from Constants/BillTerms. The host sets FontSize;
          every line inherits it. -->
     <StackPanel>
         <TextBlock Text="{x:Static c:BillTerms.Title}"

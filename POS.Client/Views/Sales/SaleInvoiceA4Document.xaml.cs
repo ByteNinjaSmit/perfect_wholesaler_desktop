@@ -3,10 +3,10 @@ using System.Windows.Controls;
 
 namespace POS.Client.Views.Sales;
 
-/// <summary>A5 portrait layout of a Sale Invoice (DataContext = SalesPrintData).</summary>
-public partial class SaleInvoiceA5Document : UserControl
+/// <summary>A4 portrait layout of a Sale Invoice (DataContext = SalesPrintData).</summary>
+public partial class SaleInvoiceA4Document : UserControl
 {
-    public SaleInvoiceA5Document() => InitializeComponent();
+    public SaleInvoiceA4Document() => InitializeComponent();
 
     /// <summary>The visual that is printed / rendered to PDF.</summary>
     public FrameworkElement Root => PrintRoot;

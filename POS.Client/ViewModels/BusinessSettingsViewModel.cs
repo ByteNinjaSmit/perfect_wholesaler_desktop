@@ -45,11 +45,11 @@ public partial class BusinessSettingsViewModel : BaseViewModel
     // ── Print templates (per document) ────────────────────────────────
     [ObservableProperty] private string _saleInvoiceTemplate    = PrintTemplates.Thermal80mm;
     [ObservableProperty] private string _saleEstimateTemplate   = PrintTemplates.Thermal80mm;
-    [ObservableProperty] private string _purchaseTemplate       = PrintTemplates.A5Portrait;
+    [ObservableProperty] private string _purchaseTemplate       = PrintTemplates.A4Portrait;
     [ObservableProperty] private string _saleReturnTemplate     = PrintTemplates.Thermal80mm;
-    [ObservableProperty] private string _purchaseReturnTemplate = PrintTemplates.A5Portrait;
+    [ObservableProperty] private string _purchaseReturnTemplate = PrintTemplates.A4Portrait;
 
-    public IReadOnlyList<string> TemplateOptions => PrintTemplates.All;
+    public IReadOnlyList<PrintTemplateOption> TemplateOptions => PrintTemplates.Options;
 
     // ── Authorised Signatory image ───────────────────────────────────
     [ObservableProperty]
@@ -237,11 +237,12 @@ public partial class BusinessSettingsViewModel : BaseViewModel
         var ps = s.PrintSettings;
         if (ps != null)
         {
-            SaleInvoiceTemplate    = ps.SaleInvoice?.Template    ?? SaleInvoiceTemplate;
-            SaleEstimateTemplate   = ps.SaleEstimate?.Template   ?? SaleEstimateTemplate;
-            PurchaseTemplate       = ps.Purchase?.Template       ?? PurchaseTemplate;
-            SaleReturnTemplate     = ps.SaleReturn?.Template     ?? SaleReturnTemplate;
-            PurchaseReturnTemplate = ps.PurchaseReturn?.Template ?? PurchaseReturnTemplate;
+            // Normalize: legacy "a5_*" / "a4_*" ids both map onto the A4 options.
+            SaleInvoiceTemplate    = PrintTemplates.Normalize(ps.SaleInvoice?.Template)    ?? SaleInvoiceTemplate;
+            SaleEstimateTemplate   = PrintTemplates.Normalize(ps.SaleEstimate?.Template)   ?? SaleEstimateTemplate;
+            PurchaseTemplate       = PrintTemplates.Normalize(ps.Purchase?.Template)       ?? PurchaseTemplate;
+            SaleReturnTemplate     = PrintTemplates.Normalize(ps.SaleReturn?.Template)     ?? SaleReturnTemplate;
+            PurchaseReturnTemplate = PrintTemplates.Normalize(ps.PurchaseReturn?.Template) ?? PurchaseReturnTemplate;
         }
     }
 

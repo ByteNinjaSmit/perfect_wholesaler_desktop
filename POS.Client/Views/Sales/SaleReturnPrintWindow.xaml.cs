@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
 
@@ -11,7 +12,7 @@ public partial class SaleReturnPrintWindow : Window
 {
     private readonly SaleReturnPrintData _data;
     private readonly bool _autoPrint;
-    private readonly bool _isA5;
+    private readonly bool _isA4;
     private readonly FrameworkElement _printRoot;
 
     public SaleReturnPrintWindow(SaleReturnPrintData data, bool autoPrint = false)
@@ -26,11 +27,12 @@ public partial class SaleReturnPrintWindow : Window
         DataContext = data;
 
         // Layout follows the business "Sale Return" print-template setting.
-        _isA5 = PrintTemplateSettings.IsA5(PrintTemplateSettings.SaleReturn);
-        ThermalRoot.Visibility = _isA5 ? Visibility.Collapsed : Visibility.Visible;
-        A5Root.Visibility      = _isA5 ? Visibility.Visible : Visibility.Collapsed;
-        _printRoot = _isA5 ? A5Root : ThermalRoot;
-        Title = _isA5 ? "Print Preview — Sale Return (A5)" : "Print Preview — Sale Return Receipt (80mm)";
+        _isA4 = PrintTemplateSettings.IsA4(PrintTemplateSettings.SaleReturn);
+        ThermalRoot.Visibility = _isA4 ? Visibility.Collapsed : Visibility.Visible;
+        A4Root.Visibility      = _isA4 ? Visibility.Visible : Visibility.Collapsed;
+        _printRoot = _isA4 ? A4Root : ThermalRoot;
+        Title = _isA4 ? "Print Preview — Sale Return (A4)" : "Print Preview — Sale Return Receipt (80mm)";
+        if (_isA4) { Width = PrintLayout.A4PreviewWindowWidth; Height = PrintLayout.A4PreviewWindowHeight; }
 
         if (autoPrint)
             Loaded += (_, _) => Dispatcher.BeginInvoke(
@@ -51,7 +53,7 @@ public partial class SaleReturnPrintWindow : Window
     {
         Title    = $"Sale Return - {_data.ReturnNo}",
         FileStem = $"SaleReturn-{_data.ReturnNo}",
-        Paper    = _isA5 ? PrintPaper.A5 : PrintPaper.Thermal80,
+        Paper    = _isA4 ? PrintPaper.A4 : PrintPaper.Thermal80,
         Silent   = true,
         Root     = _printRoot,
     };

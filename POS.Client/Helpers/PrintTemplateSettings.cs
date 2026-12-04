@@ -1,4 +1,3 @@
-using System.Linq;
 using POS.Client.Constants;
 using POS.Client.Models;
 
@@ -22,17 +21,14 @@ public static class PrintTemplateSettings
 
     public static string SaleInvoice    => Resolve(_current.SaleInvoice,    PrintTemplates.Thermal80mm);
     public static string SaleEstimate   => Resolve(_current.SaleEstimate,   PrintTemplates.Thermal80mm);
-    public static string Purchase       => Resolve(_current.Purchase,       PrintTemplates.A5Portrait);
+    public static string Purchase       => Resolve(_current.Purchase,       PrintTemplates.A4Portrait);
     public static string SaleReturn     => Resolve(_current.SaleReturn,     PrintTemplates.Thermal80mm);
-    public static string PurchaseReturn => Resolve(_current.PurchaseReturn, PrintTemplates.A5Portrait);
+    public static string PurchaseReturn => Resolve(_current.PurchaseReturn, PrintTemplates.A4Portrait);
 
-    /// <summary>True when the given template id is one of the A5 paper layouts.</summary>
-    public static bool IsA5(string template)
-        => template is PrintTemplates.A5Portrait or PrintTemplates.A5Kot;
+    /// <summary>True when the given template id is one of the A4 paper layouts (incl. legacy "a5_*" ids).</summary>
+    public static bool IsA4(string template)
+        => PrintTemplates.Normalize(template) is PrintTemplates.A4Portrait or PrintTemplates.A4Kot;
 
     private static string Resolve(PrintModuleSetting? setting, string fallback)
-    {
-        var t = setting?.Template;
-        return !string.IsNullOrWhiteSpace(t) && PrintTemplates.All.Contains(t) ? t! : fallback;
-    }
+        => PrintTemplates.Normalize(setting?.Template) ?? fallback;
 }

@@ -2,7 +2,7 @@ using POS.Client.Helpers;
 
 namespace POS.Client.Models;
 
-// A5 debit-note print payload for a purchase return.
+// A4 debit-note print payload for a purchase return.
 public class PurchaseReturnPrintData
 {
     public string FirmName    { get; set; } = "Perfect Wholesaler";

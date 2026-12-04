@@ -587,7 +587,7 @@
                                             <Button Content="👁" Background="Transparent" BorderThickness="0" FontSize="15" Cursor="Hand" Margin="2,0" ToolTip="View (read-only)"
                                                     Command="{Binding DataContext.ViewReturnCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}"/>
                                             <Button Content="🖨" Background="Transparent" BorderThickness="0" FontSize="14" Cursor="Hand" Margin="2,0"
-                                                    Visibility="{Binding Status, Converter={StaticResource HoldStatusToVis}, ConverterParameter=Invert}" ToolTip="Reprint A5"
+                                                    Visibility="{Binding Status, Converter={StaticResource HoldStatusToVis}, ConverterParameter=Invert}" ToolTip="Reprint A4"
                                                     Command="{Binding DataContext.ReprintReturnCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}"/>
                                             <Button Content="🗑" Background="Transparent" BorderThickness="0" FontSize="14" Cursor="Hand" Margin="2,0" ToolTip="Cancel return"
                                                     Visibility="{Binding Status, Converter={StaticResource HoldStatusToVis}}"

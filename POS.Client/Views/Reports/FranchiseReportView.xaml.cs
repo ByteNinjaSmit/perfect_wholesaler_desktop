@@ -47,7 +47,7 @@ public partial class FranchiseReportView : UserControl
                 Owner = Window.GetWindow(this)
             }.Show();
 
-        // Store Purchase copy (A5) — available to the scoped store user.
+        // Store Purchase copy (A4) — available to the scoped store user.
         _vm.PrintPurchaseRequested += purchase =>
             new PurchaseInvoicePrintWindow(purchase, autoPrint: true)
             {
