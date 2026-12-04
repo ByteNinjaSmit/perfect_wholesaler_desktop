@@ -17,6 +17,8 @@ public partial class SalesInvoicePrintWindow : Window
     public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false)
     {
         InitializeComponent();
+        // Direct print / PDF mode: no preview flash, the bill just prints.
+        PrintOutput.HideWhenAutomatic(this, autoPrint);
         _data      = data;
         _autoPrint = autoPrint;
         // Stamp the authorised-signatory image (store override → business default).

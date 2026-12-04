@@ -1,6 +1,7 @@
 <UserControl x:Class="POS.Client.Views.Settings.BusinessSettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:const="clr-namespace:POS.Client.Constants"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -193,7 +194,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/><RowDefinition Height="10"/>
                         <RowDefinition Height="Auto"/><RowDefinition Height="10"/>
-                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="Printer" Style="{StaticResource SetLbl}"/>
                     <ComboBox  Grid.Row="0" Grid.Column="1" Style="{StaticResource SetCombo}" AutomationProperties.Name="Printer"
@@ -202,7 +203,7 @@
                         <CheckBox Content="Always save as PDF (never open the printer dialog)"
                                   FontFamily="Segoe UI" FontSize="13"
                                   IsChecked="{Binding AlwaysSavePdf}"/>
-                        <CheckBox Content="Print sale / return bills directly (no print window)"
+                        <CheckBox Content="Print bills directly to this printer (no print window)"
                                   FontFamily="Segoe UI" FontSize="13" Margin="0,6,0,0"
                                   IsChecked="{Binding DirectPrint}"/>
                     </StackPanel>
@@ -211,10 +212,23 @@
                                Text="{Binding PdfFolder, UpdateSourceTrigger=PropertyChanged}"/>
                     <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5" Orientation="Horizontal">
                         <Button Content="Save" Style="{StaticResource SetGenBtn}" Command="{Binding SavePrinterSettingsCommand}" Margin="0,0,8,0"/>
-                        <Button Content="Test print" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}" Margin="0,0,8,0"/>
                         <Button Content="Open PDF folder" Style="{StaticResource SetGenBtn}" Command="{Binding OpenPdfFolderCommand}" Margin="0,0,8,0"/>
                         <Button Content="Refresh printers" Style="{StaticResource SetGenBtn}" Command="{Binding RefreshPrintersCommand}" Margin="0,0,12,0"/>
                         <TextBlock Text="{Binding PrinterInfo}" FontFamily="Segoe UI" FontSize="12" Foreground="#555" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <!-- Test each bill on its saved template (thermal / A4) with this PC's printer settings. -->
+                    <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="5" Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="Test print:" Style="{StaticResource SetLbl}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <Button Content="Sale Invoice" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}"
+                                CommandParameter="{x:Static const:TestPrintKinds.SaleInvoice}" Margin="0,0,8,0"/>
+                        <Button Content="Sale Return" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}"
+                                CommandParameter="{x:Static const:TestPrintKinds.SaleReturn}" Margin="0,0,8,0"/>
+                        <Button Content="Purchase" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}"
+                                CommandParameter="{x:Static const:TestPrintKinds.Purchase}" Margin="0,0,8,0"/>
+                        <Button Content="Purchase Return" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}"
+                                CommandParameter="{x:Static const:TestPrintKinds.PurchaseReturn}" Margin="0,0,8,0"/>
+                        <Button Content="Printer page" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}"
+                                CommandParameter="{x:Static const:TestPrintKinds.PrinterPage}" Margin="0,0,8,0"/>
                     </StackPanel>
                 </Grid>
 

@@ -444,6 +444,12 @@
                             <MenuItem Header="Sample Sale Return"
                                       Command="{Binding TestPrintCommand}"
                                       CommandParameter="{x:Static const:TestPrintKinds.SaleReturn}"/>
+                            <MenuItem Header="Sample Purchase"
+                                      Command="{Binding TestPrintCommand}"
+                                      CommandParameter="{x:Static const:TestPrintKinds.Purchase}"/>
+                            <MenuItem Header="Sample Purchase Return"
+                                      Command="{Binding TestPrintCommand}"
+                                      CommandParameter="{x:Static const:TestPrintKinds.PurchaseReturn}"/>
                             <MenuItem Header="Printer Test Page"
                                       Command="{Binding TestPrintCommand}"
                                       CommandParameter="{x:Static const:TestPrintKinds.PrinterPage}"/>

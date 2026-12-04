@@ -36,7 +36,7 @@ public sealed class PrintJob
     public DocumentPaginator? Paginator { get; init; }
     /// <summary>Optional custom page size in device-independent units (used for Roll paper).</summary>
     public Size? CustomPageSizePx { get; init; }
-    /// <summary>Counter bill (sale / sale return): may print without the dialog when DirectPrint is on.</summary>
+    /// <summary>Bill / slip: prints with no window at all when DirectPrint is on (labels and reports keep the dialog).</summary>
     public bool Silent { get; init; }
 }
 
@@ -166,7 +166,7 @@ public static class PrintOutput
     public static PrintResult Print(PrintJob job)
     {
         if (PrintOutputSettings.AlwaysSavePdf || !HasPhysicalPrinter())
-            return SavePdf(job);
+            return SavePdf(job, notify: !job.Silent);
 
         var dlg = new PrintDialog();
         TryPreselectPrinter(dlg);
@@ -249,6 +249,35 @@ public static class PrintOutput
     }
 
     /// <summary>
+    /// True when a bill job will leave the app with no window at all: printed straight to the
+    /// configured printer (DirectPrint + ready target), or saved as a PDF (forced / no printer).
+    /// </summary>
+    public static bool RunsWithoutWindow()
+    {
+        if (PrintOutputSettings.AlwaysSavePdf || !HasPhysicalPrinter()) return true;
+        if (!PrintOutputSettings.DirectPrint) return false;
+        var dlg = new PrintDialog();
+        TryPreselectPrinter(dlg);
+        return IsSilentTargetReady(dlg);
+    }
+
+    /// <summary>
+    /// Auto-print bill windows: when the job runs with no dialog, lay the window out off-screen
+    /// (it must exist to render) so the cashier never sees a preview flash.
+    /// </summary>
+    public static void HideWhenAutomatic(Window window, bool autoPrint)
+    {
+        if (!autoPrint || !RunsWithoutWindow()) return;
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = OffScreenPosition;
+        window.Top = OffScreenPosition;
+        window.ShowInTaskbar = false;
+        window.ShowActivated = false;
+    }
+
+    private const double OffScreenPosition = -32000;
+
+    /// <summary>
     /// Silent printing needs an unambiguous physical target: the configured printer must exist,
     /// or (none configured) the Windows default must be a real printer. Otherwise show the dialog.
     /// </summary>
@@ -292,14 +321,17 @@ public static class PrintOutput
     }
 
     /// <summary>Always write a PDF (explicit "Save PDF" button, or the no-printer fallback).</summary>
-    public static PrintResult SavePdf(PrintJob job)
+    /// <remarks><paramref name="notify"/> = false saves quietly (automatic bill flow); the explicit button offers to open the file.</remarks>
+    public static PrintResult SavePdf(PrintJob job, bool notify = true)
     {
         try
         {
             var folder = Path.Combine(PrintOutputSettings.PdfFolder, DateTime.Now.ToString("yyyy-MM-dd"));
             var path = Path.Combine(folder, $"{SafeName(job.FileStem)}_{DateTime.Now:HHmmss}.pdf");
+            Directory.CreateDirectory(folder);
             SavePdfTo(job, path, RenderDpi);
-            DialogService.Info($"The document was saved as a PDF:\n\n{path}", "Saved as PDF");
+            if (notify && DialogService.Confirm($"The document was saved as a PDF:\n\n{path}\n\nOpen it now?", "Saved as PDF"))
+                OpenFile(path);
             return new PrintResult(PrintOutcome.SavedPdf, path);
         }
         catch (Exception ex)
@@ -504,6 +536,12 @@ public static class PrintOutput
         root.Arrange(new Rect(root.DesiredSize));
         root.UpdateLayout();
         return Print(new PrintJob { Title = "Printer Test", FileStem = "PrinterTest", Paper = PrintPaper.Thermal80, Root = root });
+    }
+
+    private static void OpenFile(string path)
+    {
+        try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+        catch { /* no PDF viewer installed - the path was already shown */ }
     }
 
     public static void OpenPdfFolder()

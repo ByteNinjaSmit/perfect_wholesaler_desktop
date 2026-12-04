@@ -15,6 +15,11 @@ public static class SampleBillFactory
     private const string SampleMobile = "9999999999";
     private const string SampleNote = "Sample bill for printer testing only. Not a valid invoice.";
     private const decimal GstPercent = 5m;
+    private const string SampleSupplier = "TEST PRINT - SAMPLE SUPPLIER";
+    private const string SampleUnit = "Pcs";
+    private const string SampleStateType = "Within State";
+    /// <summary>Purchase cost as a share of the sample selling rate.</summary>
+    private const decimal SampleCostShare = 0.6m;
 
     private static readonly (string Name, decimal Qty, decimal Rate, decimal Mrp)[] SampleLines =
     {
@@ -70,6 +75,62 @@ public static class SampleBillFactory
             ReturnTotal = rate,
             SettlementAmount = rate,
             TotalQty = 1,
+        };
+    }
+
+    public static PurchasePrintData Purchase()
+    {
+        var items = SampleLines.Select((l, i) => PurchaseLine(i + 1, l.Name, l.Qty, l.Rate, l.Mrp)).ToList();
+        var total = items.Sum(i => i.TotalAmount);
+        var taxable = items.Sum(i => i.TotalTaxable);
+        return new PurchasePrintData
+        {
+            BillNo = SampleBillNo,
+            BillDate = DateTime.Now,
+            BillType = "credit",
+            StateType = SampleStateType,
+            SupplierName = SampleSupplier,
+            SupplierMobile = SampleMobile,
+            RefBillNo = SampleBillNo,
+            Items = items,
+            TaxableAmount = taxable,
+            Sgst = (total - taxable) / 2,
+            GrandTotal = total,
+            TotalQty = items.Sum(i => i.Qty),
+        };
+    }
+
+    public static PurchaseReturnPrintData PurchaseReturn()
+    {
+        var (name, _, rate, mrp) = SampleLines[0];
+        var cost = Math.Round(rate * SampleCostShare, 2);
+        var taxable = Math.Round(cost * 100m / (100m + GstPercent), 2);
+        return new PurchaseReturnPrintData
+        {
+            ReturnNo = SampleBillNo,
+            ReturnDate = DateTime.Now,
+            OriginalBillNo = SampleBillNo,
+            Reason = SampleNote,
+            SupplierName = SampleSupplier,
+            SupplierMobile = SampleMobile,
+            Items = new List<PurchaseReturnPrintRow> { new() { No = 1, ProductName = name, Qty = 1, Mrp = mrp, Rate = cost, Amount = cost } },
+            TaxableAmount = taxable,
+            Sgst = (cost - taxable) / 2,
+            Cgst = (cost - taxable) / 2,
+            GrandTotal = cost,
+            TotalQty = 1,
+        };
+    }
+
+    private static PurchaseInvoiceItem PurchaseLine(int no, string name, decimal qty, decimal saleRate, decimal mrp)
+    {
+        var rateWithGst = Math.Round(saleRate * SampleCostShare, 2);
+        var taxableRate = Math.Round(rateWithGst * 100m / (100m + GstPercent), 2);
+        return new PurchaseInvoiceItem
+        {
+            No = no, ProductName = name, Unit = SampleUnit, Qty = qty, Mrp = mrp,
+            GrossRate = taxableRate, TaxableRate = taxableRate, GstPercent = GstPercent, RateWithGst = rateWithGst,
+            RetailRate = saleRate, TotalTaxable = taxableRate * qty, TotalAmount = rateWithGst * qty,
         };
     }
 

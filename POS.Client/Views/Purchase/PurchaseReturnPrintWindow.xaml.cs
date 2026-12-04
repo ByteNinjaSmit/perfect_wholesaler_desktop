@@ -17,6 +17,8 @@ public partial class PurchaseReturnPrintWindow : Window
     public PurchaseReturnPrintWindow(PurchaseReturnPrintData data, bool autoPrint = false)
     {
         InitializeComponent();
+        // Direct print / PDF mode: no preview flash, the bill just prints.
+        PrintOutput.HideWhenAutomatic(this, autoPrint);
         _data       = data;
         _autoPrint  = autoPrint;
         if (string.IsNullOrWhiteSpace(data.SignatureUrl))
@@ -59,12 +61,15 @@ public partial class PurchaseReturnPrintWindow : Window
         Title    = $"Purchase Return - {_data.ReturnNo}",
         FileStem = $"PurchaseReturn-{_data.ReturnNo}",
         Paper    = _paper,
+        Silent   = true,
         Root     = _printRoot,
     };
 
     private void DoPrint()
     {
-        if (PrintOutput.Print(BuildJob()).Done) Close();
+        var result = PrintOutput.Print(BuildJob());
+        // Auto-print may run off-screen: close then, or the hidden window would linger.
+        if (result.Done || _autoPrint) Close();
     }
 
     private void SavePdf_Click(object sender, RoutedEventArgs e) => PrintOutput.SavePdf(BuildJob());

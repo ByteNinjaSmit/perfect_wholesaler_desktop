@@ -10,11 +10,15 @@ namespace POS.Client.Views.Staff;
 public partial class SalarySlipPrintWindow : Window
 {
     private readonly SalarySlipPrintData _data;
+    private readonly bool _autoPrint;
 
     public SalarySlipPrintWindow(SalarySlipPrintData data, bool autoPrint = false)
     {
         InitializeComponent();
+        // Direct print / PDF mode: no preview flash, the bill just prints.
+        PrintOutput.HideWhenAutomatic(this, autoPrint);
         _data = data;
+        _autoPrint = autoPrint;
         DataContext = data;
         if (autoPrint) Loaded += (_, _) => DoPrint();
     }
@@ -34,12 +38,15 @@ public partial class SalarySlipPrintWindow : Window
         Title    = $"Salary Slip - {_data.StaffName} - {_data.PeriodLabel}",
         FileStem = $"SalarySlip-{_data.StaffName}-{_data.PeriodLabel}",
         Paper    = PrintPaper.A4,
+        Silent   = true,
         Root     = PrintRoot,
     };
 
     private void DoPrint()
     {
-        if (PrintOutput.Print(BuildJob()).Done) Close();
+        var result = PrintOutput.Print(BuildJob());
+        // Auto-print may run off-screen: close then, or the hidden window would linger.
+        if (result.Done || _autoPrint) Close();
     }
 
     private void SavePdf_Click(object sender, RoutedEventArgs e) => PrintOutput.SavePdf(BuildJob());

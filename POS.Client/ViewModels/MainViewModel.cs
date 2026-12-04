@@ -528,24 +528,7 @@ public partial class MainViewModel : BaseViewModel
     /// (template, terms, signature, QR) or the printer test page. Nothing is saved.
     /// </summary>
     [RelayCommand]
-    private void TestPrint(string? kind)
-    {
-        System.Windows.Window? preview = kind switch
-        {
-            TestPrintKinds.SaleInvoice => new Views.Sales.SalesInvoicePrintWindow(SampleBillFactory.SaleInvoice(), autoPrint: true),
-            TestPrintKinds.SaleReturn  => new Views.Sales.SaleReturnPrintWindow(SampleBillFactory.SaleReturn(), autoPrint: true),
-            _ => null,
-        };
-
-        if (preview is null)
-        {
-            PrintOutput.PrintTestPage();
-            return;
-        }
-
-        preview.Owner = System.Windows.Application.Current.MainWindow;
-        preview.Show();
-    }
+    private void TestPrint(string? kind) => TestPrintRunner.Run(kind);
 
     [RelayCommand]
     private void OpenAbout()

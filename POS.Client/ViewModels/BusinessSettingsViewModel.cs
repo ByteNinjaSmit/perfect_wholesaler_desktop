@@ -102,10 +102,11 @@ public partial class BusinessSettingsViewModel : BaseViewModel
     }
 
     [RelayCommand]
-    private void TestPrint()
+    private void TestPrint(string? kind)
     {
+        // Test exactly what is on screen: the printer choices are saved first.
         SavePrinterSettings();
-        PrintOutput.PrintTestPage();
+        TestPrintRunner.Run(kind);
     }
 
     [RelayCommand] private void OpenPdfFolder() => PrintOutput.OpenPdfFolder();
