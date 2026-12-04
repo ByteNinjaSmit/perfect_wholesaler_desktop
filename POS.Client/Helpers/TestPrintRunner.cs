@@ -7,7 +7,7 @@ namespace POS.Client.Helpers;
 /// Prints a marked sample bill through the real print window, so the test follows the
 /// business's chosen template (thermal / A4) and this PC's printer settings exactly as a
 /// real bill would; or the plain printer test page. Nothing is saved to the server.
-/// Shared by Help ▸ Test Print and Settings ▸ Printer &amp; PDF.
+/// Shared by Help ▸ Test Print and Settings ▸ Printer Settings.
 /// </summary>
 public static class TestPrintRunner
 {

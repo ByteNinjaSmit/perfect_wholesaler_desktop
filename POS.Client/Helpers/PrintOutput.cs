@@ -88,7 +88,7 @@ public static class PrintOutputSettings
         if (Environment.GetEnvironmentVariable("PW_PRINT_FORCE_PDF") == "1") AlwaysSavePdf = true;
     }
 
-    // ── Per-PC settings chosen in Settings ▸ Business ▸ Printer & PDF ─────────
+    // ── Per-PC settings chosen in Settings ▸ Printer Settings ─────────
     // Stored beside the other local files; they override appsettings.json.
     private sealed class LocalPrintFile
     {

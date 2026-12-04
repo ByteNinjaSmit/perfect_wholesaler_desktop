@@ -60,58 +60,6 @@ public partial class BusinessSettingsViewModel : BaseViewModel
 
     public bool CanEdit => _permissions.CanUpdate(AppModules.Business);
 
-    // ── Printer & PDF (per PC, saved locally - not part of the business profile) ──
-    public const string DefaultPrinterLabel = "(Windows default printer)";
-    public IReadOnlyList<string> PrinterOptions { get; private set; } = new[] { DefaultPrinterLabel };
-    [ObservableProperty] private string _selectedPrinter = DefaultPrinterLabel;
-    [ObservableProperty] private bool _alwaysSavePdf;
-    [ObservableProperty] private bool _directPrint = true;
-    [ObservableProperty] private string _pdfFolder = string.Empty;
-    [ObservableProperty] private string _printerInfo = string.Empty;
-    public string DefaultPdfFolder => PrintOutputSettings.DefaultPdfFolder;
-
-    private void LoadPrinterSettings()
-    {
-        var names = PrintOutput.GetPhysicalPrinterNames();
-        PrinterOptions = new[] { DefaultPrinterLabel }.Concat(names).ToList();
-        OnPropertyChanged(nameof(PrinterOptions));
-        SelectedPrinter = !string.IsNullOrWhiteSpace(PrintOutputSettings.PrinterName)
-                          && names.Contains(PrintOutputSettings.PrinterName, StringComparer.OrdinalIgnoreCase)
-            ? PrintOutputSettings.PrinterName : DefaultPrinterLabel;
-        AlwaysSavePdf = PrintOutputSettings.AlwaysSavePdf;
-        DirectPrint = PrintOutputSettings.DirectPrint;
-        PdfFolder = PrintOutputSettings.PdfFolder;
-        PrinterInfo = names.Count == 0
-            ? "No physical printer found on this PC - every print is saved as a PDF."
-            : $"{names.Count} printer(s) found. Current output: {PrintOutput.StatusText()}.";
-    }
-
-    [RelayCommand]
-    private void SavePrinterSettings()
-    {
-        try
-        {
-            var printer = SelectedPrinter == DefaultPrinterLabel ? string.Empty : SelectedPrinter;
-            var folder = string.Equals(PdfFolder?.Trim(), DefaultPdfFolder, StringComparison.OrdinalIgnoreCase) ? string.Empty : PdfFolder;
-            PrintOutputSettings.SaveLocal(printer, folder, AlwaysSavePdf, DirectPrint);
-            Services.PrinterStatusMonitor.Instance.Refresh();
-            PdfFolder = PrintOutputSettings.PdfFolder;
-            PrinterInfo = $"Saved. Current output: {PrintOutput.StatusText()}.";
-        }
-        catch (Exception ex) { SetError("Could not save printer settings: " + ex.Message); }
-    }
-
-    [RelayCommand]
-    private void TestPrint(string? kind)
-    {
-        // Test exactly what is on screen: the printer choices are saved first.
-        SavePrinterSettings();
-        TestPrintRunner.Run(kind);
-    }
-
-    [RelayCommand] private void OpenPdfFolder() => PrintOutput.OpenPdfFolder();
-    [RelayCommand] private void RefreshPrinters() => LoadPrinterSettings();
-
     public BusinessSettingsViewModel(
         IBusinessService businessService,
         IUploadService uploadService,
@@ -120,7 +68,6 @@ public partial class BusinessSettingsViewModel : BaseViewModel
         _businessService = businessService;
         _uploadService = uploadService;
         _permissions = permissions;
-        LoadPrinterSettings();
     }
 
     [RelayCommand]

@@ -23,7 +23,7 @@ public enum PrinterState
 }
 
 /// <summary>
-/// Polls the bill printer (Settings ▸ Printer &amp; PDF choice, else the Windows default) and exposes
+/// Polls the bill printer (Settings ▸ Printer Settings choice, else the Windows default) and exposes
 /// a live status for the billing screens' printer badge. Bind with
 /// <c>{Binding Source={x:Static svc:PrinterStatusMonitor.Instance}, Path=Text}</c> / <c>Path=Brush</c>.
 /// USB printers are checked at the device level too, so a pulled cable shows "Disconnected"
@@ -121,7 +121,7 @@ public sealed partial class PrinterStatusMonitor : ObservableObject
     private static (PrinterState State, string Label, string Detail) Probe()
     {
         if (PrintOutputSettings.AlwaysSavePdf)
-            return (PrinterState.PdfMode, "Save as PDF", "Settings ▸ Printer & PDF: always save as PDF");
+            return (PrinterState.PdfMode, "Save as PDF", "Settings ▸ Printer Settings: always save as PDF");
 
         using var server = new LocalPrintServer();
         var queue = ResolveTargetQueue(server);

@@ -245,6 +245,8 @@ public partial class MainWindow : Window
             "Parties"   => _serviceProvider.GetService(typeof(PartyView)),
             "NewParty"  => NewPartyAsSupplier(),
             "BusinessSettings" => _serviceProvider.GetService(typeof(BusinessSettingsView)),
+            // Per-PC printer setup: open to every signed-in user (not in the module / super-admin maps).
+            "PrinterSettings"  => _serviceProvider.GetService(typeof(PrinterSettingsView)),
             "Warehouse"        => _serviceProvider.GetService(typeof(WarehouseSettingsView)),
             "Stores"           => _serviceProvider.GetService(typeof(StoreSettingsView)),
             "UserManagement"   => _serviceProvider.GetService(typeof(UserSettingsView)),

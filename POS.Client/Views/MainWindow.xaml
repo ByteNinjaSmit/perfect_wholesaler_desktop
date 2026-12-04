@@ -408,6 +408,8 @@
                         <MenuItem Header="🏢  Business Settings" FontWeight="Bold"
                                   Command="{Binding NavigateToBusinessSettingsCommand}"
                                   Visibility="{Binding CanBusiness, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🖨  Printer Settings" FontWeight="Bold"
+                                  Command="{Binding NavigateToPrinterSettingsCommand}"/>
                         <MenuItem Header="🏬  Warehouse" FontWeight="Bold"
                                   Command="{Binding NavigateToWarehouseCommand}"
                                   Visibility="{Binding CanWarehouse, Converter={StaticResource BoolToVisibilityConverter}}"/>
@@ -437,6 +439,8 @@
                                   Command="{Binding OpenHelpCommand}"
                                   CommandParameter="{x:Static const:HelpTargets.HowTo}"/>
                         <Separator/>
+                        <MenuItem Header="🖨  Printer Settings" FontWeight="Bold"
+                                  Command="{Binding NavigateToPrinterSettingsCommand}"/>
                         <MenuItem Header="🖨  Test Print" FontWeight="Bold">
                             <MenuItem Header="Sample Sale Invoice"
                                       Command="{Binding TestPrintCommand}"

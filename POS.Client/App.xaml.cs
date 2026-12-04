@@ -255,6 +255,7 @@ public partial class App : Application
         services.AddTransient<PaymentReminderHistoryViewModel>();
         services.AddTransient<TransferStockViewModel>();
         services.AddTransient<BusinessSettingsViewModel>();
+        services.AddTransient<PrinterSettingsViewModel>();
         services.AddTransient<WarehouseSettingsViewModel>();
         services.AddTransient<StoreSettingsViewModel>();
         services.AddTransient<UserSettingsViewModel>();
@@ -311,6 +312,7 @@ public partial class App : Application
         services.AddTransient<PaymentReminderWindow>();
         services.AddTransient<TransferStockView>();
         services.AddTransient<BusinessSettingsView>();
+        services.AddTransient<PrinterSettingsView>();
         services.AddTransient<WarehouseSettingsView>();
         services.AddTransient<StoreSettingsView>();
         services.AddTransient<UserSettingsView>();

@@ -334,6 +334,7 @@ public partial class MainViewModel : BaseViewModel
 
     // ── Settings sub-menu navigation ────────────────────────────────────────────
     [RelayCommand] public void NavigateToBusinessSettings() => _navigationService.NavigateTo("BusinessSettings");
+    [RelayCommand] public void NavigateToPrinterSettings() => _navigationService.NavigateTo("PrinterSettings");
     [RelayCommand] public void NavigateToWarehouse() => _navigationService.NavigateTo("Warehouse");
     [RelayCommand] public void NavigateToStores() => _navigationService.NavigateTo("Stores");
     [RelayCommand] public void NavigateToUserManagement() => _navigationService.NavigateTo("UserManagement");
