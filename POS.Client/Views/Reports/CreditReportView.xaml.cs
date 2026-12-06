@@ -45,6 +45,9 @@ public partial class CreditReportView : UserControl
         _vm.ViewReturnRequested += detail =>
             new SaleReturnViewWindow(detail) { Owner = Window.GetWindow(this) }.ShowDialog();
 
+        _vm.PrintReturnRequested += data =>
+            new SaleReturnPrintWindow(data, autoPrint: true) { Owner = Window.GetWindow(this) }.ShowDialog();
+
         // Receive → the shared receive-payment window; refresh the dues + trail after a receipt.
         _vm.ReceivePaymentRequested += async settlement =>
         {

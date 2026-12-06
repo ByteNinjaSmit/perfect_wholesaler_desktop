@@ -77,6 +77,7 @@ public partial class CreditReportViewModel : ReportListViewModel
     public event Action<SalesPrintData>? PrintSaleRequested;
     public event Action<SaleSettlementViewModel>? ReceivePaymentRequested;
     public event Action<SaleReturnDetail>? ViewReturnRequested;
+    public event Action<SaleReturnPrintData>? PrintReturnRequested;
 
     public CreditReportViewModel(
         ICreditSaleReportService credit,
@@ -211,6 +212,21 @@ public partial class CreditReportViewModel : ReportListViewModel
             var detail = await _sales.GetSaleReturnByIdAsync(SelectedReturnRow.Id);
             if (detail == null) { SetError("Sale return not found."); return; }
             ViewReturnRequested?.Invoke(detail);
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    [RelayCommand]
+    private async Task PrintReturnAsync()
+    {
+        if (SelectedReturnRow == null || string.IsNullOrEmpty(SelectedReturnRow.Id)) return;
+        SetBusy(true, "Preparing print…");
+        try
+        {
+            var detail = await _sales.GetSaleReturnByIdAsync(SelectedReturnRow.Id);
+            if (detail == null) { SetError("Sale return not found."); return; }
+            PrintReturnRequested?.Invoke(SaleReturnModuleViewModel.BuildPrintFromDetail(detail));
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }

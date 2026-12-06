@@ -74,6 +74,9 @@ public partial class SaleReturnReportViewModel : ReportListViewModel
     /// <summary>Raised so the view can open the read-only sale-return viewer.</summary>
     public event Action<SaleReturnDetail>? ViewReturnRequested;
 
+    /// <summary>Raised so the view can open the printable sale-return slip.</summary>
+    public event Action<SaleReturnPrintData>? PrintReturnRequested;
+
     /// <summary>Raised so the view can open the shared receive-payment window for an exchange due.</summary>
     public event Action<SaleSettlementViewModel>? ReceivePaymentRequested;
 
@@ -158,6 +161,22 @@ public partial class SaleReturnReportViewModel : ReportListViewModel
             var detail = await _sales.GetSaleReturnByIdAsync(SelectedRow.Id);
             if (detail == null) { SetError("Sale return not found."); return; }
             ViewReturnRequested?.Invoke(detail);
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
+
+    /// <summary>Reprint the selected return's slip (same layout as when it was created).</summary>
+    [RelayCommand]
+    private async Task PrintSelectedAsync()
+    {
+        if (IsCreditView || SelectedRow == null || string.IsNullOrEmpty(SelectedRow.Id)) return;
+        SetBusy(true, "Preparing print…");
+        try
+        {
+            var detail = await _sales.GetSaleReturnByIdAsync(SelectedRow.Id);
+            if (detail == null) { SetError("Sale return not found."); return; }
+            PrintReturnRequested?.Invoke(SaleReturnModuleViewModel.BuildPrintFromDetail(detail));
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }

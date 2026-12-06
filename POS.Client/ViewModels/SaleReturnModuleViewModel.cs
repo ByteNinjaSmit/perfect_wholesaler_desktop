@@ -1462,7 +1462,8 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         return lines;
     }
 
-    private static SaleReturnPrintData BuildPrintFromDetail(SaleReturnDetail d) => new()
+    /// <summary>Printable sale-return slip from a loaded return (also used by the reports to reprint).</summary>
+    internal static SaleReturnPrintData BuildPrintFromDetail(SaleReturnDetail d) => new()
     {
         FirmName       = "Perfect Wholesaler",
         ReturnNo       = d.ReferenceNumber,

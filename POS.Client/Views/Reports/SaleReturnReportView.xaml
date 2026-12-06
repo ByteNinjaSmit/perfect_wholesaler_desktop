@@ -270,6 +270,11 @@
                             Style="{StaticResource PrimaryButtonStyle}"
                             Visibility="{Binding ShowReturnRows, Converter={StaticResource BoolToVisibilityConverter}}"
                             Command="{Binding ViewSelectedCommand}"/>
+                    <Button Content="🖨  Print" Width="90" Height="28" Margin="0,0,8,0"
+                            Style="{StaticResource ActionButtonStyle}"
+                            ToolTip="Reprint the selected sale return slip"
+                            Visibility="{Binding ShowReturnRows, Converter={StaticResource BoolToVisibilityConverter}}"
+                            Command="{Binding PrintSelectedCommand}"/>
                     <Button Content="Refresh" Width="90" Height="28"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding RefreshCommand}"/>

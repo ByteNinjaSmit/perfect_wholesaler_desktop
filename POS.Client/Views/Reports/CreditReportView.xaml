@@ -134,6 +134,9 @@
                         <Button Content="👁  View Return" Width="110" Height="28" Margin="0,0,8,0"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 Command="{Binding ViewReturnCommand}"/>
+                        <Button Content="🖨  Print Return" Width="110" Height="28" Margin="0,0,8,0"
+                                Style="{StaticResource ActionButtonStyle}"
+                                Command="{Binding PrintReturnCommand}"/>
                     </StackPanel>
                     <Button Content="🔄  Refresh" Width="100" Height="28"
                             Style="{StaticResource ActionButtonStyle}"
