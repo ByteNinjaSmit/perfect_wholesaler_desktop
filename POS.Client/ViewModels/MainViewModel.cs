@@ -57,6 +57,7 @@ public partial class MainViewModel : BaseViewModel
     public bool CanSalespersonReport     => _permissions.HasModule(AppModules.Sales);
     // Sale Return Report — same gate as the sales report; store-scoped users are locked to their own store.
     public bool CanSaleReturnReport      => _permissions.HasModule(AppModules.Sales);
+    public bool CanSaleRefundReport      => _permissions.HasModule(AppModules.Returns);
     public bool CanCreditReport          => _permissions.HasModule(AppModules.Sales);
     // Customer Contacts — same gate as the sales report; store-scoped users are locked to their own store.
     public bool CanCustomerContactsReport => _permissions.HasModule(AppModules.Sales);
@@ -77,7 +78,7 @@ public partial class MainViewModel : BaseViewModel
     public bool CanGstReconciliation     => _permissions.HasModule(AppModules.GstReports);
     // The "Reports" button shows if any report is accessible.
     public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanProfitReport
-                                  || CanProductSalesReport || CanSalespersonReport || CanSaleReturnReport || CanCreditReport || CanCustomerContactsReport || CanProductPurchaseReport || CanTransferReport
+                                  || CanProductSalesReport || CanSalespersonReport || CanSaleReturnReport || CanSaleRefundReport || CanCreditReport || CanCustomerContactsReport || CanProductPurchaseReport || CanTransferReport
                                   || CanFranchiseAnalytics || CanInventoryReport || CanDayBook
                                   || CanAuditLog || CanGstReports || CanGstReconciliation || CanPartyStatement;
     // Dead Stock — top-level navbar entry (separate damaged/returns bucket).
@@ -253,6 +254,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanProductSalesReport));
         OnPropertyChanged(nameof(CanSalespersonReport));
         OnPropertyChanged(nameof(CanSaleReturnReport));
+        OnPropertyChanged(nameof(CanSaleRefundReport));
         OnPropertyChanged(nameof(CanCreditReport));
         OnPropertyChanged(nameof(CanCustomerContactsReport));
         OnPropertyChanged(nameof(CanProductPurchaseReport));
@@ -319,6 +321,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToProductSalesReport() => _navigationService.NavigateTo("ProductSalesReport");
     [RelayCommand] public void NavigateToSalespersonReport() => _navigationService.NavigateTo("SalespersonReport");
     [RelayCommand] public void NavigateToSaleReturnReport() => _navigationService.NavigateTo("SaleReturnReport");
+    [RelayCommand] public void NavigateToSaleRefundReport() => _navigationService.NavigateTo("SaleRefundReport");
     [RelayCommand] public void NavigateToCreditReport() => _navigationService.NavigateTo("CreditReport");
     [RelayCommand] public void NavigateToCustomerContactsReport() => _navigationService.NavigateTo("CustomerContactsReport");
     [RelayCommand] public void NavigateToProductPurchaseReport() => _navigationService.NavigateTo("ProductPurchaseReport");

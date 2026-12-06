@@ -1,3 +1,4 @@
+using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
@@ -94,4 +95,21 @@ public class SaleRefundService : ISaleRefundService
 
     public Task<SaleRefundRecord?> CreateAsync(CreateSaleRefundRequest request) =>
         _api.PostAsync<SaleRefundRecord>(Path, request);
+
+    public Task<PagedResponse<SaleRefundRecord>> ListReportAsync(ReportQuery query) =>
+        _api.GetPagedAsync<SaleRefundRecord>(Path, ReportFilters(query), query.Page, query.PageSize);
+
+    public Task<SaleRefundSummary?> GetSummaryAsync(ReportQuery query) =>
+        _api.GetAsync<SaleRefundSummary>($"{Path}/summary", ReportFilters(query));
+
+    // Dates are whole IST business days (the server stores instants); company / individual-store
+    // scopes need no extra flag - the store id (or its absence) already says it.
+    private static Dictionary<string, object?> ReportFilters(ReportQuery q) => new()
+    {
+        ["storeId"] = string.IsNullOrEmpty(q.StoreId) ? null : q.StoreId,
+        ["scope"] = q.Scope is ReportScopes.Warehouse or ReportScopes.AllStores ? q.Scope : null,
+        ["search"] = string.IsNullOrWhiteSpace(q.Search) ? null : q.Search.Trim(),
+        ["startDate"] = q.From.HasValue ? $"{q.From.Value:yyyy-MM-dd}T00:00:00+05:30" : null,
+        ["endDate"] = q.To.HasValue ? $"{q.To.Value:yyyy-MM-dd}T23:59:59.999+05:30" : null,
+    };
 }

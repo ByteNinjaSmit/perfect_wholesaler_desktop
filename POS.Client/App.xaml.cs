@@ -290,6 +290,7 @@ public partial class App : Application
         services.AddTransient<SalespersonReportViewModel>();
         services.AddTransient<CustomerContactsReportViewModel>();
         services.AddTransient<SaleReturnReportViewModel>();
+        services.AddTransient<SaleRefundReportViewModel>();
         services.AddTransient<CreditReportViewModel>();
         services.AddTransient<ReorderAlertViewModel>();
         services.AddTransient<PartyStatementViewModel>();
@@ -350,6 +351,7 @@ public partial class App : Application
         services.AddTransient<SalespersonReportView>();
         services.AddTransient<CustomerContactsReportView>();
         services.AddTransient<SaleReturnReportView>();
+        services.AddTransient<SaleRefundReportView>();
         services.AddTransient<CreditReportView>();
         services.AddTransient<ReorderAlertView>();
         services.AddTransient<PartyStatementView>();

@@ -45,4 +45,8 @@ public interface ISaleRefundService
 {
     Task<PagedResponse<SaleRefundRecord>> ListAsync(string? storeId, string? startDate, string? endDate, int page, int limit);
     Task<SaleRefundRecord?> CreateAsync(CreateSaleRefundRequest request);
+
+    /// <summary>Sale Refund report page: shared report filters (dates, search, store / warehouse scope).</summary>
+    Task<PagedResponse<SaleRefundRecord>> ListReportAsync(ReportQuery query);
+    Task<SaleRefundSummary?> GetSummaryAsync(ReportQuery query);
 }

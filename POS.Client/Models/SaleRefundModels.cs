@@ -50,6 +50,14 @@ public class SaleRefundRecord
         Payments.Select(p => $"{BusinessOpsEnums.PaymentModeLabel(p.Method)} ₹{p.Amount:N2}"));
 }
 
+/// <summary>Whole-result totals of the Sale Refund report (<c>GET /returns/refunds/summary</c>).</summary>
+public class SaleRefundSummary
+{
+    [JsonPropertyName("count")] public int Count { get; set; }
+    [JsonPropertyName("totalQty")] public decimal TotalQty { get; set; }
+    [JsonPropertyName("totalAmount")] public decimal TotalAmount { get; set; }
+}
+
 public class SaleRefundCustomer
 {
     [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
