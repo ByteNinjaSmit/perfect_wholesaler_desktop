@@ -20,8 +20,11 @@ public static class ServerClock
     {
         var date = response.Headers.Date;
         if (date == null) return;
-        Interlocked.Exchange(ref _offsetTicks, (date.Value.UtcDateTime - DateTime.UtcNow).Ticks);
+        Interlocked.Exchange(ref _offsetTicks, OffsetFor(date.Value, DateTime.UtcNow).Ticks);
     }
+
+    /// <summary>How far the server is ahead of a PC whose UTC clock reads <paramref name="pcUtcNow"/>.</summary>
+    public static TimeSpan OffsetFor(DateTimeOffset serverNow, DateTime pcUtcNow) => serverNow.UtcDateTime - pcUtcNow;
 }
 
 /// <summary>Feeds <see cref="ServerClock"/> from every response of the client it is attached to.</summary>

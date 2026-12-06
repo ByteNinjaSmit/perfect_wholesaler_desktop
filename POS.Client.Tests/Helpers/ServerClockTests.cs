@@ -1,42 +1,29 @@
-using System.Net.Http;
 using POS.Client.Helpers;
 using Xunit;
 
 namespace POS.Client.Tests.Helpers;
 
-public class ServerClockTests : IDisposable
+public class ServerClockTests
 {
-    // The clock is static: put it back in step with this PC so other tests are unaffected.
-    public void Dispose()
+    [Fact]
+    public void Offset_IsHowFarTheServerIsAheadOfThePc()
     {
-        using var sync = new HttpResponseMessage();
-        sync.Headers.Date = DateTimeOffset.UtcNow;
-        ServerClock.Observe(sync);
+        // A PC whose clock is a day behind the server must read the server's day.
+        var pc = new DateTime(2026, 12, 6, 20, 0, 0, DateTimeKind.Utc);
+        var server = new DateTimeOffset(2026, 12, 7, 20, 0, 0, TimeSpan.Zero);
+
+        var offset = ServerClock.OffsetFor(server, pc);
+
+        Assert.Equal(TimeSpan.FromDays(1), offset);
+        Assert.Equal(new DateTime(2026, 12, 8), IstDateTime.ToIst(pc + offset).Date); // 20:00Z + 1 day = 01:30 IST on the 8th
     }
 
     [Fact]
-    public void Observe_ShiftsTheClockToTheServersDateHeader()
+    public void Offset_IsNegativeWhenThePcIsAhead()
     {
-        // A PC whose clock is a day behind the server must still read the server's day.
-        var serverNow = DateTimeOffset.UtcNow.AddDays(1);
-        using var response = new HttpResponseMessage();
-        response.Headers.Date = serverNow;
+        var pc = new DateTime(2026, 12, 6, 10, 0, 0, DateTimeKind.Utc);
+        var server = new DateTimeOffset(2026, 12, 6, 9, 30, 0, TimeSpan.Zero);
 
-        ServerClock.Observe(response);
-
-        Assert.True(Math.Abs((ServerClock.UtcNow - serverNow.UtcDateTime).TotalSeconds) < 5);
-        Assert.Equal(IstDateTime.ToIst(serverNow.UtcDateTime).Date, IstDateTime.Today);
-    }
-
-    [Fact]
-    public void Observe_IgnoresResponsesWithoutADate()
-    {
-        var before = ServerClock.UtcNow;
-        using var response = new HttpResponseMessage();
-        response.Headers.Date = null;
-
-        ServerClock.Observe(response);
-
-        Assert.True(Math.Abs((ServerClock.UtcNow - before).TotalSeconds) < 5);
+        Assert.Equal(TimeSpan.FromMinutes(-30), ServerClock.OffsetFor(server, pc));
     }
 }
