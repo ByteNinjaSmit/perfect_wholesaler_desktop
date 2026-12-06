@@ -264,6 +264,7 @@ public partial class App : Application
         services.AddTransient<RoleSettingsViewModel>();
         services.AddTransient<FinancialYearViewModel>();
         services.AddTransient<StaffListViewModel>();
+        services.AddTransient<StaffViewViewModel>();
         services.AddTransient<StaffAttendanceViewModel>();
         services.AddTransient<StaffSalaryViewModel>();
         services.AddTransient<StaffIncentiveViewModel>();

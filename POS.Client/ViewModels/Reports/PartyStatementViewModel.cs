@@ -45,6 +45,8 @@ public partial class PartyStatementViewModel : BaseViewModel
     private readonly IPaymentReminderService _reminderService;
     private readonly IPermissionService _permissions;
     private readonly IAuthService _auth;
+    private readonly ICashBankService _cashBank;
+    private readonly INavigationService _navigation;
 
     // The party + range the displayed statement was loaded for (what Print / PDF / WhatsApp act on).
     private string _loadedPartyId = string.Empty;
@@ -81,6 +83,39 @@ public partial class PartyStatementViewModel : BaseViewModel
 
     public bool ShowEmptyState => !HasStatement && !IsBusy;
 
+    // ── Outstanding / settlement summary ───────────────────────
+    private const decimal DueEpsilon = 0.01m;
+    private bool IsSupplierStatement => Statement.Party.Type == PartyStatementConstants.KindSupplier;
+
+    /// <summary>What is still unpaid at the end of the loaded period.</summary>
+    public decimal Outstanding => Statement.ClosingBalance;
+    public bool HasOutstanding => HasStatement && Outstanding > DueEpsilon;
+    public string OutstandingCaption => IsSupplierStatement ? "We owe the supplier (payable)" : "Customer owes us (receivable)";
+    public string PaidCaption => IsSupplierStatement ? "Paid / settled" : "Received / settled";
+    public string BilledCaption => IsSupplierStatement ? "Purchases billed" : "Sales billed";
+    public string SettleButtonText => IsSupplierStatement ? "💳  Pay Supplier" : "💰  Receive Payment";
+    public string ExchangeButtonText => IsSupplierStatement ? "🔁  Exchange Goods (Purchase Return)" : "🔁  Exchange Goods (Sale Return)";
+
+    /// <summary>Settle needs Parties UPDATE (same gate as the WhatsApp send) and something outstanding.</summary>
+    public bool CanSettle => CanSendWhatsApp && HasOutstanding;
+    public bool CanExchange => CanSendWhatsApp && HasStatement;
+
+    private void NotifySettlementState()
+    {
+        OnPropertyChanged(nameof(Outstanding));
+        OnPropertyChanged(nameof(HasOutstanding));
+        OnPropertyChanged(nameof(OutstandingCaption));
+        OnPropertyChanged(nameof(PaidCaption));
+        OnPropertyChanged(nameof(BilledCaption));
+        OnPropertyChanged(nameof(SettleButtonText));
+        OnPropertyChanged(nameof(ExchangeButtonText));
+        OnPropertyChanged(nameof(CanSettle));
+        OnPropertyChanged(nameof(CanExchange));
+    }
+
+    /// <summary>Raised with a ready settlement dialog; the view hosts it in a window.</summary>
+    public event Action<SaleSettlementViewModel>? SettleRequested;
+
     // ── RBAC ───────────────────────────────────────────────────
     /// <summary>Sending a statement to a party is an UPDATE on Parties (super admin bypasses in the service).</summary>
     public bool CanSendWhatsApp => _permissions.CanUpdate(AppModules.Parties);
@@ -90,8 +125,12 @@ public partial class PartyStatementViewModel : BaseViewModel
         IPartyService partyService,
         IPaymentReminderService reminderService,
         IPermissionService permissions,
-        IAuthService auth)
+        IAuthService auth,
+        ICashBankService cashBank,
+        INavigationService navigation)
     {
+        _cashBank = cashBank;
+        _navigation = navigation;
         _statements = statements;
         _partyService = partyService;
         _reminderService = reminderService;
@@ -115,6 +154,7 @@ public partial class PartyStatementViewModel : BaseViewModel
 
     partial void OnHasStatementChanged(bool value)
     {
+        NotifySettlementState();
         OnPropertyChanged(nameof(PeriodText));
         OnPropertyChanged(nameof(ShowEmptyState));
     }
@@ -236,6 +276,7 @@ public partial class PartyStatementViewModel : BaseViewModel
             Rows.Clear();
             foreach (var row in data.Rows) Rows.Add(row);
             Statement = data;
+            NotifySettlementState();
             HasRows = Rows.Count > 0;
             HasStatement = true;
             _loadedPartyId = partyId;
@@ -250,6 +291,71 @@ public partial class PartyStatementViewModel : BaseViewModel
         }
     }
 
+    /// <summary>Pay the supplier / receive from the customer through Cash &amp; Bank accounts.</summary>
+    [RelayCommand]
+    private async Task SettleAsync()
+    {
+        if (!HasStatement || SelectedParty == null || !CanSettle) return;
+        SetBusy(true, "Checking outstanding…");
+        try
+        {
+            // The server settles against what is owed today, whatever period is on screen.
+            var today = DateTime.Today;
+            var current = await _statements.GetStatementAsync(_loadedPartyId, DefaultFrom(), today);
+            SetBusy(false);
+            var due = current.ClosingBalance;
+            if (due <= DueEpsilon)
+            {
+                DialogService.Info("Nothing is outstanding for this party.", "Settlement");
+                return;
+            }
+
+            var supplier = IsSupplierStatement;
+            var partyId = _loadedPartyId;
+            var detail = new SaleDetail
+            {
+                Id = partyId,
+                BillNo = current.Party.Name,
+                StoreId = _auth.CurrentUser?.StoreId ?? string.Empty,
+                Customer = new SaleCustomerNested { Name = current.Party.Name, Mobile = current.Party.Mobile },
+                // Billed (incl. opening) minus settled = what is outstanding now.
+                Summary = new SaleSummaryNested
+                {
+                    GrandTotal = current.OpeningBalance + current.Totals.Debit,
+                    FinalAmount = current.OpeningBalance + current.Totals.Debit,
+                },
+                PaidAmount = current.Totals.Credit,
+            };
+            var settlement = new SaleSettlementViewModel(
+                async req =>
+                {
+                    var r = await _statements.SettleAsync(partyId, req);
+                    return (r.Success, r.Message);
+                },
+                _cashBank, detail,
+                accountStoreId: string.IsNullOrWhiteSpace(detail.StoreId) ? null : detail.StoreId,
+                accountFilter: null)
+            {
+                OutstandingCaption = supplier ? "Outstanding to pay the supplier" : "Outstanding to receive from the customer",
+                TotalCaption = supplier ? "Total billed by supplier: Rs. " : "Total billed to customer: Rs. ",
+                PaidCaption = supplier ? "Already paid: Rs. " : "Already received: Rs. ",
+            };
+            SettleRequested?.Invoke(settlement);
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+    }
+
+    /// <summary>Settle with goods: open the matching return screen (exchange settlement).</summary>
+    [RelayCommand]
+    private void ExchangeGoods()
+    {
+        if (!CanExchange) return;
+        _navigation.NavigateTo(IsSupplierStatement ? "PurchaseReturn" : "SaleReturn");
+    }
+
+    /// <summary>Reload the statement after a settlement was posted.</summary>
+    public Task RefreshAfterSettlementAsync() => LoadAsync();
+
     private bool ValidateRange()
     {
         if (DateFrom.Date <= DateTo.Date) return true;
@@ -263,6 +369,7 @@ public partial class PartyStatementViewModel : BaseViewModel
         Statement = new PartyStatement();
         HasRows = false;
         HasStatement = false;
+        NotifySettlementState();
         _loadedPartyId = string.Empty;
     }
 

@@ -1,0 +1,224 @@
+<Window x:Class="POS.Client.Views.Staff.StaffViewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Staff Details"
+        Width="1100" Height="720" MinWidth="860" MinHeight="560"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource SetPanelBg}"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+            <Style x:Key="TileCaption" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Foreground" Value="#5B6B7B"/>
+            </Style>
+            <Style x:Key="TileValue" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="22"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="#1C3A5C"/>
+            </Style>
+            <Style x:Key="TileHint" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="Foreground" Value="#7A8896"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
+            <Style x:Key="TileBorder" TargetType="Border">
+                <Setter Property="Background" Value="White"/>
+                <Setter Property="BorderBrush" Value="#D0D8D0"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="Padding" Value="12,8"/>
+                <Setter Property="Margin" Value="0,0,10,0"/>
+            </Style>
+            <Style x:Key="ProfLabel" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Foreground" Value="#5B6B7B"/>
+                <Setter Property="Margin" Value="0,2,8,2"/>
+            </Style>
+            <Style x:Key="ProfValue" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Margin" Value="0,2,18,2"/>
+            </Style>
+            <Style x:Key="TrackGrid" TargetType="DataGrid">
+                <Setter Property="AutoGenerateColumns" Value="False"/>
+                <Setter Property="IsReadOnly" Value="True"/>
+                <Setter Property="SelectionMode" Value="Single"/>
+                <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+                <Setter Property="HorizontalGridLinesBrush" Value="#D0D8D0"/>
+                <Setter Property="Background" Value="White"/>
+                <Setter Property="RowBackground" Value="White"/>
+                <Setter Property="AlternatingRowBackground" Value="#F5F8F5"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="ColumnHeaderHeight" Value="32"/>
+                <Setter Property="RowHeight" Value="30"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="ColumnHeaderStyle" Value="{StaticResource SetGridColHeader}"/>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Title -->
+        <Border Grid.Row="0" Background="{StaticResource SetTitleBg}" Padding="16,10">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="👤  " FontSize="18" Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Staff.RoleLabel, StringFormat='   ·   {0}'}" FontSize="13" Foreground="#CFE0F0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Staff.StatusLabel, StringFormat='   ·   {0}'}" FontSize="13" Foreground="#CFE0F0" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Profile -->
+        <Border Grid.Row="1" Background="White" BorderBrush="#D0D8D0" BorderThickness="0,0,0,1" Padding="16,8">
+            <WrapPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="Mobile" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding Staff.Mobile}" Style="{StaticResource ProfValue}"/></StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="Store" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding Staff.StoreName}" Style="{StaticResource ProfValue}"/></StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="Joined" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding JoiningDisplay}" Style="{StaticResource ProfValue}"/></StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="Pay" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding PayDisplay}" Style="{StaticResource ProfValue}"/></StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="Shift" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding ShiftDisplay}" Style="{StaticResource ProfValue}"/></StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="Overtime" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding OvertimeDisplay}" Style="{StaticResource ProfValue}"/></StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="Incentive" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding IncentiveDisplay}" Style="{StaticResource ProfValue}"/></StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="Email" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding Staff.Email}" Style="{StaticResource ProfValue}"/></StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="Bank" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding Staff.BankName}" Style="{StaticResource ProfValue}"/></StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="A/c" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding Staff.BankAccount}" Style="{StaticResource ProfValue}"/></StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="UPI" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding Staff.UpiVpa}" Style="{StaticResource ProfValue}"/></StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="Address" Style="{StaticResource ProfLabel}"/><TextBlock Text="{Binding Staff.Address}" Style="{StaticResource ProfValue}"/></StackPanel>
+            </WrapPanel>
+        </Border>
+
+        <!-- Money tiles: earned today comes from attendance (monthly pay is converted to a per-day figure) -->
+        <Grid Grid.Row="2" Margin="16,12,6,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource TileBorder}">
+                <StackPanel>
+                    <TextBlock Text="{Binding MonthLabel, StringFormat='Earned so far ({0})'}" Style="{StaticResource TileCaption}"/>
+                    <TextBlock Text="{Binding EarnedToDate, StringFormat='₹{0:N2}'}" Style="{StaticResource TileValue}" Foreground="#1E8E4E"/>
+                    <TextBlock Style="{StaticResource TileHint}"
+                               Text="{Binding Preview.DaysLabel, FallbackValue='Present days × rate up to today'}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource TileBorder}">
+                <StackPanel>
+                    <TextBlock Text="Credit owed by staff" Style="{StaticResource TileCaption}"/>
+                    <TextBlock Text="{Binding CreditOwed, StringFormat='₹{0:N2}'}" Style="{StaticResource TileValue}" Foreground="#C62828"/>
+                    <TextBlock Text="Open advances, recovered from salary" Style="{StaticResource TileHint}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource TileBorder}">
+                <StackPanel>
+                    <TextBlock Text="Net payable today" Style="{StaticResource TileCaption}"/>
+                    <TextBlock Text="{Binding NetToday, StringFormat='₹{0:N2}'}" Style="{StaticResource TileValue}"/>
+                    <TextBlock Text="Earned minus credit recovered" Style="{StaticResource TileHint}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="3" Style="{StaticResource TileBorder}">
+                <StackPanel>
+                    <TextBlock Text="Unpaid salary bills" Style="{StaticResource TileCaption}"/>
+                    <TextBlock Text="{Binding UnpaidSalary, StringFormat='₹{0:N2}'}" Style="{StaticResource TileValue}"/>
+                    <TextBlock Text="Generated, not yet paid" Style="{StaticResource TileHint}"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="4" Style="{StaticResource TileBorder}">
+                <StackPanel>
+                    <TextBlock Text="Total paid so far" Style="{StaticResource TileCaption}"/>
+                    <TextBlock Text="{Binding TotalPaid, StringFormat='₹{0:N2}'}" Style="{StaticResource TileValue}"/>
+                    <TextBlock Text="All salary payments" Style="{StaticResource TileHint}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Tracks -->
+        <TabControl Grid.Row="3" Margin="16,6,16,8" FontSize="13">
+            <TabItem Header="Attendance (this month)">
+                <DataGrid ItemsSource="{Binding Attendance}" Style="{StaticResource TrackGrid}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Date" Width="130" Binding="{Binding DateLabel}"/>
+                        <DataGridTextColumn Header="Status" Width="120" Binding="{Binding StatusLabel}"/>
+                        <DataGridTextColumn Header="Check-in" Width="110" Binding="{Binding CheckInLabel}"/>
+                        <DataGridTextColumn Header="Check-out" Width="110" Binding="{Binding CheckOutLabel}"/>
+                        <DataGridTextColumn Header="Worked" Width="110" Binding="{Binding WorkedLabel}"/>
+                        <DataGridTextColumn Header="Notes" Width="*" Binding="{Binding Notes}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="Salaries">
+                <DataGrid ItemsSource="{Binding Salaries}" Style="{StaticResource TrackGrid}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Period" Width="170" Binding="{Binding PeriodLabel}"/>
+                        <DataGridTextColumn Header="Basic" Width="90" Binding="{Binding Basic, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="OT" Width="80" Binding="{Binding Overtime, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Incentive" Width="90" Binding="{Binding Incentive, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Deductions" Width="100" Binding="{Binding TotalDeductions, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Net" Width="100" Binding="{Binding NetPayable, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Paid" Width="100" Binding="{Binding AmountPaid, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Due" Width="100" Binding="{Binding AmountDue, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Status" Width="*" Binding="{Binding StatusLabel}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="Advances / Credit">
+                <DataGrid ItemsSource="{Binding Advances}" Style="{StaticResource TrackGrid}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Issued" Width="120" Binding="{Binding IssueDateLabel}"/>
+                        <DataGridTextColumn Header="Amount" Width="110" Binding="{Binding Amount, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Returned" Width="110" Binding="{Binding AmountReturned, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Pending" Width="110" Binding="{Binding AmountPending, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Status" Width="110" Binding="{Binding StatusLabel}"/>
+                        <DataGridTextColumn Header="Reason" Width="*" Binding="{Binding Reason}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="Settlements">
+                <DataGrid ItemsSource="{Binding Settlements}" Style="{StaticResource TrackGrid}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="No" Width="110" Binding="{Binding SettlementNo}"/>
+                        <DataGridTextColumn Header="Date" Width="110" Binding="{Binding DateDisplay}"/>
+                        <DataGridTextColumn Header="Direction" Width="150" Binding="{Binding DirectionLabel}"/>
+                        <DataGridTextColumn Header="Type" Width="130" Binding="{Binding TypeLabel}"/>
+                        <DataGridTextColumn Header="Amount" Width="100" Binding="{Binding Amount, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Detail" Width="*" Binding="{Binding Detail}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="Incentives">
+                <DataGrid ItemsSource="{Binding Incentives}" Style="{StaticResource TrackGrid}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Month" Width="110" Binding="{Binding Month}"/>
+                        <DataGridTextColumn Header="Target" Width="110" Binding="{Binding Target, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Achieved" Width="110" Binding="{Binding Achievement, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Incentive" Width="110" Binding="{Binding ComputedAmount, StringFormat=N2}"/>
+                        <DataGridTextColumn Header="Status" Width="110" Binding="{Binding StatusLabel}"/>
+                        <DataGridTextColumn Header="Notes" Width="*" Binding="{Binding Notes}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+        </TabControl>
+
+        <!-- Footer -->
+        <Border Grid.Row="4" Background="{StaticResource SetFooterBg}" Padding="16,8">
+            <Grid>
+                <TextBlock Text="{Binding PreviewError}" Foreground="#C62828" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                <Button Content="Close (Esc)" Style="{StaticResource SetClearBtn}" HorizontalAlignment="Right"
+                        IsCancel="True" Width="110"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using POS.Client.ViewModels.Reports;
 
@@ -12,6 +13,16 @@ public partial class PartyStatementView : UserControl
         InitializeComponent();
         _vm = vm;
         DataContext = vm;
+
+        _vm.SettleRequested += settlement =>
+        {
+            var settled = false;
+            settlement.Settled += () => settled = true;
+            var title = _vm.Statement.Party.Type == Constants.PartyStatementConstants.KindSupplier
+                ? "Pay Supplier" : "Receive Payment";
+            new Common.SettlementWindow(settlement, title) { Owner = Window.GetWindow(this) }.ShowDialog();
+            if (settled) _ = _vm.RefreshAfterSettlementAsync();
+        };
 
         Loaded += async (_, _) =>
         {

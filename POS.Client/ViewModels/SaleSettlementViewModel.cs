@@ -42,6 +42,11 @@ public partial class SaleSettlementViewModel : BaseViewModel
 
     [ObservableProperty] private decimal _amountDue;
 
+    // Panel captions: the defaults describe a bill; a party settlement overrides them.
+    public string OutstandingCaption { get; init; } = "Outstanding on this bill";
+    public string TotalCaption { get; init; } = "Bill Total: Rs. ";
+    public string PaidCaption { get; init; } = "Already Paid: Rs. ";
+
     /// <summary>Host opts in to the F3 "Save &amp; Print" action (it prints the bill after the receipt).</summary>
     [ObservableProperty] private bool _printEnabled;
 

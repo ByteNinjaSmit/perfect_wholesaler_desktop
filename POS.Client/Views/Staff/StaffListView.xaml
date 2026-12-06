@@ -337,12 +337,17 @@
                     <DataGridTextColumn Header="Credit (₹)" Width="95" Binding="{Binding CreditBalance, StringFormat=N2}"/>
                     <DataGridTextColumn Header="Payable (₹)" Width="100" Binding="{Binding PayableToDate, StringFormat=N2}"/>
                     <DataGridTextColumn Header="Status" Width="90" Binding="{Binding StatusLabel}"/>
-                    <DataGridTemplateColumn Header="Actions" Width="80">
+                    <DataGridTemplateColumn Header="Actions" Width="160">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <Button Content="✏ Edit" Style="{StaticResource SetEditBtn}" HorizontalAlignment="Center"
-                                        Command="{Binding DataContext.EditStaffCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <Button Content="👁 View" Style="{StaticResource SetActionBtn}" Margin="0,0,6,0"
+                                            Command="{Binding DataContext.ViewStaffCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <Button Content="✏ Edit" Style="{StaticResource SetEditBtn}"
+                                            Command="{Binding DataContext.EditStaffCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>

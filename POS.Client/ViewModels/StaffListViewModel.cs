@@ -230,6 +230,15 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
         finally { SetBusy(false, StatusMessage); }
     }
 
+    /// <summary>Raised when the operator asks to see one staff member's full details.</summary>
+    public event Action<Staff>? ViewRequested;
+
+    [RelayCommand]
+    public void ViewStaff(Staff? staff)
+    {
+        if (staff != null) ViewRequested?.Invoke(staff);
+    }
+
     [RelayCommand]
     public void EditStaff(Staff? staff)
     {

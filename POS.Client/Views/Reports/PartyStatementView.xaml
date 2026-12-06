@@ -85,11 +85,21 @@
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding SavePdfCommand}"
                             IsEnabled="{Binding HasStatement}"/>
-                    <Button Content="💬  Send WhatsApp" Width="130" Height="28"
+                    <Button Content="💬  Send WhatsApp" Width="130" Height="28" Margin="0,0,8,0"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding SendWhatsAppCommand}"
                             IsEnabled="{Binding HasStatement}"
                             Visibility="{Binding CanSendWhatsApp, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Button Content="{Binding SettleButtonText}" Width="150" Height="28" Margin="0,0,8,0"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            ToolTip="Settle the outstanding through Cash &amp; Bank accounts"
+                            Command="{Binding SettleCommand}"
+                            Visibility="{Binding CanSettle, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Button Content="{Binding ExchangeButtonText}" Height="28" Padding="10,0"
+                            Style="{StaticResource ActionButtonStyle}"
+                            ToolTip="Settle with goods instead of money"
+                            Command="{Binding ExchangeGoodsCommand}"
+                            Visibility="{Binding CanExchange, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 </StackPanel>
             </WrapPanel>
         </Border>
@@ -99,6 +109,10 @@
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,8"
                 Visibility="{Binding HasStatement, Converter={StaticResource BoolToVisibilityConverter}}">
             <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -123,6 +137,33 @@
                         <Run Text="Opening Balance: ₹ "/><Run Text="{Binding Statement.OpeningBalance, StringFormat=N2, Mode=OneWay}"/>
                     </TextBlock>
                 </StackPanel>
+                <!-- Outstanding / paid summary -->
+                <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0">
+                    <Border Background="#F2F6FB" BorderBrush="#C9D6E6" BorderThickness="1" CornerRadius="4" Padding="12,6" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding BilledCaption}" FontSize="11" Foreground="#5A6577"/>
+                            <TextBlock FontSize="16" FontWeight="Bold" Foreground="#1A2330">
+                                <Run Text="₹ "/><Run Text="{Binding Statement.Totals.Debit, StringFormat=N2, Mode=OneWay}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#EEF8F1" BorderBrush="#BFDCC8" BorderThickness="1" CornerRadius="4" Padding="12,6" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding PaidCaption}" FontSize="11" Foreground="#5A6577"/>
+                            <TextBlock FontSize="16" FontWeight="Bold" Foreground="#1E8E4E">
+                                <Run Text="₹ "/><Run Text="{Binding Statement.Totals.Credit, StringFormat=N2, Mode=OneWay}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#FFF4E5" BorderBrush="#EBC98E" BorderThickness="1" CornerRadius="4" Padding="12,6">
+                        <StackPanel>
+                            <TextBlock Text="{Binding OutstandingCaption}" FontSize="11" Foreground="#5A6577"/>
+                            <TextBlock FontSize="16" FontWeight="Bold" Foreground="#B26A00">
+                                <Run Text="₹ "/><Run Text="{Binding Outstanding, StringFormat=N2, Mode=OneWay}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </WrapPanel>
             </Grid>
         </Border>
 

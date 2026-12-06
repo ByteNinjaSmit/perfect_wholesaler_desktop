@@ -15,6 +15,7 @@ public class PartyStatementService : IPartyStatementService
     private const string StatementSegment = "statement";
     private const string PdfSegment = "pdf";
     private const string WhatsAppSegment = "whatsapp";
+    private const string SettleSegment = "settle";
 
     private readonly HttpClient _http;
 
@@ -46,6 +47,15 @@ public class PartyStatementService : IPartyStatementService
         await CashBankService.EnsureSuccessAsync(resp);
         var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<PartyStatement>>();
         return parsed?.Data ?? new PartyStatement();
+    }
+
+    public async Task<(bool Success, string Message)> SettleAsync(string partyId, SettleSaleRequest request)
+    {
+        var resp = await _http.PostAsJsonAsync(
+            $"{PartyStatementConstants.BasePath}/{Uri.EscapeDataString(partyId)}/{SettleSegment}", request, WriteOpts);
+        await CashBankService.EnsureSuccessAsync(resp);
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<JsonElement>>();
+        return (parsed?.Success ?? true, parsed?.Message ?? string.Empty);
     }
 
     public async Task<byte[]> DownloadPdfAsync(string partyId, DateTime from, DateTime to)

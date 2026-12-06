@@ -21,17 +21,17 @@
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="Outstanding on this bill" Style="{StaticResource Lbl}"/>
+                            <TextBlock Text="{Binding OutstandingCaption, Mode=OneWay}" Style="{StaticResource Lbl}"/>
                             <TextBlock FontFamily="Segoe UI" FontSize="24" FontWeight="Bold" Foreground="#B26A00">
                                 <Run Text="Rs. "/><Run Text="{Binding AmountDue, StringFormat=N2, Mode=OneWay}"/>
                             </TextBlock>
                         </StackPanel>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
                             <TextBlock Style="{StaticResource TotLbl}">
-                                <Run Text="Bill Total: Rs. "/><Run Text="{Binding BillTotal, StringFormat=N2, Mode=OneWay}"/>
+                                <Run Text="{Binding TotalCaption, Mode=OneWay}"/><Run Text="{Binding BillTotal, StringFormat=N2, Mode=OneWay}"/>
                             </TextBlock>
                             <TextBlock Style="{StaticResource TotLbl}">
-                                <Run Text="Already Paid: Rs. "/><Run Text="{Binding PaidAmount, StringFormat=N2, Mode=OneWay}"/>
+                                <Run Text="{Binding PaidCaption, Mode=OneWay}"/><Run Text="{Binding PaidAmount, StringFormat=N2, Mode=OneWay}"/>
                             </TextBlock>
                         </StackPanel>
                     </Grid>
