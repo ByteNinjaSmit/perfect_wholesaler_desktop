@@ -31,6 +31,9 @@ public static class IstDateTime
         return utc + IstOffset;
     }
 
+    /// <summary>Today's calendar date in IST (the business day), whatever the PC's own time zone says.</summary>
+    public static DateTime Today => ToIst(DateTime.UtcNow).Date;
+
     /// <summary>Formats in IST with AM/PM in capitals regardless of the PC's culture.</summary>
     public static string Format(DateTime value, string format = DateTime12h) =>
         ToIst(value).ToString(format, CultureInfo.InvariantCulture);

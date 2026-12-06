@@ -68,7 +68,7 @@ public partial class PartyStatementViewModel : BaseViewModel
 
     // ── Date range ─────────────────────────────────────────────
     [ObservableProperty] private DateTime _dateFrom = DefaultFrom();
-    [ObservableProperty] private DateTime _dateTo = DateTime.Today;
+    [ObservableProperty] private DateTime _dateTo = IstDateTime.Today;
 
     // ── Result ─────────────────────────────────────────────────
     public ObservableCollection<PartyStatementRow> Rows { get; } = new();
@@ -147,7 +147,7 @@ public partial class PartyStatementViewModel : BaseViewModel
 
     private static DateTime DefaultFrom()
     {
-        var today = DateTime.Today;
+        var today = IstDateTime.Today;
         var year = today.Month >= FyStartMonth ? today.Year : today.Year - 1;
         return new DateTime(year, FyStartMonth, 1);
     }
@@ -300,7 +300,7 @@ public partial class PartyStatementViewModel : BaseViewModel
         try
         {
             // The server settles against what is owed today, whatever period is on screen.
-            var today = DateTime.Today;
+            var today = IstDateTime.Today;
             var current = await _statements.GetStatementAsync(_loadedPartyId, DefaultFrom(), today);
             SetBusy(false);
             var due = current.ClosingBalance;
