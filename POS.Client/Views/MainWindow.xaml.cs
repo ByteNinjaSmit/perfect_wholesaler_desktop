@@ -323,6 +323,7 @@ public partial class MainWindow : Window
                         && MainContent.Content is not PurchaseView
                         && MainContent.Content is not PurchaseReturnView
                         && MainContent.Content is not SaleReturnView
+                        && MainContent.Content is not Views.SaleRefund.SaleRefundView
                         && MainContent.Content is not ProductView
                         && MainContent.Content is not PartyView
                         && MainContent.Content is not TransferStockView

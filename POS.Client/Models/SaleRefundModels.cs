@@ -36,6 +36,8 @@ public class SaleRefundRecord
     [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
 
     [JsonIgnore] public string DateDisplay => IstDateTime.Format(RefundDate);
+    /// <summary>One-line summary for the "Today's Sale Refunds" side panel.</summary>
+    [JsonIgnore] public string DisplayLine => $"#{ReferenceNumber}  ·  {IstDateTime.Format(RefundDate, IstDateTime.Time12h)}  ·  {CustomerDisplay}  ·  ₹{TotalAmount:N2}";
     [JsonIgnore] public string LocationName => Store?.HasValue == true ? Store.Name
         : Warehouse?.HasValue == true ? Warehouse.Name : "—";
     [JsonIgnore] public string CustomerDisplay => string.IsNullOrWhiteSpace(Customer.Name)

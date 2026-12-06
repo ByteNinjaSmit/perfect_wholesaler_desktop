@@ -88,8 +88,9 @@ public class SaleRefundService : ISaleRefundService
     private readonly OpsApiClient _api;
     public SaleRefundService(OpsApiClient api) => _api = api;
 
-    public Task<PagedResponse<SaleRefundRecord>> ListAsync(string? storeId, int page, int limit) =>
-        _api.GetPagedAsync<SaleRefundRecord>(Path, new Dictionary<string, object?> { ["storeId"] = storeId }, page, limit);
+    public Task<PagedResponse<SaleRefundRecord>> ListAsync(string? storeId, string? startDate, string? endDate, int page, int limit) =>
+        _api.GetPagedAsync<SaleRefundRecord>(Path,
+            new Dictionary<string, object?> { ["storeId"] = storeId, ["startDate"] = startDate, ["endDate"] = endDate }, page, limit);
 
     public Task<SaleRefundRecord?> CreateAsync(CreateSaleRefundRequest request) =>
         _api.PostAsync<SaleRefundRecord>(Path, request);
