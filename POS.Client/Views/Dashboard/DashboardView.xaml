@@ -603,6 +603,9 @@
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Sale Return"
                             Command="{Binding OpenSaleReturnCommand}"
                             Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Button Style="{StaticResource GreenBorderBtn}" Content="Sale Refund"
+                            Command="{Binding OpenSaleRefundCommand}"
+                            Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Purchase Return"
                             Command="{Binding OpenPurchaseReturnCommand}"
                             Visibility="{Binding CanPurchaseReturn, Converter={StaticResource BoolToVisibilityConverter}}"/>

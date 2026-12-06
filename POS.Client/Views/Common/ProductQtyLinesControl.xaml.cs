@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using POS.Client.Constants;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -18,7 +19,23 @@ public partial class ProductLine : ObservableObject
     public string Barcode { get; init; } = string.Empty;
     public string Unit { get; init; } = string.Empty;
 
-    [ObservableProperty] private decimal _qty = 1;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Amount))]
+    private decimal _qty = 1;
+
+    // ── Refund mode only (ShowRefundColumns): price per unit, reason code and what happens to the goods ──
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Amount))]
+    private decimal _rate;
+
+    [ObservableProperty] private string _reasonCode = SaleRefundEnums.ReasonOther;
+    [ObservableProperty] private string _disposition = SaleRefundEnums.DispositionRestock;
+
+    /// <summary>Qty × price (the money refunded for this line).</summary>
+    public decimal Amount => decimal.Round(Qty * Rate, 2);
+
+    // The reason decides the default fate of the goods; the operator can still change it.
+    partial void OnReasonCodeChanged(string value) => Disposition = SaleRefundEnums.DefaultDisposition(value);
 }
 
 /// <summary>Search-result row shown in the picker list.</summary>
@@ -40,6 +57,23 @@ public partial class ProductQtyLinesControl : UserControl
         set => SetValue(LinesProperty, value);
     }
 
+    /// <summary>Shows price / amount / reason / disposition columns (sale refund without a bill).</summary>
+    public bool ShowRefundColumns
+    {
+        get => PriceColumn.Visibility == Visibility.Visible;
+        set => ApplyRefundColumns(value);
+    }
+
+    private void ApplyRefundColumns(bool show)
+    {
+        var v = show ? Visibility.Visible : Visibility.Collapsed;
+        PriceColumn.Visibility = v;
+        AmountColumn.Visibility = v;
+        ReasonColumn.Visibility = v;
+        DispositionColumn.Visibility = v;
+        BarcodeColumn.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     /// <summary>Set by the hosting window before the control is used.</summary>
     public IProductService? ProductService { get; set; }
 
@@ -47,6 +81,7 @@ public partial class ProductQtyLinesControl : UserControl
     {
         Lines = new ObservableCollection<ProductLine>();
         InitializeComponent();
+        ApplyRefundColumns(false);
         // USB reader chars always land in the scan / search box (Branch Request, Inventory Loss).
         POS.Client.Helpers.BarcodeScanCapture.Attach(this, SearchBox);
         Loaded += (_, _) => SearchBox.Focus();
@@ -113,7 +148,7 @@ public partial class ProductQtyLinesControl : UserControl
     {
         var existing = Lines.FirstOrDefault(l => l.ProductId == p.Id);
         if (existing != null) existing.Qty += 1;
-        else Lines.Add(new ProductLine { ProductId = p.Id, Name = p.Name, Barcode = p.Barcode, Unit = p.Unit });
+        else Lines.Add(new ProductLine { ProductId = p.Id, Name = p.Name, Barcode = p.Barcode, Unit = p.Unit, Rate = p.RetailRate });
 
         ResultsPanel.Visibility = Visibility.Collapsed;
         SearchBox.Clear();

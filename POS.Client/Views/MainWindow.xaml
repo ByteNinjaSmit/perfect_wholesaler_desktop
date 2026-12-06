@@ -242,6 +242,9 @@
                         <MenuItem Header="↩  Sale Return" FontWeight="Bold"
                                   Command="{Binding NavigateToSaleReturnCommand}"
                                   Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="💸  Sale Refund (No Bill)" FontWeight="Bold"
+                                  Command="{Binding NavigateToSaleRefundCommand}"
+                                  Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <MenuItem Header="↪  Purchase Return" FontWeight="Bold"
                                   Command="{Binding NavigateToPurchaseReturnCommand}"
                                   Visibility="{Binding CanPurchaseReturn, Converter={StaticResource BoolToVisibilityConverter}}"/>

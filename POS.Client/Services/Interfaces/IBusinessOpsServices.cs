@@ -39,3 +39,10 @@ public interface IBranchRequestService
     Task<BranchRequest?> FulfilAsync(string id, FulfilBranchRequestRequest request);
     Task<BranchRequest?> CancelAsync(string id);
 }
+
+/// <summary>Sale refund without a bill: item + qty + price, paid out of Cash &amp; Bank (/returns/refunds).</summary>
+public interface ISaleRefundService
+{
+    Task<PagedResponse<SaleRefundRecord>> ListAsync(string? storeId, int page, int limit);
+    Task<SaleRefundRecord?> CreateAsync(CreateSaleRefundRequest request);
+}

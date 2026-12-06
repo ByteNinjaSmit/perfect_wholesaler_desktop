@@ -190,6 +190,7 @@ public partial class App : Application
         services.AddTransient<ICashExchangeService, CashExchangeService>();
         services.AddTransient<OpsApiClient>();
         services.AddTransient<IOtherIncomeService, OtherIncomeService>();
+        services.AddTransient<ISaleRefundService, SaleRefundService>();
         services.AddTransient<IInventoryLossService, InventoryLossService>();
         services.AddTransient<IStockAuditService, StockAuditService>();
         services.AddTransient<IBranchRequestService, BranchRequestService>();
@@ -276,6 +277,7 @@ public partial class App : Application
         services.AddTransient<CashSessionViewModel>();
         services.AddTransient<CashExchangeViewModel>();
         services.AddTransient<OtherIncomeViewModel>();
+        services.AddTransient<SaleRefundViewModel>();
         services.AddTransient<InventoryLossViewModel>();
         services.AddTransient<StockAuditViewModel>();
         services.AddTransient<BranchRequestViewModel>();
@@ -335,6 +337,7 @@ public partial class App : Application
         services.AddTransient<CashSessionView>();
         services.AddTransient<CashExchangeView>();
         services.AddTransient<OtherIncomeView>();
+        services.AddTransient<POS.Client.Views.SaleRefund.SaleRefundView>();
         services.AddTransient<InventoryLossView>();
         services.AddTransient<StockAuditView>();
         services.AddTransient<BranchRequestView>();

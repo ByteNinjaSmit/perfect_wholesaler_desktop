@@ -81,3 +81,16 @@ public class BranchRequestService : IBranchRequestService
     public Task<BranchRequest?> FulfilAsync(string id, FulfilBranchRequestRequest request) => _api.PatchAsync<BranchRequest>(Item(id, "fulfil"), request);
     public Task<BranchRequest?> CancelAsync(string id) => _api.PatchAsync<BranchRequest>(Item(id, "cancel"));
 }
+
+public class SaleRefundService : ISaleRefundService
+{
+    private const string Path = "returns/refunds";
+    private readonly OpsApiClient _api;
+    public SaleRefundService(OpsApiClient api) => _api = api;
+
+    public Task<PagedResponse<SaleRefundRecord>> ListAsync(string? storeId, int page, int limit) =>
+        _api.GetPagedAsync<SaleRefundRecord>(Path, new Dictionary<string, object?> { ["storeId"] = storeId }, page, limit);
+
+    public Task<SaleRefundRecord?> CreateAsync(CreateSaleRefundRequest request) =>
+        _api.PostAsync<SaleRefundRecord>(Path, request);
+}

@@ -1,6 +1,7 @@
 <UserControl x:Class="POS.Client.Views.Common.ProductQtyLinesControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:const="clr-namespace:POS.Client.Constants"
              x:Name="Root">
     <!-- Reusable "scan or search a product, set a quantity" grid. Used by Inventory Loss and
          Branch Request dialogs. Host sets ProductService and reads Lines. -->
@@ -34,13 +35,43 @@
                   CanUserDeleteRows="False" SelectionUnit="FullRow">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Product" Binding="{Binding Name}" IsReadOnly="True" Width="*" ElementStyle="{StaticResource OpsCell}"/>
-                <DataGridTextColumn Header="Barcode" Binding="{Binding Barcode}" IsReadOnly="True" Width="120" ElementStyle="{StaticResource OpsCell}"/>
+                <DataGridTextColumn x:Name="BarcodeColumn" Header="Barcode" Binding="{Binding Barcode}" IsReadOnly="True" Width="120" ElementStyle="{StaticResource OpsCell}"/>
                 <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" IsReadOnly="True" Width="60" ElementStyle="{StaticResource OpsCell}"/>
                 <DataGridTextColumn Header="Qty" Binding="{Binding Qty, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="90">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource OpsRightCell}"/>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
+                <DataGridTextColumn x:Name="PriceColumn" Header="Price (₹)" Width="95"
+                                    Binding="{Binding Rate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource OpsRightCell}"/>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn x:Name="AmountColumn" Header="Amount (₹)" Width="100" IsReadOnly="True"
+                                    Binding="{Binding Amount, Mode=OneWay, StringFormat={}{0:N2}}">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource OpsRightCell}"/>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTemplateColumn x:Name="ReasonColumn" Header="Reason" Width="170">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ComboBox ItemsSource="{x:Static const:SaleRefundEnums.ReasonOptions}"
+                                      DisplayMemberPath="Label" SelectedValuePath="Value" BorderThickness="0"
+                                      SelectedValue="{Binding ReasonCode, UpdateSourceTrigger=PropertyChanged}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn x:Name="DispositionColumn" Header="Goods go to" Width="200">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ComboBox ItemsSource="{x:Static const:SaleRefundEnums.DispositionOptions}"
+                                      DisplayMemberPath="Label" SelectedValuePath="Value" BorderThickness="0"
+                                      SelectedValue="{Binding Disposition, UpdateSourceTrigger=PropertyChanged}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTemplateColumn Width="40">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>

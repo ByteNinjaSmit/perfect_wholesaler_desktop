@@ -338,6 +338,9 @@ public partial class DashboardViewModel : BaseViewModel
     [RelayCommand]
     public void OpenSaleReturn() => _navigationService.NavigateTo("SaleReturn");
 
+    [RelayCommand]
+    public void OpenSaleRefund() => _navigationService.NavigateTo("SaleRefund");
+
     // WhatsApp Messages — read-only: template catalogue, purpose/usage/scope, and
     // the derived spend on outbound sale receipts.
     [RelayCommand]

@@ -1,0 +1,67 @@
+<UserControl x:Class="POS.Client.Views.SaleRefund.SaleRefundView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
+             Background="#F5F6F8">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <common:OpsTitleBar Grid.Row="0" Icon="💸" Title="Sale Refund (No Bill)"/>
+
+        <Border Grid.Row="1" Background="White" BorderBrush="#D5D5D5" BorderThickness="1" Padding="12,10">
+            <WrapPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0"
+                            Visibility="{Binding IsSuperAdmin, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="Store:" Style="{StaticResource OpsLbl}"/>
+                    <ComboBox Style="{StaticResource OpsCmb}" Width="200" ItemsSource="{Binding Stores}"
+                              SelectedItem="{Binding SelectedStore}" DisplayMemberPath="Name"/>
+                </StackPanel>
+                <Button Content="↻ Refresh" Style="{StaticResource OpsBtnLight}" Margin="0,0,8,0" Command="{Binding RefreshCommand}"/>
+                <common:ExportMenuButton Margin="0,0,8,0"/>
+                <Button Content="➕ New Refund" Style="{StaticResource OpsBtnGreen}" Command="{Binding NewRefundCommand}"
+                        Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibilityConverter}}"/>
+            </WrapPanel>
+        </Border>
+
+        <Border Grid.Row="2" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0">
+            <Grid>
+                <DataGrid Style="{StaticResource OpsGrid}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Refund No" Binding="{Binding ReferenceNumber, Mode=OneWay}" Width="90" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Date &amp; Time (IST)" Binding="{Binding DateDisplay, Mode=OneWay}" Width="150" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Location" Binding="{Binding LocationName, Mode=OneWay}" Width="130" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Customer" Binding="{Binding CustomerDisplay, Mode=OneWay}" Width="150" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Items" Binding="{Binding ItemsSummary, Mode=OneWay}" Width="*" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Reason → Goods" Binding="{Binding ReasonSummary, Mode=OneWay}" Width="230" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Amount" Binding="{Binding TotalAmount, Mode=OneWay, StringFormat='₹ {0:N2}'}" Width="110" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTextColumn Header="Paid Via" Binding="{Binding PaidVia, Mode=OneWay}" Width="190" ElementStyle="{StaticResource OpsCell}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="💸" FontSize="40" HorizontalAlignment="Center" Opacity="0.4"/>
+                    <TextBlock Text="No refunds without a bill yet" FontSize="14" Foreground="#888888" Margin="0,8,0,0" HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <Border Background="#88FFFFFF" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="14" FontWeight="SemiBold" Foreground="#1C3A5C"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+            </Grid>
+        </Border>
+
+        <common:OpsPagerBar Grid.Row="3" Noun="refunds">
+            <common:OpsPagerBar.Summary>
+                <TextBlock FontSize="12" Foreground="#B26A00" FontWeight="SemiBold" VerticalAlignment="Center">
+                    <Run Text="Refunded on this page: ₹ "/><Run Text="{Binding PageTotal, Mode=OneWay, StringFormat={}{0:N2}}"/>
+                </TextBlock>
+            </common:OpsPagerBar.Summary>
+        </common:OpsPagerBar>
+    </Grid>
+</UserControl>
