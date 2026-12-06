@@ -170,7 +170,7 @@ public class Staff
     [JsonIgnore] public string StatusLabel => StaffEnums.StatusLabel(Status);
     [JsonIgnore] public bool IsActive => Status == "active";
     [JsonIgnore]
-    public string PayLabel => SalaryFrequency == "daily"
+    public string PayLabel => SalaryFrequency == "daily" || (SalaryAmount <= 0 && DailyRate > 0)
         ? $"₹{DailyRate:N0}/day"
         : $"₹{SalaryAmount:N0}/{(SalaryFrequency == "weekly" ? "wk" : "mo")}";
     /// <summary>Staff picker text on the salary screen.</summary>
