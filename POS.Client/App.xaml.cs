@@ -210,6 +210,7 @@ public partial class App : Application
         services.AddTransient<ICustomerContactsReportService, CustomerContactsReportService>();
         services.AddSingleton<IClipboardService, ClipboardService>();
         services.AddTransient<ISaleReturnReportService, SaleReturnReportService>();
+        services.AddTransient<ICreditSaleReportService, CreditSaleReportService>();
         services.AddTransient<IReorderAlertService, ReorderAlertService>();
         services.AddTransient<IPartyStatementService, PartyStatementService>();
         services.AddTransient<IReportAnalyticsService, ReportAnalyticsService>();
@@ -282,6 +283,7 @@ public partial class App : Application
         services.AddTransient<SalespersonReportViewModel>();
         services.AddTransient<CustomerContactsReportViewModel>();
         services.AddTransient<SaleReturnReportViewModel>();
+        services.AddTransient<CreditReportViewModel>();
         services.AddTransient<ReorderAlertViewModel>();
         services.AddTransient<PartyStatementViewModel>();
         services.AddTransient<ProductSalesReportViewModel>();
@@ -339,6 +341,7 @@ public partial class App : Application
         services.AddTransient<SalespersonReportView>();
         services.AddTransient<CustomerContactsReportView>();
         services.AddTransient<SaleReturnReportView>();
+        services.AddTransient<CreditReportView>();
         services.AddTransient<ReorderAlertView>();
         services.AddTransient<PartyStatementView>();
         services.AddTransient<ProductSalesReportView>();
