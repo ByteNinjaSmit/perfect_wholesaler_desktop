@@ -28,7 +28,27 @@ public static class ExpenseEnums
     /// <summary>Vendor paid back part of its credit (money IN). Not offered in the Settle dialog.</summary>
     public const string SettlementRefund = "refund";
 
+    /// <summary>
+    /// UI-only choice: money through a Cash &amp; Bank account (the account decides whether it is saved
+    /// as "cash" or "bank"). Never sent to the server.
+    /// </summary>
+    public const string SettlementCashBank = "cash_bank";
+
+    /// <summary>The two ways to settle in the Settle dialog.</summary>
     public static readonly IReadOnlyList<Option> SettlementTypeOptions = new[]
+    {
+        Opt(SettlementCashBank, "Cash & Bank"),
+        Opt("exchange", "Exchange (Goods)"),
+    };
+
+    /// <summary>A vendor refund is always money in to a Cash &amp; Bank account.</summary>
+    public static readonly IReadOnlyList<Option> RefundMethodOptions = new[]
+    {
+        Opt(SettlementCashBank, "Cash & Bank"),
+    };
+
+    /// <summary>Every type that can appear on a record (older settlements also used UPI / cheque).</summary>
+    private static readonly IReadOnlyList<Option> AllSettlementTypes = new[]
     {
         Opt("cash", "Cash"),
         Opt("bank", "Bank"),
@@ -37,16 +57,8 @@ public static class ExpenseEnums
         Opt("exchange", "Exchange (Goods)"),
     };
 
-    /// <summary>How a vendor refund can be received (maps to a Cash &amp; Bank account type).</summary>
-    public static readonly IReadOnlyList<Option> RefundMethodOptions = new[]
-    {
-        Opt("cash", "Cash"),
-        Opt("bank", "Bank"),
-        Opt("upi", "UPI"),
-    };
-
     public static readonly IReadOnlyList<Option> SettlementTypeFilterOptions =
-        new[] { Opt(null, "All Types") }.Concat(SettlementTypeOptions)
+        new[] { Opt(null, "All Types") }.Concat(AllSettlementTypes)
             .Append(Opt(SettlementRefund, "Refund Received")).ToList();
 
     // ── Common expense categories (editable suggestions for the account form) ──
@@ -80,7 +92,7 @@ public static class ExpenseEnums
     // ── Label / colour resolvers ────────────────────────────────────
     public static string SettlementTypeLabel(string value) =>
         value == SettlementRefund ? "Refund Received"
-        : SettlementTypeOptions.FirstOrDefault(o => o.Value == value)?.Label ?? value;
+        : AllSettlementTypes.FirstOrDefault(o => o.Value == value)?.Label ?? value;
 
     public static string SettlementTypeColor(string value) => value switch
     {

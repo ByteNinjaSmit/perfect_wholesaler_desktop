@@ -189,6 +189,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Account (Cash &amp; Bank)" Binding="{Binding AccountDisplay}" Width="240"/>
                         <DataGridTextColumn Header="Reference" Binding="{Binding ReferenceDisplay}" Width="*"/>
                         <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat='₹ {0:N2}'}" Width="120"/>
                     </DataGrid.Columns>

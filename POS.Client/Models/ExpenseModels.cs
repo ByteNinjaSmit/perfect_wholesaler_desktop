@@ -91,8 +91,11 @@ public class ExpenseSettlement
     [JsonPropertyName("saleInvoiceNo")] public string SaleInvoiceNo { get; set; } = string.Empty;
     [JsonPropertyName("chequeNo")] public string ChequeNo { get; set; } = string.Empty;
     [JsonPropertyName("bankName")] public string BankName { get; set; } = string.Empty;
+    /// <summary>The Cash &amp; Bank account the money left from (or was deposited to for a refund).</summary>
+    [JsonPropertyName("cashBankAccountId")] public SettlementAccountRef? CashBankAccount { get; set; }
 
     public string DateDisplay => Date?.ToLocalTime().ToString("dd-MMM-yyyy") ?? "—";
+    public string AccountDisplay => CashBankAccount?.Display ?? (Type == ExpenseEnums.SettlementExchange ? "Goods (no money)" : "—");
     public string TypeLabel => ExpenseEnums.SettlementTypeLabel(Type);
     public string TypeColor => ExpenseEnums.SettlementTypeColor(Type);
     public string AccountName => Account?.Name ?? "—";
@@ -107,6 +110,29 @@ public class ExpenseSettlement
             if (Type == ExpenseEnums.SettlementCheque && !string.IsNullOrWhiteSpace(ChequeNo))
                 return $"Cheque {ChequeNo}";
             return string.IsNullOrWhiteSpace(Reference) ? "—" : Reference;
+        }
+    }
+}
+
+/// <summary>Cash &amp; Bank account shown on a settlement record (name, type and bank details).</summary>
+[JsonConverter(typeof(POS.Client.Helpers.SettlementAccountRefConverter))]
+public class SettlementAccountRef
+{
+    [JsonPropertyName("_id")] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("type")] public string Type { get; set; } = string.Empty;
+    [JsonPropertyName("bankName")] public string BankName { get; set; } = string.Empty;
+    [JsonPropertyName("accountNumber")] public string AccountNumber { get; set; } = string.Empty;
+
+    /// <summary>"Cash in Hand · Cash" or "Central Bank Account ····L-01 · Bank".</summary>
+    public string Display
+    {
+        get
+        {
+            var label = string.Equals(Type, "cash", StringComparison.OrdinalIgnoreCase) ? "Cash"
+                : string.Equals(Type, "upi", StringComparison.OrdinalIgnoreCase) ? "UPI" : "Bank";
+            var tail = AccountNumber.Length >= 4 ? $" ····{AccountNumber[^4..]}" : string.Empty;
+            return string.IsNullOrWhiteSpace(Name) ? "—" : $"{Name}{tail} · {label}";
         }
     }
 }

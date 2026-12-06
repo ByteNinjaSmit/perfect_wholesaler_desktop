@@ -75,7 +75,9 @@ public partial class SettlementWindow : Window
     {
         try
         {
-            _payAccounts = await _cashBank.GetAccountsAsync(_account.ScopeStoreId);
+            // Only cash drawers and bank accounts can pay / receive an expense settlement.
+            _payAccounts = (await _cashBank.GetAccountsAsync(_account.ScopeStoreId))
+                .Where(a => a.Type == CashEnums.AccountCash || a.Type == CashEnums.AccountBank).ToList();
         }
         catch
         {
@@ -86,7 +88,7 @@ public partial class SettlementWindow : Window
     }
 
     private string CurrentType() =>
-        (TypeCombo.SelectedItem as ExpenseEnums.Option)?.Value ?? ExpenseEnums.SettlementCash;
+        (TypeCombo.SelectedItem as ExpenseEnums.Option)?.Value ?? ExpenseEnums.SettlementCashBank;
 
     private void TypeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyType();
 
@@ -103,14 +105,8 @@ public partial class SettlementWindow : Window
 
         if (isExchange) return;
 
-        // cash → cash drawer; upi → upi; bank/cheque → bank account.
-        var wantType = type switch
-        {
-            ExpenseEnums.SettlementCash => CashEnums.AccountCash,
-            ExpenseEnums.SettlementUpi => CashEnums.AccountUpi,
-            _ => CashEnums.AccountBank,
-        };
-        var match = _payAccounts.FirstOrDefault(a => a.Type == wantType)
+        // Prefer the scope's cash drawer; the user can pick any cash / bank account.
+        var match = _payAccounts.FirstOrDefault(a => a.Type == CashEnums.AccountCash)
                     ?? _payAccounts.FirstOrDefault();
         AccountCombo.SelectedItem = match;
         NoAccountsHint.Visibility = match == null ? Visibility.Visible : Visibility.Collapsed;
@@ -149,14 +145,21 @@ public partial class SettlementWindow : Window
 
         var isMonetary = type != ExpenseEnums.SettlementExchange;
         var payAccount = AccountCombo.SelectedItem as Account;
+        if (isMonetary && payAccount == null)
+        {
+            DialogService.Warning("Choose the Cash & Bank account to use.", "Settlement");
+            return;
+        }
+        // The account decides how the settlement is recorded: cash drawer -> "cash", bank -> "bank".
+        var moneyType = payAccount?.Type == CashEnums.AccountCash ? ExpenseEnums.SettlementCash : ExpenseEnums.SettlementBank;
 
         SaveBtn.IsEnabled = false;
         try
         {
             var req = new CreateSettlementRequest
             {
-                Type = _refundMode ? ExpenseEnums.SettlementRefund : type,
-                RefundMethod = _refundMode ? type : null,
+                Type = _refundMode ? ExpenseEnums.SettlementRefund : (isMonetary ? moneyType : type),
+                RefundMethod = _refundMode ? moneyType : null,
                 Amount = amount,
                 Date = DatePick.SelectedDate.Value.ToString("yyyy-MM-dd"),
                 Reference = Trim(ReferenceBox.Text),
