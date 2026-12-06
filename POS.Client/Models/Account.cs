@@ -49,6 +49,13 @@ public class Account
     [JsonPropertyName("isSystem")]
     public bool IsSystem { get; set; }
 
+    /// <summary>True once the account has any ledger entry (server flag on the list).</summary>
+    [JsonPropertyName("hasTransactions")]
+    public bool HasTransactions { get; set; }
+
+    /// <summary>Delete is offered only for non-system accounts that have no entries.</summary>
+    public bool IsDeletable => !IsSystem && !HasTransactions;
+
     // Combo boxes / UI Automation read this when no DisplayMemberPath is set (B-14).
     public override string ToString() => Name;
 

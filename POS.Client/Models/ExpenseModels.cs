@@ -33,6 +33,12 @@ public class ExpenseAccount
 
     public bool HasCredit => AdvanceBalance > 0.005m;
 
+    /// <summary>True once the account has any expense entry or settlement (server flag on the list).</summary>
+    [JsonPropertyName("hasActivity")] public bool HasActivity { get; set; }
+
+    /// <summary>Delete is offered only for accounts with no entries yet.</summary>
+    public bool IsDeletable => !HasActivity;
+
     // Vendor credit reads as a NEGATIVE balance: they owe us, not the other way round.
     public string BalanceDisplay => HasCredit ? $"- ₹ {AdvanceBalance:N2} Cr" : $"₹ {CurrentOutstanding:N2}";
     public string BalanceColor => HasCredit ? "#1565C0" : (CurrentOutstanding > 0.005m ? "#C62828" : "#1B7A33");
