@@ -70,7 +70,7 @@ public partial class SalesReportViewModel : ReportListViewModel
         .Text("Customer", r => r.CustomerEnglishName)
         .Text("Store", r => r.StoreDisplayName)
         .Text("Type", r => r.BillType)
-        .Text("Payment", r => r.PaymentMethod)
+        .Text("Payment", r => r.PaymentDisplay)
         .Text("Status", r => r.Status)
         .Currency("Taxable", r => SaleInvoice.CountedAmount(r, r.TaxableAmount), ExportTotal.Sum)
         .Currency("GST", r => SaleInvoice.CountedAmount(r, r.GstAmount), ExportTotal.Sum)

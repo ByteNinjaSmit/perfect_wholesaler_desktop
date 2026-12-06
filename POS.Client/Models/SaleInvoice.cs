@@ -96,6 +96,45 @@ public class SaleInvoice
     public decimal ReceivedAmount { get; set; }
     public decimal ReturnAmount { get; set; }
 
+    /// <summary>Tender legs the bill was settled with (cash / upi / credit). Empty on legacy single-tender bills.</summary>
+    [JsonPropertyName("paymentSplits")]
+    public List<SalePaymentSplit> PaymentSplits { get; set; } = new();
+
+    /// <summary>
+    /// Sales-list "Payment" text. A single-tender, fully paid bill reads "cash"; a hybrid bill shows how
+    /// the money came in — "Cash 200.00 · UPI 150.00 · Credit 100.00".
+    /// </summary>
+    [JsonIgnore]
+    public string PaymentDisplay
+    {
+        get
+        {
+            var legs = PaymentSplits
+                .Where(p => p.Amount > 0.004m && !string.Equals(p.Status, "failed", StringComparison.OrdinalIgnoreCase))
+                .GroupBy(p => (p.Method ?? string.Empty).Trim().ToLowerInvariant())
+                .Select(g => (Method: g.Key, Amount: g.Sum(p => p.Amount)))
+                .ToList();
+
+            // Credit still owed with no explicit credit leg (older hybrid bills) is shown as the Credit part.
+            var creditShown = legs.Where(l => l.Method == "credit").Sum(l => l.Amount);
+            var uncovered = IsPaymentPending ? AmountDue - creditShown : 0m;
+            if (uncovered > 0.01m && legs.Count > 0)
+                legs.Add(("credit", uncovered));
+
+            if (legs.Count <= 1) return PaymentMethod;
+            return string.Join(" · ", legs.Select(l => $"{TenderName(l.Method)} {l.Amount:N2}"));
+        }
+    }
+
+    private static string TenderName(string method) => method switch
+    {
+        "cash" => "Cash",
+        "upi" => "UPI",
+        "credit" => "Credit",
+        "" => "Other",
+        _ => char.ToUpperInvariant(method[0]) + method[1..],
+    };
+
     [JsonPropertyName("paymentStatus")]
     public string PaymentStatus { get; set; } = "unpaid";   // unpaid | partial | paid
 

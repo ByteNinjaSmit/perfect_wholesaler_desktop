@@ -163,7 +163,7 @@
                 <DataGridTextColumn Header="Date &amp; Time" Binding="{Binding BillDate, StringFormat='dd/MM/yyyy hh:mm tt'}" Width="200"/>
                 <DataGridTextColumn x:Name="StoreColumn" Header="Store" Binding="{Binding StoreDisplayName}" Width="2*" MinWidth="160"/>
                 <DataGridTextColumn Header="Type" Binding="{Binding BillType}" Width="130"/>
-                <DataGridTextColumn Header="Payment" Binding="{Binding PaymentMethod}" Width="130"/>
+                <DataGridTextColumn Header="Payment" Binding="{Binding PaymentDisplay, Mode=OneWay}" Width="2*" MinWidth="170"/>
                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*" MinWidth="120"/>
                 <DataGridTextColumn Header="Grand Total" Binding="{Binding GrandTotal, StringFormat=N2}" Width="130">
                     <DataGridTextColumn.ElementStyle>
