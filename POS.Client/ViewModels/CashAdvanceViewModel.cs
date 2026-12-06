@@ -18,6 +18,8 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     private readonly IPartyService _partyService;
     private readonly IPermissionService _permissions;
     private readonly ITabularExportService _exporter;
+    private readonly ICashBankService _cashBank;
+    private List<Account> _allAccounts = new();
 
     private const int PageSize = 30;
 
@@ -25,6 +27,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     public sealed class Counterparty
     {
         public string Id { get; init; } = string.Empty;
+        public string? StoreId { get; init; }
         public string Name { get; init; } = string.Empty;
         public override string ToString() => Name;
     }
@@ -34,6 +37,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private Counterparty? _selectedCounterparty;
     [ObservableProperty] private decimal _amount;
     [ObservableProperty] private StaffEnums.Option? _paymentMode;
+    [ObservableProperty] private Account? _selectedPayAccount;
     [ObservableProperty] private DateTime _issueDate = DateTime.Today;
     [ObservableProperty] private DateTime? _dueDate;
     [ObservableProperty] private string _reason = string.Empty;
@@ -43,6 +47,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private CashAdvance? _selectedAdvance;
     [ObservableProperty] private decimal _repayAmount;
     [ObservableProperty] private StaffEnums.Option? _repayMode;
+    [ObservableProperty] private Account? _selectedRepayAccount;
     [ObservableProperty] private string _repayNote = string.Empty;
 
     // ── Stats ───────────────────────────────────────────────────────
@@ -62,6 +67,9 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
 
     public ObservableCollection<CashAdvance> Advances { get; } = new();
     public ObservableCollection<Counterparty> Counterparties { get; } = new();
+    /// <summary>Cash &amp; Bank accounts matching the chosen payment mode (and the staff's store).</summary>
+    public ObservableCollection<Account> PayAccounts { get; } = new();
+    public ObservableCollection<Account> RepayAccounts { get; } = new();
     public IReadOnlyList<StaffEnums.Option> CounterpartyTypeOptions => StaffEnums.CounterpartyTypeOptions;
     public IReadOnlyList<StaffEnums.Option> PayModeOptions => StaffEnums.PayModeOptions;
     public ObservableCollection<StaffEnums.Option> StatusFilters { get; } = new();
@@ -72,8 +80,10 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     public bool HasSelection => SelectedAdvance != null;
 
     public CashAdvanceViewModel(ICashAdvanceService advanceService, IStaffService staffService,
-        IPartyService partyService, IPermissionService permissions, ITabularExportService exporter)
+        IPartyService partyService, IPermissionService permissions, ITabularExportService exporter,
+        ICashBankService cashBank)
     {
+        _cashBank = cashBank;
         _advanceService = advanceService;
         _staffService = staffService;
         _partyService = partyService;
@@ -96,6 +106,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     partial void OnSelectedAdvanceChanged(CashAdvance? value)
     {
         OnPropertyChanged(nameof(HasSelection));
+        RefreshRepayAccounts();
         if (value != null)
         {
             RepayAmount = value.AmountPending;
@@ -105,9 +116,48 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
 
     partial void OnCounterpartyTypeChanged(StaffEnums.Option? value) => _ = LoadCounterpartiesAsync();
 
+    partial void OnPaymentModeChanged(StaffEnums.Option? value) => RefreshPayAccounts();
+    partial void OnSelectedCounterpartyChanged(Counterparty? value) => RefreshPayAccounts();
+    partial void OnRepayModeChanged(StaffEnums.Option? value) => RefreshRepayAccounts();
+
+    // cash → cash drawer, upi → UPI, every other mode settles through a bank account.
+    private static string AccountTypeFor(string? mode) => mode switch
+    {
+        "cash" => CashEnums.AccountCash,
+        "upi" => CashEnums.AccountUpi,
+        _ => CashEnums.AccountBank,
+    };
+
+    private static void Fill(ObservableCollection<Account> target, IEnumerable<Account> source)
+    {
+        target.Clear();
+        foreach (var a in source) target.Add(a);
+    }
+
+    // The staff member's store drawer plus business-level accounts; a party has no store.
+    private void RefreshPayAccounts()
+    {
+        var type = AccountTypeFor(PaymentMode?.Value);
+        var store = SelectedCounterparty?.StoreId;
+        Fill(PayAccounts, _allAccounts.Where(a => a.Type == type
+            && (string.IsNullOrEmpty(store) || a.Store == null || a.Store.Id == store)));
+        SelectedPayAccount = PayAccounts.FirstOrDefault();
+    }
+
+    private void RefreshRepayAccounts()
+    {
+        var type = AccountTypeFor(RepayMode?.Value);
+        Fill(RepayAccounts, _allAccounts.Where(a => a.Type == type));
+        SelectedRepayAccount = RepayAccounts.FirstOrDefault();
+    }
+
     [RelayCommand]
     public async Task InitAsync()
     {
+        try { _allAccounts = await _cashBank.GetAccountsAsync(); }
+        catch { _allAccounts = new List<Account>(); }
+        RefreshPayAccounts();
+        RefreshRepayAccounts();
         await LoadCounterpartiesAsync();
         await LoadStatsAsync();
         await LoadAdvancesAsync();
@@ -129,7 +179,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
             {
                 var paged = await _staffService.GetPagedAsync(1, 200, status: "active");
                 foreach (var s in paged.Items)
-                    Counterparties.Add(new Counterparty { Id = s.Id, Name = s.StaffCode.Length > 0 ? $"{s.Name} ({s.StaffCode})" : s.Name });
+                    Counterparties.Add(new Counterparty { Id = s.Id, StoreId = s.StoreRef?.Id, Name = s.StaffCode.Length > 0 ? $"{s.Name} ({s.StaffCode})" : s.Name });
             }
         }
         catch (Exception ex) { SetError(ex.Message); }
@@ -161,6 +211,16 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
             return;
         }
         if (Amount <= 0) { SetError("Advance amount must be greater than zero."); return; }
+        if (SelectedPayAccount == null)
+        {
+            SetError("Choose the Cash & Bank account the advance is paid from.");
+            return;
+        }
+        if (SelectedPayAccount.CurrentBalance + 0.001m < Amount)
+        {
+            SetError($"{SelectedPayAccount.DisplayName} holds only ₹{SelectedPayAccount.CurrentBalance:N2}.");
+            return;
+        }
 
         var request = new CreateAdvanceRequest
         {
@@ -169,6 +229,8 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
             CounterpartyName = SelectedCounterparty.Name,
             Amount = Amount,
             PaymentMode = PaymentMode?.Value ?? "cash",
+            AccountId = SelectedPayAccount.Id,
+            StoreId = SelectedPayAccount.Store?.Id,
             IssueDate = IssueDate.ToString("yyyy-MM-dd"),
             DueDate = DueDate?.ToString("yyyy-MM-dd"),
             Reason = string.IsNullOrWhiteSpace(Reason) ? null : Reason.Trim(),
@@ -208,6 +270,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
         {
             Amount = RepayAmount,
             PaymentMode = RepayMode?.Value ?? "cash",
+            AccountId = SelectedRepayAccount?.Id,
             Note = string.IsNullOrWhiteSpace(RepayNote) ? null : RepayNote.Trim(),
         };
 
@@ -223,29 +286,6 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
                 await LoadAdvancesAsync();
             }
             else SetError(result.Message.Length > 0 ? result.Message : "Repayment failed.");
-        }
-        catch (Exception ex) { SetError(ex.Message); }
-        finally { SetBusy(false, StatusMessage); }
-    }
-
-    [RelayCommand]
-    public async Task CancelAdvanceAsync(CashAdvance? advance)
-    {
-        advance ??= SelectedAdvance;
-        if (advance == null) return;
-        if (!CanUpdate) { SetError("You don't have permission to cancel advances."); return; }
-        if (!advance.CanCancel) { SetError("This advance cannot be cancelled."); return; }
-        if (!DialogService.Confirm(
-                $"Cancel advance of ₹{advance.Amount:N2} for {advance.CounterpartyName}?",
-                "Cancel Advance"))
-            return;
-
-        SetBusy(true, "Cancelling…");
-        try
-        {
-            var result = await _advanceService.CancelAsync(advance.Id);
-            if (result.Success) { SetBusy(false, "Advance cancelled."); await LoadStatsAsync(); await LoadAdvancesAsync(); }
-            else SetError(result.Message.Length > 0 ? result.Message : "Cancel failed.");
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, StatusMessage); }

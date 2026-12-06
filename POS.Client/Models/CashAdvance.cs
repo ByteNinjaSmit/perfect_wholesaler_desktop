@@ -29,7 +29,6 @@ public class CashAdvance
     [JsonIgnore] public string StatusLabel => Constants.StaffEnums.AdvanceStatusLabel(Status);
     [JsonIgnore] public string IssueDateLabel => FormatDate(IssueDate);
     [JsonIgnore] public bool CanRepay => Status == "open" || Status == "partial";
-    [JsonIgnore] public bool CanCancel => Status != "settled" && Status != "cancelled";
 
     private static string FormatDate(string? iso) =>
         DateTime.TryParse(iso, out var d) ? d.ToLocalTime().ToString("dd-MMM-yyyy") : "—";

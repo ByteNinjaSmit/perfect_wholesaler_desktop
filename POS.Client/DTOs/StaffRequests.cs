@@ -203,6 +203,11 @@ public class CreateAdvanceRequest
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
     [JsonPropertyName("paymentMode")] public string PaymentMode { get; set; } = "cash";
 
+    /// <summary>Cash &amp; Bank account the principal leaves.</summary>
+    [JsonPropertyName("accountId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccountId { get; set; }
+
     [JsonPropertyName("storeId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? StoreId { get; set; }
@@ -228,6 +233,11 @@ public class RepayAdvanceRequest
 {
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
     [JsonPropertyName("paymentMode")] public string PaymentMode { get; set; } = "cash";
+
+    /// <summary>Cash &amp; Bank account the repayment is deposited into.</summary>
+    [JsonPropertyName("accountId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccountId { get; set; }
 
     [JsonPropertyName("date")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

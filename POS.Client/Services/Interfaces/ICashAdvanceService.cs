@@ -12,5 +12,4 @@ public interface ICashAdvanceService
     Task<AdvanceStats?> GetStatsAsync(string? storeId = null);
     Task<ApiResponse<CashAdvance>> CreateAsync(CreateAdvanceRequest request);
     Task<ApiResponse<CashAdvance>> RepayAsync(string id, RepayAdvanceRequest request);
-    Task<ApiResponse<CashAdvance>> CancelAsync(string id);
 }

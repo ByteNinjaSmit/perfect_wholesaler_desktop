@@ -86,6 +86,20 @@
                             </StackPanel>
                         </Grid>
 
+                        <TextBlock Text="Pay From (Cash &amp; Bank)*" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                        <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding PayAccounts}"
+                                  SelectedItem="{Binding SelectedPayAccount}">
+                            <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding ScopeText, StringFormat=' · {0}'}" Foreground="#5A6B7B"/>
+                                            <TextBlock Text="{Binding CurrentBalance, StringFormat=' · ₹ {0:N2}'}" Foreground="#1B7A33"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                        </ComboBox>
+
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -140,14 +154,25 @@
                                               SelectedItem="{Binding RepayMode}" DisplayMemberPath="Label"/>
                                 </StackPanel>
                             </Grid>
+                            <TextBlock Text="Deposit To (Cash &amp; Bank)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                            <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding RepayAccounts}"
+                                      SelectedItem="{Binding SelectedRepayAccount}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding ScopeText, StringFormat=' · {0}'}" Foreground="#5A6B7B"/>
+                                            <TextBlock Text="{Binding CurrentBalance, StringFormat=' · ₹ {0:N2}'}" Foreground="#1B7A33"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
                             <TextBlock Text="Note" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
                             <TextBox Style="{StaticResource SetInput}" Text="{Binding RepayNote, UpdateSourceTrigger=PropertyChanged}"/>
 
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                 <Button Content="💰  Repay" Style="{StaticResource SetSaveBtn}" Background="#E65100" BorderBrush="#BF360C"
-                                        Command="{Binding RepayCommand}" Margin="0,0,10,0"/>
-                                <Button Content="🚫 Cancel Advance" Style="{StaticResource SetClearBtn}"
-                                        Command="{Binding CancelAdvanceCommand}" CommandParameter="{Binding SelectedAdvance}"/>
+                                        Command="{Binding RepayCommand}"/>
                             </StackPanel>
                         </StackPanel>
 
@@ -218,16 +243,6 @@
                     <DataGridTextColumn Header="Amount (₹)" Width="90" Binding="{Binding Amount, StringFormat=N2}"/>
                     <DataGridTextColumn Header="Pending (₹)" Width="90" Binding="{Binding AmountPending, StringFormat=N2}"/>
                     <DataGridTextColumn Header="Status" Width="80" Binding="{Binding StatusLabel}"/>
-                    <DataGridTemplateColumn Header="Actions" Width="80">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <Button Content="🚫 Cancel" HorizontalAlignment="Center"
-                                        Style="{StaticResource SetDelBtn}" IsEnabled="{Binding CanCancel}"
-                                        Command="{Binding DataContext.CancelAdvanceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}"/>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
 

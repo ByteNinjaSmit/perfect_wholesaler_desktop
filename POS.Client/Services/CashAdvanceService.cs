@@ -60,12 +60,6 @@ public class CashAdvanceService : ICashAdvanceService
         return await ReadAsync<CashAdvance>(resp);
     }
 
-    public async Task<ApiResponse<CashAdvance>> CancelAsync(string id)
-    {
-        var resp = await _http.PatchAsync($"cash-advances/{id}/cancel", null);
-        return await ReadAsync<CashAdvance>(resp);
-    }
-
     private static async Task<ApiResponse<T>> ReadAsync<T>(HttpResponseMessage resp)
     {
         var result = await resp.Content.ReadFromJsonAsync<ApiResponse<T>>();
