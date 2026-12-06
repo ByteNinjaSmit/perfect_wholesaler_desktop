@@ -22,16 +22,10 @@ public partial class ExpenseEntryWindow : Window
         AccountName.Text = $"{account.Name}  •  {account.Category}";
         CategoryCombo.ItemsSource = ExpenseEnums.CommonCategories;
         CategoryCombo.Text = account.Category;
-        DatePick.SelectedDate = DateTime.Today;
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (DatePick.SelectedDate == null)
-        {
-            DialogService.Warning("Please choose a date.", "Expense Entry");
-            return;
-        }
         if (!decimal.TryParse(AmountBox.Text, out var amount) || amount <= 0)
         {
             DialogService.Warning("Enter a valid amount greater than zero.", "Expense Entry");
@@ -44,7 +38,6 @@ public partial class ExpenseEntryWindow : Window
             var req = new CreateExpenseEntryRequest
             {
                 Amount = amount,
-                Date = DatePick.SelectedDate.Value.ToString("yyyy-MM-dd"),
                 Category = string.IsNullOrWhiteSpace(CategoryCombo.Text) ? null : CategoryCombo.Text.Trim(),
                 Description = string.IsNullOrWhiteSpace(DescBox.Text) ? null : DescBox.Text.Trim(),
             };

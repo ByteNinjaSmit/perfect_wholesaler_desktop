@@ -75,7 +75,6 @@ public class UpdateExpenseAccountRequest
 public class CreateExpenseEntryRequest
 {
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
-    [JsonPropertyName("date")] public string Date { get; set; } = string.Empty;
 
     [JsonPropertyName("category")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
