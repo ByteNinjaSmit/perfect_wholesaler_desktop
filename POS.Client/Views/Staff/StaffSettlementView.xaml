@@ -38,6 +38,13 @@
             <Setter Property="Foreground" Value="#C0392B"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
+        <DataTemplate x:Key="ReceiveCell">
+            <Button Content="Receive" Height="22" Padding="10,0" Margin="2,1"
+                    Style="{StaticResource ActionButtonStyle}"
+                    Visibility="{Binding HasCredit, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                    Command="{Binding DataContext.ReceiveCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    CommandParameter="{Binding}"/>
+        </DataTemplate>
         <DataTemplate x:Key="PayCell">
             <Button Content="Pay" Height="22" Padding="14,0" Margin="2,1"
                     Style="{StaticResource PrimaryButtonStyle}"
@@ -84,6 +91,9 @@
                         Style="{StaticResource ActionButtonStyle}" Command="{Binding RefreshCommand}"/>
                 <Button DockPanel.Dock="Right" Content="💵  Pay Selected" Width="130" Height="28" Margin="0,0,8,0"
                         Style="{StaticResource PrimaryButtonStyle}" Command="{Binding PayCommand}"/>
+                <Button DockPanel.Dock="Right" Content="↩  Receive Credit" Width="140" Height="28" Margin="0,0,8,0"
+                        Style="{StaticResource ActionButtonStyle}" Command="{Binding ReceiveCommand}"
+                        ToolTip="Staff pays back what they owe (advance / goods credit)"/>
             </DockPanel>
         </Border>
 
@@ -133,7 +143,8 @@
                     <DataGridTextColumn Header="Credit" Binding="{Binding Credit, StringFormat=N2}" Width="110" ElementStyle="{StaticResource CreditCol}"/>
                     <DataGridTextColumn Header="Net (Payable − Credit)" Binding="{Binding Net, StringFormat=N2}" Width="150" ElementStyle="{StaticResource AmountCol}"/>
                     <DataGridTextColumn Header="Unpaid Salaries" Binding="{Binding UnpaidSalaries}" Width="110"/>
-                    <DataGridTemplateColumn Header="" Width="80" CellTemplate="{StaticResource PayCell}"/>
+                    <DataGridTemplateColumn Header="" Width="70" CellTemplate="{StaticResource PayCell}"/>
+                    <DataGridTemplateColumn Header="" Width="85" CellTemplate="{StaticResource ReceiveCell}"/>
                 </DataGrid.Columns>
             </DataGrid>
 
@@ -149,7 +160,8 @@
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="No" Binding="{Binding SettlementNo}" Width="70"/>
                     <DataGridTextColumn Header="Date" Binding="{Binding DateDisplay}" Width="110"/>
-                    <DataGridTextColumn Header="Type" Binding="{Binding TypeLabel}" Width="130"/>
+                    <DataGridTextColumn Header="Direction" Binding="{Binding DirectionLabel}" Width="140"/>
+                    <DataGridTextColumn Header="Type" Binding="{Binding TypeLabel}" Width="120"/>
                     <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="120"/>
                     <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2}" Width="105" ElementStyle="{StaticResource AmountCol}"/>
                     <DataGridTextColumn Header="Cleared Payable" Binding="{Binding AppliedToPayable, StringFormat=N2}" Width="130" ElementStyle="{StaticResource AmountCol}"/>
@@ -162,7 +174,7 @@
         <Border Grid.Row="4" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="0,1,0,0" Padding="10,6">
             <TextBlock FontFamily="{StaticResource AppFont}" FontSize="11.5" Foreground="#6B7684" TextWrapping="Wrap"
-                       Text="Payable = unpaid salary. Credit = advance the staff owes (recovered from the next salary). Goods taken on a sale invoice clear payable first; any excess becomes credit."/>
+                       Text="Payable = unpaid salary. Credit = advance the staff owes (recovered from the next salary, or Receive Credit to take it as money now). Goods taken on a sale invoice clear payable first; any excess becomes credit."/>
         </Border>
     </Grid>
 </UserControl>

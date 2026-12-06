@@ -55,7 +55,7 @@
 
         <Border Grid.Row="0" Background="#1C3A5C" Padding="16,12">
             <StackPanel>
-                <TextBlock Text="💵  Settle Staff" Foreground="White" FontSize="16" FontWeight="Bold"/>
+                <TextBlock x:Name="HeaderTitleText" Text="💵  Settle Staff" Foreground="White" FontSize="16" FontWeight="Bold"/>
                 <TextBlock x:Name="StaffNameText" Foreground="#CFE3F5" FontSize="12" Margin="0,2,0,0"/>
                 <TextBlock x:Name="PayableText" Foreground="#FFD6A5" FontSize="12.5" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 <TextBlock x:Name="CreditText" Foreground="#FFB4B4" FontSize="12" Margin="0,2,0,0"/>
@@ -75,7 +75,7 @@
 
                 <!-- Pay from a Cash &amp; Bank account of the staff's scope (hidden for goods). -->
                 <StackPanel x:Name="PayFromPanel">
-                    <TextBlock Text="Pay From (Cash &amp; Bank) *" Style="{StaticResource Lbl}"/>
+                    <TextBlock x:Name="PayFromLabel" Text="Pay From (Cash &amp; Bank) *" Style="{StaticResource Lbl}"/>
                     <ComboBox x:Name="AccountCombo" Style="{StaticResource Cmb}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>

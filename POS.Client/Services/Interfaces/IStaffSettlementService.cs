@@ -9,4 +9,6 @@ public interface IStaffSettlementService
     Task<List<StaffSettlementRecord>> GetSettlementsAsync(string staffId);
     Task<StaffGoodsInvoicePreview?> PreviewInvoiceAsync(string staffId, string invoiceNo);
     Task<ApiResponse<StaffSettlementRecord>> CreateAsync(CreateStaffSettlementRequest request);
+    /// <summary>The staff member pays back their credit (open advances) in money.</summary>
+    Task<ApiResponse<StaffSettlementRecord>> ReceiveAsync(CreateStaffSettlementRequest request);
 }

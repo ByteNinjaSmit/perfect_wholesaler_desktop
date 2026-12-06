@@ -31,6 +31,7 @@ public class StaffSettlementRecord
 {
     [JsonPropertyName("_id")] public string Id { get; set; } = string.Empty;
     [JsonPropertyName("settlementNo")] public string SettlementNo { get; set; } = string.Empty;
+    [JsonPropertyName("direction")] public string Direction { get; set; } = StaffSettlementConstants.DirectionPay;
     [JsonPropertyName("type")] public string Type { get; set; } = string.Empty;
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
     [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))]
@@ -42,6 +43,7 @@ public class StaffSettlementRecord
 
     public string DateDisplay => Date?.ToLocalTime().ToString("dd-MMM-yyyy") ?? "—";
     public string TypeLabel => StaffSettlementConstants.TypeLabel(Type);
+    public string DirectionLabel => Direction == StaffSettlementConstants.DirectionReceive ? "Received from staff" : "Paid to staff";
     public string Detail => Type == StaffSettlementConstants.TypeExchange && !string.IsNullOrEmpty(SaleInvoiceNo)
         ? $"Invoice {SaleInvoiceNo}" : string.Empty;
 }

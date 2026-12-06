@@ -32,6 +32,9 @@ public partial class StaffSettlementViewModel : BaseViewModel
     /// <summary>The view opens the settlement dialog; it returns true when a settlement was recorded.</summary>
     public event Func<StaffBalance, bool>? PayRequested;
 
+    /// <summary>The view opens the receive-credit dialog; it returns true when money was received.</summary>
+    public event Func<StaffBalance, bool>? ReceiveRequested;
+
     public StaffSettlementViewModel(IStaffSettlementService service, IPermissionService permissions)
     {
         _service = service;
@@ -87,5 +90,15 @@ public partial class StaffSettlementViewModel : BaseViewModel
         if (row == null) { DialogService.Info("Select a staff member first.", StaffSettlementConstants.ScreenTitle); return; }
         if (!CanPay) { DialogService.Warning("You don't have permission to settle salary.", "Access Denied"); return; }
         if (PayRequested?.Invoke(row) == true) await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ReceiveAsync(StaffBalance? row)
+    {
+        row ??= SelectedRow;
+        if (row == null) { DialogService.Info("Select a staff member first.", StaffSettlementConstants.ScreenTitle); return; }
+        if (!CanPay) { DialogService.Warning("You don't have permission to settle salary.", "Access Denied"); return; }
+        if (!row.HasCredit) { DialogService.Info(StaffSettlementConstants.NoCredit, StaffSettlementConstants.ScreenTitle); return; }
+        if (ReceiveRequested?.Invoke(row) == true) await LoadAsync();
     }
 }

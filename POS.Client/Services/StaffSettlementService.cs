@@ -49,9 +49,15 @@ public class StaffSettlementService : IStaffSettlementService
         return resp?.Data;
     }
 
-    public async Task<ApiResponse<StaffSettlementRecord>> CreateAsync(CreateStaffSettlementRequest request)
+    public Task<ApiResponse<StaffSettlementRecord>> CreateAsync(CreateStaffSettlementRequest request) =>
+        PostAsync(StaffSettlementConstants.Endpoint, request);
+
+    public Task<ApiResponse<StaffSettlementRecord>> ReceiveAsync(CreateStaffSettlementRequest request) =>
+        PostAsync(StaffSettlementConstants.ReceiveEndpoint, request);
+
+    private async Task<ApiResponse<StaffSettlementRecord>> PostAsync(string url, CreateStaffSettlementRequest request)
     {
-        var resp = await _http.PostAsJsonAsync(StaffSettlementConstants.Endpoint, request, WriteOpts);
+        var resp = await _http.PostAsJsonAsync(url, request, WriteOpts);
         var result = await resp.Content.ReadFromJsonAsync<ApiResponse<StaffSettlementRecord>>();
         if (result == null) return new ApiResponse<StaffSettlementRecord> { Success = false, Message = "No response from server" };
         result.StatusCode = (int)resp.StatusCode;

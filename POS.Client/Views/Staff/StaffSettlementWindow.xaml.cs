@@ -19,23 +19,39 @@ public partial class StaffSettlementWindow : Window
     private readonly ICashBankService _cashBank;
     private readonly StaffBalance _staff;
     private List<Account> _payAccounts = new();
+    // Receive mode: the staff pays back their credit (money in); otherwise we settle their payable.
+    private readonly bool _receiveMode;
 
-    public StaffSettlementWindow(IStaffSettlementService service, ICashBankService cashBank, StaffBalance staff)
+    public StaffSettlementWindow(IStaffSettlementService service, ICashBankService cashBank, StaffBalance staff,
+        bool receiveMode = false)
     {
         InitializeComponent();
         _service = service;
         _cashBank = cashBank;
         _staff = staff;
+        _receiveMode = receiveMode;
 
-        Title = StaffSettlementConstants.PayTitle;
+        Title = receiveMode ? StaffSettlementConstants.ReceiveTitle : StaffSettlementConstants.PayTitle;
         StaffNameText.Text = $"{staff.Name}  •  {staff.StaffCode}  •  {staff.StoreDisplay}";
         PayableText.Text = $"Payable (we owe): ₹ {staff.Payable:N2}";
         CreditText.Text = staff.HasCredit ? $"Credit (staff owes us): ₹ {staff.Credit:N2}" : string.Empty;
 
-        TypeCombo.ItemsSource = StaffSettlementConstants.TypeOptions;
-        TypeCombo.SelectedIndex = staff.HasPayable ? 0 : StaffSettlementConstants.TypeOptions.Count - 1;
         DatePick.SelectedDate = DateTime.Today;
-        AmountBox.Text = staff.HasPayable ? staff.Payable.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
+        if (receiveMode)
+        {
+            HeaderTitleText.Text = "↩  Receive Staff Credit";
+            PayFromLabel.Text = "Deposit To (Cash & Bank) *";
+            SaveBtn.Content = "Record Receipt";
+            TypeCombo.ItemsSource = StaffSettlementConstants.ReceiveTypeOptions;
+            TypeCombo.SelectedIndex = 0;
+            AmountBox.Text = staff.Credit.ToString("0.##", CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            TypeCombo.ItemsSource = StaffSettlementConstants.TypeOptions;
+            TypeCombo.SelectedIndex = staff.HasPayable ? 0 : StaffSettlementConstants.TypeOptions.Count - 1;
+            AmountBox.Text = staff.HasPayable ? staff.Payable.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
+        }
 
         Loaded += async (_, _) => await LoadAccountsAsync();
     }
@@ -87,6 +103,15 @@ public partial class StaffSettlementWindow : Window
     {
         if (SplitHint == null) return;
         if (!TryAmount(out var amount) || amount <= 0) { SplitHint.Text = string.Empty; return; }
+        if (_receiveMode)
+        {
+            var over = amount > _staff.Credit + StaffSettlementConstants.MoneyEpsilon;
+            SplitHint.Foreground = over ? System.Windows.Media.Brushes.Firebrick : System.Windows.Media.Brushes.SeaGreen;
+            SplitHint.Text = over
+                ? $"Amount is more than the credit (₹ {_staff.Credit:N2})."
+                : $"₹ {amount:N2} received; ₹ {_staff.Credit - amount:N2} credit stays with the staff.";
+            return;
+        }
         var isExchange = CurrentType() == StaffSettlementConstants.TypeExchange;
         var cleared = Math.Min(amount, _staff.Payable);
         var excess = Math.Max(0, amount - _staff.Payable);
@@ -135,7 +160,16 @@ public partial class StaffSettlementWindow : Window
         var type = CurrentType();
         var isExchange = type == StaffSettlementConstants.TypeExchange;
 
-        if (!isExchange)
+        if (_receiveMode)
+        {
+            if (!_staff.HasCredit) { DialogService.Info(StaffSettlementConstants.NoCredit, "Receive Credit"); return; }
+            if (amount > _staff.Credit + StaffSettlementConstants.MoneyEpsilon)
+            {
+                DialogService.Warning($"Amount cannot exceed the credit ₹ {_staff.Credit:N2}.", "Receive Credit");
+                return;
+            }
+        }
+        else if (!isExchange)
         {
             if (!_staff.HasPayable)
             {
@@ -158,7 +192,7 @@ public partial class StaffSettlementWindow : Window
         SaveBtn.IsEnabled = false;
         try
         {
-            var resp = await _service.CreateAsync(new CreateStaffSettlementRequest
+            var request = new CreateStaffSettlementRequest
             {
                 StaffId = _staff.StaffId,
                 Type = type,
@@ -168,7 +202,8 @@ public partial class StaffSettlementWindow : Window
                 SaleInvoiceNo = isExchange ? Trim(InvoiceNoBox.Text) : null,
                 Reference = Trim(ReferenceBox.Text),
                 Note = Trim(NoteBox.Text),
-            });
+            };
+            var resp = _receiveMode ? await _service.ReceiveAsync(request) : await _service.CreateAsync(request);
             if (!resp.Success)
             {
                 DialogService.Error(resp.Message, "Settlement");

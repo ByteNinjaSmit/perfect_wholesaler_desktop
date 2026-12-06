@@ -22,6 +22,12 @@ public partial class StaffSettlementView : UserControl
             return dlg.ShowDialog() == true;
         };
 
+        _vm.ReceiveRequested += staff =>
+        {
+            var dlg = new StaffSettlementWindow(service, cashBank, staff, receiveMode: true) { Owner = Window.GetWindow(this) };
+            return dlg.ShowDialog() == true;
+        };
+
         Loaded += async (_, _) =>
         {
             if (_vm.InitCommand.CanExecute(null)) await _vm.InitCommand.ExecuteAsync(null);
