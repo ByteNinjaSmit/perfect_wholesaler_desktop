@@ -111,10 +111,32 @@
                                  Height="30" Margin="0,2,0,12" FontFamily="Segoe UI" FontSize="13"
                                  VerticalContentAlignment="Center" Padding="8,0"/>
 
-                        <Button Content="✔  Receive &amp; Save" Height="38" HorizontalAlignment="Stretch"
-                                Command="{Binding ReceiveCommand}"
-                                Background="#1E8E4E" Foreground="White" BorderThickness="0" Cursor="Hand"
-                                FontFamily="Segoe UI" FontSize="14" FontWeight="Bold"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Content="✔  F2  Save" Height="38" HorizontalAlignment="Stretch"
+                                    Command="{Binding ReceiveCommand}"
+                                    Background="#1E8E4E" Foreground="White" BorderThickness="0" Cursor="Hand"
+                                    FontFamily="Segoe UI" FontSize="14" FontWeight="Bold"/>
+                            <!-- F3 Save &amp; Print: only offered by hosts that can print the bill. -->
+                            <Button Grid.Column="1" Content="🖨  F3  Save &amp; Print" Height="38" Width="200" Margin="8,0,0,0"
+                                    Command="{Binding ReceiveAndPrintCommand}"
+                                    Background="#1C3A5C" Foreground="White" BorderThickness="0" Cursor="Hand"
+                                    FontFamily="Segoe UI" FontSize="14" FontWeight="Bold">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PrintEnabled}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
 
                         <TextBlock Text="{Binding StatusMessage}" Foreground="#2D5A7E" FontFamily="Segoe UI" FontSize="12"
                                    Margin="0,8,0,0" HorizontalAlignment="Center"/>

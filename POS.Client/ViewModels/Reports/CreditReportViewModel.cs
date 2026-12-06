@@ -173,6 +173,18 @@ public partial class CreditReportViewModel : ReportListViewModel
         finally { SetBusy(false, string.Empty); }
     }
 
+    /// <summary>Opens the print window for a bill (used by Receive ▸ F3 Save &amp; Print, after the payment is posted).</summary>
+    public async Task PrintSaleAsync(string saleId)
+    {
+        try
+        {
+            var detail = await _sales.GetDetailAsync(saleId);
+            if (detail != null)
+                PrintSaleRequested?.Invoke(SaleReceiptBuilder.FromDetail(detail, ResolveStoreName(detail.StoreId)));
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+    }
+
     /// <summary>Receive a payment against the selected credit bill via the shared settlement window.</summary>
     [RelayCommand]
     private async Task ReceiveSelectedAsync(CreditSaleRow? row)
@@ -195,7 +207,7 @@ public partial class CreditReportViewModel : ReportListViewModel
                 return;
             }
             SetBusy(false, string.Empty);
-            ReceivePaymentRequested?.Invoke(new SaleSettlementViewModel(_sales, _cashBank, detail));
+            ReceivePaymentRequested?.Invoke(new SaleSettlementViewModel(_sales, _cashBank, detail) { PrintEnabled = true });
         }
         catch (Exception ex) { DialogService.Error(ex.Message, CreditReportConstants.ReceiveTitle); }
         finally { if (IsBusy) SetBusy(false, string.Empty); }

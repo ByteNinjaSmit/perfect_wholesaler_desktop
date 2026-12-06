@@ -54,6 +54,7 @@ public partial class CreditReportView : UserControl
             bool settled = false;
             settlement.Settled += () => settled = true;
             new SettlementWindow(settlement, CreditReportConstants.ReceiveTitle) { Owner = Window.GetWindow(this) }.ShowDialog();
+            if (settled && settlement.PrintRequested) await _vm.PrintSaleAsync(settlement.SaleId);
             if (settled) await _vm.RefreshAsync();
         };
 

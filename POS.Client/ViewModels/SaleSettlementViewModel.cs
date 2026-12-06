@@ -34,12 +34,19 @@ public partial class SaleSettlementViewModel : BaseViewModel
     /// <summary>Raised after a successful settlement so the host can refresh + close.</summary>
     public event Action? Settled;
 
+    public string SaleId => _sale.Id;
     public string BillNo => _sale.BillNo;
     public string CustomerName => _sale.Customer?.Name ?? string.Empty;
     public decimal BillTotal => _sale.BillTotal;
     public decimal PaidAmount => _sale.PaidAmount;
 
     [ObservableProperty] private decimal _amountDue;
+
+    /// <summary>Host opts in to the F3 "Save &amp; Print" action (it prints the bill after the receipt).</summary>
+    [ObservableProperty] private bool _printEnabled;
+
+    /// <summary>True when the receipt was saved with F3 so the host should open the print window.</summary>
+    public bool PrintRequested { get; private set; }
     [ObservableProperty] private string _note = string.Empty;
 
     /// <summary>Cash &amp; Bank accounts in the sale's store scope (leg targets).</summary>
@@ -128,6 +135,7 @@ public partial class SaleSettlementViewModel : BaseViewModel
         OnPropertyChanged(nameof(Remaining));
         OnPropertyChanged(nameof(CanAddLeg));
         ReceiveCommand.NotifyCanExecuteChanged();
+        ReceiveAndPrintCommand.NotifyCanExecuteChanged();
         AddLegCommand.NotifyCanExecuteChanged();
     }
 
@@ -156,8 +164,15 @@ public partial class SaleSettlementViewModel : BaseViewModel
         && TotalEntered > 0
         && TotalEntered <= AmountDue + 0.01m;
 
+    /// <summary>F2 - save the receipt and close.</summary>
     [RelayCommand(CanExecute = nameof(CanReceive))]
-    private async Task ReceiveAsync()
+    private Task ReceiveAsync() => SaveAsync(print: false);
+
+    /// <summary>F3 - save the receipt, close, and let the host open the print window.</summary>
+    [RelayCommand(CanExecute = nameof(CanReceive))]
+    private Task ReceiveAndPrintAsync() => SaveAsync(print: PrintEnabled);
+
+    private async Task SaveAsync(bool print)
     {
         if (Legs.Any(l => l.Account == null)) { SetError("Select an account for every payment leg."); return; }
         if (Legs.Any(l => l.Amount <= 0)) { SetError("Each payment leg must be greater than zero."); return; }
@@ -167,12 +182,6 @@ public partial class SaleSettlementViewModel : BaseViewModel
             SetError($"Total ({TotalEntered:N2}) exceeds the pending due of Rs. {AmountDue:N2}.");
             return;
         }
-
-        var summary = string.Join(" + ", Legs.Select(l => $"{l.Amount:N2} {l.Account!.TypeLabel}"));
-        if (!DialogService.Confirm(
-                $"Receive Rs. {TotalEntered:N2} ({summary}) against bill {BillNo}?",
-                "Receive Payment"))
-            return;
 
         SetBusy(true, "Receiving payment…");
         try
@@ -192,7 +201,7 @@ public partial class SaleSettlementViewModel : BaseViewModel
             {
                 RememberDepositAccounts();
                 SetBusy(false, string.Empty);
-                DialogService.Info($"Payment of Rs. {TotalEntered:N2} received against bill {BillNo}.", "Payment Received");
+                PrintRequested = print;
                 Settled?.Invoke();
             }
             else { SetError(result.Message); }
