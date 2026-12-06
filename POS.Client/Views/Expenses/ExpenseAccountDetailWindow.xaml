@@ -165,6 +165,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Content="🗑" ToolTip="Delete (only if unpaid)" Background="Transparent"
+                                            Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibilityConverter}}"
                                             BorderThickness="0" Cursor="Hand" Foreground="#B71C1C" FontSize="13"
                                             Click="DeleteEntry_Click" Tag="{Binding}"/>
                                 </DataTemplate>

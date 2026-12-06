@@ -54,8 +54,8 @@ public partial class ExpenseAccountDetailWindow : Window
         StatusText.Text = _account.StatusLabel;
         try { StatusBadge.Background = (Brush)new BrushConverter().ConvertFromString(_account.StatusColor)!; }
         catch { /* keep default */ }
-        // Settling only makes sense while something is outstanding.
-        SettleBtn.IsEnabled = _canCreate && _account.CurrentOutstanding > 0;
+        // With nothing outstanding the button still opens: goods (exchange) can be booked ahead as vendor credit.
+        SettleBtn.IsEnabled = _canCreate;
         // A refund only makes sense while the vendor holds credit of ours.
         RefundBtn.Visibility = _canCreate && _account.HasCredit ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -88,12 +88,8 @@ public partial class ExpenseAccountDetailWindow : Window
 
     private async void Settle_Click(object sender, RoutedEventArgs e)
     {
-        if (_account.CurrentOutstanding <= 0)
-        {
-            DialogService.Info("This account has no outstanding balance to settle.", "Settlement");
-            return;
-        }
-        var dlg = new SettlementWindow(_expenses, _cashBank, _account) { Owner = this };
+        var dlg = new SettlementWindow(_expenses, _cashBank, _account,
+            exchangeOnly: _account.CurrentOutstanding <= 0) { Owner = this };
         if (dlg.ShowDialog() == true) await LoadAsync();
     }
 

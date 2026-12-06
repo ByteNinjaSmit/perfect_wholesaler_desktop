@@ -83,6 +83,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"/>
                                     <TextBlock Text="{Binding TypeLabel}" Foreground="#888" Margin="8,0,0,0"/>
+                                    <TextBlock Text="{Binding ScopeText, StringFormat=' · {0}'}" Foreground="#5A6B7B" Margin="4,0,0,0"/>
                                     <TextBlock Text="{Binding CurrentBalance, StringFormat=' · ₹ {0:N2}'}" Foreground="#1B7A33" Margin="4,0,0,0"/>
                                 </StackPanel>
                             </DataTemplate>

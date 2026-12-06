@@ -61,6 +61,8 @@ public class Account
     public string TypeLabel => Constants.CashEnums.AccountTypeLabel(Type);
     public string TypeColor => Constants.CashEnums.AccountTypeColor(Type);
     public string StoreName => Store?.Name ?? "All Stores";
+    /// <summary>Where this account lives, for pickers that list accounts of several stores.</summary>
+    public string ScopeText => Store?.Name ?? "Business-level";
     public string ScopeStoreId => Store?.Id ?? string.Empty;
 
     /// <summary>Label for combo display, e.g. "HDFC Saving · ••••7950".</summary>

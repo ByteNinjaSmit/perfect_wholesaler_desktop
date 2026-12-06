@@ -29,7 +29,7 @@ public partial class SettlementWindow : Window
     private List<Account> _payAccounts = new();
 
     public SettlementWindow(IExpenseService expenses, ICashBankService cashBank, ExpenseAccount account,
-        bool refundMode = false)
+        bool refundMode = false, bool exchangeOnly = false)
     {
         InitializeComponent();
         _expenses = expenses;
@@ -49,6 +49,15 @@ public partial class SettlementWindow : Window
             SaveBtn.Content = "Record Refund";
             TypeCombo.ItemsSource = ExpenseEnums.RefundMethodOptions;
         }
+        else if (exchangeOnly)
+        {
+            // Nothing is owed, so only goods can still be booked: the whole value becomes vendor credit.
+            Title = "Exchange (Goods)";
+            HeaderTitle.Text = "Exchange (Goods) — add vendor credit";
+            OutstandingText.Text = "Nothing outstanding. Goods given now become vendor credit (they owe us).";
+            TypeCombo.ItemsSource = ExpenseEnums.SettlementTypeOptions
+                .Where(o => o.Value == ExpenseEnums.SettlementExchange).ToList();
+        }
         else
         {
             OutstandingText.Text = $"Outstanding: ₹ {_outstanding:N2}";
@@ -56,7 +65,7 @@ public partial class SettlementWindow : Window
         }
         TypeCombo.SelectedIndex = 0;
         DatePick.SelectedDate = DateTime.Today;
-        AmountBox.Text = _outstanding.ToString("0.##");
+        AmountBox.Text = _outstanding > 0 ? _outstanding.ToString("0.##") : string.Empty;
 
         Loaded += async (_, _) => await LoadAccountsAsync();
     }

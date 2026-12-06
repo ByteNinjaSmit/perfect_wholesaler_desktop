@@ -66,6 +66,9 @@ public class ExpenseEntry
     public string StatusLabel => ExpenseEnums.EntryStatusLabel(Status);
     public string StatusColor => ExpenseEnums.EntryStatusColor(Status);
     public string AccountName => Account?.Name ?? "—";
+
+    /// <summary>An entry with any settlement applied is part of the books and can no longer be deleted.</summary>
+    public bool CanDelete => PaidAmount <= 0;
 }
 
 // ── Expense Settlement (immutable payment) ────────────────────────────────────
