@@ -71,6 +71,11 @@ public class DayBookPayments
 public class DayBookExpenses
 {
     [JsonPropertyName("totalExpenses")] public decimal TotalExpenses { get; set; }
+    /// <summary>Opening-balance dues booked in the range (old liabilities, never part of profit).</summary>
+    [JsonPropertyName("openingBooked")] public decimal OpeningBooked { get; set; }
+    [JsonPropertyName("paidMoney")] public decimal PaidMoney { get; set; }
+    [JsonPropertyName("paidGoods")] public decimal PaidGoods { get; set; }
+    [JsonPropertyName("refundsReceived")] public decimal RefundsReceived { get; set; }
 }
 
 /// <summary>Operational vitals.</summary>

@@ -123,7 +123,11 @@ public partial class DayBookReportViewModel : ReportListViewModel
             Negative("Supplier Advance Paid", s.Payments.SupplierAdvance)));
 
         list.Add(Section("Expenses", "#9A2C2C",
-            Negative("Total Expenses", s.Expenses.TotalExpenses, highlight: true)));
+            Negative("Total Expenses", s.Expenses.TotalExpenses, highlight: true),
+            Money("Opening Dues Booked (not in profit)", s.Expenses.OpeningBooked),
+            Negative("Paid to Expense Accounts (cash / bank)", s.Expenses.PaidMoney),
+            Money("Settled by Goods (exchange)", s.Expenses.PaidGoods),
+            Positive("Vendor Refunds Received", s.Expenses.RefundsReceived)));
 
         list.Add(Section("Statistics", "#334155",
             Count("Total Bills", s.Stats.TotalBills),
