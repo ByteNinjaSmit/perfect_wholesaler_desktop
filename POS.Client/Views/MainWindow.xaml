@@ -289,6 +289,9 @@
                         <MenuItem Header="💵  Salary &amp; Payroll" FontWeight="Bold"
                                   Command="{Binding NavigateToStaffSalaryCommand}"
                                   Visibility="{Binding CanStaffSalary, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🤝  Staff Settlement" FontWeight="Bold"
+                                  Command="{Binding NavigateToStaffSettlementCommand}"
+                                  Visibility="{Binding CanStaffSettlement, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <MenuItem Header="🎯  Incentives" FontWeight="Bold"
                                   Command="{Binding NavigateToStaffIncentiveCommand}"
                                   Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>

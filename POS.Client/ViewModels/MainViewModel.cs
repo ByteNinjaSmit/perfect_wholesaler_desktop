@@ -115,9 +115,11 @@ public partial class MainViewModel : BaseViewModel
     public bool CanStaffAttendance => _permissions.HasModule(AppModules.StaffAttendance);
     public bool CanStaffSalary     => _permissions.HasModule(AppModules.StaffSalary);
     public bool CanStaffIncentive  => _permissions.HasModule(AppModules.StaffIncentive);
+    // Settling payable salary is a salary action, so it shares the salary module's access.
+    public bool CanStaffSettlement => _permissions.HasModule(AppModules.StaffSalary);
     // The "Staff Management" button shows if any of its children are accessible.
     public bool CanStaffManagement => CanStaffList || CanStaffAttendance
-                                      || CanStaffSalary || CanStaffIncentive;
+                                      || CanStaffSalary || CanStaffIncentive || CanStaffSettlement;
 
     // ── "Cash Management" dropdown access (module-scoped, not super-admin only) ──
     public bool CanCashBank        => _permissions.HasModule(AppModules.CashBank);
@@ -289,6 +291,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanStaffList));
         OnPropertyChanged(nameof(CanStaffAttendance));
         OnPropertyChanged(nameof(CanStaffSalary));
+        OnPropertyChanged(nameof(CanStaffSettlement));
         OnPropertyChanged(nameof(CanStaffIncentive));
         OnPropertyChanged(nameof(CanCashManagement));
         OnPropertyChanged(nameof(CanCashBank));
@@ -348,6 +351,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToStaffList() => _navigationService.NavigateTo("StaffList");
     [RelayCommand] public void NavigateToStaffAttendance() => _navigationService.NavigateTo("StaffAttendance");
     [RelayCommand] public void NavigateToStaffSalary() => _navigationService.NavigateTo("StaffSalary");
+    [RelayCommand] public void NavigateToStaffSettlement() => _navigationService.NavigateTo("StaffSettlement");
     [RelayCommand] public void NavigateToStaffIncentive() => _navigationService.NavigateTo("StaffIncentive");
 
     // ── Cash Management sub-menu navigation ──────────────────────────────────────

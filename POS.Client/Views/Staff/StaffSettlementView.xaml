@@ -1,0 +1,168 @@
+<UserControl x:Class="POS.Client.Views.Staff.StaffSettlementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+             Background="{StaticResource SpeedWindowBgBrush}">
+    <UserControl.Resources>
+        <Style x:Key="StatLbl" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="#6B7684"/>
+        </Style>
+        <Style x:Key="StatVal" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#12324A"/>
+        </Style>
+        <Style x:Key="StatCard" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource WhiteBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="MinWidth" Value="130"/>
+        </Style>
+        <Style x:Key="AmountCol" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
+        <Style x:Key="PayableCol" TargetType="TextBlock" BasedOn="{StaticResource AmountCol}">
+            <Setter Property="Foreground" Value="#B26A00"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="CreditCol" TargetType="TextBlock" BasedOn="{StaticResource AmountCol}">
+            <Setter Property="Foreground" Value="#C0392B"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <DataTemplate x:Key="PayCell">
+            <Button Content="Pay" Height="22" Padding="14,0" Margin="2,1"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Visibility="{Binding HasPayable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                    Command="{Binding DataContext.PayCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    CommandParameter="{Binding}"/>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" Text="Staff Settlement — Payable / Credit"
+                           FontFamily="{StaticResource AppFont}" FontSize="15" FontWeight="Bold"
+                           Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#E3F2FD"
+                           FontSize="12" FontFamily="{StaticResource AppFont}" Text="{Binding StatusMessage}"/>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Row="1" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+            <DockPanel LastChildFill="False">
+                <TextBox DockPanel.Dock="Left" Width="240" Height="28" VerticalContentAlignment="Center" Padding="6,0"
+                         Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Search by name, code or mobile">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding SearchCommand}"/>
+                    </TextBox.InputBindings>
+                </TextBox>
+                <Button DockPanel.Dock="Left" Content="Search" Width="80" Height="28" Margin="8,0,0,0"
+                        Style="{StaticResource ActionButtonStyle}" Command="{Binding SearchCommand}"/>
+                <CheckBox DockPanel.Dock="Left" Content="Only staff with a balance" Margin="14,0,0,0"
+                          VerticalAlignment="Center" IsChecked="{Binding OnlyOpen}"/>
+                <Button DockPanel.Dock="Right" Content="🔄  Refresh" Width="100" Height="28"
+                        Style="{StaticResource ActionButtonStyle}" Command="{Binding RefreshCommand}"/>
+                <Button DockPanel.Dock="Right" Content="💵  Pay Selected" Width="130" Height="28" Margin="0,0,8,0"
+                        Style="{StaticResource PrimaryButtonStyle}" Command="{Binding PayCommand}"/>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Row="2" Background="{StaticResource FormPanelBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+            <WrapPanel>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Total Payable (we owe staff)" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" Foreground="#B26A00"><Run Text="₹ "/><Run Text="{Binding TotalPayable, StringFormat=N2, Mode=OneWay}"/></TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Total Credit (staff owe us)" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}" Foreground="#C0392B"><Run Text="₹ "/><Run Text="{Binding TotalCredit, StringFormat=N2, Mode=OneWay}"/></TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Staff to pay" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Text="{Binding StaffWithPayable}" Style="{StaticResource StatVal}"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </Border>
+
+        <Grid Grid.Row="3" Margin="10,8,10,4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="2*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*" MinHeight="120"/>
+            </Grid.RowDefinitions>
+
+            <DataGrid Grid.Row="0" Style="{StaticResource POSDataGridStyle}"
+                      ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                      ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True">
+                <DataGrid.InputBindings>
+                    <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding PayCommand}"/>
+                </DataGrid.InputBindings>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Code" Binding="{Binding StaffCode}" Width="90"/>
+                    <DataGridTextColumn Header="Staff" Binding="{Binding Name}" Width="*" MinWidth="160"/>
+                    <DataGridTextColumn Header="Role" Binding="{Binding RoleDisplay}" Width="120"/>
+                    <DataGridTextColumn Header="Store" Binding="{Binding StoreDisplay}" Width="130"/>
+                    <DataGridTextColumn Header="Payable" Binding="{Binding Payable, StringFormat=N2}" Width="110" ElementStyle="{StaticResource PayableCol}"/>
+                    <DataGridTextColumn Header="Credit" Binding="{Binding Credit, StringFormat=N2}" Width="110" ElementStyle="{StaticResource CreditCol}"/>
+                    <DataGridTextColumn Header="Net (Payable − Credit)" Binding="{Binding Net, StringFormat=N2}" Width="150" ElementStyle="{StaticResource AmountCol}"/>
+                    <DataGridTextColumn Header="Unpaid Salaries" Binding="{Binding UnpaidSalaries}" Width="110"/>
+                    <DataGridTemplateColumn Header="" Width="80" CellTemplate="{StaticResource PayCell}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <TextBlock Grid.Row="1" Margin="0,8,0,4" FontFamily="{StaticResource AppFont}" FontWeight="Bold"
+                       FontSize="12.5" Foreground="#12324A">
+                <Run Text="Settlement history"/>
+                <Run Text="{Binding SelectedRow.Name, StringFormat=' — {0}', Mode=OneWay}"/>
+            </TextBlock>
+
+            <DataGrid Grid.Row="2" Style="{StaticResource POSDataGridStyle}"
+                      ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                      ItemsSource="{Binding History}" IsReadOnly="True">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="No" Binding="{Binding SettlementNo}" Width="70"/>
+                    <DataGridTextColumn Header="Date" Binding="{Binding DateDisplay}" Width="110"/>
+                    <DataGridTextColumn Header="Type" Binding="{Binding TypeLabel}" Width="130"/>
+                    <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="120"/>
+                    <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2}" Width="105" ElementStyle="{StaticResource AmountCol}"/>
+                    <DataGridTextColumn Header="Cleared Payable" Binding="{Binding AppliedToPayable, StringFormat=N2}" Width="130" ElementStyle="{StaticResource AmountCol}"/>
+                    <DataGridTextColumn Header="Became Credit" Binding="{Binding ExcessCredit, StringFormat=N2}" Width="120" ElementStyle="{StaticResource CreditCol}"/>
+                    <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <Border Grid.Row="4" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="0,1,0,0" Padding="10,6">
+            <TextBlock FontFamily="{StaticResource AppFont}" FontSize="11.5" Foreground="#6B7684" TextWrapping="Wrap"
+                       Text="Payable = unpaid salary. Credit = advance the staff owes (recovered from the next salary). Goods taken on a sale invoice clear payable first; any excess becomes credit."/>
+        </Border>
+    </Grid>
+</UserControl>

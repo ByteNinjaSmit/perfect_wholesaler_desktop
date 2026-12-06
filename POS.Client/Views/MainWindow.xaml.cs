@@ -96,6 +96,7 @@ public partial class MainWindow : Window
             ["StaffList"]        = AppModules.Staff,
             ["StaffAttendance"]  = AppModules.StaffAttendance,
             ["StaffSalary"]      = AppModules.StaffSalary,
+            ["StaffSettlement"]  = AppModules.StaffSalary,
             ["StaffIncentive"]   = AppModules.StaffIncentive,
             // Cash Management module screens (module-scoped — managers allowed)
             ["CashBank"]         = AppModules.CashBank,
@@ -257,6 +258,7 @@ public partial class MainWindow : Window
             "StaffList"        => _serviceProvider.GetService(typeof(StaffListView)),
             "StaffAttendance"  => _serviceProvider.GetService(typeof(StaffAttendanceView)),
             "StaffSalary"      => _serviceProvider.GetService(typeof(StaffSalaryView)),
+            "StaffSettlement"  => _serviceProvider.GetService(typeof(StaffSettlementView)),
             "StaffIncentive"   => _serviceProvider.GetService(typeof(StaffIncentiveView)),
             "CashAdvances"     => _serviceProvider.GetService(typeof(CashAdvanceView)),
             "CashBank"         => _serviceProvider.GetService(typeof(CashBankView)),

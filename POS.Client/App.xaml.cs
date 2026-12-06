@@ -203,6 +203,7 @@ public partial class App : Application
         services.AddTransient<IStaffService, StaffService>();
         services.AddTransient<IStaffIncentiveService, StaffIncentiveService>();
         services.AddTransient<ICashAdvanceService, CashAdvanceService>();
+        services.AddTransient<IStaffSettlementService, StaffSettlementService>();
         services.AddTransient<IDeadStockService, DeadStockService>();
         services.AddTransient<IExpenseService, ExpenseService>();
         services.AddTransient<IProfitReportService, ProfitReportService>();
@@ -267,6 +268,7 @@ public partial class App : Application
         services.AddTransient<StaffSalaryViewModel>();
         services.AddTransient<StaffIncentiveViewModel>();
         services.AddTransient<CashAdvanceViewModel>();
+        services.AddTransient<StaffSettlementViewModel>();
         services.AddTransient<CashBankViewModel>();
         services.AddTransient<CashSessionViewModel>();
         services.AddTransient<CashExchangeViewModel>();
@@ -325,6 +327,7 @@ public partial class App : Application
         services.AddTransient<StaffSalaryView>();
         services.AddTransient<StaffIncentiveView>();
         services.AddTransient<CashAdvanceView>();
+        services.AddTransient<StaffSettlementView>();
         services.AddTransient<CashBankView>();
         services.AddTransient<CashSessionView>();
         services.AddTransient<CashExchangeView>();
