@@ -120,6 +120,9 @@ public static class SaleBillDetailMapper
         AddIfNonZero(rows, TenderLabel("credit"), creditLegs);
 
         rows.Add(new BillDetailAmount(LabelPaid, d.PaidAmount));
+        // Credit bills show when each part was paid / received so the due can be traced day by day.
+        foreach (var h in SalePaymentHistory.Build(d))
+            rows.Add(new BillDetailAmount($"{h.DateText}  {h.Label}", h.Amount, h.IsCredit ? "on account" : string.Empty));
         AddIfNonZero(rows, "Change returned", d.ReturnAmount);
         AddIfNonZero(rows, "Exchange due", d.ExchangeDueAmount);
         if (!IsZero(d.AmountDue)) rows.Add(new BillDetailAmount(LabelDue, d.AmountDue, IsEmphasis: true));

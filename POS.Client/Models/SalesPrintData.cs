@@ -43,6 +43,12 @@ public class SalesPrintData
     public string  Narration       { get; set; } = string.Empty;
     public int     PrintCount      { get; set; } = 1;
 
+    /// <summary>Dated payment trail (billing, credit left, later receipts) — empty for plain paid bills.</summary>
+    public List<POS.Client.Helpers.PaymentHistoryEntry> PaymentHistory { get; set; } = new();
+    public bool HasPaymentHistory => PaymentHistory.Count > 0;
+    /// <summary>Still owed on this bill when printed (0 once settled).</summary>
+    public decimal BalanceDue { get; set; }
+
     /// <summary>Public URL of the "Authorised Signatory" image (store or business).</summary>
     public decimal TotalQty        => Items.Sum(i => i.Qty);
 

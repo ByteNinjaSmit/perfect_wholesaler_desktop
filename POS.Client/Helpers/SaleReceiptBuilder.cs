@@ -48,6 +48,8 @@ public static class SaleReceiptBuilder
             CashAmount      = cashPaid,
             BankAmount      = bankPaid,
             Narration       = detail.Narration,
+            PaymentHistory  = SalePaymentHistory.Build(detail),
+            BalanceDue      = detail.AmountDue,
         };
     }
 

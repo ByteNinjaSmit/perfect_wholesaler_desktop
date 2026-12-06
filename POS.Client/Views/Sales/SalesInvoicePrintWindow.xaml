@@ -376,6 +376,48 @@
                                        TextAlignment="Right" MinWidth="80" Padding="0,1"/>
                         </Grid>
 
+                        <!-- ── Payment history (credit bills: when each part was paid) ── -->
+                        <StackPanel Margin="0,0,0,5">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasPaymentHistory}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <Rectangle Height="1" Fill="Black" Margin="0,2,0,3"/>
+                            <TextBlock Text="Payment history" FontFamily="Arial" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,2"/>
+                            <ItemsControl ItemsSource="{Binding PaymentHistory}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock FontFamily="Arial" FontSize="10" TextWrapping="Wrap">
+                                                <Run Text="{Binding DateText, Mode=OneWay}"/><Run Text="  "/><Run Text="{Binding Label, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock Grid.Column="1" FontFamily="Arial" FontSize="10" TextAlignment="Right" MinWidth="70"
+                                                       Text="{Binding Amount, StringFormat='₹ #,##0.00'}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Grid Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Balance due" FontFamily="Arial" FontSize="10.5" FontWeight="Bold"/>
+                                <TextBlock Grid.Column="1" FontFamily="Arial" FontSize="10.5" FontWeight="Bold" TextAlignment="Right" MinWidth="70"
+                                           Text="{Binding BalanceDue, StringFormat='₹ #,##0.00'}"/>
+                            </Grid>
+                        </StackPanel>
+
                         <!-- ── Narration ──────────────────────────────────── -->
                         <TextBlock Text="{Binding Narration}"
                                    FontFamily="Arial" FontSize="10"

@@ -136,6 +136,30 @@
                             <TextBlock Style="{StaticResource A4Txt}" FontWeight="Bold"><Run Text="Total Qty: "/><Run Text="{Binding TotalQty, Mode=OneWay}"/></TextBlock>
                             <TextBlock Style="{StaticResource A4Txt}" FontSize="9.5" Margin="0,4,0,0"><Run Text="Cash: "/><Run Text="{Binding CashAmount, StringFormat=N2, Mode=OneWay}"/><Run Text="   Bank/UPI: "/><Run Text="{Binding BankAmount, StringFormat=N2, Mode=OneWay}"/></TextBlock>
                             <TextBlock Style="{StaticResource A4Txt}" FontSize="9.5"><Run Text="Received: "/><Run Text="{Binding ReceivedAmount, StringFormat=N2, Mode=OneWay}"/><Run Text="   Return: "/><Run Text="{Binding ReturnAmount, StringFormat=N2, Mode=OneWay}"/></TextBlock>
+                            <ItemsControl ItemsSource="{Binding PaymentHistory}" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Style="{StaticResource A4Txt}" FontSize="9">
+                                            <Run Text="{Binding DateText, Mode=OneWay}"/><Run Text="  "/><Run Text="{Binding Label, Mode=OneWay}"/><Run Text=":  "/><Run Text="{Binding Amount, StringFormat=N2, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock>
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource A4Txt}">
+                                        <Setter Property="FontSize" Value="9"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasPaymentHistory}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                                <Run Text="Balance due: "/><Run Text="{Binding BalanceDue, StringFormat=N2, Mode=OneWay}"/>
+                            </TextBlock>
                         </StackPanel>
                         <Rectangle Grid.Column="0" HorizontalAlignment="Right" Width="1" Fill="Black"/>
                         <Grid Grid.Column="1" Margin="8,4,8,4">

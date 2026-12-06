@@ -318,6 +318,21 @@ public class SalePaymentSplit
     [JsonPropertyName("accountId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? AccountId { get; set; }
+
+    /// <summary>When this money came in (server-set; null on legs saved before payment tracking).</summary>
+    [JsonPropertyName("paidAt")]
+    [JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? PaidAt { get; set; }
+
+    /// <summary>"bill" = tendered at billing; "settlement" = a later receipt against the due. Server-set.</summary>
+    [JsonPropertyName("kind")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string Kind { get; set; } = string.Empty;
+
+    [JsonPropertyName("note")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string Note { get; set; } = string.Empty;
 }
 
 public class SaleCustomerPayload
