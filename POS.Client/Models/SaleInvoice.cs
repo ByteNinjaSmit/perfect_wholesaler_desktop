@@ -24,6 +24,14 @@ public class SaleInvoice
     public bool IsCredit { get; set; }
     public bool IsOnline { get; set; }
 
+    /// <summary>Customer name for lists; blank for walk-in bills so only real names show.</summary>
+    [JsonIgnore]
+    public string CustomerNameDisplay =>
+        string.IsNullOrWhiteSpace(CustomerEnglishName)
+        || CustomerEnglishName.Trim().Equals("Walk-in", StringComparison.OrdinalIgnoreCase)
+        || CustomerEnglishName.Trim().Equals("Walk-in Customer", StringComparison.OrdinalIgnoreCase)
+            ? string.Empty : CustomerEnglishName.Trim();
+
     // Customer info — server nests under "customer": { name, mobile, address, gstin }.
     // Write-only JSON setter fills the flat display props below; props stay settable
     // so WPF (Run.Text binds TwoWay by default) does not throw on a read-only target.
@@ -186,7 +194,8 @@ public class SaleInvoice
             bool hasName = !string.IsNullOrWhiteSpace(name)
                            && !name.Equals("Walk-in", StringComparison.OrdinalIgnoreCase)
                            && !name.Equals("Walk-in Customer", StringComparison.OrdinalIgnoreCase);
-            string namePart = hasName ? $" {name}" : string.Empty;
+            string mobilePart = string.IsNullOrWhiteSpace(CustomerMobile) ? string.Empty : $" {CustomerMobile.Trim()}";
+            string namePart = (hasName ? $" {name}" : string.Empty) + mobilePart;
             return $"({type})Bill No: {BillNo}{namePart} DT:. {BillDate:dd/MM/yy hh:mm tt} Rs.{GrandTotal:0.##}";
         }
     }

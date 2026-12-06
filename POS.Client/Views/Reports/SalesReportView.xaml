@@ -161,6 +161,8 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Bill No" Binding="{Binding BillNo}" Width="110"/>
                 <DataGridTextColumn Header="Date &amp; Time" Binding="{Binding BillDate, StringFormat='dd/MM/yyyy hh:mm tt'}" Width="200"/>
+                <DataGridTextColumn Header="Customer" Binding="{Binding CustomerNameDisplay, Mode=OneWay}" Width="2*" MinWidth="150"/>
+                <DataGridTextColumn Header="Mobile" Binding="{Binding CustomerMobile, Mode=OneWay}" Width="120"/>
                 <DataGridTextColumn x:Name="StoreColumn" Header="Store" Binding="{Binding StoreDisplayName}" Width="2*" MinWidth="160"/>
                 <DataGridTextColumn Header="Type" Binding="{Binding BillType}" Width="130"/>
                 <DataGridTextColumn Header="Payment" Binding="{Binding PaymentDisplay, Mode=OneWay}" Width="2*" MinWidth="170"/>

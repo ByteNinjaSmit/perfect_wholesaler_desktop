@@ -289,6 +289,7 @@ public partial class SalesViewModel : BaseViewModel
         {
             var t = FilterText.Trim();
             q = q.Where(s => (s.CustomerEnglishName ?? string.Empty).Contains(t, ci)
+                          || (s.CustomerMobile ?? string.Empty).Contains(t, ci)
                           || s.BillDate.ToString("dd/MM/yy hh:mm tt").Contains(t, ci));
         }
 
