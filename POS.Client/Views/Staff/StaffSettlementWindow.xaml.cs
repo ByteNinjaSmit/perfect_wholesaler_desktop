@@ -36,7 +36,7 @@ public partial class StaffSettlementWindow : Window
         PayableText.Text = $"Payable (we owe): ₹ {staff.Payable:N2}";
         CreditText.Text = staff.HasCredit ? $"Credit (staff owes us): ₹ {staff.Credit:N2}" : string.Empty;
 
-        DatePick.SelectedDate = DateTime.Today;
+        DatePick.SelectedDate = POS.Client.Helpers.IstDateTime.Today;
         if (receiveMode)
         {
             HeaderTitleText.Text = "↩  Receive Staff Credit";

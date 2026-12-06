@@ -70,6 +70,11 @@ public partial class PartyStatementViewModel : BaseViewModel
     [ObservableProperty] private DateTime _dateFrom = DefaultFrom();
     [ObservableProperty] private DateTime _dateTo = IstDateTime.Today;
 
+    // True until the operator picks an end date; a default end date follows the IST day when the
+    // screen is reopened after midnight (the app stays open overnight).
+    private bool _dateToIsDefault = true;
+    partial void OnDateToChanged(DateTime value) { if (value.Date != IstDateTime.Today) _dateToIsDefault = false; }
+
     // ── Result ─────────────────────────────────────────────────
     public ObservableCollection<PartyStatementRow> Rows { get; } = new();
     [ObservableProperty] private PartyStatement _statement = new();
@@ -190,6 +195,7 @@ public partial class PartyStatementViewModel : BaseViewModel
     [RelayCommand]
     public async Task InitAsync()
     {
+        if (_dateToIsDefault) DateTo = IstDateTime.Today;
         await SearchPartiesAsync();
 
         var pre = _preselect;

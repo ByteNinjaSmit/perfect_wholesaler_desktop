@@ -40,10 +40,10 @@ public partial class ExpenseViewModel : BaseViewModel, IExportableList
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MonthLabel), nameof(CanGoNextMonth))]
     [NotifyCanExecuteChangedFor(nameof(NextMonthCommand))]
-    private DateTime _selectedMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateTime _selectedMonth = new(POS.Client.Helpers.IstDateTime.Today.Year, POS.Client.Helpers.IstDateTime.Today.Month, 1);
 
     public string MonthLabel => SelectedMonth.ToString("MMMM yyyy");
-    public bool CanGoNextMonth => SelectedMonth < new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+    public bool CanGoNextMonth => SelectedMonth < new DateTime(POS.Client.Helpers.IstDateTime.Today.Year, POS.Client.Helpers.IstDateTime.Today.Month, 1);
 
     partial void OnSelectedMonthChanged(DateTime value)
     {
@@ -53,7 +53,7 @@ public partial class ExpenseViewModel : BaseViewModel, IExportableList
 
     [RelayCommand] private void PreviousMonth() => SelectedMonth = SelectedMonth.AddMonths(-1);
     [RelayCommand(CanExecute = nameof(CanGoNextMonth))] private void NextMonth() => SelectedMonth = SelectedMonth.AddMonths(1);
-    [RelayCommand] private void CurrentMonth() => SelectedMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+    [RelayCommand] private void CurrentMonth() => SelectedMonth = new DateTime(POS.Client.Helpers.IstDateTime.Today.Year, POS.Client.Helpers.IstDateTime.Today.Month, 1);
 
     public ObservableCollection<Store> Stores { get; } = new();
     public ObservableCollection<ExpenseAccount> Accounts { get; } = new();

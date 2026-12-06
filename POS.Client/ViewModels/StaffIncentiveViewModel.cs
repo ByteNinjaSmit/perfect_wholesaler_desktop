@@ -22,7 +22,7 @@ public partial class StaffIncentiveViewModel : BaseViewModel, IExportableList
 
     // ── Upsert form ─────────────────────────────────────────────────
     [ObservableProperty] private Staff? _selectedStaff;
-    [ObservableProperty] private DateTime _month = DateTime.Today;
+    [ObservableProperty] private DateTime _month = POS.Client.Helpers.IstDateTime.Today;
     [ObservableProperty] private decimal _target;
     [ObservableProperty] private decimal _achievement;
     [ObservableProperty] private decimal _bonusPercent;
@@ -149,7 +149,7 @@ public partial class StaffIncentiveViewModel : BaseViewModel, IExportableList
     {
         if (incentive == null) return;
         SelectedStaff = StaffList.FirstOrDefault(s => s.Id == incentive.StaffRef?.Id);
-        Month = DateTime.TryParse(incentive.Month + "-01", out var m) ? m : DateTime.Today;
+        Month = DateTime.TryParse(incentive.Month + "-01", out var m) ? m : POS.Client.Helpers.IstDateTime.Today;
         Target = incentive.Target;
         Achievement = incentive.Achievement;
         BonusPercent = incentive.BonusPercent;
@@ -190,7 +190,7 @@ public partial class StaffIncentiveViewModel : BaseViewModel, IExportableList
     public void ClearForm()
     {
         SelectedStaff = null;
-        Month = DateTime.Today;
+        Month = POS.Client.Helpers.IstDateTime.Today;
         Target = Achievement = BonusPercent = BonusFlat = 0;
         Notes = string.Empty;
         ClearError();

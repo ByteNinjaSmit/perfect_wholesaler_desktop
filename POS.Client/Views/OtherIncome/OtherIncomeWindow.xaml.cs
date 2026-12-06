@@ -40,8 +40,8 @@ public partial class OtherIncomeWindow : Window
         SourceCombo.SelectedIndex = 0;
         ModeCombo.ItemsSource = BusinessOpsEnums.IncomePaymentModeOptions;
         ModeCombo.SelectedIndex = 0;
-        DatePick.SelectedDate = DateTime.Today;
-        DatePick.DisplayDateEnd = DateTime.Today;
+        DatePick.SelectedDate = POS.Client.Helpers.IstDateTime.Today;
+        DatePick.DisplayDateEnd = POS.Client.Helpers.IstDateTime.Today;
 
         if (_isSuperAdmin) StorePanel.Visibility = Visibility.Visible;
         Loaded += async (_, _) => await InitAsync();

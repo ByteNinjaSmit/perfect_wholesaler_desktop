@@ -62,7 +62,7 @@ public partial class StaffAttendanceMonthViewModel : BaseViewModel
     {
         _staffService = staffService;
         Staff = staff;
-        _today = today ?? (() => DateTime.Today);
+        _today = today ?? (() => POS.Client.Helpers.IstDateTime.Today);
 
         var current = CurrentMonth;
         for (var i = 0; i <= PastMonthsInPicker; i++)

@@ -43,7 +43,7 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private decimal _shiftHours = 8;
     /// <summary>Create only: advance / credit the staff already owes (recorded as an opening advance).</summary>
     [ObservableProperty] private decimal _openingAdvance;
-    [ObservableProperty] private DateTime? _joiningDate = DateTime.Today;
+    [ObservableProperty] private DateTime? _joiningDate = POS.Client.Helpers.IstDateTime.Today;
     [ObservableProperty] private string _bankName = string.Empty;
     [ObservableProperty] private string _bankAccount = string.Empty;
     [ObservableProperty] private string _ifsc = string.Empty;
@@ -294,7 +294,7 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
         IncentiveEligible = true;
         ShiftHours = 8;
         OpeningAdvance = 0;
-        JoiningDate = DateTime.Today;
+        JoiningDate = POS.Client.Helpers.IstDateTime.Today;
         BankName = string.Empty;
         BankAccount = string.Empty;
         Ifsc = string.Empty;

@@ -50,8 +50,8 @@ public partial class DashboardViewModel : BaseViewModel
     [ObservableProperty] private int _lowStockCount;
     [ObservableProperty] private decimal _totalReceivable;
     [ObservableProperty] private decimal _totalPayable;
-    [ObservableProperty] private string _currentDate = DateTime.Now.ToString("dd MMMM yyyy");
-    [ObservableProperty] private string _currentTime = DateTime.Now.ToString("hh:mm tt");
+    [ObservableProperty] private string _currentDate = POS.Client.Helpers.IstDateTime.Now.ToString("dd MMMM yyyy");
+    [ObservableProperty] private string _currentTime = POS.Client.Helpers.IstDateTime.Now.ToString("hh:mm tt");
 
     // Store scope for the inventory grid. Super admins pick a store; everyone
     // else is locked to their own store (combo disabled, backend enforces scope).
@@ -394,8 +394,8 @@ public partial class DashboardViewModel : BaseViewModel
         };
         timer.Tick += (_, _) =>
         {
-            CurrentTime = DateTime.Now.ToString("hh:mm tt");
-            CurrentDate = DateTime.Now.ToString("dd MMMM yyyy");
+            CurrentTime = POS.Client.Helpers.IstDateTime.Now.ToString("hh:mm tt");
+            CurrentDate = POS.Client.Helpers.IstDateTime.Now.ToString("dd MMMM yyyy");
         };
         timer.Start();
     }

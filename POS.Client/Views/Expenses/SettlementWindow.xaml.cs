@@ -64,7 +64,7 @@ public partial class SettlementWindow : Window
             TypeCombo.ItemsSource = ExpenseEnums.SettlementTypeOptions;
         }
         TypeCombo.SelectedIndex = 0;
-        DatePick.SelectedDate = DateTime.Today;
+        DatePick.SelectedDate = POS.Client.Helpers.IstDateTime.Today;
         AmountBox.Text = _outstanding > 0 ? _outstanding.ToString("0.##") : string.Empty;
 
         Loaded += async (_, _) => await LoadAccountsAsync();

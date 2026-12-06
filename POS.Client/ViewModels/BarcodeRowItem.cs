@@ -49,6 +49,6 @@ public partial class BarcodeRowItem : ObservableObject
         HsnCode       = Product?.HsnCode,
         GstPercent    = Product?.GstPercent > 0 ? Product.GstPercent : null,
         Sku           = Product?.Id,
-        PackedDate    = DateTime.Today
+        PackedDate    = POS.Client.Helpers.IstDateTime.Today
     };
 }

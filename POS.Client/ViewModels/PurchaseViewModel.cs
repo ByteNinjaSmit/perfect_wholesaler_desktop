@@ -1102,7 +1102,7 @@ public partial class PurchaseViewModel : BaseViewModel
         IsTodayPurchasesLoading = true;
         try
         {
-            var today  = DateTime.Today;
+            var today  = POS.Client.Helpers.IstDateTime.Today;
             var result = await _purchaseService.GetAllAsync(today, today, page: 1, pageSize: 200);
             _allTodayPurchases.Clear();
             _allTodayPurchases.AddRange(result.Items.OrderByDescending(p => p.BillDate));

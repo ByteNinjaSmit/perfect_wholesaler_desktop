@@ -200,7 +200,7 @@ public class StaffAttendance
     public bool CanCheckOut => !string.IsNullOrEmpty(CheckInAt)
         && string.IsNullOrEmpty(CheckOutAt)
         && Date is { Length: >= 10 }
-        && Date[..10] == DateTime.Today.ToString("yyyy-MM-dd");
+        && Date[..10] == POS.Client.Helpers.IstDateTime.Today.ToString("yyyy-MM-dd");
     [JsonIgnore]
     public string WorkedLabel => WorkedMinutes <= 0
         ? "—"

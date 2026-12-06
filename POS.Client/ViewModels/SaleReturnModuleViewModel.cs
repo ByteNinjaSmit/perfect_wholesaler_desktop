@@ -107,7 +107,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
     private bool _cashSessionGateInitialized;
 
     // ── Live clock ────────────────────────────────────────────────────────────
-    [ObservableProperty] private string _currentDateTime = DateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
+    [ObservableProperty] private string _currentDateTime = POS.Client.Helpers.IstDateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
 
     // ── Sale reference search ───────────────────────────────────────────────────
     [ObservableProperty] private string _searchQuery = string.Empty;
@@ -249,7 +249,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clock.Tick += (_, _) =>
         {
-            CurrentDateTime = DateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
+            CurrentDateTime = POS.Client.Helpers.IstDateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
             ReturnDate = DateTime.Now;
         };
         clock.Start();
@@ -1379,7 +1379,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         IsTodayLoading = true;
         try
         {
-            var today  = DateTime.Today;
+            var today  = POS.Client.Helpers.IstDateTime.Today;
             var result = await _salesService.GetSaleReturnsAsync(today, today, 1, 200);
             _allToday.Clear();
             _allToday.AddRange(result.Items.OrderByDescending(r => r.ReturnDate));
@@ -1532,11 +1532,11 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         .Build();
 
     public IReadOnlyList<(string, string)> ExportFilterSummary() =>
-        new[] { ("Date", DateTime.Today.ToString("dd-MM-yyyy")) };
+        new[] { ("Date", POS.Client.Helpers.IstDateTime.Today.ToString("dd-MM-yyyy")) };
 
     public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
     {
-        var result = await _salesService.GetSaleReturnsAsync(DateTime.Today, DateTime.Today, page, pageSize);
+        var result = await _salesService.GetSaleReturnsAsync(POS.Client.Helpers.IstDateTime.Today, POS.Client.Helpers.IstDateTime.Today, page, pageSize);
         return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
     }
 

@@ -26,8 +26,8 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
 
     // ── Generate (single) ───────────────────────────────────────────
     [ObservableProperty] private Staff? _selectedStaff;
-    [ObservableProperty] private DateTime _periodStart = new(DateTime.Today.Year, DateTime.Today.Month, 1);
-    [ObservableProperty] private DateTime _periodEnd = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1).AddDays(-1);
+    [ObservableProperty] private DateTime _periodStart = new(POS.Client.Helpers.IstDateTime.Today.Year, POS.Client.Helpers.IstDateTime.Today.Month, 1);
+    [ObservableProperty] private DateTime _periodEnd = new DateTime(POS.Client.Helpers.IstDateTime.Today.Year, POS.Client.Helpers.IstDateTime.Today.Month, 1).AddMonths(1).AddDays(-1);
     [ObservableProperty] private decimal _bonus;
     [ObservableProperty] private decimal _overtime;
     [ObservableProperty] private decimal _penalty;

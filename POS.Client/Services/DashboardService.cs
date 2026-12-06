@@ -41,7 +41,7 @@ public class DashboardService : IDashboardService
 
     public async Task<DashboardStats> GetStatsAsync()
     {
-        var today = DateTime.Today;
+        var today = POS.Client.Helpers.IstDateTime.Today;
 
         // Run every section in parallel; each returns its own partial result and
         // swallows its own errors so a single 404/timeout can't sink the rest.

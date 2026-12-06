@@ -23,21 +23,21 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private StaffEnums.Option? _selectedStatus;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPastDate))]
-    private DateTime _attendanceDate = DateTime.Today;
+    private DateTime _attendanceDate = POS.Client.Helpers.IstDateTime.Today;
     [ObservableProperty] private int _overtimeMinutes;
 
     /// <summary>
     /// Check-in / check-out times are stamped by the server. Only a past day has no
     /// live clock, so overtime may be entered by hand for it.
     /// </summary>
-    public bool IsPastDate => AttendanceDate.Date < DateTime.Today;
+    public bool IsPastDate => AttendanceDate.Date < POS.Client.Helpers.IstDateTime.Today;
     [ObservableProperty] private string _notes = string.Empty;
 
     // ── List / filter / pagination ──────────────────────────────────
     [ObservableProperty] private Staff? _filterStaff;
     [ObservableProperty] private StaffEnums.Option? _filterStatus;
-    [ObservableProperty] private DateTime? _filterStartDate = DateTime.Today.AddDays(-7);
-    [ObservableProperty] private DateTime? _filterEndDate = DateTime.Today;
+    [ObservableProperty] private DateTime? _filterStartDate = POS.Client.Helpers.IstDateTime.Today.AddDays(-7);
+    [ObservableProperty] private DateTime? _filterEndDate = POS.Client.Helpers.IstDateTime.Today;
     [ObservableProperty] private int _currentPage = 1;
     [ObservableProperty] private int _totalPages = 1;
     [ObservableProperty] private int _totalCount;
@@ -103,9 +103,9 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
 
         // Attendance is always marked for today (no date picker). Re-stamp in case the
         // screen stayed open past midnight.
-        AttendanceDate = DateTime.Today;
+        AttendanceDate = POS.Client.Helpers.IstDateTime.Today;
 
-        if (AttendanceDate.Date > DateTime.Today)
+        if (AttendanceDate.Date > POS.Client.Helpers.IstDateTime.Today)
         {
             SetError("Attendance cannot be marked for a future date.");
             return;
@@ -184,7 +184,7 @@ public partial class StaffAttendanceViewModel : BaseViewModel, IExportableList
     {
         SelectedStaff = null;
         SelectedStatus = StatusOptions.FirstOrDefault();
-        AttendanceDate = DateTime.Today;
+        AttendanceDate = POS.Client.Helpers.IstDateTime.Today;
         OvertimeMinutes = 0;
         Notes = string.Empty;
         ClearError();

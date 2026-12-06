@@ -82,7 +82,7 @@ public partial class StaffSettlementViewModel : BaseViewModel
         {
             await Task.Delay(StaffSettlementConstants.PreviewDebounceMs, cts.Token);
             IsPreviewLoading = true;
-            var today = DateTime.Today;
+            var today = POS.Client.Helpers.IstDateTime.Today;
             var start = new DateTime(today.Year, today.Month, 1);
             var result = await _staffService.PreviewSalaryAsync(new GenerateSalaryRequest
             {

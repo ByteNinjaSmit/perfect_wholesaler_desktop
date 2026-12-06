@@ -71,7 +71,7 @@ public sealed partial class LabelDesignerViewModel : ObservableObject
         GstPercent = 5.0m,
         Sku = "RICE-05K",
         Quantity = 1,
-        PackedDate = DateTime.Today
+        PackedDate = POS.Client.Helpers.IstDateTime.Today
     };
 
     // ── Validation Feedback ──────────────────────────────────────────────

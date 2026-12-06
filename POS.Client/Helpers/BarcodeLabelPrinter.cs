@@ -68,7 +68,7 @@ public sealed class BarcodeLabelItem
             HsnCode = product.HsnCode,
             GstPercent = product.GstPercent > 0 ? product.GstPercent : null,
             Sku = product.Id,
-            PackedDate = DateTime.Today
+            PackedDate = POS.Client.Helpers.IstDateTime.Today
         };
     }
 }

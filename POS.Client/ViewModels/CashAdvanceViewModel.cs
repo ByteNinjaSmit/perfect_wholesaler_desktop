@@ -37,7 +37,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private Counterparty? _selectedCounterparty;
     [ObservableProperty] private decimal _amount;
     [ObservableProperty] private Account? _selectedPayAccount;
-    [ObservableProperty] private DateTime _issueDate = DateTime.Today;
+    [ObservableProperty] private DateTime _issueDate = POS.Client.Helpers.IstDateTime.Today;
     [ObservableProperty] private DateTime? _dueDate;
     [ObservableProperty] private string _reason = string.Empty;
     [ObservableProperty] private string _notes = string.Empty;
@@ -283,7 +283,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     public void ClearForm()
     {
         Amount = 0;
-        IssueDate = DateTime.Today;
+        IssueDate = POS.Client.Helpers.IstDateTime.Today;
         DueDate = null;
         Reason = string.Empty;
         Notes = string.Empty;

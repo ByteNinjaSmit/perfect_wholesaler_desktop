@@ -59,8 +59,8 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     private readonly ITabularExportService _exporter;
 
     // ── Date range ─────────────────────────────────────────────
-    [ObservableProperty] private DateTime _dateFrom = DateTime.Today.AddMonths(-1);
-    [ObservableProperty] private DateTime _dateTo = DateTime.Today;
+    [ObservableProperty] private DateTime _dateFrom = POS.Client.Helpers.IstDateTime.Today.AddMonths(-1);
+    [ObservableProperty] private DateTime _dateTo = POS.Client.Helpers.IstDateTime.Today;
 
     // ── Single-day mode (Day Book) ─────────────────────────────
     /// <summary>
@@ -527,7 +527,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
         if (SingleDayMode)
         {
             // Day Book opens on a single day — today, clamped inside the chosen FY.
-            var today = DateTime.Today;
+            var today = POS.Client.Helpers.IstDateTime.Today;
             var day = today < value.StartDay ? value.StartDay
                     : today > value.EndDay ? value.EndDay
                     : today;
@@ -536,14 +536,14 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
             return;
         }
         DateFrom = value.StartDay;
-        DateTo   = value.EndDay > DateTime.Today && value.IsCurrent ? DateTime.Today : value.EndDay;
+        DateTo   = value.EndDay > POS.Client.Helpers.IstDateTime.Today && value.IsCurrent ? POS.Client.Helpers.IstDateTime.Today : value.EndDay;
     }
 
     /// <summary>Single-day quick jump to today, then reload.</summary>
     [RelayCommand]
     public async Task SetTodayAsync()
     {
-        var d = DateTime.Today;
+        var d = POS.Client.Helpers.IstDateTime.Today;
         DateFrom = d;
         DateTo = d;
         Page = 1;
@@ -554,7 +554,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     [RelayCommand]
     public async Task SetYesterdayAsync()
     {
-        var d = DateTime.Today.AddDays(-1);
+        var d = POS.Client.Helpers.IstDateTime.Today.AddDays(-1);
         DateFrom = d;
         DateTo = d;
         Page = 1;

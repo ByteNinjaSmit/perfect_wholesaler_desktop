@@ -33,8 +33,8 @@ public partial class MainViewModel : BaseViewModel
     [ObservableProperty] private string _currentView = "Dashboard";
     [ObservableProperty] private string _firmName = "Perfect Wholesaler";
     [ObservableProperty] private string _currentUser = "Admin";
-    [ObservableProperty] private string _currentTime = DateTime.Now.ToString("hh:mm tt");
-    [ObservableProperty] private string _currentDate = DateTime.Now.ToString("dd-MMM-yyyy");
+    [ObservableProperty] private string _currentTime = POS.Client.Helpers.IstDateTime.Now.ToString("hh:mm tt");
+    [ObservableProperty] private string _currentDate = POS.Client.Helpers.IstDateTime.Now.ToString("dd-MMM-yyyy");
 
     // ── Network / server connectivity (navbar right corner) ─────────────────────
     [ObservableProperty] private string _netStatusText  = "Checking…";
@@ -177,8 +177,8 @@ public partial class MainViewModel : BaseViewModel
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         timer.Tick += (_, _) =>
         {
-            CurrentTime = DateTime.Now.ToString("hh:mm tt");
-            CurrentDate = DateTime.Now.ToString("dd-MMM-yyyy");
+            CurrentTime = POS.Client.Helpers.IstDateTime.Now.ToString("hh:mm tt");
+            CurrentDate = POS.Client.Helpers.IstDateTime.Now.ToString("dd-MMM-yyyy");
         };
         timer.Start();
     }

@@ -56,7 +56,7 @@ public partial class StaffViewViewModel : BaseViewModel
     public string PayDisplay => Staff.PayLabel;
     public string OvertimeDisplay => Staff.OvertimeAllowed ? $"Allowed (₹{Staff.OvertimeRate:N0}/hr)" : "Not allowed";
     public string IncentiveDisplay => Staff.IncentiveEligible ? "Eligible" : "Not eligible";
-    public string MonthLabel => DateTime.Today.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+    public string MonthLabel => POS.Client.Helpers.IstDateTime.Today.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
 
     public StaffViewViewModel(
         IStaffService staffService, ICashAdvanceService advances,
@@ -89,7 +89,7 @@ public partial class StaffViewViewModel : BaseViewModel
     {
         try
         {
-            var today = DateTime.Today;
+            var today = POS.Client.Helpers.IstDateTime.Today;
             var start = new DateTime(today.Year, today.Month, 1);
             var result = await _staffService.PreviewSalaryAsync(new GenerateSalaryRequest
             {
@@ -107,7 +107,7 @@ public partial class StaffViewViewModel : BaseViewModel
     {
         try
         {
-            var today = DateTime.Today;
+            var today = POS.Client.Helpers.IstDateTime.Today;
             var page = await _staffService.GetAttendanceAsync(1, HistoryPageSize, Staff.Id, null,
                 new DateTime(today.Year, today.Month, 1).ToString(DateFormat), today.ToString(DateFormat));
             Fill(Attendance, page.Items);

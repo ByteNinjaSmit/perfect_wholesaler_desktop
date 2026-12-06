@@ -201,7 +201,7 @@ public class SalesService : ISalesService
 
     public async Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null)
     {
-        var today = DateTime.Today;
+        var today = POS.Client.Helpers.IstDateTime.Today;
         var url   = $"sales?dateFrom={today:yyyy-MM-dd}&dateTo={today:yyyy-MM-dd}&limit=200";
         if (!string.IsNullOrEmpty(storeId))
             url += $"&storeId={Uri.EscapeDataString(storeId)}";

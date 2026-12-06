@@ -286,7 +286,7 @@ public static class LabelRenderer
             LabelElementKind.CustomText => customText ?? string.Empty,
             LabelElementKind.PackedDate => item.PackedDate.HasValue
                 ? ExportFormatting.FormatDate(item.PackedDate.Value)
-                : (!string.IsNullOrWhiteSpace(customText) ? customText : DateTime.Today.ToString("dd-MM-yyyy")),
+                : (!string.IsNullOrWhiteSpace(customText) ? customText : POS.Client.Helpers.IstDateTime.Today.ToString("dd-MM-yyyy")),
             _ => string.Empty
         };
     }

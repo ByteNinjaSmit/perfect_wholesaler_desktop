@@ -69,7 +69,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
     private readonly ITabularExportService _exporter;
 
     // ── Live clock (header date + time, ticking each second) ──────────────────
-    [ObservableProperty] private string _currentDateTime = DateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
+    [ObservableProperty] private string _currentDateTime = POS.Client.Helpers.IstDateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
 
     // ── Reference search ──────────────────────────────────────────────────────
     [ObservableProperty] private string _searchQuery        = string.Empty;
@@ -158,7 +158,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
         var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clock.Tick += (_, _) =>
         {
-            CurrentDateTime = DateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
+            CurrentDateTime = POS.Client.Helpers.IstDateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
             // New return → return date+time tracks live now (like the purchase bill date).
             // Editing an existing return keeps the saved timestamp.
             if (!IsEditMode) ReturnDate = DateTime.Now;
@@ -617,7 +617,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
         IsTodayReturnsLoading = true;
         try
         {
-            var today  = DateTime.Today;
+            var today  = POS.Client.Helpers.IstDateTime.Today;
             var result = await _service.GetAllAsync(today, today, page: 1, pageSize: 200);
             _allTodayReturns.Clear();
             _allTodayReturns.AddRange(result.Items.OrderByDescending(r => r.ReturnDate));
@@ -845,11 +845,11 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
         .Build();
 
     public IReadOnlyList<(string, string)> ExportFilterSummary() =>
-        new[] { ("Date", DateTime.Today.ToString("dd-MM-yyyy")) };
+        new[] { ("Date", POS.Client.Helpers.IstDateTime.Today.ToString("dd-MM-yyyy")) };
 
     public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
     {
-        var result = await _service.GetAllAsync(DateTime.Today, DateTime.Today, page: page, pageSize: pageSize);
+        var result = await _service.GetAllAsync(POS.Client.Helpers.IstDateTime.Today, POS.Client.Helpers.IstDateTime.Today, page: page, pageSize: pageSize);
         return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
     }
 

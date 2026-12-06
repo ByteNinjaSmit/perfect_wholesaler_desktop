@@ -119,8 +119,8 @@ public partial class AuditLogViewModel : ReportListViewModel
         _purchaseService = purchaseService;
 
         // Default to last 7 days per spec
-        DateFrom = DateTime.Today.AddDays(-7);
-        DateTo = DateTime.Today;
+        DateFrom = POS.Client.Helpers.IstDateTime.Today.AddDays(-7);
+        DateTo = POS.Client.Helpers.IstDateTime.Today;
     }
 
     private async Task LoadLookupsAsync()
