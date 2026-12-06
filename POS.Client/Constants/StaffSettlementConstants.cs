@@ -39,6 +39,8 @@ public static class StaffSettlementConstants
         TypeOptions.Where(o => o.Value != TypeExchange).ToList();
 
     public const string ScreenTitle = "Staff Settlement";
+    public const int PreviewDebounceMs = 300;
+    public const string PreviewFailed = "Could not load the salary preview.";
     public const string ReceiveTitle = "Receive Staff Credit";
     public const string NoCredit = "This staff member owes nothing.";
     public const string PayTitle = "Settle Staff";

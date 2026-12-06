@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -16,6 +17,8 @@ public partial class StaffSettlementViewModel : BaseViewModel
 {
     private readonly IStaffSettlementService _service;
     private readonly IPermissionService _permissions;
+    private readonly IStaffService _staffService;
+    private CancellationTokenSource? _previewCts;
 
     public ObservableCollection<StaffBalance> Rows { get; } = new();
     public ObservableCollection<StaffSettlementRecord> History { get; } = new();
@@ -27,6 +30,14 @@ public partial class StaffSettlementViewModel : BaseViewModel
     [ObservableProperty] private decimal _totalCredit;
     [ObservableProperty] private int _staffWithPayable;
 
+    // Attendance-based salary preview of the selected staff for the current month (dry run).
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreview))]
+    private SalaryPreview? _preview;
+    [ObservableProperty] private bool _isPreviewLoading;
+    [ObservableProperty] private string _previewError = string.Empty;
+    public bool HasPreview => Preview != null;
+
     public bool CanPay => _permissions.CanUpdate(AppModules.StaffSalary);
 
     /// <summary>The view opens the settlement dialog; it returns true when a settlement was recorded.</summary>
@@ -35,10 +46,11 @@ public partial class StaffSettlementViewModel : BaseViewModel
     /// <summary>The view opens the receive-credit dialog; it returns true when money was received.</summary>
     public event Func<StaffBalance, bool>? ReceiveRequested;
 
-    public StaffSettlementViewModel(IStaffSettlementService service, IPermissionService permissions)
+    public StaffSettlementViewModel(IStaffSettlementService service, IPermissionService permissions, IStaffService staffService)
     {
         _service = service;
         _permissions = permissions;
+        _staffService = staffService;
     }
 
     [RelayCommand]
@@ -52,7 +64,40 @@ public partial class StaffSettlementViewModel : BaseViewModel
 
     partial void OnOnlyOpenChanged(bool value) => _ = LoadAsync();
 
-    partial void OnSelectedRowChanged(StaffBalance? value) => _ = LoadHistoryAsync(value);
+    partial void OnSelectedRowChanged(StaffBalance? value)
+    {
+        _ = LoadHistoryAsync(value);
+        _ = LoadPreviewAsync(value);
+    }
+
+    private async Task LoadPreviewAsync(StaffBalance? staff)
+    {
+        _previewCts?.Cancel();
+        Preview = null;
+        PreviewError = string.Empty;
+        if (staff == null) { IsPreviewLoading = false; return; }
+        var cts = new CancellationTokenSource();
+        _previewCts = cts;
+        try
+        {
+            await Task.Delay(StaffSettlementConstants.PreviewDebounceMs, cts.Token);
+            IsPreviewLoading = true;
+            var today = DateTime.Today;
+            var start = new DateTime(today.Year, today.Month, 1);
+            var result = await _staffService.PreviewSalaryAsync(new GenerateSalaryRequest
+            {
+                StaffId = staff.StaffId,
+                PeriodStart = start.ToString("yyyy-MM-dd"),
+                PeriodEnd = start.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd"),
+            });
+            if (cts.IsCancellationRequested) return;
+            if (result.Success && result.Data != null) Preview = result.Data;
+            else PreviewError = result.Message.Length > 0 ? result.Message : StaffSettlementConstants.PreviewFailed;
+        }
+        catch (TaskCanceledException) { /* superseded by a newer selection */ }
+        catch (Exception ex) { if (!cts.IsCancellationRequested) PreviewError = ex.Message; }
+        finally { if (!cts.IsCancellationRequested) IsPreviewLoading = false; }
+    }
 
     private async Task LoadAsync()
     {

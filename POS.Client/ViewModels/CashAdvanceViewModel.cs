@@ -36,7 +36,6 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private StaffEnums.Option? _counterpartyType;
     [ObservableProperty] private Counterparty? _selectedCounterparty;
     [ObservableProperty] private decimal _amount;
-    [ObservableProperty] private StaffEnums.Option? _paymentMode;
     [ObservableProperty] private Account? _selectedPayAccount;
     [ObservableProperty] private DateTime _issueDate = DateTime.Today;
     [ObservableProperty] private DateTime? _dueDate;
@@ -46,7 +45,6 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     // ── Repay panel (selected row) ──────────────────────────────────
     [ObservableProperty] private CashAdvance? _selectedAdvance;
     [ObservableProperty] private decimal _repayAmount;
-    [ObservableProperty] private StaffEnums.Option? _repayMode;
     [ObservableProperty] private Account? _selectedRepayAccount;
     [ObservableProperty] private string _repayNote = string.Empty;
 
@@ -71,7 +69,6 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     public ObservableCollection<Account> PayAccounts { get; } = new();
     public ObservableCollection<Account> RepayAccounts { get; } = new();
     public IReadOnlyList<StaffEnums.Option> CounterpartyTypeOptions => StaffEnums.CounterpartyTypeOptions;
-    public IReadOnlyList<StaffEnums.Option> PayModeOptions => StaffEnums.PayModeOptions;
     public ObservableCollection<StaffEnums.Option> StatusFilters { get; } = new();
     public ObservableCollection<StaffEnums.Option> TypeFilters { get; } = new();
 
@@ -91,8 +88,6 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
         _exporter = exporter;
 
         _counterpartyType = StaffEnums.CounterpartyTypeOptions.FirstOrDefault();
-        _paymentMode = StaffEnums.PayModeOptions.FirstOrDefault();
-        _repayMode = StaffEnums.PayModeOptions.FirstOrDefault();
 
         StatusFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Status" });
         foreach (var s in StaffEnums.AdvanceStatusOptions) StatusFilters.Add(s);
@@ -116,17 +111,12 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
 
     partial void OnCounterpartyTypeChanged(StaffEnums.Option? value) => _ = LoadCounterpartiesAsync();
 
-    partial void OnPaymentModeChanged(StaffEnums.Option? value) => RefreshPayAccounts();
     partial void OnSelectedCounterpartyChanged(Counterparty? value) => RefreshPayAccounts();
-    partial void OnRepayModeChanged(StaffEnums.Option? value) => RefreshRepayAccounts();
 
-    // cash → cash drawer, upi → UPI, every other mode settles through a bank account.
-    private static string AccountTypeFor(string? mode) => mode switch
-    {
-        "cash" => CashEnums.AccountCash,
-        "upi" => CashEnums.AccountUpi,
-        _ => CashEnums.AccountBank,
-    };
+    // Advances move money through a cash drawer or a bank account only; the mode follows the account.
+    private static bool IsCashOrBank(Account a) => a.Type == CashEnums.AccountCash || a.Type == CashEnums.AccountBank;
+
+    private static string ModeOf(Account? a) => a?.Type == CashEnums.AccountCash ? "cash" : "bank";
 
     private static void Fill(ObservableCollection<Account> target, IEnumerable<Account> source)
     {
@@ -137,17 +127,15 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     // The staff member's store drawer plus business-level accounts; a party has no store.
     private void RefreshPayAccounts()
     {
-        var type = AccountTypeFor(PaymentMode?.Value);
         var store = SelectedCounterparty?.StoreId;
-        Fill(PayAccounts, _allAccounts.Where(a => a.Type == type
+        Fill(PayAccounts, _allAccounts.Where(a => IsCashOrBank(a)
             && (string.IsNullOrEmpty(store) || a.Store == null || a.Store.Id == store)));
         SelectedPayAccount = PayAccounts.FirstOrDefault();
     }
 
     private void RefreshRepayAccounts()
     {
-        var type = AccountTypeFor(RepayMode?.Value);
-        Fill(RepayAccounts, _allAccounts.Where(a => a.Type == type));
+        Fill(RepayAccounts, _allAccounts.Where(IsCashOrBank));
         SelectedRepayAccount = RepayAccounts.FirstOrDefault();
     }
 
@@ -228,7 +216,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
             CounterpartyId = SelectedCounterparty.Id,
             CounterpartyName = SelectedCounterparty.Name,
             Amount = Amount,
-            PaymentMode = PaymentMode?.Value ?? "cash",
+            PaymentMode = ModeOf(SelectedPayAccount),
             AccountId = SelectedPayAccount.Id,
             StoreId = SelectedPayAccount.Store?.Id,
             IssueDate = IssueDate.ToString("yyyy-MM-dd"),
@@ -269,7 +257,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
         var request = new RepayAdvanceRequest
         {
             Amount = RepayAmount,
-            PaymentMode = RepayMode?.Value ?? "cash",
+            PaymentMode = ModeOf(SelectedRepayAccount),
             AccountId = SelectedRepayAccount?.Id,
             Note = string.IsNullOrWhiteSpace(RepayNote) ? null : RepayNote.Trim(),
         };

@@ -75,14 +75,9 @@
                                 <ColumnDefinition Width="10"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
+                            <StackPanel Grid.Column="0" Grid.ColumnSpan="3">
                                 <TextBlock Text="Amount (₹)*" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
                                 <TextBox Style="{StaticResource SetInput}" Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Payment Mode" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                                <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding PayModeOptions}"
-                                          SelectedItem="{Binding PaymentMode}" DisplayMemberPath="Label"/>
                             </StackPanel>
                         </Grid>
 
@@ -144,14 +139,9 @@
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
+                                <StackPanel Grid.Column="0" Grid.ColumnSpan="3">
                                     <TextBlock Text="Amount (₹)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
                                     <TextBox Style="{StaticResource SetInput}" Text="{Binding RepayAmount, UpdateSourceTrigger=PropertyChanged}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Mode" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                                    <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding PayModeOptions}"
-                                              SelectedItem="{Binding RepayMode}" DisplayMemberPath="Label"/>
                                 </StackPanel>
                             </Grid>
                             <TextBlock Text="Deposit To (Cash &amp; Bank)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>

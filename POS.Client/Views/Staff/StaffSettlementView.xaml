@@ -6,6 +6,11 @@
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
              Background="{StaticResource SpeedWindowBgBrush}">
     <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Staff/AttendanceDayResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="PreviewBoolToVis"/>
         <Style x:Key="StatLbl" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
             <Setter Property="FontSize" Value="11"/>
@@ -52,6 +57,7 @@
                     Command="{Binding DataContext.PayCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                     CommandParameter="{Binding}"/>
         </DataTemplate>
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <Grid>
@@ -122,13 +128,18 @@
         </Border>
 
         <Grid Grid.Row="3" Margin="10,8,10,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="380"/>
+            </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="2*"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*" MinHeight="120"/>
             </Grid.RowDefinitions>
 
-            <DataGrid Grid.Row="0" Style="{StaticResource POSDataGridStyle}"
+            <DataGrid Grid.Row="0" Grid.ColumnSpan="3" Style="{StaticResource POSDataGridStyle}"
                       ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                       ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True">
                 <DataGrid.InputBindings>
@@ -169,6 +180,52 @@
                     <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="*"/>
                 </DataGrid.Columns>
             </DataGrid>
+
+            <!-- Salary preview (attendance up to today) of the selected staff -->
+            <ScrollViewer Grid.Row="1" Grid.RowSpan="2" Grid.Column="2" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                <StackPanel TextElement.FontFamily="Segoe UI" TextElement.FontSize="12.5">
+                    <TextBlock Text="Calculating preview…" Foreground="#546E7A"
+                               Visibility="{Binding IsPreviewLoading, Converter={StaticResource PreviewBoolToVis}}"/>
+                    <TextBlock Text="{Binding PreviewError, Mode=OneWay}" Foreground="#C62828" TextWrapping="Wrap"/>
+                    <Border Background="#F5F9FF" BorderBrush="#90CAF9" BorderThickness="1" CornerRadius="3" Padding="10,8"
+                            Visibility="{Binding HasPreview, Converter={StaticResource PreviewBoolToVis}}">
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Foreground="#1C3A5C">
+                                <Run Text="Salary preview — attendance up to "/><Run Text="{Binding Preview.AsOfLabel, Mode=OneWay}"/>
+                            </TextBlock>
+                            <TextBlock Margin="0,4,0,0" Foreground="#455A64" TextWrapping="Wrap" Text="{Binding Preview.DaysLabel, Mode=OneWay}"/>
+                            <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding Preview.Days.Cells, Mode=OneWay}"
+                                          ItemTemplate="{StaticResource AttendanceDayChipTemplate}" Focusable="False"
+                                          Visibility="{Binding Preview.Days.HasCells, Mode=OneWay, Converter={StaticResource PreviewBoolToVis}, FallbackValue=Collapsed}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <TextBlock Margin="0,2,0,6" Foreground="#455A64">
+                                <Run Text="Worked "/><Run Text="{Binding Preview.WorkedLabel, Mode=OneWay}"/>
+                                <Run Text=" · Overtime "/><Run Text="{Binding Preview.OvertimeLabel, Mode=OneWay}"/>
+                            </TextBlock>
+                            <Grid Margin="0,1"><TextBlock Text="Earned (pro-rated)" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Basic, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
+                            <Grid Margin="0,1"><TextBlock Text="− Absent / half-day" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.DeductionLeave, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
+                            <Grid Margin="0,1"><TextBlock Text="+ Overtime" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Overtime, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
+                            <Grid Margin="0,1"><TextBlock Text="+ Incentive" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Incentive, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
+                            <Grid Margin="0,1"><TextBlock Text="Gross" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Gross, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
+                            <Grid Margin="0,1"><TextBlock Text="Advance / credit open" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Advance.OpenBalance, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
+                            <Grid Margin="0,1"><TextBlock Text="− Advance deducted" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Advance.Deducted, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
+                            <Border Margin="0,6,0,0" BorderBrush="#90CAF9" BorderThickness="0,1,0,0" Padding="0,4,0,0">
+                                <Grid>
+                                    <TextBlock Text="Net payable" FontWeight="Bold" Foreground="#1B5E20"/>
+                                    <TextBlock HorizontalAlignment="Right" FontWeight="Bold" Foreground="#1B5E20"
+                                               Text="{Binding Preview.NetPayable, Mode=OneWay, StringFormat='₹{0:N2}'}"/>
+                                </Grid>
+                            </Border>
+                            <TextBlock Margin="0,6,0,0" Foreground="#E65100" TextWrapping="Wrap"
+                                       Text="{Binding Preview.WarningsText, Mode=OneWay}"
+                                       Visibility="{Binding Preview.HasWarnings, Converter={StaticResource PreviewBoolToVis}}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
         </Grid>
 
         <Border Grid.Row="4" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}"
