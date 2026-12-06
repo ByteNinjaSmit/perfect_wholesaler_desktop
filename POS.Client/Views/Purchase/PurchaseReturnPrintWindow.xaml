@@ -85,7 +85,7 @@
                                         <Run Text="Return No.: "/><Run Text="{Binding ReturnNo}"/>
                                     </TextBlock>
                                     <TextBlock FontSize="11" FontFamily="Arial" Foreground="Black" Margin="0,0,0,1">
-                                        <Run Text="Date: "/><Run Text="{Binding ReturnDate, StringFormat='dd/MM/yyyy hh:mm tt'}"/>
+                                        <Run Text="Date: "/><Run Text="{Binding ReturnDate, Converter={StaticResource IstDateTime}, ConverterParameter='dd/MM/yyyy hh:mm tt'}"/>
                                     </TextBlock>
                                     <TextBlock FontSize="10" FontFamily="Arial" Foreground="Black">
                                         <Run Text="Against Bill: "/><Run Text="{Binding OriginalBillNo}"/>

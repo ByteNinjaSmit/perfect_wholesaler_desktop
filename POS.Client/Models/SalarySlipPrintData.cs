@@ -59,7 +59,7 @@ public class SalarySlipPrintData
     public string Notes { get; set; } = string.Empty;
     public bool HasNotes => !string.IsNullOrWhiteSpace(Notes);
 
-    public string PrintedAt { get; set; } = $"Printed {DateTime.Now:dd-MMM-yyyy hh:mm tt}";
+    public string PrintedAt { get; set; } = $"Printed {POS.Client.Helpers.IstDateTime.Format(DateTime.Now, "dd-MMM-yyyy hh:mm tt")}";
 
     /// <summary>Compose the print payload from a salary + business profile.</summary>
     public static SalarySlipPrintData From(StaffSalary s, Business? biz)

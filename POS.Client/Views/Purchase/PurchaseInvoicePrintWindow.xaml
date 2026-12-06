@@ -90,7 +90,7 @@
                                         <Run Text="Bill No.: "/><Run Text="{Binding BillNo}"/>
                                     </TextBlock>
                                     <TextBlock FontSize="12" FontWeight="Bold" FontFamily="Arial" Foreground="Black">
-                                        <Run Text="Date: "/><Run Text="{Binding BillDate, StringFormat='dd/MM/yyyy hh:mm tt'}"/>
+                                        <Run Text="Date: "/><Run Text="{Binding BillDate, Converter={StaticResource IstDateTime}, ConverterParameter='dd/MM/yyyy hh:mm tt'}"/>
                                     </TextBlock>
                                 </StackPanel>
                             </Grid>

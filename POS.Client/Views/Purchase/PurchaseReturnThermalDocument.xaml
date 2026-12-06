@@ -26,7 +26,7 @@
             <Rectangle Height="1" Fill="Black" Margin="0,0,0,4"/>
 
             <TextBlock Style="{StaticResource ThTxt}" Margin="0,0,0,2"><Run Text="Return No : " FontWeight="SemiBold"/><Run Text="{Binding ReturnNo}" FontWeight="Bold"/></TextBlock>
-            <TextBlock Style="{StaticResource ThTxt}" Margin="0,0,0,2"><Run Text="Date      : " FontWeight="SemiBold"/><Run Text="{Binding ReturnDate, StringFormat='dd/MM/yy HH:mm'}"/></TextBlock>
+            <TextBlock Style="{StaticResource ThTxt}" Margin="0,0,0,2"><Run Text="Date      : " FontWeight="SemiBold"/><Run Text="{Binding ReturnDate, Converter={StaticResource IstDateTime}, ConverterParameter='dd/MM/yy hh:mm tt'}"/></TextBlock>
             <TextBlock Style="{StaticResource ThTxt}" Margin="0,0,0,2"><Run Text="Orig. Bill : " FontWeight="SemiBold"/><Run Text="{Binding OriginalBillNo}"/></TextBlock>
             <TextBlock Style="{StaticResource ThTxt}" TextWrapping="Wrap" Margin="0,0,0,2"><Run Text="Supplier  : " FontWeight="SemiBold"/><Run Text="{Binding SupplierName}"/></TextBlock>
             <TextBlock Style="{StaticResource ThTxt}" Margin="0,0,0,2"><Run Text="Mobile    : " FontWeight="SemiBold"/><Run Text="{Binding SupplierMobile}"/></TextBlock>

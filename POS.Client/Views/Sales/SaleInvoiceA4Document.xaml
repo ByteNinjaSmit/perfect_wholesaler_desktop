@@ -69,7 +69,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" HorizontalAlignment="Right" Margin="0,0,4,0">
                             <TextBlock Style="{StaticResource A4Txt}" FontWeight="Bold" Margin="0,0,0,2"><Run Text="Bill No.: "/><Run Text="{Binding BillNo}"/></TextBlock>
-                            <TextBlock Style="{StaticResource A4Txt}" FontWeight="Bold" Margin="0,0,0,2"><Run Text="Date: "/><Run Text="{Binding BillDate, StringFormat='dd/MM/yyyy hh:mm tt'}"/></TextBlock>
+                            <TextBlock Style="{StaticResource A4Txt}" FontWeight="Bold" Margin="0,0,0,2"><Run Text="Date: "/><Run Text="{Binding BillDate, Converter={StaticResource IstDateTime}, ConverterParameter='dd/MM/yyyy hh:mm tt'}"/></TextBlock>
                             <TextBlock Style="{StaticResource A4Txt}" FontWeight="Bold"><Run Text="Type: "/><Run Text="{Binding TypeLabel, Mode=OneWay}"/></TextBlock>
                         </StackPanel>
                     </Grid>

@@ -12,6 +12,7 @@
 
             <!-- Global Converters -->
             <helpers:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+            <helpers:IstDateTimeConverter x:Key="IstDateTime"/>
             <helpers:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter"/>
             <helpers:DecimalToStringConverter x:Key="DecimalToStringConverter"/>
             <helpers:NegativeStockColorConverter x:Key="NegativeStockColorConverter"/>

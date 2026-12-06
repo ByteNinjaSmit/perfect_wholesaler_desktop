@@ -82,14 +82,14 @@
                                        Text="Date :" FontFamily="Arial" FontSize="10.5" FontWeight="SemiBold"
                                        Margin="8,0,3,2"/>
                             <TextBlock Grid.Row="0" Grid.Column="3"
-                                       Text="{Binding BillDate, StringFormat='dd/MM/yy'}"
+                                       Text="{Binding BillDate, Converter={StaticResource IstDateTime}, ConverterParameter='dd/MM/yy'}"
                                        FontFamily="Arial" FontSize="10.5" Margin="0,0,0,2"/>
 
                             <TextBlock Grid.Row="1" Grid.Column="0"
                                        Text="Time    :" FontFamily="Arial" FontSize="10.5" FontWeight="SemiBold"
                                        Margin="0,0,3,0"/>
                             <TextBlock Grid.Row="1" Grid.Column="1"
-                                       Text="{Binding BillDate, StringFormat='HH:mm'}"
+                                       Text="{Binding BillDate, Converter={StaticResource IstDateTime}, ConverterParameter='hh:mm tt'}"
                                        FontFamily="Arial" FontSize="10.5"/>
                             <TextBlock Grid.Row="1" Grid.Column="2"
                                        Text="Type :" FontFamily="Arial" FontSize="10.5" FontWeight="SemiBold"
