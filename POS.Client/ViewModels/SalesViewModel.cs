@@ -50,7 +50,7 @@ public partial class SalesViewModel : BaseViewModel
     [ObservableProperty] private string _customerGstin       = string.Empty;
 
     // ── Bill header ───────────────────────────────────────────────
-    [ObservableProperty] private DateTime  _billDate = DateTime.Now;
+    [ObservableProperty] private DateTime  _billDate = POS.Client.Helpers.IstDateTime.Instant;
     [ObservableProperty] private string    _billType = "Cash";
     [ObservableProperty] private DateTime? _dueDate;
     [ObservableProperty] private bool      _isWholesale;
@@ -179,7 +179,7 @@ public partial class SalesViewModel : BaseViewModel
         _lookupCache     = lookupCache;
 
         var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        clockTimer.Tick += (_, _) => BillDate = DateTime.Now;
+        clockTimer.Tick += (_, _) => BillDate = POS.Client.Helpers.IstDateTime.Instant;
         clockTimer.Start();
 
         // 180 ms after the last keystroke fires one search — scanner/typing bursts
@@ -210,13 +210,13 @@ public partial class SalesViewModel : BaseViewModel
 
             BillNo = await _salesService.GetNextBillNoAsync();
             if (string.IsNullOrEmpty(BillNo))
-                BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001";
-            BillDate = DateTime.Now;
+                BillNo = $"SALE-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001";
+            BillDate = POS.Client.Helpers.IstDateTime.Instant;
             ResetEntryFields();
         }
         catch
         {
-            BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001";
+            BillNo = $"SALE-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001";
         }
         _ = LoadTodaySalesAsync();
     }
@@ -1486,16 +1486,16 @@ public partial class SalesViewModel : BaseViewModel
         BillType            = "Cash";
         DueDate             = null;
         _selectedCustomerId = null;
-        BillDate            = DateTime.Now;
+        BillDate            = POS.Client.Helpers.IstDateTime.Instant;
         ResetEntryFields();
         RecalculateTotals();
         try
         {
             BillNo = await _salesService.GetNextBillNoAsync();
             if (string.IsNullOrEmpty(BillNo))
-                BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001";
+                BillNo = $"SALE-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001";
         }
-        catch { BillNo = $"SALE-{DateTime.Now:yyyyMMdd}-001"; }
+        catch { BillNo = $"SALE-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001"; }
     }
 
     // ═══════════════════════════════════════════════════════════════

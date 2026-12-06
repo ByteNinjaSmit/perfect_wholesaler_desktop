@@ -152,7 +152,8 @@ public partial class App : Application
             client.BaseAddress = new Uri(baseUrl + "/");
             client.Timeout = TimeSpan.FromSeconds(timeout);
             client.DefaultRequestHeaders.Add("Accept", "application/json");
-        });
+        })
+        .AddHttpMessageHandler(() => new ServerClockHandler());
 
         // Authenticated HTTP client — attaches JWT to every request
         services.AddTransient<AuthenticatedHttpHandler>();
@@ -162,7 +163,8 @@ public partial class App : Application
             client.Timeout = TimeSpan.FromSeconds(timeout);
             client.DefaultRequestHeaders.Add("Accept", "application/json");
         })
-        .AddHttpMessageHandler<AuthenticatedHttpHandler>();
+        .AddHttpMessageHandler<AuthenticatedHttpHandler>()
+        .AddHttpMessageHandler(() => new ServerClockHandler());
 
         // Services
         services.AddSingleton<IAuthService, AuthService>();

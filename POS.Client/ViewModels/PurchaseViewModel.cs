@@ -48,7 +48,7 @@ public partial class PurchaseViewModel : BaseViewModel
     [ObservableProperty] private string _supplierGstin       = string.Empty;
 
     // ── Bill header ───────────────────────────────────────────────
-    [ObservableProperty] private DateTime _billDate = DateTime.Now;
+    [ObservableProperty] private DateTime _billDate = POS.Client.Helpers.IstDateTime.Instant;
     [ObservableProperty] private string   _billNo   = string.Empty;
     [ObservableProperty] private string   _billType = "Credit";
     public List<string> BillTypes { get; } = new() { "Credit", "Cash", "UPI" };
@@ -166,7 +166,7 @@ public partial class PurchaseViewModel : BaseViewModel
         PurchaseDestination = user?.StoreName ?? (IsSuperAdmin ? string.Empty : "Store");
 
         var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        clockTimer.Tick += (_, _) => BillDate = DateTime.Now;
+        clockTimer.Tick += (_, _) => BillDate = POS.Client.Helpers.IstDateTime.Instant;
         clockTimer.Start();
     }
 
@@ -181,10 +181,10 @@ public partial class PurchaseViewModel : BaseViewModel
         {
             BillNo = await _purchaseService.GetNextBillNoAsync();
             if (string.IsNullOrEmpty(BillNo))
-                BillNo = $"PUR-{DateTime.Now:yyyyMMdd}-001";
+                BillNo = $"PUR-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001";
         }
-        catch { BillNo = $"PUR-{DateTime.Now:yyyyMMdd}-001"; }
-        BillDate = DateTime.Now;
+        catch { BillNo = $"PUR-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001"; }
+        BillDate = POS.Client.Helpers.IstDateTime.Instant;
         ResetEntryFields();
         await LoadPurchaseRoutingOptionsAsync();
 
@@ -881,9 +881,9 @@ public partial class PurchaseViewModel : BaseViewModel
         {
             BillNo = await _purchaseService.GetNextBillNoAsync();
             if (string.IsNullOrEmpty(BillNo))
-                BillNo = $"PUR-{DateTime.Now:yyyyMMdd}-001";
+                BillNo = $"PUR-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001";
         }
-        catch { BillNo = $"PUR-{DateTime.Now:yyyyMMdd}-001"; }
+        catch { BillNo = $"PUR-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001"; }
     }
 
     // ═══════════════════════════════════════════════════════════════

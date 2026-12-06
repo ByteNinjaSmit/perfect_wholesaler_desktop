@@ -69,7 +69,7 @@ public partial class SaleReturnViewModel : BaseViewModel
     [ObservableProperty] private string   _damageDisposition = "restock";
     [ObservableProperty] private string   _reason            = string.Empty;
     [ObservableProperty] private string   _referenceNumber   = string.Empty;
-    [ObservableProperty] private DateTime _returnDate        = DateTime.Now;
+    [ObservableProperty] private DateTime _returnDate        = POS.Client.Helpers.IstDateTime.Instant;
 
     // ── Settlement ────────────────────────────────────────────────────────────
     [ObservableProperty] private string  _settlementType  = "cash";

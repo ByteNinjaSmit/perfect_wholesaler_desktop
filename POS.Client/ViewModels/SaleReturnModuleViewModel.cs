@@ -140,7 +140,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private string   _mode             = "refund";   // refund | exchange
     [ObservableProperty] private bool      _isExchangeMode;
     [ObservableProperty] private string    _returnType       = "invoice";
-    [ObservableProperty] private DateTime  _returnDate       = DateTime.Now;
+    [ObservableProperty] private DateTime  _returnDate       = POS.Client.Helpers.IstDateTime.Instant;
     [ObservableProperty] private string    _reason           = string.Empty;
     [ObservableProperty] private string    _reasonCode       = "other";
     [ObservableProperty] private string    _damageDisposition = "restock";
@@ -250,7 +250,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         clock.Tick += (_, _) =>
         {
             CurrentDateTime = POS.Client.Helpers.IstDateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
-            ReturnDate = DateTime.Now;
+            ReturnDate = POS.Client.Helpers.IstDateTime.Instant;
         };
         clock.Start();
     }
@@ -1342,7 +1342,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         Mode             = "refund";
         IsExchangeMode   = false;
         ReturnType       = "invoice";
-        ReturnDate       = DateTime.Now;
+        ReturnDate       = POS.Client.Helpers.IstDateTime.Instant;
         Reason           = string.Empty;
         ReasonCode       = "other";
         DamageDisposition = "restock";

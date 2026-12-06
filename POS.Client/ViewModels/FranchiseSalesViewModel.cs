@@ -46,7 +46,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
     [ObservableProperty] private bool                        _storeComboEnabled = true;
 
     // ── Bill header ───────────────────────────────────────────────
-    [ObservableProperty] private DateTime  _billDate = DateTime.Now;
+    [ObservableProperty] private DateTime  _billDate = POS.Client.Helpers.IstDateTime.Instant;
     [ObservableProperty] private string    _billType = "Cash";
     [ObservableProperty] private DateTime? _dueDate;
     [ObservableProperty] private bool      _isCredit;
@@ -148,7 +148,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         _firmSelection    = firmSelection;
 
         var clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        clockTimer.Tick += (_, _) => BillDate = DateTime.Now;
+        clockTimer.Tick += (_, _) => BillDate = POS.Client.Helpers.IstDateTime.Instant;
         clockTimer.Start();
 
         // One search per typing/scan burst: fires 180 ms after the last keystroke.
@@ -189,13 +189,13 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             await LoadStoresAsync();
             BillNo = await _franchiseService.GetNextBillNoAsync();
             if (string.IsNullOrEmpty(BillNo))
-                BillNo = $"FRS-{DateTime.Now:yyyyMMdd}-001";
-            BillDate = DateTime.Now;
+                BillNo = $"FRS-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001";
+            BillDate = POS.Client.Helpers.IstDateTime.Instant;
             ResetEntryFields();
         }
         catch
         {
-            BillNo = $"FRS-{DateTime.Now:yyyyMMdd}-001";
+            BillNo = $"FRS-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001";
         }
         _ = LoadTodaySalesAsync();
     }
@@ -1156,16 +1156,16 @@ public partial class FranchiseSalesViewModel : BaseViewModel
         IsCredit            = false;
         BillType            = "Cash";
         DueDate             = null;
-        BillDate            = DateTime.Now;
+        BillDate            = POS.Client.Helpers.IstDateTime.Instant;
         ResetEntryFields();
         RecalculateTotals();
         try
         {
             BillNo = await _franchiseService.GetNextBillNoAsync();
             if (string.IsNullOrEmpty(BillNo))
-                BillNo = $"FRS-{DateTime.Now:yyyyMMdd}-001";
+                BillNo = $"FRS-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001";
         }
-        catch { BillNo = $"FRS-{DateTime.Now:yyyyMMdd}-001"; }
+        catch { BillNo = $"FRS-{POS.Client.Helpers.IstDateTime.Instant:yyyyMMdd}-001"; }
     }
 
     // ═══════════════════════════════════════════════════════════════

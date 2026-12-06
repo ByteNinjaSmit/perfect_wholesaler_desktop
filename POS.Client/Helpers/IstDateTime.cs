@@ -32,10 +32,13 @@ public static class IstDateTime
     }
 
     /// <summary>Today's calendar date in IST (the business day), whatever the PC's own time zone says.</summary>
-    public static DateTime Today => ToIst(DateTime.UtcNow).Date;
+    public static DateTime Today => ToIst(ServerClock.UtcNow).Date;
 
     /// <summary>The current wall-clock time in IST (display only; not for values sent to the server).</summary>
-    public static DateTime Now => ToIst(DateTime.UtcNow);
+    public static DateTime Now => ToIst(ServerClock.UtcNow);
+
+    /// <summary>The server-corrected current instant as a local-kind value (what bill screens hold in memory).</summary>
+    public static DateTime Instant => ServerClock.UtcNow.ToLocalTime();
 
     /// <summary>Formats in IST with AM/PM in capitals regardless of the PC's culture.</summary>
     public static string Format(DateTime value, string format = DateTime12h) =>

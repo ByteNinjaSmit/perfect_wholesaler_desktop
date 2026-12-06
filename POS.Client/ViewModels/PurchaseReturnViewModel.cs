@@ -89,7 +89,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private decimal _originalTotal;
 
     // ── Return config ─────────────────────────────────────────────────────────
-    [ObservableProperty] private DateTime _returnDate      = DateTime.Now;
+    [ObservableProperty] private DateTime _returnDate      = POS.Client.Helpers.IstDateTime.Instant;
     [ObservableProperty] private string   _returnType      = "invoice";
     [ObservableProperty] private string   _returnCategory  = "partial_return";
     [ObservableProperty] private string   _headerReasonCode = "other";
@@ -161,7 +161,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
             CurrentDateTime = POS.Client.Helpers.IstDateTime.Now.ToString("dd-MMM-yyyy  hh:mm:ss tt");
             // New return → return date+time tracks live now (like the purchase bill date).
             // Editing an existing return keeps the saved timestamp.
-            if (!IsEditMode) ReturnDate = DateTime.Now;
+            if (!IsEditMode) ReturnDate = POS.Client.Helpers.IstDateTime.Instant;
         };
         clock.Start();
     }
@@ -558,7 +558,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
         SupplierAddress    = string.Empty;
         OriginalTotal      = 0;
 
-        ReturnDate       = DateTime.Now;
+        ReturnDate       = POS.Client.Helpers.IstDateTime.Instant;
         ReturnType       = "invoice";
         ReturnCategory   = "partial_return";
         HeaderReasonCode = "other";
