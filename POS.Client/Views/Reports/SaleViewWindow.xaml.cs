@@ -27,6 +27,7 @@ public partial class SaleViewWindow : Window
             ? 0
             : (detail.Summary.GrandTotal > 0 ? detail.Summary.GrandTotal : detail.Summary.FinalAmount);
         GrandTotalText.Text = $"Total Bill: Rs. {grand:N2}";
+        PaymentsSummaryText.Text = $"Paid: Rs. {detail.PaidAmount:N2}   |   Pending: Rs. {detail.AmountDue:N2}";
 
         // The Settlement tab shows only for a confirmed invoice that still owes
         // money AND when the host supplied the settlement view model.

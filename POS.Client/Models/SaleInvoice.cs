@@ -342,6 +342,20 @@ public class SalePaymentSplit
     [JsonPropertyName("note")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public string Note { get; set; } = string.Empty;
+
+    // ── Display helpers (payment history grid) ──
+    [JsonIgnore] public string WhenLabel => PaidAt.HasValue ? POS.Client.Helpers.IstDateTime.Format(PaidAt.Value) : "—";
+    [JsonIgnore] public string KindLabel => Kind == "settlement" ? "Later receipt" : "At billing";
+    [JsonIgnore] public string MethodLabel => Method switch
+    {
+        "cash" => "Cash",
+        "upi" => "UPI / Bank",
+        "bank" => "Bank",
+        "credit" => "Credit (unpaid)",
+        _ => Method,
+    };
+    [JsonIgnore] public string StatusLabel => string.IsNullOrEmpty(Status) ? "Completed"
+        : char.ToUpperInvariant(Status[0]) + Status[1..];
 }
 
 public class SaleCustomerPayload

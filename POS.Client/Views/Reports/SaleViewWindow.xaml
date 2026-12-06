@@ -139,6 +139,30 @@
                 </ScrollViewer>
             </TabItem>
 
+            <!-- ══ PAYMENTS: every receipt against this bill, oldest first ══ -->
+            <TabItem Header="🧾  Payments">
+                <Grid Margin="6,10">
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <DataGrid x:Name="PaymentsGrid" ItemsSource="{Binding PaymentSplits, Mode=OneWay}"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#D5DEE8"
+                              Background="White" RowBackground="White" AlternatingRowBackground="#F5F8FB"
+                              BorderBrush="#B7CFE6" BorderThickness="1" ColumnHeaderHeight="32" RowHeight="30"
+                              FontFamily="Segoe UI" FontSize="13">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Date &amp; Time (IST)" Width="190" Binding="{Binding WhenLabel, Mode=OneWay}"/>
+                            <DataGridTextColumn Header="When" Width="110" Binding="{Binding KindLabel, Mode=OneWay}"/>
+                            <DataGridTextColumn Header="Paid via" Width="130" Binding="{Binding MethodLabel, Mode=OneWay}"/>
+                            <DataGridTextColumn Header="Amount (₹)" Width="110" Binding="{Binding Amount, StringFormat=N2, Mode=OneWay}"/>
+                            <DataGridTextColumn Header="Status" Width="100" Binding="{Binding StatusLabel, Mode=OneWay}"/>
+                            <DataGridTextColumn Header="Note" Width="*" Binding="{Binding Note, Mode=OneWay}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Grid.Row="1" x:Name="PaymentsSummaryText" Margin="2,8,0,0"
+                               FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Foreground="#163E59"/>
+                </Grid>
+            </TabItem>
+
             <!-- ══ SETTLEMENT (credit-pending bills only) ══ -->
             <TabItem x:Name="SettlementTab" Header="💰  Settlement">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="6,10">
