@@ -125,6 +125,7 @@
 
         <!-- KPI STRIP -->
         <Border Grid.Row="1" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0" Padding="12,12">
+          <StackPanel>
             <UniformGrid Rows="1" Columns="4">
                 <Border Style="{StaticResource KpiCard}">
                     <StackPanel>
@@ -151,6 +152,59 @@
                     </StackPanel>
                 </Border>
             </UniformGrid>
+
+            <!-- MONTHLY STATS -->
+            <Grid Margin="0,12,0,6">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="📅 Monthly view" FontSize="13" FontWeight="Bold" Foreground="#1C3A5C" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <Button Content="◀" Width="30" Height="26" Command="{Binding PreviousMonthCommand}" Cursor="Hand" ToolTip="Previous month"/>
+                    <TextBlock Text="{Binding MonthLabel}" MinWidth="130" TextAlignment="Center" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Button Content="▶" Width="30" Height="26" Command="{Binding NextMonthCommand}" Cursor="Hand" ToolTip="Next month"/>
+                    <Button Content="This month" Height="26" Padding="10,0" Margin="8,0,0,0" Command="{Binding CurrentMonthCommand}" Cursor="Hand"/>
+                </StackPanel>
+            </Grid>
+            <UniformGrid Rows="1" Columns="5">
+                <Border Style="{StaticResource KpiCard}">
+                    <StackPanel>
+                        <TextBlock Text="EXPENSE THIS MONTH" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Summary.Monthly.Booked, StringFormat='₹ {0:N2}'}" FontSize="19" FontWeight="Bold" Foreground="#1C3A5C" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding Summary.Monthly.EntryCount, StringFormat='{}{0} entries'}" FontSize="11" Foreground="#888" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KpiCard}">
+                    <StackPanel>
+                        <TextBlock Text="DUE FROM THIS MONTH" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Summary.Monthly.DueFromMonth, StringFormat='₹ {0:N2}'}" FontSize="19" FontWeight="Bold" Foreground="#C62828" Margin="0,4,0,0"/>
+                        <TextBlock Text="still unpaid" FontSize="11" Foreground="#888" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KpiCard}">
+                    <StackPanel>
+                        <TextBlock Text="CARRIED FORWARD DUE" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Summary.Monthly.CarriedForward, StringFormat='₹ {0:N2}'}" FontSize="19" FontWeight="Bold" Foreground="#EF6C00" Margin="0,4,0,0"/>
+                        <TextBlock Text="from earlier months" FontSize="11" Foreground="#888" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KpiCard}">
+                    <StackPanel>
+                        <TextBlock Text="PAID THIS MONTH" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Summary.Monthly.PaidInMonth, StringFormat='₹ {0:N2}'}" FontSize="19" FontWeight="Bold" Foreground="#1B7A33" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding Summary.Monthly.PaidBreakdown}" FontSize="11" Foreground="#888" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KpiCard}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="VENDOR CREDIT (THEY OWE US)" FontSize="11" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Summary.TotalCredit, StringFormat='₹ {0:N2}'}" FontSize="19" FontWeight="Bold" Foreground="#1565C0" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding Summary.Monthly.RefundsInMonth, StringFormat='Refunded this month ₹ {0:N2}'}" FontSize="11" Foreground="#888" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+            <TextBlock Margin="2,8,0,0" FontSize="12" Foreground="#555" TextWrapping="Wrap">
+                <Run Text="Top categories:" FontWeight="SemiBold"/>
+                <Run Text="{Binding Summary.Monthly.TopCategoriesDisplay, Mode=OneWay}"/>
+            </TextBlock>
+          </StackPanel>
         </Border>
 
         <!-- TOOLBAR -->
@@ -212,8 +266,7 @@
                         <DataGridTextColumn Header="Contact" Binding="{Binding ContactDisplay}" Width="150"/>
                         <DataGridTextColumn Header="Expense" Binding="{Binding TotalExpense, StringFormat='₹ {0:N2}'}" Width="110"/>
                         <DataGridTextColumn Header="Paid" Binding="{Binding TotalPaid, StringFormat='₹ {0:N2}'}" Width="110"/>
-                        <DataGridTextColumn Header="Outstanding" Binding="{Binding CurrentOutstanding, StringFormat='₹ {0:N2}'}" Width="120"/>
-                        <DataGridTextColumn Header="Advance (credit)" Binding="{Binding AdvanceBalance, StringFormat='₹ {0:N2}', Mode=OneWay}" Width="120"/>
+                        <DataGridTextColumn Header="Balance (- = credit)" Binding="{Binding BalanceDisplay, Mode=OneWay}" Width="150"/>
                         <DataGridTemplateColumn Header="Status" Width="110">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

@@ -55,7 +55,7 @@
 
         <Border Grid.Row="0" Background="#1C3A5C" Padding="16,12">
             <StackPanel>
-                <TextBlock Text="💵  Settle Expense" Foreground="White" FontSize="16" FontWeight="Bold"/>
+                <TextBlock x:Name="HeaderTitle" Text="💵  Settle Expense" Foreground="White" FontSize="16" FontWeight="Bold"/>
                 <TextBlock x:Name="AccountName" Foreground="#CFE3F5" FontSize="12" Margin="0,2,0,0"/>
                 <TextBlock x:Name="OutstandingText" Foreground="#FFD6A5" FontSize="12.5" FontWeight="SemiBold" Margin="0,4,0,0"/>
             </StackPanel>
@@ -63,7 +63,7 @@
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16,4,16,4">
             <StackPanel>
-                <TextBlock Text="Settlement Type *" Style="{StaticResource Lbl}"/>
+                <TextBlock x:Name="TypeLabel" Text="Settlement Type *" Style="{StaticResource Lbl}"/>
                 <ComboBox x:Name="TypeCombo" Style="{StaticResource Cmb}" DisplayMemberPath="Label"
                           SelectionChanged="TypeCombo_SelectionChanged"/>
 
@@ -76,7 +76,7 @@
                 <!-- Pay from a specific Cash & Bank account (scope-filtered).
                      Hidden for Exchange (goods) settlement — no money moves. -->
                 <StackPanel x:Name="PayFromPanel">
-                    <TextBlock Text="Pay From (Cash &amp; Bank) *" Style="{StaticResource Lbl}"/>
+                    <TextBlock x:Name="PayFromLabel" Text="Pay From (Cash &amp; Bank) *" Style="{StaticResource Lbl}"/>
                     <ComboBox x:Name="AccountCombo" Style="{StaticResource Cmb}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
@@ -95,8 +95,8 @@
                 <!-- Exchange (goods) settlement — linked sale invoice -->
                 <StackPanel x:Name="ExchangePanel" Visibility="Collapsed">
                     <TextBlock Text="Sale Invoice No *" Style="{StaticResource Lbl}"/>
-                    <TextBox x:Name="InvoiceNoBox" Style="{StaticResource Inp}"/>
-                    <TextBlock Text="Goods given against this expense — no cash moves."
+                    <TextBox x:Name="InvoiceNoBox" Style="{StaticResource Inp}" LostFocus="InvoiceNoBox_LostFocus"/>
+                    <TextBlock x:Name="InvoiceHint" Text="Goods given against this expense — no cash moves. Any value above what is owed becomes vendor credit."
                                FontSize="11" Foreground="#888" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
 

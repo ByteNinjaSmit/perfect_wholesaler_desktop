@@ -25,6 +25,8 @@ public static class ExpenseEnums
     public const string SettlementUpi = "upi";
     public const string SettlementCheque = "cheque";
     public const string SettlementExchange = "exchange";
+    /// <summary>Vendor paid back part of its credit (money IN). Not offered in the Settle dialog.</summary>
+    public const string SettlementRefund = "refund";
 
     public static readonly IReadOnlyList<Option> SettlementTypeOptions = new[]
     {
@@ -35,8 +37,17 @@ public static class ExpenseEnums
         Opt("exchange", "Exchange (Goods)"),
     };
 
+    /// <summary>How a vendor refund can be received (maps to a Cash &amp; Bank account type).</summary>
+    public static readonly IReadOnlyList<Option> RefundMethodOptions = new[]
+    {
+        Opt("cash", "Cash"),
+        Opt("bank", "Bank"),
+        Opt("upi", "UPI"),
+    };
+
     public static readonly IReadOnlyList<Option> SettlementTypeFilterOptions =
-        new[] { Opt(null, "All Types") }.Concat(SettlementTypeOptions).ToList();
+        new[] { Opt(null, "All Types") }.Concat(SettlementTypeOptions)
+            .Append(Opt(SettlementRefund, "Refund Received")).ToList();
 
     // ── Common expense categories (editable suggestions for the account form) ──
     public static readonly IReadOnlyList<string> CommonCategories = new[]
@@ -68,7 +79,8 @@ public static class ExpenseEnums
 
     // ── Label / colour resolvers ────────────────────────────────────
     public static string SettlementTypeLabel(string value) =>
-        SettlementTypeOptions.FirstOrDefault(o => o.Value == value)?.Label ?? value;
+        value == SettlementRefund ? "Refund Received"
+        : SettlementTypeOptions.FirstOrDefault(o => o.Value == value)?.Label ?? value;
 
     public static string SettlementTypeColor(string value) => value switch
     {
@@ -77,6 +89,7 @@ public static class ExpenseEnums
         SettlementUpi => "#6A1B9A",
         SettlementCheque => "#00838F",
         SettlementExchange => "#EF6C00",
+        SettlementRefund => "#1565C0",
         _ => "#555555",
     };
 

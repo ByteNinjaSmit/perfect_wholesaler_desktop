@@ -10,7 +10,8 @@ namespace POS.Client.Services.Interfaces;
 /// </summary>
 public interface IExpenseService
 {
-    Task<ExpenseSummary> GetSummaryAsync(string? storeId = null);
+    /// <param name="month">Month for the monthly stats as yyyy-MM (null = current month).</param>
+    Task<ExpenseSummary> GetSummaryAsync(string? storeId = null, string? month = null);
 
     Task<PaginatedApiResponse<ExpenseAccount>> GetAccountsAsync(
         string? storeId = null, string? status = null, string? search = null,
@@ -27,4 +28,7 @@ public interface IExpenseService
 
     Task<PaginatedApiResponse<ExpenseSettlement>> GetSettlementsAsync(string accountId, int page = 1, int limit = 100);
     Task<ExpenseSettlement?> CreateSettlementAsync(string accountId, CreateSettlementRequest request);
+
+    /// <summary>Invoice total + unsettled goods value for an exchange settlement (null when not found).</summary>
+    Task<ExchangeInvoicePreview?> PreviewExchangeInvoiceAsync(string accountId, string invoiceNo);
 }

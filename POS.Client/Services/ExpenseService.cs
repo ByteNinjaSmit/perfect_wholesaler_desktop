@@ -17,9 +17,10 @@ public class ExpenseService : IExpenseService
         _http = factory.CreateClient("POS");
     }
 
-    public async Task<ExpenseSummary> GetSummaryAsync(string? storeId = null)
+    public async Task<ExpenseSummary> GetSummaryAsync(string? storeId = null, string? month = null)
     {
-        var url = HttpQuery.Build("expenses/summary", new Dictionary<string, object?> { ["storeId"] = storeId });
+        var url = HttpQuery.Build("expenses/summary",
+            new Dictionary<string, object?> { ["storeId"] = storeId, ["month"] = month });
         try
         {
             var resp = await _http.GetFromJsonAsync<ApiResponse<ExpenseSummary>>(url);
@@ -114,6 +115,16 @@ public class ExpenseService : IExpenseService
             $"expenses/accounts/{Uri.EscapeDataString(accountId)}/settlements", request);
         await CashBankService.EnsureSuccessAsync(resp);
         var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<ExpenseSettlement>>();
+        return parsed?.Data;
+    }
+
+    public async Task<ExchangeInvoicePreview?> PreviewExchangeInvoiceAsync(string accountId, string invoiceNo)
+    {
+        var url = HttpQuery.Build($"expenses/accounts/{Uri.EscapeDataString(accountId)}/exchange-invoice",
+            new Dictionary<string, object?> { ["invoiceNo"] = invoiceNo });
+        var resp = await _http.GetAsync(url);
+        await CashBankService.EnsureSuccessAsync(resp);
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<ExchangeInvoicePreview>>();
         return parsed?.Data;
     }
 }

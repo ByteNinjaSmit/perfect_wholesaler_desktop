@@ -123,4 +123,9 @@ public class CreateSettlementRequest
     [JsonPropertyName("cashBankAccountId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? CashBankAccountId { get; set; }
+
+    /// <summary>Refund only: cash / bank / upi — which instrument the vendor paid back through.</summary>
+    [JsonPropertyName("refundMethod")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RefundMethod { get; set; }
 }

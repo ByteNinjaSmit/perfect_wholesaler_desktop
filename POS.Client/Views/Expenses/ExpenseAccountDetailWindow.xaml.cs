@@ -44,7 +44,11 @@ public partial class ExpenseAccountDetailWindow : Window
         AccountMeta.Text = $"{_account.Category}  •  {_account.ScopeLabel}";
         KpiExpense.Text = $"₹ {_account.TotalExpense:N2}";
         KpiPaid.Text = $"₹ {_account.TotalPaid:N2}";
-        KpiOutstanding.Text = $"₹ {_account.CurrentOutstanding:N2}";
+        // Credit shows as a negative balance: the vendor owes us (reduces future expenses or can be refunded).
+        KpiBalanceLabel.Text = _account.HasCredit ? "BALANCE (VENDOR OWES US)" : "OUTSTANDING";
+        KpiOutstanding.Text = _account.BalanceDisplay;
+        try { KpiOutstanding.Foreground = (Brush)new BrushConverter().ConvertFromString(_account.BalanceColor)!; }
+        catch { /* keep default */ }
         KpiAdvance.Text     = $"₹ {_account.AdvanceBalance:N2}";
         KpiContact.Text = _account.ContactDisplay;
         StatusText.Text = _account.StatusLabel;
@@ -52,6 +56,8 @@ public partial class ExpenseAccountDetailWindow : Window
         catch { /* keep default */ }
         // Settling only makes sense while something is outstanding.
         SettleBtn.IsEnabled = _canCreate && _account.CurrentOutstanding > 0;
+        // A refund only makes sense while the vendor holds credit of ours.
+        RefundBtn.Visibility = _canCreate && _account.HasCredit ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async Task LoadAsync()
@@ -88,6 +94,17 @@ public partial class ExpenseAccountDetailWindow : Window
             return;
         }
         var dlg = new SettlementWindow(_expenses, _cashBank, _account) { Owner = this };
+        if (dlg.ShowDialog() == true) await LoadAsync();
+    }
+
+    private async void Refund_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_account.HasCredit)
+        {
+            DialogService.Info("This account has no vendor credit to receive back.", "Refund");
+            return;
+        }
+        var dlg = new SettlementWindow(_expenses, _cashBank, _account, refundMode: true) { Owner = this };
         if (dlg.ShowDialog() == true) await LoadAsync();
     }
 

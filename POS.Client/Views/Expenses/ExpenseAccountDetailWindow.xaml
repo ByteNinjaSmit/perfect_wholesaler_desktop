@@ -110,7 +110,7 @@
                 </Border>
                 <Border Style="{StaticResource Kpi}">
                     <StackPanel>
-                        <TextBlock Text="OUTSTANDING" FontSize="10.5" Foreground="#888" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="KpiBalanceLabel" Text="OUTSTANDING" FontSize="10.5" Foreground="#888" FontWeight="SemiBold"/>
                         <TextBlock x:Name="KpiOutstanding" FontSize="17" FontWeight="Bold" Foreground="#C62828" Margin="0,3,0,0"/>
                     </StackPanel>
                 </Border>
@@ -134,7 +134,9 @@
         <Border Grid.Row="2" Background="White" BorderBrush="#D5D5D5" BorderThickness="0,0,0,1" Padding="14,10">
             <StackPanel Orientation="Horizontal">
                 <Button x:Name="AddEntryBtn" Content="➕ Add Entry" Style="{StaticResource BtnAdd}" Margin="0,0,8,0" Click="AddEntry_Click"/>
-                <Button x:Name="SettleBtn" Content="💵 Settle" Style="{StaticResource Btn}" Background="#5C6BC0" Click="Settle_Click"/>
+                <Button x:Name="SettleBtn" Content="💵 Settle" Style="{StaticResource Btn}" Background="#5C6BC0" Margin="0,0,8,0" Click="Settle_Click"/>
+                <Button x:Name="RefundBtn" Content="↩ Receive Refund" Style="{StaticResource Btn}" Background="#1565C0" Click="Refund_Click"
+                        ToolTip="The vendor pays back its credit in cash / bank / UPI — deposited into Cash &amp; Bank."/>
             </StackPanel>
         </Border>
 

@@ -31,8 +31,14 @@ public class ExpenseAccount
     public string ScopeLabel => Store != null && Store.HasValue ? Store.Name : "Business (Global)";
     public string? ScopeStoreId => Store != null && Store.HasValue ? Store.Id : null;
 
-    public string StatusLabel => ExpenseEnums.AccountStatusLabel(Status);
-    public string StatusColor => ExpenseEnums.AccountStatusColor(Status);
+    public bool HasCredit => AdvanceBalance > 0.005m;
+
+    // Vendor credit reads as a NEGATIVE balance: they owe us, not the other way round.
+    public string BalanceDisplay => HasCredit ? $"- ₹ {AdvanceBalance:N2} Cr" : $"₹ {CurrentOutstanding:N2}";
+    public string BalanceColor => HasCredit ? "#1565C0" : (CurrentOutstanding > 0.005m ? "#C62828" : "#1B7A33");
+
+    public string StatusLabel => HasCredit ? "Credit" : ExpenseEnums.AccountStatusLabel(Status);
+    public string StatusColor => HasCredit ? "#1565C0" : ExpenseEnums.AccountStatusColor(Status);
 
     public string PhoneDisplay => string.IsNullOrWhiteSpace(Phone) ? "—" : Phone;
     public string ContactDisplay =>
@@ -110,5 +116,55 @@ public class ExpenseSummary
     [JsonPropertyName("totalPaid")] public decimal TotalPaid { get; set; }
     [JsonPropertyName("totalOutstanding")] public decimal TotalOutstanding { get; set; }
     [JsonPropertyName("accountCount")] public int AccountCount { get; set; }
+    /// <summary>Vendor credit held across all accounts (they owe us).</summary>
+    [JsonPropertyName("totalCredit")] public decimal TotalCredit { get; set; }
     [JsonPropertyName("byStatus")] public List<ExpenseStatusBucket> ByStatus { get; set; } = new();
+    [JsonPropertyName("monthly")] public MonthlyExpenseStats Monthly { get; set; } = new();
+}
+
+public class MonthlyCategoryStat
+{
+    [JsonPropertyName("category")] public string Category { get; set; } = string.Empty;
+    [JsonPropertyName("amount")] public decimal Amount { get; set; }
+    [JsonPropertyName("due")] public decimal Due { get; set; }
+    public string Display => $"{Category}  ₹ {Amount:N0}" + (Due > 0.005m ? $"  (due ₹ {Due:N0})" : string.Empty);
+}
+
+public class MonthlyPaidStat
+{
+    [JsonPropertyName("type")] public string Type { get; set; } = string.Empty;
+    [JsonPropertyName("amount")] public decimal Amount { get; set; }
+}
+
+/// <summary>One calendar month of expense activity (GET /expenses/summary → monthly).</summary>
+public class MonthlyExpenseStats
+{
+    [JsonPropertyName("month")] public string Month { get; set; } = string.Empty;
+    [JsonPropertyName("booked")] public decimal Booked { get; set; }
+    [JsonPropertyName("dueFromMonth")] public decimal DueFromMonth { get; set; }
+    [JsonPropertyName("entryCount")] public int EntryCount { get; set; }
+    [JsonPropertyName("carriedForward")] public decimal CarriedForward { get; set; }
+    [JsonPropertyName("paidInMonth")] public decimal PaidInMonth { get; set; }
+    [JsonPropertyName("paidByType")] public List<MonthlyPaidStat> PaidByType { get; set; } = new();
+    [JsonPropertyName("refundsInMonth")] public decimal RefundsInMonth { get; set; }
+    [JsonPropertyName("topCategories")] public List<MonthlyCategoryStat> TopCategories { get; set; } = new();
+
+    /// <summary>"Cash ₹ 500 · Exchange (Goods) ₹ 450" — how the month's payments were made.</summary>
+    public string PaidBreakdown => PaidByType.Count == 0
+        ? "No payments this month"
+        : string.Join(" · ", PaidByType.Select(p => $"{ExpenseEnums.SettlementTypeLabel(p.Type)} ₹ {p.Amount:N0}"));
+
+    public string TopCategoriesDisplay => TopCategories.Count == 0
+        ? "No expenses booked this month"
+        : string.Join("   |   ", TopCategories.Select(c => c.Display));
+}
+
+
+/// <summary>Sale invoice picked for an exchange settlement: total and the goods value still unsettled.</summary>
+public class ExchangeInvoicePreview
+{
+    [JsonPropertyName("billNo")] public string BillNo { get; set; } = string.Empty;
+    [JsonPropertyName("invoiceTotal")] public decimal InvoiceTotal { get; set; }
+    [JsonPropertyName("alreadySettled")] public decimal AlreadySettled { get; set; }
+    [JsonPropertyName("available")] public decimal Available { get; set; }
 }

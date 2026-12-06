@@ -36,6 +36,25 @@ public partial class ExpenseViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private ExpenseSummary _summary = new();
     [ObservableProperty] private bool _isEmpty;
 
+    // First day of the month shown in the monthly stats strip.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MonthLabel), nameof(CanGoNextMonth))]
+    [NotifyCanExecuteChangedFor(nameof(NextMonthCommand))]
+    private DateTime _selectedMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+    public string MonthLabel => SelectedMonth.ToString("MMMM yyyy");
+    public bool CanGoNextMonth => SelectedMonth < new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+    partial void OnSelectedMonthChanged(DateTime value)
+    {
+        if (!_initialized) return;
+        _ = LoadAsync();
+    }
+
+    [RelayCommand] private void PreviousMonth() => SelectedMonth = SelectedMonth.AddMonths(-1);
+    [RelayCommand(CanExecute = nameof(CanGoNextMonth))] private void NextMonth() => SelectedMonth = SelectedMonth.AddMonths(1);
+    [RelayCommand] private void CurrentMonth() => SelectedMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+
     public ObservableCollection<Store> Stores { get; } = new();
     public ObservableCollection<ExpenseAccount> Accounts { get; } = new();
     public System.Collections.Generic.IReadOnlyList<ExpenseEnums.Option> StatusOptions =>
@@ -124,7 +143,7 @@ public partial class ExpenseViewModel : BaseViewModel, IExportableList
         try
         {
             var storeId = ScopedStoreId();
-            Summary = await _expenses.GetSummaryAsync(storeId);
+            Summary = await _expenses.GetSummaryAsync(storeId, SelectedMonth.ToString("yyyy-MM"));
             var result = await _expenses.GetAccountsAsync(
                 storeId,
                 SelectedStatus?.Value,
