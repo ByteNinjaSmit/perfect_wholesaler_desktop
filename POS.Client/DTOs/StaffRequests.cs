@@ -86,11 +86,6 @@ public class StaffSaveRequest
     [JsonPropertyName("notes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Notes { get; set; }
-
-    // update-only
-    [JsonPropertyName("status")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Status { get; set; }
 }
 
 // ── Attendance ──────────────────────────────────────────────────────
@@ -103,10 +98,6 @@ public class MarkAttendanceRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Date { get; set; }
 
-    [JsonPropertyName("overtimeMinutes")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? OvertimeMinutes { get; set; }
-
     [JsonPropertyName("notes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Notes { get; set; }
@@ -118,27 +109,75 @@ public class CheckOutRequest
 }
 
 // ── Salary ──────────────────────────────────────────────────────────
+/// <summary>Body of POST staff/salary/preview and /generate. A salary period is the staff's 30-day cycle.</summary>
 public class GenerateSalaryRequest
 {
     [JsonPropertyName("staffId")] public string StaffId { get; set; } = string.Empty;
-    [JsonPropertyName("periodStart")] public string PeriodStart { get; set; } = string.Empty;
-    [JsonPropertyName("periodEnd")] public string PeriodEnd { get; set; } = string.Empty;
-    [JsonPropertyName("bonus")] public decimal Bonus { get; set; }
-    [JsonPropertyName("overtime")] public decimal Overtime { get; set; }
-    [JsonPropertyName("penalty")] public decimal Penalty { get; set; }
-    [JsonPropertyName("deductionOther")] public decimal DeductionOther { get; set; }
-    [JsonPropertyName("autoDeductAdvances")] public bool AutoDeductAdvances { get; set; } = true;
+
+    /// <summary>First day of the cycle (yyyy-MM-dd). Preview may omit it (oldest due, else running).</summary>
+    [JsonPropertyName("periodStart")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PeriodStart { get; set; }
+
+    /// <summary>Preview only: recalculate an already generated salary.</summary>
+    [JsonPropertyName("salaryId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SalaryId { get; set; }
+
+    [JsonPropertyName("bonus")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Bonus { get; set; }
+
+    [JsonPropertyName("penalty")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Penalty { get; set; }
+
+    [JsonPropertyName("deductionOther")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? DeductionOther { get; set; }
+
+    [JsonPropertyName("autoDeductAdvances")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? AutoDeductAdvances { get; set; }
 
     [JsonPropertyName("notes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Notes { get; set; }
 }
 
+/// <summary>POST staff/salary/:id/regenerate - recompute the stored period in place.</summary>
+public class RegenerateSalaryRequest
+{
+    [JsonPropertyName("bonus")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Bonus { get; set; }
+
+    [JsonPropertyName("penalty")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Penalty { get; set; }
+
+    [JsonPropertyName("deductionOther")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? DeductionOther { get; set; }
+
+    [JsonPropertyName("autoDeductAdvances")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? AutoDeductAdvances { get; set; }
+
+    [JsonPropertyName("notes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Notes { get; set; }
+}
+
+public class CancelSalaryRequest
+{
+    [JsonPropertyName("reason")] public string Reason { get; set; } = string.Empty;
+}
+
 public class GeneratePayrollBatchRequest
 {
-    [JsonPropertyName("periodStart")] public string PeriodStart { get; set; } = string.Empty;
-    [JsonPropertyName("periodEnd")] public string PeriodEnd { get; set; } = string.Empty;
-    [JsonPropertyName("autoDeductAdvances")] public bool AutoDeductAdvances { get; set; } = true;
+    /// <summary>yyyy-MM: every due cycle ending up to this month is generated.</summary>
+    [JsonPropertyName("month")] public string Month { get; set; } = string.Empty;
 
     [JsonPropertyName("storeId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -147,6 +186,29 @@ public class GeneratePayrollBatchRequest
     [JsonPropertyName("staffIds")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? StaffIds { get; set; }
+
+    [JsonPropertyName("autoDeductAdvances")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? AutoDeductAdvances { get; set; }
+}
+
+// ── Staff leaving / rejoining ───────────────────────────────────────
+public class DeactivateStaffRequest
+{
+    [JsonPropertyName("leavingDate")] public string LeavingDate { get; set; } = string.Empty;
+
+    [JsonPropertyName("reason")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Reason { get; set; }
+}
+
+public class ReactivateStaffRequest
+{
+    [JsonPropertyName("rejoinDate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RejoinDate { get; set; }
+
+    [JsonPropertyName("enableLogin")] public bool EnableLogin { get; set; } = true;
 }
 
 public class PaySalaryRequest
@@ -156,6 +218,11 @@ public class PaySalaryRequest
     [JsonPropertyName("amount")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? Amount { get; set; }
+
+    /// <summary>Cash &amp; Bank account the salary is paid from.</summary>
+    [JsonPropertyName("accountId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccountId { get; set; }
 
     [JsonPropertyName("paidAt")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

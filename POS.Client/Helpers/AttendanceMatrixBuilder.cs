@@ -24,7 +24,9 @@ public static class AttendanceMatrixBuilder
         DateTime month,
         IEnumerable<StaffAttendance>? records,
         DateTime? joiningDate,
-        DateTime today)
+        DateTime today,
+        DateTime? exitDate = null,
+        bool allowCorrection = false)
     {
         var byDay = new Dictionary<string, StaffAttendance>(StringComparer.Ordinal);
         foreach (var r in records ?? Enumerable.Empty<StaffAttendance>())
@@ -37,10 +39,12 @@ public static class AttendanceMatrixBuilder
             .Select(day =>
             {
                 byDay.TryGetValue(AttendanceDayCodes.DayKey(day), out var rec);
+                var status = AttendanceDayCodes.Classify(day, rec?.Status, joiningDate, today, exitDate);
                 return new AttendanceDayCell
                 {
                     Date = day,
-                    Status = AttendanceDayCodes.Classify(day, rec?.Status, joiningDate, today),
+                    Status = status,
+                    CanCorrect = allowCorrection && IsCorrectable(day, status, joiningDate, today, exitDate),
                     CheckIn = rec?.CheckInLabel ?? string.Empty,
                     CheckOut = rec?.CheckOutLabel ?? string.Empty,
                 };
@@ -49,6 +53,13 @@ public static class AttendanceMatrixBuilder
 
         return new AttendanceMatrixRow { StaffId = staffId, StaffName = staffName, Cells = cells };
     }
+
+    /// <summary>A past day inside the employment span can be switched between Present and Absent.</summary>
+    private static bool IsCorrectable(DateTime day, string status, DateTime? joiningDate, DateTime today, DateTime? exitDate) =>
+        day.Date < today.Date
+        && (!joiningDate.HasValue || day.Date >= joiningDate.Value.Date)
+        && (!exitDate.HasValue || day.Date <= exitDate.Value.Date)
+        && status is AttendanceDayCodes.Present or AttendanceDayCodes.Absent or AttendanceDayCodes.Unmarked;
 
     /// <summary>Chips for the salary preview's per-day list; rows with an unreadable date are skipped.</summary>
     public static IReadOnlyList<AttendanceDayCell> FromPreviewDays(IEnumerable<AttendanceDayDto>? days) =>
@@ -59,7 +70,7 @@ public static class AttendanceMatrixBuilder
             .Select(d => new AttendanceDayCell
             {
                 Date = d.Date!.Value,
-                Status = string.IsNullOrWhiteSpace(d.Status) ? AttendanceDayCodes.Unmarked : d.Status,
+                Status = string.IsNullOrWhiteSpace(d.Status) ? AttendanceDayCodes.Unmarked : AttendanceDayCodes.For(d.Status).Status,
             })
             .ToList();
 

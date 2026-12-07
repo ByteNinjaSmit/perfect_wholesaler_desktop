@@ -1,0 +1,80 @@
+<Window x:Class="POS.Client.Views.Staff.SalaryPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:staff="clr-namespace:POS.Client.Views.Staff"
+        Title="{Binding Title, Mode=OneWay}"
+        Height="640" MinHeight="460" MinWidth="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource SetPanelBg}" FontFamily="Segoe UI">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Style="{StaticResource SetSectionHdr}">
+            <TextBlock Text="{Binding Title, Mode=OneWay}" Style="{StaticResource SetSectionTitle}" TextTrimming="CharacterEllipsis"/>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource SetFooterBg}"
+                BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" Foreground="#2E7D32" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Button Content="{Binding SubmitLabel, Mode=OneWay}" Style="{StaticResource SetSaveBtn}" Margin="0,0,10,0"
+                        Command="{Binding SubmitCommand}"
+                        Visibility="{Binding IsEditable, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                <Button Content="Close (Esc)" Style="{StaticResource SetClearBtn}" IsCancel="True"/>
+            </StackPanel>
+        </Border>
+
+        <Grid Margin="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Width="260" Margin="0,0,12,0"
+                        Visibility="{Binding IsEditable, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Bonus (₹)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
+                <TextBox Style="{StaticResource SetInput}" Text="{Binding Bonus, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="Penalty (₹)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                <TextBox Style="{StaticResource SetInput}" Text="{Binding Penalty, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="Other deduction (₹)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
+                <TextBox Style="{StaticResource SetInput}" Text="{Binding DeductionOther, UpdateSourceTrigger=PropertyChanged}"/>
+                <CheckBox Style="{StaticResource SetCheck}" Margin="0,12,0,0"
+                          Content="Auto-deduct open advances" IsChecked="{Binding AutoDeductAdvances}"/>
+                <TextBlock Text="Notes" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
+                <TextBox Style="{StaticResource SetInput}" Height="70" TextWrapping="Wrap" AcceptsReturn="True"
+                         VerticalContentAlignment="Top" MaxLength="500" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Border Background="#FFF8E1" BorderBrush="#FFE082" BorderThickness="1" CornerRadius="3" Padding="8,5" Margin="0,0,0,8">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SavedNotice}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding SavedNotice, Mode=OneWay}" TextWrapping="Wrap" FontSize="12.5" Foreground="#6D4C41"/>
+                    </Border>
+                    <TextBlock Text="Calculating…" Foreground="#546E7A"
+                               Visibility="{Binding IsPreviewLoading, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Text="{Binding PreviewError, Mode=OneWay}" Foreground="#C62828" TextWrapping="Wrap"/>
+                    <ContentControl Focusable="False"
+                                    Visibility="{Binding HasPreview, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                        <staff:SalaryPreviewBreakdown DataContext="{Binding Preview}"/>
+                    </ContentControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</Window>

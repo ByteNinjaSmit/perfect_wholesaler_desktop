@@ -1,0 +1,132 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:helpers="clr-namespace:POS.Client.Helpers">
+    <!-- Shared look of the staff boards (Attendance, Salary & Payroll): tabs, chips, cards,
+         state badges, empty / error states. Merge next to SettingsStyles.xaml. -->
+
+    <helpers:AllTrueToVisibilityConverter x:Key="AllTrueToVisibility"/>
+
+    <Style x:Key="BoardTab" TargetType="TabItem">
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="22,6"/>
+    </Style>
+
+    <Style x:Key="CountChip" TargetType="Border">
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="12,4"/>
+        <Setter Property="Margin" Value="0,0,8,4"/>
+    </Style>
+    <Style x:Key="CountChipText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+
+    <Style x:Key="BoardColumn" TargetType="Border">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="BorderBrush" Value="#C9D3C4"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="4"/>
+    </Style>
+    <Style x:Key="BoardColumnHeader" TargetType="Border">
+        <Setter Property="Padding" Value="12,7"/>
+        <Setter Property="CornerRadius" Value="3,3,0,0"/>
+    </Style>
+    <Style x:Key="BoardColumnTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+
+    <Style x:Key="BoardCard" TargetType="Border">
+        <Setter Property="Background" Value="#FBFCFA"/>
+        <Setter Property="BorderBrush" Value="#DDE3DA"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+    </Style>
+    <Style x:Key="BoardName" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="#12324A"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="BoardSub" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="#6B7684"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <!-- Red "Left" / "Absent" tag beside a name. -->
+    <Style x:Key="LeftBadge" TargetType="Border">
+        <Setter Property="Background" Value="#FFCDD2"/>
+        <Setter Property="CornerRadius" Value="3"/>
+        <Setter Property="Padding" Value="6,1"/>
+        <Setter Property="Margin" Value="8,0,0,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="LeftBadgeText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="#B71C1C"/>
+    </Style>
+
+    <!-- Salary state chip: DataContext has a State property (server value). -->
+    <Style x:Key="StateChip" TargetType="Border">
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="8,2"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Background" Value="#ECEFF1"/>
+        <Setter Property="TextElement.Foreground" Value="#455A64"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding State}" Value="not_generated">
+                <Setter Property="Background" Value="#EDE7F6"/>
+                <Setter Property="TextElement.Foreground" Value="#4527A0"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="pending">
+                <Setter Property="Background" Value="#FFF3E0"/>
+                <Setter Property="TextElement.Foreground" Value="#BF360C"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="partial">
+                <Setter Property="Background" Value="#E3F2FD"/>
+                <Setter Property="TextElement.Foreground" Value="#0D47A1"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="paid">
+                <Setter Property="Background" Value="#C8E6C9"/>
+                <Setter Property="TextElement.Foreground" Value="#1B5E20"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Inline error: set Tag to the message; the banner collapses while it is empty. -->
+    <Style x:Key="ErrorBanner" TargetType="Border">
+        <Setter Property="Background" Value="#FFEBEE"/>
+        <Setter Property="BorderBrush" Value="#EF9A9A"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="3"/>
+        <Setter Property="Padding" Value="10,5"/>
+        <Style.Triggers>
+            <Trigger Property="Tag" Value="">
+                <Setter Property="Visibility" Value="Collapsed"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Centred hint over a list; disappears when its text is empty. -->
+    <Style x:Key="EmptyText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Foreground" Value="#78909C"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Style.Triggers>
+            <Trigger Property="Text" Value="">
+                <Setter Property="Visibility" Value="Collapsed"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

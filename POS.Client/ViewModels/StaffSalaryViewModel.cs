@@ -1,16 +1,24 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels.Export;
+using POS.Client.Views.Common;
+using POS.Client.Views.Staff;
 
 namespace POS.Client.ViewModels;
 
+/// <summary>
+/// Salary &amp; Payroll: a month board of 30-day salary cycles (who is paid, who remains) with the
+/// per-row actions, the cycles still running, and the history of generated salaries.
+/// </summary>
 public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
 {
     private readonly IStaffService _staffService;
@@ -18,45 +26,79 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     private readonly IBusinessService _businessService;
     private readonly IPermissionService _permissions;
     private readonly ITabularExportService _exporter;
+    private readonly IAuthService _authService;
+    private readonly ICashBankService _cashBank;
+    private readonly Func<DateTime> _today = () => IstDateTime.Today;
 
     private const int PageSize = 30;
+    private const int StaffPickerSize = 200;
+    private const int PastMonthsInPicker = 12;
+    private const int CancelReasonMinLength = 3;
+    private const int CancelReasonMaxLength = 500;
+    private const int BatchErrorsShown = 12;
+
+    public const int DueTab = 0;
+    public const int RunningTab = 1;
+    public const int HistoryTab = 2;
+
+    // Month another screen asked this one to open on (consumed by the next Init).
+    private static DateTime? _requestedMonth;
+
+    /// <summary>Makes the next Salary &amp; Payroll screen open on <paramref name="month"/>.</summary>
+    public static void RequestMonth(DateTime month) => _requestedMonth = AttendanceDayCodes.MonthStart(month);
 
     // Cached firm profile for the salary-slip header (loaded once).
     private Models.Business? _business;
+    private bool _initialized;
+    private int _boardVersion;
 
-    // ── Generate (single) ───────────────────────────────────────────
-    [ObservableProperty] private Staff? _selectedStaff;
-    [ObservableProperty] private DateTime _periodStart = new(POS.Client.Helpers.IstDateTime.Today.Year, POS.Client.Helpers.IstDateTime.Today.Month, 1);
-    [ObservableProperty] private DateTime _periodEnd = new DateTime(POS.Client.Helpers.IstDateTime.Today.Year, POS.Client.Helpers.IstDateTime.Today.Month, 1).AddMonths(1).AddDays(-1);
-    [ObservableProperty] private decimal _bonus;
-    [ObservableProperty] private decimal _overtime;
-    [ObservableProperty] private decimal _penalty;
-    [ObservableProperty] private decimal _deductionOther;
-    [ObservableProperty] private bool _autoDeductAdvances = true;
-    [ObservableProperty] private string _notes = string.Empty;
-
-    // ── Preview (dry run of the selected staff's salary) ────────────
-    private const int PreviewDebounceMs = 300;
-    private CancellationTokenSource? _previewCts;
+    // ── Board ───────────────────────────────────────────────────────
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPreview))]
-    [NotifyCanExecuteChangedFor(nameof(GenerateCommand))]
-    private SalaryPreview? _preview;
-    [ObservableProperty] private bool _isPreviewLoading;
-    [ObservableProperty] private string _previewError = string.Empty;
-    public bool HasPreview => Preview != null;
+    [NotifyPropertyChangedFor(nameof(MonthTitle), nameof(DueTabTitle), nameof(IsCurrentMonth))]
+    [NotifyCanExecuteChangedFor(nameof(NextMonthCommand))]
+    private DateTime _selectedMonth;
 
-    // ── Batch ───────────────────────────────────────────────────────
-    [ObservableProperty] private Store? _batchStore;
-    [ObservableProperty] private bool _batchAutoDeduct = true;
+    [ObservableProperty] private Store? _selectedStore;
+    [ObservableProperty] private bool _showStorePicker;
+    [ObservableProperty] private string _search = string.Empty;
+    [ObservableProperty] private bool _isBoardLoading;
+    [ObservableProperty] private string _boardError = string.Empty;
+    [ObservableProperty] private string _dueEmptyText = string.Empty;
+    [ObservableProperty] private string _runningEmptyText = string.Empty;
+    [ObservableProperty] private int _selectedTabIndex = DueTab;
 
-    // ── Payment panel (selected row) ────────────────────────────────
-    [ObservableProperty] private StaffSalary? _selectedSalary;
-    [ObservableProperty] private StaffEnums.Option? _payMode;
-    [ObservableProperty] private decimal _payAmount;
-    [ObservableProperty] private string _payNote = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Stats), nameof(HasOlderOutstanding), nameof(OlderOutstandingText),
+        nameof(GenerateAllText), nameof(CanGenerateAll))]
+    private SalaryBoard? _board;
 
-    // ── List / filter / pagination ──────────────────────────────────
+    public ObservableCollection<AttendanceMonthOption> MonthOptions { get; } = new();
+    public ObservableCollection<Store> Stores { get; } = new();
+    public ObservableCollection<SalaryBoardRow> Rows { get; } = new();
+    public ObservableCollection<SalaryRunningRow> Running { get; } = new();
+
+    public SalaryBoardStats Stats => Board?.Stats ?? new SalaryBoardStats();
+    public string MonthTitle => StaffDates.Month(SelectedMonth);
+    public string DueTabTitle => $"Due in {MonthTitle}";
+    public bool IsCurrentMonth => SelectedMonth == CurrentMonth;
+    private DateTime CurrentMonth => AttendanceDayCodes.MonthStart(_today());
+
+    public bool HasOlderOutstanding => Board?.OlderOutstanding is { Count: > 0 };
+    public string OlderOutstandingText
+    {
+        get
+        {
+            if (Board?.OlderOutstanding is not { Count: > 0 } older) return string.Empty;
+            var text = $"{older.Count} earlier cycle(s) still outstanding (₹{older.Amount:N2})";
+            if (StaffDates.ParseMonthKey(older.OldestMonth) is { } oldest) text += $" — oldest {StaffDates.Month(oldest)}";
+            return text;
+        }
+    }
+
+    public string GenerateAllText => $"⚙  Generate all due ({Stats.Counts.NotGenerated})";
+    public bool CanGenerateAll => CanCreate && Stats.Counts.NotGenerated > 0;
+
+    // ── History list / filter / pagination ──────────────────────────
     [ObservableProperty] private Staff? _filterStaff;
     [ObservableProperty] private StaffEnums.Option? _filterStatus;
     [ObservableProperty] private int _currentPage = 1;
@@ -66,299 +108,392 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private bool _hasPrevPage;
 
     public ObservableCollection<StaffSalary> Salaries { get; } = new();
-    public ObservableCollection<Staff> StaffList { get; } = new();
     public ObservableCollection<Staff> StaffFilters { get; } = new();
-    public ObservableCollection<Store> BatchStores { get; } = new();
-    public IReadOnlyList<StaffEnums.Option> PayModeOptions => StaffEnums.PayModeOptions;
     public ObservableCollection<StaffEnums.Option> StatusFilters { get; } = new();
 
     public bool CanCreate => _permissions.CanCreate(AppModules.StaffSalary);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.StaffSalary);
-    public bool HasSelection => SelectedSalary != null;
 
     public StaffSalaryViewModel(IStaffService staffService, IStoreService storeService,
-        IBusinessService businessService, IPermissionService permissions, ITabularExportService exporter)
+        IBusinessService businessService, IPermissionService permissions, ITabularExportService exporter,
+        IAuthService authService, ICashBankService cashBank)
     {
         _staffService = staffService;
         _storeService = storeService;
         _businessService = businessService;
         _permissions = permissions;
         _exporter = exporter;
-        _payMode = StaffEnums.PayModeOptions.FirstOrDefault();
+        _authService = authService;
+        _cashBank = cashBank;
 
         StatusFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Status" });
         foreach (var s in StaffEnums.SalaryStatusOptions) StatusFilters.Add(s);
         _filterStatus = StatusFilters.FirstOrDefault();
-    }
 
-    partial void OnSelectedStaffChanged(Staff? value) => SchedulePreview();
-    partial void OnPeriodStartChanged(DateTime value) => SchedulePreview();
-    partial void OnPeriodEndChanged(DateTime value) => SchedulePreview();
-    partial void OnBonusChanged(decimal value) => SchedulePreview();
-    partial void OnOvertimeChanged(decimal value) => SchedulePreview();
-    partial void OnPenaltyChanged(decimal value) => SchedulePreview();
-    partial void OnDeductionOtherChanged(decimal value) => SchedulePreview();
-    partial void OnAutoDeductAdvancesChanged(bool value) => SchedulePreview();
-
-    private GenerateSalaryRequest BuildSalaryRequest() => new()
-    {
-        StaffId = SelectedStaff?.Id ?? string.Empty,
-        PeriodStart = PeriodStart.ToString("yyyy-MM-dd"),
-        PeriodEnd = PeriodEnd.ToString("yyyy-MM-dd"),
-        Bonus = Bonus,
-        Overtime = Overtime,
-        Penalty = Penalty,
-        DeductionOther = DeductionOther,
-        AutoDeductAdvances = AutoDeductAdvances,
-        Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
-    };
-
-    /// <summary>Reload the salary preview shortly after the inputs settle (latest request wins).</summary>
-    private void SchedulePreview()
-    {
-        _previewCts?.Cancel();
-        Preview = null;
-        PreviewError = string.Empty;
-        if (SelectedStaff == null || string.IsNullOrEmpty(SelectedStaff.Id)) return;
-        if (PeriodEnd < PeriodStart || (PeriodEnd - PeriodStart).TotalDays > 31) return;
-
-        var cts = new CancellationTokenSource();
-        _previewCts = cts;
-        _ = LoadPreviewAsync(BuildSalaryRequest(), cts.Token);
-    }
-
-    private async Task LoadPreviewAsync(GenerateSalaryRequest request, CancellationToken ct)
-    {
-        try
-        {
-            await Task.Delay(PreviewDebounceMs, ct);
-            IsPreviewLoading = true;
-            var result = await _staffService.PreviewSalaryAsync(request);
-            if (ct.IsCancellationRequested) return;
-            if (result.Success && result.Data != null) Preview = result.Data;
-            else PreviewError = result.Message.Length > 0 ? result.Message : "Could not load the salary preview.";
-        }
-        catch (TaskCanceledException) { /* superseded by a newer input */ }
-        catch (Exception ex) { if (!ct.IsCancellationRequested) PreviewError = ex.Message; }
-        finally { if (!ct.IsCancellationRequested) IsPreviewLoading = false; }
-    }
-
-    private bool CanGenerate() => Preview != null && Preview.AlreadyGenerated == null;
-
-    partial void OnSelectedSalaryChanged(StaffSalary? value)
-    {
-        OnPropertyChanged(nameof(HasSelection));
-        if (value != null)
-        {
-            PayAmount = value.AmountDue;
-            PayNote = string.Empty;
-        }
+        for (var i = 0; i <= PastMonthsInPicker; i++)
+            MonthOptions.Add(new AttendanceMonthOption { Month = CurrentMonth.AddMonths(-i) });
+        _selectedMonth = CurrentMonth;
     }
 
     [RelayCommand]
     public async Task InitAsync()
     {
-        await LoadLookupsAsync();
-        await LoadSalariesAsync();
+        if (!_initialized)
+        {
+            await LoadStoresAsync();
+            if (_requestedMonth is { } month)
+            {
+                _requestedMonth = null;
+                GoToMonth(month);
+            }
+            _initialized = true;
+        }
+        // History may have been opened while the stores were still loading.
+        if (SelectedTabIndex == HistoryTab) await OpenHistoryAsync();
+        await LoadBoardAsync();
     }
 
-    private async Task LoadLookupsAsync()
+    private async Task LoadStoresAsync()
     {
-        try
-        {
-            var paged = await _staffService.GetPagedAsync(1, 200, status: "active", includePayroll: true);
-            StaffList.Clear();
-            StaffFilters.Clear();
-            StaffFilters.Add(new Staff { Id = string.Empty, Name = "— All Staff —" });
-            foreach (var s in paged.Items) { StaffList.Add(s); StaffFilters.Add(s); }
-            FilterStaff ??= StaffFilters.FirstOrDefault();
-        }
-        catch (Exception ex) { SetError(ex.Message); }
-
+        ShowStorePicker = string.IsNullOrEmpty(_authService.CurrentUser?.StoreId);
+        if (!ShowStorePicker) return;
         try
         {
             var stores = await _storeService.GetAllAsync();
-            BatchStores.Clear();
-            BatchStores.Add(new Store { Id = string.Empty, Name = "— All Stores —" });
-            BatchStores.Add(new Store { Id = "null", Name = "— Central (no store) —" });
-            foreach (var s in stores) BatchStores.Add(s);
-            BatchStore ??= BatchStores.FirstOrDefault();
+            Stores.Clear();
+            Stores.Add(new Store { Id = string.Empty, Name = "— All Stores —" });
+            Stores.Add(new Store { Id = "null", Name = "— Central (no store) —" });
+            foreach (var s in stores) Stores.Add(s);
+            SelectedStore = Stores[0];
         }
-        catch { /* optional */ }
+        catch { ShowStorePicker = false; /* the board still loads for all stores */ }
+    }
 
-        try { _business ??= await _businessService.GetAsync(); }
-        catch { /* slip header falls back to defaults */ }
+    // "" => all stores (omit); "null" => central only; else a store id.
+    private string? StoreFilter => string.IsNullOrEmpty(SelectedStore?.Id) ? null : SelectedStore!.Id;
+
+    partial void OnSelectedMonthChanged(DateTime value)
+    {
+        var month = AttendanceDayCodes.MonthStart(value);
+        if (month != value) { SelectedMonth = month; return; }
+        if (month > CurrentMonth) { SelectedMonth = CurrentMonth; return; }
+        if (!IsCurrentMonth && SelectedTabIndex == RunningTab) SelectedTabIndex = DueTab;
+        if (_initialized) _ = LoadBoardAsync();
+    }
+
+    partial void OnSelectedStoreChanged(Store? value)
+    {
+        if (!_initialized) return;
+        _ = LoadBoardAsync();
+        if (SelectedTabIndex == HistoryTab) { CurrentPage = 1; _ = LoadHistoryAsync(); }
+    }
+
+    partial void OnSelectedTabIndexChanged(int value)
+    {
+        if (_initialized && value == HistoryTab) _ = OpenHistoryAsync();
+    }
+
+    partial void OnSearchChanged(string value) => ArrangeRows();
+
+    private void GoToMonth(DateTime month)
+    {
+        month = AttendanceDayCodes.MonthStart(month);
+        if (month <= CurrentMonth && MonthOptions.All(o => o.Month != month))
+        {
+            var index = 0;
+            while (index < MonthOptions.Count && MonthOptions[index].Month > month) index++;
+            MonthOptions.Insert(index, new AttendanceMonthOption { Month = month });
+        }
+        SelectedMonth = month;
     }
 
     [RelayCommand]
-    public async Task PrintSlipAsync(StaffSalary? salary)
-    {
-        salary ??= SelectedSalary;
-        if (salary == null) { SetError("Select a salary record to print."); return; }
+    private void PrevMonth() => GoToMonth(SelectedMonth.AddMonths(-1));
 
+    private bool CanGoNext() => SelectedMonth < CurrentMonth;
+
+    [RelayCommand(CanExecute = nameof(CanGoNext))]
+    private void NextMonth() => GoToMonth(SelectedMonth.AddMonths(1));
+
+    [RelayCommand]
+    private void GoToOlder()
+    {
+        if (StaffDates.ParseMonthKey(Board?.OlderOutstanding?.OldestMonth) is { } oldest)
+        {
+            SelectedTabIndex = DueTab;
+            GoToMonth(oldest);
+        }
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task RefreshAsync()
+    {
+        await LoadBoardAsync();
+        if (SelectedTabIndex == HistoryTab) await LoadHistoryAsync();
+    }
+
+    public async Task LoadBoardAsync()
+    {
+        var version = ++_boardVersion;
+        IsBoardLoading = true;
+        try
+        {
+            var result = await _staffService.GetSalaryBoardAsync(StaffDates.MonthKey(SelectedMonth), StoreFilter);
+            if (version != _boardVersion) return;
+            if (result.Success && result.Data != null)
+            {
+                BoardError = string.Empty;
+                Board = result.Data;
+            }
+            else
+            {
+                Board = null;
+                BoardError = result.Message.Length > 0 ? result.Message : "Could not load the payroll for this month.";
+            }
+            ArrangeRows();
+        }
+        catch (Exception ex)
+        {
+            if (version != _boardVersion) return;
+            Board = null;
+            BoardError = $"Could not load the payroll: {ex.Message}";
+            ArrangeRows();
+        }
+        finally { if (version == _boardVersion) IsBoardLoading = false; }
+    }
+
+    // Applies the search box and the user's rights to the loaded board.
+    private void ArrangeRows()
+    {
+        var term = Search.Trim();
+        bool Matches(SalaryBoardStaff s) => term.Length == 0
+            || s.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+            || s.StaffCode.Contains(term, StringComparison.OrdinalIgnoreCase);
+
+        Rows.Clear();
+        foreach (var row in Board?.Rows.Where(r => Matches(r.Staff)) ?? Enumerable.Empty<SalaryBoardRow>())
+            Rows.Add(row.ApplyRights(CanCreate, CanUpdate));
+
+        Running.Clear();
+        foreach (var row in Board?.Running.Where(r => Matches(r.Staff)) ?? Enumerable.Empty<SalaryRunningRow>())
+            Running.Add(row);
+
+        DueEmptyText = Rows.Count > 0 || Board == null ? string.Empty
+            : term.Length > 0 ? "No match."
+            : IsCurrentMonth ? $"No salary cycle is due in {MonthTitle} yet. See Running cycles."
+            : $"No salary was due in {MonthTitle}.";
+        RunningEmptyText = Running.Count > 0 || Board == null ? string.Empty
+            : term.Length > 0 ? "No match."
+            : "No cycle is running.";
+    }
+
+    // ── Row actions ─────────────────────────────────────────────────
+    private static string Title(SalaryBoardStaff staff) =>
+        string.IsNullOrWhiteSpace(staff.StaffCode) ? staff.Name : $"{staff.Name} ({staff.StaffCode})";
+
+    private static bool? ShowOwned(Window window)
+    {
+        window.Owner = Application.Current.MainWindow;
+        return window.ShowDialog();
+    }
+
+    private async Task OpenPreviewAsync(SalaryPreviewViewModel viewModel, string done)
+    {
+        if (ShowOwned(new SalaryPreviewWindow(viewModel)) != true) return;
+        SetBusy(false, done);
+        await LoadBoardAsync();
+    }
+
+    [RelayCommand]
+    private Task PreviewRowAsync(SalaryBoardRow? row) => row == null
+        ? Task.CompletedTask
+        : OpenPreviewAsync(new SalaryPreviewViewModel(_staffService, SalaryPreviewMode.View, row.Staff.Id,
+            Title(row.Staff), row.PeriodStart, row.SalaryId), string.Empty);
+
+    [RelayCommand]
+    private Task PreviewRunningAsync(SalaryRunningRow? row) => row == null
+        ? Task.CompletedTask
+        : OpenPreviewAsync(new SalaryPreviewViewModel(_staffService, SalaryPreviewMode.View, row.Staff.Id,
+            Title(row.Staff), row.PeriodStart, salaryId: null), string.Empty);
+
+    [RelayCommand]
+    private Task GenerateRowAsync(SalaryBoardRow? row) => row is not { ShowGenerate: true }
+        ? Task.CompletedTask
+        : OpenPreviewAsync(new SalaryPreviewViewModel(_staffService, SalaryPreviewMode.Generate, row.Staff.Id,
+            Title(row.Staff), row.PeriodStart, salaryId: null), "Salary generated.");
+
+    [RelayCommand]
+    private Task RegenerateRowAsync(SalaryBoardRow? row) => row is not { ShowRegenerate: true }
+        ? Task.CompletedTask
+        : OpenPreviewAsync(new SalaryPreviewViewModel(_staffService, SalaryPreviewMode.Regenerate, row.Staff.Id,
+            Title(row.Staff), row.PeriodStart, row.SalaryId), "Salary regenerated.");
+
+    [RelayCommand]
+    private async Task PayRowAsync(SalaryBoardRow? row)
+    {
+        if (row is not { ShowPay: true }) return;
+        var viewModel = new PaySalaryViewModel(_staffService, _cashBank, row);
+        if (ShowOwned(new PaySalaryWindow(viewModel)) != true) return;
+        SetBusy(false, "Salary payment recorded.");
+        await LoadBoardAsync();
+    }
+
+    [RelayCommand]
+    private void ShowPayments(SalaryBoardRow? row)
+    {
+        if (row is { ShowPayments: true }) ShowOwned(new SalaryPaymentsWindow(_staffService, row));
+    }
+
+    [RelayCommand]
+    private Task CancelRowAsync(SalaryBoardRow? row) => RunExclusiveAsync(async () =>
+    {
+        if (row is not { ShowCancel: true }) return;
+
+        var dialog = new TextInputDialog("Cancel Salary", $"Reason for cancelling {row.Staff.Name}'s salary ({row.PeriodLabel}):")
+        {
+            Owner = Application.Current.MainWindow,
+        };
+        if (dialog.ShowDialog() != true) return;
+        if (dialog.Value.Length is < CancelReasonMinLength or > CancelReasonMaxLength)
+        {
+            DialogService.Warning($"The reason must be {CancelReasonMinLength} to {CancelReasonMaxLength} characters.", "Cancel Salary");
+            return;
+        }
+        if (!DialogService.Confirm(
+                $"Cancel the salary of {row.Staff.Name} for {row.PeriodLabel} (₹{row.Amount:N2})?\n" +
+                "It can be generated again afterwards.", "Cancel Salary"))
+            return;
+
+        await PostAsync(() => _staffService.CancelSalaryAsync(row.SalaryId!, dialog.Value),
+            "Cancelling salary…", "Salary cancelled.", "Cancel failed.");
+    });
+
+    [RelayCommand]
+    private Task ToggleLockAsync(SalaryBoardRow? row) => RunExclusiveAsync(async () =>
+    {
+        if (row == null || !(row.ShowLock || row.ShowUnlock)) return;
+        var lockIt = !row.Locked;
+        await PostAsync(() => _staffService.SetSalaryLockAsync(row.SalaryId!, lockIt),
+            lockIt ? "Locking…" : "Unlocking…", lockIt ? "Locked." : "Unlocked.", "Lock change failed.");
+    });
+
+    private async Task PostAsync(Func<Task<ApiResponse<StaffSalary>>> call, string busy, string done, string failure)
+    {
+        SetBusy(true, busy);
+        try
+        {
+            var result = await call();
+            if (result.Success) SetBusy(false, done);
+            else SetError(result.Message.Length > 0 ? result.Message : failure);
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, StatusMessage); }
+        await LoadBoardAsync();
+    }
+
+    [RelayCommand]
+    private Task PrintRowSlipAsync(SalaryBoardRow? row) =>
+        row is { ShowPrint: true } ? PrintSlipByIdAsync(row.SalaryId!, null) : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task PrintSlipAsync(StaffSalary? salary) =>
+        salary == null ? Task.CompletedTask : PrintSlipByIdAsync(salary.Id, salary);
+
+    private async Task PrintSlipByIdAsync(string salaryId, StaffSalary? fallback)
+    {
         SetBusy(true, "Preparing slip…");
         try
         {
             // Re-fetch for the fully-populated staff (bank/PAN/UPI) the list omits.
-            var full = await _staffService.GetSalaryByIdAsync(salary.Id) ?? salary;
+            var full = await _staffService.GetSalaryByIdAsync(salaryId) ?? fallback;
+            if (full == null) { SetError("Salary record not found."); return; }
             _business ??= await _businessService.GetAsync();
             var data = Models.SalarySlipPrintData.From(full, _business);
             SetBusy(false, string.Empty);
-
-            var window = new Views.Staff.SalarySlipPrintWindow(data)
-            {
-                Owner = System.Windows.Application.Current.MainWindow,
-            };
-            window.ShowDialog();
-        }
-        catch (Exception ex) { SetError(ex.Message); }
-        finally { SetBusy(false, StatusMessage); }
-    }
-
-    [RelayCommand(CanExecute = nameof(CanGenerate))]
-    public async Task GenerateAsync()
-    {
-        if (!CanCreate) { SetError("You don't have permission to generate salary."); return; }
-        if (SelectedStaff == null || string.IsNullOrEmpty(SelectedStaff.Id))
-        {
-            SetError("Please select a staff member.");
-            return;
-        }
-        if (PeriodEnd < PeriodStart) { SetError("Period end cannot be before start."); return; }
-        if ((PeriodEnd - PeriodStart).TotalDays > 31) { SetError("Salary period cannot be longer than one month (31 days)."); return; }
-
-        if (Preview == null) { SetError("Wait for the salary preview to load."); return; }
-        if (Preview.AlreadyGenerated != null) { SetError("Salary is already generated for an overlapping period."); return; }
-        if (!DialogService.Confirm(
-                $"Generate salary for {SelectedStaff.Name} up to {Preview.AsOfLabel}?\nNet payable: ₹{Preview.NetPayable:N2}",
-                "Generate Salary"))
-            return;
-
-        var request = BuildSalaryRequest();
-
-        SetBusy(true, "Generating salary…");
-        try
-        {
-            var result = await _staffService.GenerateSalaryAsync(request);
-            if (result.Success) { SetBusy(false, "Salary generated."); SchedulePreview(); await LoadSalariesAsync(); }
-            else SetError(result.Message.Length > 0 ? result.Message : "Generation failed.");
+            ShowOwned(new SalarySlipPrintWindow(data));
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, StatusMessage); }
     }
 
     [RelayCommand]
-    public async Task GenerateBatchAsync()
+    private Task GenerateAllAsync() => RunExclusiveAsync(async () =>
     {
-        if (!CanCreate) { SetError("You don't have permission to generate payroll."); return; }
-        if (PeriodEnd < PeriodStart) { SetError("Period end cannot be before start."); return; }
-        if ((PeriodEnd - PeriodStart).TotalDays > 31) { SetError("Salary period cannot be longer than one month (31 days)."); return; }
-        if (!DialogService.Confirm(
-                $"Generate payroll for all active staff ({BatchStore?.Name}) for {PeriodStart:dd-MMM} – {PeriodEnd:dd-MMM-yyyy}?",
-                "Batch Payroll"))
-            return;
+        if (!CanGenerateAll) return;
+        var scope = SelectedStore?.Id is { Length: > 0 } ? SelectedStore!.Name : "all stores";
+        if (!ShowStorePicker) scope = _authService.CurrentUser?.StoreName ?? "my store";
+        var message = $"Generate salary for {Stats.Counts.NotGenerated} due cycle(s) in {MonthTitle} ({scope})?\n" +
+                      "Advances will be auto-deducted.";
+        if (HasOlderOutstanding) message += "\nEarlier cycles not generated yet are included.";
+        if (!DialogService.Confirm(message, "Generate All Due")) return;
 
-        // "" => all stores (omit); "null" => central only; else specific store id.
-        string? storeId = string.IsNullOrEmpty(BatchStore?.Id) ? null : BatchStore!.Id;
         var request = new GeneratePayrollBatchRequest
         {
-            PeriodStart = PeriodStart.ToString("yyyy-MM-dd"),
-            PeriodEnd = PeriodEnd.ToString("yyyy-MM-dd"),
-            AutoDeductAdvances = BatchAutoDeduct,
-            StoreId = storeId,
+            Month = StaffDates.MonthKey(SelectedMonth),
+            StoreId = StoreFilter,
+            AutoDeductAdvances = true,
         };
 
-        SetBusy(true, "Generating payroll batch…");
+        SetBusy(true, "Generating salaries…");
         try
         {
             var result = await _staffService.GeneratePayrollBatchAsync(request);
             if (result.Success && result.Data != null)
             {
-                var r = result.Data;
-                SetBusy(false, $"Payroll: {r.Created} generated, {r.Skipped} skipped, {r.Failed} failed.");
-                DialogService.Info(
-                    $"Total staff: {r.Total}\nGenerated: {r.Created}\nSkipped (already done): {r.Skipped}\nFailed: {r.Failed}",
-                    "Batch Payroll Complete");
-                await LoadSalariesAsync();
+                SetBusy(false, $"Payroll: {result.Data.Created} generated, {result.Data.Skipped} skipped, {result.Data.Failed} failed.");
+                DialogService.Info(Summarise(result.Data), "Generate All Due");
             }
-            else SetError(result.Message.Length > 0 ? result.Message : "Batch generation failed.");
+            else SetError(result.Message.Length > 0 ? result.Message : "Generation failed.");
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, StatusMessage); }
-    }
+        await LoadBoardAsync();
+    });
 
-    [RelayCommand]
-    public async Task PayAsync()
+    private static string Summarise(PayrollBatchResult r)
     {
-        if (SelectedSalary == null) { SetError("Select a salary record to pay."); return; }
-        if (!CanUpdate) { SetError("You don't have permission to pay salary."); return; }
-        if (SelectedSalary.Locked) { SetError("Salary is locked. Unlock before paying."); return; }
-        if (!SelectedSalary.IsPayable) { SetError("This salary is already settled or cancelled."); return; }
-
-        var due = SelectedSalary.AmountDue;
-        // Zero-due salaries still need a closing call to settle advances/incentives.
-        if (due > 0 && (PayAmount <= 0 || PayAmount > due + 0.01m))
+        var lines = new List<string>
         {
-            SetError($"Payment must be between 0 and the due amount (₹{due:N2}).");
-            return;
-        }
-
-        var request = new PaySalaryRequest
-        {
-            PaymentMode = PayMode?.Value ?? "cash",
-            Amount = due > 0 ? PayAmount : null,
-            Note = string.IsNullOrWhiteSpace(PayNote) ? null : PayNote.Trim(),
+            $"Staff checked: {r.Total}",
+            $"Generated: {r.Created}",
+            $"Skipped (already done): {r.Skipped}",
+            $"Failed: {r.Failed}",
         };
+        if (r.Errors.Count > 0)
+        {
+            lines.Add(string.Empty);
+            lines.AddRange(r.Errors.Take(BatchErrorsShown)
+                .Select(e => $"• {e.Name} ({StaffDates.Short(e.PeriodStart)}): {e.Message}"));
+            if (r.Errors.Count > BatchErrorsShown) lines.Add($"…and {r.Errors.Count - BatchErrorsShown} more.");
+        }
+        return string.Join(Environment.NewLine, lines);
+    }
 
-        SetBusy(true, "Recording payment…");
+    // ── History tab ─────────────────────────────────────────────────
+    private async Task OpenHistoryAsync()
+    {
         try
         {
-            var result = await _staffService.PaySalaryAsync(SelectedSalary.Id, request);
-            if (result.Success) { SetBusy(false, "Salary payment recorded."); SelectedSalary = null; await LoadSalariesAsync(); }
-            else SetError(result.Message.Length > 0 ? result.Message : "Payment failed.");
+            // Every staff member, including those who left: their salaries stay in history.
+            var keep = FilterStaff?.Id;
+            var paged = await _staffService.GetPagedAsync(1, StaffPickerSize);
+            StaffFilters.Clear();
+            StaffFilters.Add(new Staff { Id = string.Empty, Name = "— All Staff —" });
+            foreach (var s in paged.Items) StaffFilters.Add(s);
+            FilterStaff = StaffFilters.FirstOrDefault(s => s.Id == keep) ?? StaffFilters.FirstOrDefault();
         }
         catch (Exception ex) { SetError(ex.Message); }
-        finally { SetBusy(false, StatusMessage); }
+        await LoadHistoryAsync();
     }
 
-    [RelayCommand]
-    public async Task ToggleLockAsync(StaffSalary? salary)
-    {
-        salary ??= SelectedSalary;
-        if (salary == null) return;
-        if (!CanUpdate) { SetError("You don't have permission to lock salary."); return; }
-
-        SetBusy(true, salary.Locked ? "Unlocking…" : "Locking…");
-        try
-        {
-            var result = await _staffService.SetSalaryLockAsync(salary.Id, !salary.Locked);
-            if (result.Success) { SetBusy(false, salary.Locked ? "Unlocked." : "Locked."); await LoadSalariesAsync(); }
-            else SetError(result.Message.Length > 0 ? result.Message : "Lock toggle failed.");
-        }
-        catch (Exception ex) { SetError(ex.Message); }
-        finally { SetBusy(false, StatusMessage); }
-    }
-
-    [RelayCommand] public void SelectSalary(StaffSalary? salary) => SelectedSalary = salary;
-
-    [RelayCommand]
-    public void ClearForm()
-    {
-        SelectedStaff = null;
-        Bonus = Overtime = Penalty = DeductionOther = 0;
-        AutoDeductAdvances = true;
-        Notes = string.Empty;
-        ClearError();
-    }
-
-    [RelayCommand] public async Task SearchAsync() { CurrentPage = 1; await LoadSalariesAsync(); }
+    [RelayCommand] public async Task SearchHistoryAsync() { CurrentPage = 1; await LoadHistoryAsync(); }
 
     [RelayCommand]
     public async Task NextPageAsync()
     {
         if (!HasNextPage) return;
         CurrentPage++;
-        await LoadSalariesAsync();
+        await LoadHistoryAsync();
     }
 
     [RelayCommand]
@@ -366,18 +501,22 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     {
         if (!HasPrevPage) return;
         CurrentPage--;
-        await LoadSalariesAsync();
+        await LoadHistoryAsync();
     }
 
-    private async Task LoadSalariesAsync()
+    private Task<PagedResponse<StaffSalary>> FetchHistoryAsync(int page, int pageSize) =>
+        _staffService.GetSalariesAsync(
+            page, pageSize,
+            staffId: string.IsNullOrEmpty(FilterStaff?.Id) ? null : FilterStaff!.Id,
+            status: string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus!.Value,
+            storeId: StoreFilter);
+
+    private async Task LoadHistoryAsync()
     {
         SetBusy(true, "Loading salaries…");
         try
         {
-            var paged = await _staffService.GetSalariesAsync(
-                CurrentPage, PageSize,
-                staffId: string.IsNullOrEmpty(FilterStaff?.Id) ? null : FilterStaff!.Id,
-                status: string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus!.Value);
+            var paged = await FetchHistoryAsync(CurrentPage, PageSize);
             Salaries.Clear();
             foreach (var s in paged.Items) Salaries.Add(s);
             TotalCount = paged.TotalCount;
@@ -389,12 +528,24 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         finally { SetBusy(false, string.Empty); }
     }
 
-    // ── Export (Excel / PDF) ───────────────────────────────────────────
-    public bool CanExport => _permissions.CanExport(AppModules.StaffSalary);
+    // ── Export (Excel / PDF): the month board, or the history list on that tab ──
+    private static readonly IReadOnlyList<ExportColumn> BoardColumns = ExportColumnBuilder.For<SalaryBoardRow>()
+        .Text("Staff", r => r.Staff.Name)
+        .Text("Code", r => r.Staff.StaffCode)
+        .Text("Store", r => r.Staff.StoreName ?? string.Empty)
+        .Text("Period", r => r.PeriodLabel)
+        .Text("Due Date", r => StaffDates.Long(r.DueDate))
+        .Integer("Present", r => r.PresentDays, ExportTotal.Sum)
+        .Integer("Payable Days", r => r.PayableDays, ExportTotal.Sum)
+        .Currency("Rate/Day", r => r.PerDayRate)
+        .Currency("Net / Est.", r => r.Amount, ExportTotal.Sum)
+        .Currency("Paid", r => r.AmountPaid, ExportTotal.Sum)
+        .Currency("Due", r => r.AmountDue, ExportTotal.Sum)
+        .Text("Status", r => r.StateLabel)
+        .Text("Left", r => r.Staff.IsLeft ? StaffDates.Long(r.Staff.ExitDate) : string.Empty)
+        .Build();
 
-    public string ExportTitle => "Staff Salaries";
-
-    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<StaffSalary>()
+    private static readonly IReadOnlyList<ExportColumn> HistoryColumns = ExportColumnBuilder.For<StaffSalary>()
         .Text("Staff", s => s.StaffName)
         .Text("Period", s => s.PeriodLabel)
         .Currency("Basic", s => s.Basic, ExportTotal.Sum)
@@ -408,21 +559,44 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         .Text("Mode", s => s.PaymentMode)
         .Build();
 
+    private bool _exportHistory;
+    private List<SalaryBoardRow> _exportRows = new();
+
+    public bool CanExport => _permissions.CanExport(AppModules.StaffSalary);
+
+    public string ExportTitle => _exportHistory ? "Salary History" : $"Staff Salaries - {MonthTitle}";
+
+    public IReadOnlyList<ExportColumn> ExportColumns => _exportHistory ? HistoryColumns : BoardColumns;
+
+    public void BeginExport()
+    {
+        _exportHistory = SelectedTabIndex == HistoryTab;
+        _exportRows = Rows.ToList();
+    }
+
     public IReadOnlyList<(string, string)> ExportFilterSummary()
     {
         var list = new List<(string, string)>();
-        if (!string.IsNullOrEmpty(FilterStaff?.Id)) list.Add(("Staff", FilterStaff.Name));
-        if (!string.IsNullOrEmpty(FilterStatus?.Value)) list.Add(("Status", FilterStatus.Label));
+        if (!_exportHistory) list.Add(("Month", MonthTitle));
+        if (StoreFilter != null) list.Add(("Store", SelectedStore!.Name));
+        if (_exportHistory)
+        {
+            if (!string.IsNullOrEmpty(FilterStaff?.Id)) list.Add(("Staff", FilterStaff.Name));
+            if (!string.IsNullOrEmpty(FilterStatus?.Value)) list.Add(("Status", FilterStatus.Label));
+        }
+        else if (!string.IsNullOrWhiteSpace(Search)) list.Add(("Search", Search.Trim()));
         return list;
     }
 
     public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
     {
-        var paged = await _staffService.GetSalariesAsync(
-            page, pageSize,
-            staffId: string.IsNullOrEmpty(FilterStaff?.Id) ? null : FilterStaff!.Id,
-            status: string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus!.Value);
-        return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
+        if (_exportHistory)
+        {
+            var paged = await FetchHistoryAsync(page, pageSize);
+            return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
+        }
+        var rows = _exportRows.Skip((page - 1) * pageSize).Take(pageSize).Cast<object>().ToList();
+        return new ExportPage(rows, _exportRows.Count);
     }
 
     [RelayCommand]

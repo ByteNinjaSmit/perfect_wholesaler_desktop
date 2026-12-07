@@ -17,12 +17,13 @@ public class AttendanceDayCodesTests
     [Theory]
     [InlineData("present", "P", "Present")]
     [InlineData("absent", "A", "Absent")]
-    [InlineData("half_day", "H", "Half Day")]
-    [InlineData("leave", "L", "Leave")]
-    [InlineData("holiday", "HO", "Holiday")]
-    [InlineData("week_off", "WO", "Week Off")]
+    [InlineData("half_day", "P", "Present")]
+    [InlineData("leave", "A", "Absent")]
+    [InlineData("holiday", "A", "Absent")]
+    [InlineData("week_off", "A", "Absent")]
     [InlineData("unmarked", "–", "Not marked")]
     [InlineData("not_joined", "·", "Before joining")]
+    [InlineData("left", "×", "Left")]
     [InlineData("future", "", "Not marked yet")]
     public void For_MapsStatusToCodeAndLabel(string status, string code, string label)
     {
@@ -32,8 +33,32 @@ public class AttendanceDayCodesTests
     }
 
     [Fact]
-    public void For_UnknownStatus_DoesNotThrow()
-        => Assert.Equal("?", AttendanceDayCodes.For("sick").Code);
+    public void For_UnknownStatus_CountsAsAbsent()
+        => Assert.Equal("A", AttendanceDayCodes.For("sick").Code);
+
+    [Theory]
+    [InlineData("present", "present")]
+    [InlineData("half_day", "present")]
+    [InlineData("absent", "absent")]
+    [InlineData("leave", "absent")]
+    [InlineData("week_off", "absent")]
+    public void Normalize_LeavesOnlyPresentOrAbsent(string recorded, string expected)
+        => Assert.Equal(expected, AttendanceDayCodes.Normalize(recorded));
+
+    [Fact]
+    public void BuildRow_AllowsCorrectionOnlyForPastEmployedDays()
+    {
+        var row = AttendanceMatrixBuilder.BuildRow("s1", "Ravi", new DateTime(2026, 12, 1), null,
+            joiningDate: new DateTime(2026, 12, 2), today: new DateTime(2026, 12, 5),
+            exitDate: new DateTime(2026, 12, 3), allowCorrection: true);
+
+        Assert.False(row.Cells[0].CanCorrect);                          // before joining
+        Assert.True(row.Cells[1].CanCorrect);
+        Assert.True(row.Cells[2].CanCorrect);                           // leaving day
+        Assert.False(row.Cells[3].CanCorrect);                          // after leaving
+        Assert.Equal(AttendanceDayCodes.Left, row.Cells[3].Status);
+        Assert.False(row.Cells[4].CanCorrect);                          // today
+    }
 
     [Theory]
     [InlineData(2026, 2, 28)]
@@ -70,7 +95,7 @@ public class AttendanceDayCodesTests
     public void Classify_RecordWins_ThenFuture_NotJoined_Unmarked()
     {
         var joined = new DateTime(2026, 11, 10);
-        Assert.Equal("leave", AttendanceDayCodes.Classify(new DateTime(2026, 11, 5), "leave", joined, Today));
+        Assert.Equal("absent", AttendanceDayCodes.Classify(new DateTime(2026, 11, 5), "leave", joined, Today));
         Assert.Equal(AttendanceDayCodes.Future, AttendanceDayCodes.Classify(new DateTime(2026, 12, 4), null, joined, Today));
         Assert.Equal(AttendanceDayCodes.Future, AttendanceDayCodes.Classify(Today, null, joined, Today));
         Assert.Equal(AttendanceDayCodes.NotJoined, AttendanceDayCodes.Classify(new DateTime(2026, 11, 9), null, joined, Today));
@@ -140,8 +165,7 @@ public class AttendanceDayCodesTests
         Assert.Equal("2026-12-31", call.End);
         Assert.Equal(31, vm.DayHeaders.Count);
         Assert.Single(vm.Rows);
-        Assert.Equal(1, vm.PresentCount);
-        Assert.Equal(1, vm.HalfDayCount);
+        Assert.Equal(2, vm.PresentCount); // a legacy half day counts as present
         Assert.Equal(13, vm.MonthOptions.Count);
         Assert.False(vm.NextMonthCommand.CanExecute(null));
 

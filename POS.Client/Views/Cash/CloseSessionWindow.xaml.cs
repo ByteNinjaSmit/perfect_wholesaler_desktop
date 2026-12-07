@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Media;
+using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 
@@ -8,25 +10,41 @@ namespace POS.Client.Views.Cash;
 
 /// <summary>
 /// Close a cash session: shows the system-expected closing cash (from preview)
-/// and live-compares it against the counted closing denomination.
+/// and live-compares it against the counted closing denomination. The session
+/// can be closed only when the two tally.
 /// </summary>
 public partial class CloseSessionWindow : Window
 {
+    private const string DialogTitle = "Close Session";
+
     private readonly ICashSessionService _sessions;
+    private readonly ICashBankService _cashBank;
     private readonly string _sessionId;
     private decimal _expected;
+    private bool _previewLoaded;
+    private bool _closing;
+    private string? _linkedAccountId;
 
-    public CloseSessionWindow(ICashSessionService sessions, string sessionId)
+    public CloseSessionWindow(ICashSessionService sessions, ICashBankService cashBank,
+        IPermissionService permissions, string sessionId)
     {
         InitializeComponent();
+        MaxHeight = SystemParameters.WorkArea.Height;   // keep the buttons on screen at 125% scaling
         _sessions = sessions;
+        _cashBank = cashBank;
         _sessionId = sessionId;
+        CanAdjust = permissions.CanUpdate(AppModules.CashBank);
         Denom.TotalChanged += UpdateDifference;
+        UpdateDifference();
         Loaded += async (_, _) => await LoadPreviewAsync();
     }
 
+    private bool CanAdjust { get; }
+
     private async Task LoadPreviewAsync()
     {
+        _previewLoaded = false;
+        UpdateDifference();
         try
         {
             var p = await _sessions.PreviewAsync(_sessionId);
@@ -42,41 +60,96 @@ public partial class CloseSessionWindow : Window
             var acctName = p.LinkedAccount?.Name ?? p.Session?.LinkedAccountName ?? "Cash in Hand";
             AccountLabel.Text = $"{acctName} · book balance";
             BookText.Text = $"₹ {p.BookBalance:N2}";
-            UpdateDifference();
+
+            _linkedAccountId = p.LinkedAccount?.Id;
+            AdjustBtn.Visibility = CanAdjust && !string.IsNullOrEmpty(_linkedAccountId)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            _previewLoaded = true;
         }
         catch (Exception ex)
         {
-            DialogService.Error(ex.Message, "Close Session");
+            DialogService.Error(ex.Message, DialogTitle);
         }
+        UpdateDifference();
     }
+
+    private bool IsTallied => _previewLoaded && CashTally.IsTallied(Denom.Total(), _expected);
 
     private void UpdateDifference()
     {
         var diff = Denom.Total() - _expected;
-        DiffText.Text = diff == 0 ? "Tallied ✓" : $"₹ {diff:N2}";
-        var brush = diff == 0 ? "#1B7A33" : (diff > 0 ? "#1565C0" : "#C62828");
+        var tallied = IsTallied;
+        DiffText.Text = _previewLoaded ? CashTally.Describe(diff) : "—";
+        var brush = tallied ? "#1B7A33" : (diff > 0 ? "#1565C0" : "#C62828");
         DiffText.Foreground = (Brush)new BrushConverter().ConvertFromString(brush)!;
-        DiffBorder.Background = (Brush)new BrushConverter().ConvertFromString(diff == 0 ? "#F1F8F2" : "#FFF4F4")!;
+        DiffBorder.Background = (Brush)new BrushConverter().ConvertFromString(tallied ? "#F1F8F2" : "#FFF4F4")!;
+        TallyHint.Text = !_previewLoaded
+            ? "Waiting for the expected cash. Use Refresh expected if it does not load."
+            : tallied ? CashEnums.SessionTalliedHint : CashEnums.SessionNotTalliedHint;
+        CloseBtn.IsEnabled = tallied && !_closing;
+    }
+
+    private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadPreviewAsync();
+
+    private async void Adjust_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var account = (await _cashBank.GetAccountsAsync()).FirstOrDefault(a => a.Id == _linkedAccountId);
+            if (account == null)
+            {
+                DialogService.Warning("The linked cash account is not available. Adjust it from Cash & Bank.", DialogTitle);
+                return;
+            }
+            new AdjustMoneyWindow(_cashBank, account) { Owner = this }.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            DialogService.Error(ex.Message, DialogTitle);
+            return;
+        }
+        await LoadPreviewAsync();
     }
 
     private async void Close_Click(object sender, RoutedEventArgs e)
     {
-        var req = new CloseSessionRequest
-        {
-            ClosingDenomination = Denom.GetPayload(),
-            Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : NotesBox.Text.Trim(),
-        };
-
+        _closing = true;
         CloseBtn.IsEnabled = false;
         try
         {
-            await _sessions.CloseAsync(_sessionId, req);
+            // A sale or payment may have posted since the window opened.
+            await LoadPreviewAsync();
+            if (!IsTallied)
+            {
+                DialogService.Warning(CashEnums.SessionNotTalliedHint, DialogTitle);
+                return;
+            }
+
+            await _sessions.CloseAsync(_sessionId, new CloseSessionRequest
+            {
+                ClosingDenomination = Denom.GetPayload(),
+                Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : NotesBox.Text.Trim(),
+            });
             DialogResult = true;
+        }
+        catch (ApiException ex) when (ex.Code == CashEnums.SessionNotTalliedCode)
+        {
+            if (ex.DetailNumber("expected") is { } expected)
+            {
+                _expected = expected;
+                ExpectedText.Text = $"₹ {_expected:N2}";
+            }
+            DialogService.Warning(ex.Message, DialogTitle);
         }
         catch (Exception ex)
         {
-            DialogService.Error(ex.Message, "Close Session");
-            CloseBtn.IsEnabled = true;
+            DialogService.Error(ex.Message, DialogTitle);
+        }
+        finally
+        {
+            _closing = false;
+            UpdateDifference();
         }
     }
 

@@ -11,6 +11,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
+                <ResourceDictionary Source="/Views/Staff/StaffBoardStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         </ResourceDictionary>
@@ -226,12 +227,6 @@
                         <TextBox Style="{StaticResource SetInput}" Height="40" TextWrapping="Wrap" AcceptsReturn="True"
                                  VerticalContentAlignment="Top" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <StackPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Status" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                            <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding StatusOptions}"
-                                      SelectedItem="{Binding SelectedStatus}" DisplayMemberPath="Label"/>
-                        </StackPanel>
-
                         <Border Margin="0,12,0,0" Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
                                 CornerRadius="3" Padding="8,5"
                                 Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
@@ -328,29 +323,52 @@
                     </Style>
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Code" Width="90" Binding="{Binding StaffCode}"/>
-                    <DataGridTextColumn Header="Name" Width="*" Binding="{Binding Name}"/>
-                    <DataGridTextColumn Header="Role" Width="110" Binding="{Binding RoleLabel}"/>
-                    <DataGridTextColumn Header="Mobile" Width="110" Binding="{Binding Mobile}"/>
-                    <DataGridTextColumn Header="Store" Width="120" Binding="{Binding StoreName}"/>
-                    <DataGridTextColumn Header="Pay" Width="110" Binding="{Binding PayLabel}"/>
-                    <DataGridTextColumn Header="Credit (₹)" Width="95" Binding="{Binding CreditBalance, StringFormat=N2}"/>
-                    <DataGridTextColumn Header="Payable (₹)" Width="100" Binding="{Binding PayableToDate, StringFormat=N2}"/>
-                    <DataGridTextColumn Header="Status" Width="90" Binding="{Binding StatusLabel}"/>
-                    <DataGridTemplateColumn Header="Actions" Width="160">
+                    <DataGridTextColumn Header="Code" Width="90" MinWidth="70" Binding="{Binding StaffCode}"/>
+                    <DataGridTextColumn Header="Name" Width="*" MinWidth="140" Binding="{Binding Name}"/>
+                    <!-- Next to the name so the row actions stay on screen at 1366px. -->
+                    <DataGridTemplateColumn Header="Actions" Width="188" MinWidth="188">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button Content="👁 View" Style="{StaticResource SetActionBtn}" Margin="0,0,6,0"
+                                    <Button Content="👁" ToolTip="View" AutomationProperties.Name="View" Width="34" Padding="0"
+                                            Style="{StaticResource SetActionBtn}" Margin="0,0,6,0"
                                             Command="{Binding DataContext.ViewStaffCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"/>
-                                    <Button Content="✏ Edit" Style="{StaticResource SetEditBtn}"
+                                    <Button Content="✏" ToolTip="Edit" AutomationProperties.Name="Edit" Width="34" Padding="0"
+                                            Style="{StaticResource SetEditBtn}" Margin="0,0,6,0"
                                             Command="{Binding DataContext.EditStaffCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"/>
+                                    <Button Content="Deactivate" Style="{StaticResource SetDelBtn}" Width="90" Padding="0"
+                                            Command="{Binding DataContext.DeactivateStaffCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}">
+                                        <Button.Visibility>
+                                            <MultiBinding Converter="{StaticResource AllTrueToVisibility}">
+                                                <Binding Path="IsActive" Mode="OneWay"/>
+                                                <Binding Path="DataContext.CanUpdate" Mode="OneWay" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                            </MultiBinding>
+                                        </Button.Visibility>
+                                    </Button>
+                                    <Button Content="Reactivate" Style="{StaticResource SetActionBtn}" Width="90" Padding="0"
+                                            Command="{Binding DataContext.ReactivateStaffCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}">
+                                        <Button.Visibility>
+                                            <MultiBinding Converter="{StaticResource AllTrueToVisibility}">
+                                                <Binding Path="IsLeft" Mode="OneWay"/>
+                                                <Binding Path="DataContext.CanUpdate" Mode="OneWay" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                            </MultiBinding>
+                                        </Button.Visibility>
+                                    </Button>
                                 </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Role" Width="110" MinWidth="80" Binding="{Binding RoleLabel}"/>
+                    <DataGridTextColumn Header="Mobile" Width="110" MinWidth="95" Binding="{Binding Mobile}"/>
+                    <DataGridTextColumn Header="Store" Width="120" MinWidth="80" Binding="{Binding StoreName}"/>
+                    <DataGridTextColumn Header="Pay" Width="110" MinWidth="90" Binding="{Binding PayLabel}"/>
+                    <DataGridTextColumn Header="Credit (₹)" Width="95" MinWidth="80" Binding="{Binding CreditBalance, StringFormat=N2}"/>
+                    <DataGridTextColumn Header="Payable (₹)" Width="100" MinWidth="90" Binding="{Binding PayableToDate, StringFormat=N2}"/>
+                    <DataGridTextColumn Header="Status" Width="150" MinWidth="120" Binding="{Binding EmploymentLabel, Mode=OneWay}"/>
                 </DataGrid.Columns>
             </DataGrid>
 

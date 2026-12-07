@@ -11,6 +11,8 @@ public sealed class AttendanceDayCell
     public string Status { get; init; } = AttendanceDayCodes.Unmarked;
     public string CheckIn { get; init; } = string.Empty;
     public string CheckOut { get; init; } = string.Empty;
+    /// <summary>The matrix lets this day be clicked to switch Present / Absent.</summary>
+    public bool CanCorrect { get; init; }
 
     public int Day => Date.Day;
     public string Code => AttendanceDayCodes.For(Status).Code;
@@ -23,6 +25,7 @@ public sealed class AttendanceDayCell
             var text = $"{Date.ToString("ddd, dd MMM yyyy", CultureInfo.InvariantCulture)} · {Label}";
             if (HasTime(CheckIn)) text += $"\nIn {CheckIn}";
             if (HasTime(CheckOut)) text += HasTime(CheckIn) ? $" · Out {CheckOut}" : $"\nOut {CheckOut}";
+            if (CanCorrect) text += "\nClick to correct";
             return text;
         }
     }

@@ -30,7 +30,7 @@ public partial class StaffSettlementViewModel : BaseViewModel
     [ObservableProperty] private decimal _totalCredit;
     [ObservableProperty] private int _staffWithPayable;
 
-    // Attendance-based salary preview of the selected staff for the current month (dry run).
+    // Attendance-based salary preview of the selected staff's salary cycle (dry run).
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPreview))]
     private SalaryPreview? _preview;
@@ -82,14 +82,8 @@ public partial class StaffSettlementViewModel : BaseViewModel
         {
             await Task.Delay(StaffSettlementConstants.PreviewDebounceMs, cts.Token);
             IsPreviewLoading = true;
-            var today = POS.Client.Helpers.IstDateTime.Today;
-            var start = new DateTime(today.Year, today.Month, 1);
-            var result = await _staffService.PreviewSalaryAsync(new GenerateSalaryRequest
-            {
-                StaffId = staff.StaffId,
-                PeriodStart = start.ToString("yyyy-MM-dd"),
-                PeriodEnd = start.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd"),
-            });
+            // No period: the server picks the staff member's current salary cycle.
+            var result = await _staffService.PreviewSalaryAsync(new GenerateSalaryRequest { StaffId = staff.StaffId });
             if (cts.IsCancellationRequested) return;
             if (result.Success && result.Data != null) Preview = result.Data;
             else PreviewError = result.Message.Length > 0 ? result.Message : StaffSettlementConstants.PreviewFailed;

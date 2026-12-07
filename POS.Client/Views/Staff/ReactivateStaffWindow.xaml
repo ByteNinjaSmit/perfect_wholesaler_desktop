@@ -1,0 +1,45 @@
+<Window x:Class="POS.Client.Views.Staff.ReactivateStaffWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Reactivate Staff" Width="440" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{DynamicResource SetPanelBg}" FontFamily="Segoe UI">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        </ResourceDictionary>
+    </Window.Resources>
+    <StackPanel>
+        <Border Style="{StaticResource SetSectionHdr}">
+            <TextBlock Text="{Binding StaffName, Mode=OneWay, StringFormat='Reactivate {0}'}" Style="{StaticResource SetSectionTitle}"/>
+        </Border>
+        <StackPanel Margin="16,12">
+            <TextBlock Text="{Binding LeftLabel, Mode=OneWay}" Foreground="#6B7684" FontSize="13"/>
+            <TextBlock Text="Rejoin date *" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
+            <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding RejoinDate}"
+                        DisplayDateStart="{Binding EarliestDate, Mode=OneWay}" DisplayDateEnd="{Binding LatestDate, Mode=OneWay}"/>
+            <CheckBox Style="{StaticResource SetCheck}" Content="Re-enable login" IsChecked="{Binding EnableLogin}" Margin="0,12,0,0"/>
+            <TextBlock Text="The new salary cycle starts on the rejoin date." Foreground="#455A64" FontSize="13" Margin="0,10,0,0"/>
+
+            <Border Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1" CornerRadius="3" Padding="10,7" Margin="0,12,0,0"
+                    Visibility="{Binding HasPendingSalary, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding PendingSalaryText, Mode=OneWay}" Foreground="#C62828" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <Button Content="Open Salary &amp; Payroll" Style="{StaticResource SetActionBtn}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                            Command="{Binding OpenSalaryCommand}"
+                            Visibility="{Binding CanOpenSalary, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        <Border Background="{StaticResource SetFooterBg}" BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" Foreground="#2E7D32" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Button Content="Reactivate" Style="{StaticResource SetSaveBtn}" Margin="0,0,10,0" Command="{Binding SubmitCommand}"/>
+                <Button Content="Cancel" Style="{StaticResource SetClearBtn}" IsCancel="True"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</Window>

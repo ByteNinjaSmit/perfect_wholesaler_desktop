@@ -20,28 +20,16 @@
                 <Setter Property="Background" Value="#FFCDD2"/>
                 <Setter Property="TextElement.Foreground" Value="#B71C1C"/>
             </DataTrigger>
-            <DataTrigger Binding="{Binding Status}" Value="half_day">
-                <Setter Property="Background" Value="#FFE0B2"/>
-                <Setter Property="TextElement.Foreground" Value="#E65100"/>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Status}" Value="leave">
-                <Setter Property="Background" Value="#BBDEFB"/>
-                <Setter Property="TextElement.Foreground" Value="#0D47A1"/>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Status}" Value="holiday">
-                <Setter Property="Background" Value="#E1BEE7"/>
-                <Setter Property="TextElement.Foreground" Value="#4A148C"/>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Status}" Value="week_off">
-                <Setter Property="Background" Value="#CFD8DC"/>
-                <Setter Property="TextElement.Foreground" Value="#37474F"/>
-            </DataTrigger>
             <DataTrigger Binding="{Binding Status}" Value="unmarked">
                 <Setter Property="Background" Value="#F5F5F5"/>
                 <Setter Property="TextElement.Foreground" Value="#9E9E9E"/>
             </DataTrigger>
             <DataTrigger Binding="{Binding Status}" Value="not_joined">
                 <Setter Property="TextElement.Foreground" Value="#BDBDBD"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="left">
+                <Setter Property="Background" Value="#CFD8DC"/>
+                <Setter Property="TextElement.Foreground" Value="#546E7A"/>
             </DataTrigger>
         </Style.Triggers>
     </Style>

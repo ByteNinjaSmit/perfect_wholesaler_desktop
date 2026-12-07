@@ -11,17 +11,17 @@ namespace POS.Client.Helpers;
 /// </summary>
 public static class AttendanceDayCodes
 {
-    // Server attendance statuses (staff-attendance.model.ts).
+    // Server attendance statuses (staff-attendance.model.ts): Present or Absent only.
     public const string Present = "present";
     public const string Absent = "absent";
-    public const string HalfDay = "half_day";
-    public const string Leave = "leave";
-    public const string Holiday = "holiday";
-    public const string WeekOff = "week_off";
     // Derived (no record).
     public const string Unmarked = "unmarked";
     public const string NotJoined = "not_joined";
+    public const string Left = "left";
     public const string Future = "future";
+
+    /// <summary>Retired status still found on old records; counts as a full present day.</summary>
+    private const string LegacyHalfDay = "half_day";
 
     public const string DayKeyFormat = "yyyy-MM-dd";
 
@@ -31,27 +31,36 @@ public static class AttendanceDayCodes
     {
         [Present] = new(Present, "P", "Present"),
         [Absent] = new(Absent, "A", "Absent"),
-        [HalfDay] = new(HalfDay, "H", "Half Day"),
-        [Leave] = new(Leave, "L", "Leave"),
-        [Holiday] = new(Holiday, "HO", "Holiday"),
-        [WeekOff] = new(WeekOff, "WO", "Week Off"),
         [Unmarked] = new(Unmarked, "–", "Not marked"),
         [NotJoined] = new(NotJoined, "·", "Before joining"),
+        [Left] = new(Left, "×", "Left"),
         [Future] = new(Future, string.Empty, "Not marked yet"),
     };
 
     /// <summary>Statuses listed in the legend, in display order.</summary>
     public static readonly IReadOnlyList<string> LegendStatuses = new[]
     {
-        Present, Absent, HalfDay, Leave, Holiday, WeekOff, Unmarked, NotJoined,
+        Present, Absent, Unmarked, NotJoined, Left,
     };
 
-    /// <summary>Code + label for a status; an unknown status shows as itself.</summary>
+    /// <summary>
+    /// A recorded status reduced to Present or Absent (same mapping as the server):
+    /// present / half_day are present; everything else is absent.
+    /// </summary>
+    public static string Normalize(string? status)
+    {
+        var s = status?.Trim();
+        return string.Equals(s, Present, StringComparison.OrdinalIgnoreCase)
+               || string.Equals(s, LegacyHalfDay, StringComparison.OrdinalIgnoreCase)
+            ? Present
+            : Absent;
+    }
+
+    /// <summary>Code + label for a derived or recorded status (recorded ones are normalized first).</summary>
     public static DayCode For(string? status)
     {
-        if (!string.IsNullOrWhiteSpace(status) && Codes.TryGetValue(status.Trim(), out var code)) return code;
-        var s = status?.Trim() ?? string.Empty;
-        return new DayCode(s, s.Length == 0 ? string.Empty : "?", TextHumanizer.Humanize(s));
+        if (string.IsNullOrWhiteSpace(status)) return new DayCode(string.Empty, string.Empty, string.Empty);
+        return Codes.TryGetValue(status.Trim(), out var code) ? code : Codes[Normalize(status)];
     }
 
     /// <summary>The <c>yyyy-MM-dd</c> day key of a server date ("2026-12-05T00:00:00.000Z" → "2026-12-05").</summary>
@@ -78,14 +87,15 @@ public static class AttendanceDayCodes
     }
 
     /// <summary>
-    /// Status of one day: the recorded status when a record exists; otherwise
-    /// future (after today), not joined (before joining) or unmarked.
+    /// Status of one day: Present / Absent when a record exists; otherwise
+    /// future (after today), not joined, left (after the leaving date) or unmarked.
     /// </summary>
-    public static string Classify(DateTime day, string? recordedStatus, DateTime? joiningDate, DateTime today)
+    public static string Classify(DateTime day, string? recordedStatus, DateTime? joiningDate, DateTime today, DateTime? exitDate = null)
     {
-        if (!string.IsNullOrWhiteSpace(recordedStatus)) return recordedStatus.Trim();
+        if (!string.IsNullOrWhiteSpace(recordedStatus)) return Normalize(recordedStatus);
         if (day.Date > today.Date) return Future;
         if (joiningDate.HasValue && day.Date < joiningDate.Value.Date) return NotJoined;
+        if (exitDate.HasValue && day.Date > exitDate.Value.Date) return Left;
         // Today without a record is still open for marking: shown blank, not as a gap.
         if (day.Date == today.Date) return Future;
         return Unmarked;

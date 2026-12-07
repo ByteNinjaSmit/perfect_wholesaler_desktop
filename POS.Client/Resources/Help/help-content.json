@@ -115,8 +115,8 @@
 
     { "id": "expenses.search", "section": "expenses", "key": "Return", "modifiers": "", "display": "Enter", "action": "Run the search", "notes": "In the search box.", "overrides": [] },
 
-    { "id": "staff.save", "section": "staff", "key": "F2", "modifiers": "", "display": "F2", "action": "Save (Staff List, Incentives) / Mark attendance", "notes": "Not used on Salary & Payroll, where F2 opens New Sale.", "overrides": ["global.newSale"] },
-    { "id": "staff.search", "section": "staff", "key": "Return", "modifiers": "", "display": "Enter", "action": "Run the search", "notes": "Staff List search box.", "overrides": [] },
+    { "id": "staff.save", "section": "staff", "key": "F2", "modifiers": "", "display": "F2", "action": "Save (Staff List, Incentives)", "notes": "Not used on Salary & Payroll, where F2 opens New Sale.", "overrides": ["global.newSale"] },
+    { "id": "staff.search", "section": "staff", "key": "Return", "modifiers": "", "display": "Enter", "action": "Run the search", "notes": "Staff List search box. In Attendance, Enter marks the only match Present and F5 refreshes.", "overrides": [] },
 
     { "id": "reports.apply", "section": "reports", "key": "Return", "modifiers": "", "display": "Enter", "action": "Apply the filters", "notes": "In the filter bar search box. Double-click a sale, purchase or franchise row to open the bill.", "overrides": [] },
 
@@ -174,15 +174,15 @@
       "steps": ["Open Cash Management > Cash Tally and choose Open Session.", "Count the drawer with the denomination counter (Enter moves to the next box).", "Sale Invoice and Sale Return stay blocked until the store has a session opened today (IST). A session left open from a previous day must be closed first.", "Warehouse users are not subject to this rule."],
       "keywords": ["cash session", "open", "tally", "drawer", "denomination", "today"] },
     { "id": "cash.howto.close", "section": "cashSession", "title": "Close the day (7 PM rule)",
-      "steps": ["Store users can close the session manually only after 7 PM IST. Super admin can close at any time.", "Count the drawer and enter the denominations.", "The difference between counted cash and the book balance of the linked Cash account is the variance. It is posted as an adjustment when you close.", "Only one session is allowed per store per day; a closed session stays locked until the next day."],
-      "keywords": ["close", "7 pm", "variance", "difference", "adjustment", "end of day"] },
+      "steps": ["Store users can close the session manually only after 7 PM IST. Super admin can close at any time.", "Count the drawer and enter the denominations.", "The session can be closed only when the counted cash equals the expected cash.", "If it does not tally, re-count. If cash is really short or extra, record the missing expense or receipt, or use Record adjustment, then Refresh expected.", "Only one session is allowed per store per day; a closed session stays locked until the next day."],
+      "keywords": ["close", "7 pm", "tally", "variance", "difference", "adjustment", "end of day"] },
 
     { "id": "cashBank.howto.accounts", "section": "cashBank", "title": "Cash, bank and UPI accounts",
       "steps": ["Create accounts under Cash Management > Cash & Bank.", "Sales, expenses and settlements post to the account chosen for that payment.", "Use Adjust to correct a balance and Transfer to move money between accounts. Open an account to see its statement."],
       "keywords": ["cash", "bank", "upi", "account", "transfer", "statement"] },
 
     { "id": "staff.howto.payroll", "section": "staff", "title": "Attendance to salary payout",
-      "steps": ["Add staff in Staff List (F2 saves).", "Mark attendance each day in Attendance (F2 marks).", "Record incentives and cash advances as they happen.", "In Salary & Payroll, generate the month's salary (single or batch). Incentives, overtime, penalties and advances are folded in.", "Pay the salary in full or in part and print the salary slip. Paid months are locked."],
+      "steps": ["Add staff in Staff List (F2 saves). Use Deactivate when someone leaves and Reactivate when they return.", "Mark attendance each day in Attendance: Present or Absent, then Check Out. A past day can be corrected from History > Month.", "Record incentives and cash advances as they happen.", "Salary runs in 30-day cycles from the joining date. In Salary & Payroll, pick the month and generate each due salary or Generate all due. Incentives, penalties and advances are folded in.", "Pay the salary in full or in part and print the salary slip."],
       "keywords": ["staff", "attendance", "salary", "payroll", "incentive", "advance", "payout"] },
 
     { "id": "expenses.howto.record", "section": "expenses", "title": "Record an expense or pay a payable",

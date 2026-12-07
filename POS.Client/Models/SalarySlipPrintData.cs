@@ -35,11 +35,11 @@ public class SalarySlipPrintData
     public bool HasUpi => !string.IsNullOrWhiteSpace(StaffUpi);
 
     // ── Attendance ──────────────────────────────────────────────────
-    public int TotalDaysMarked { get; set; }
-    public int DaysWorked { get; set; }
-    public int DaysHalf { get; set; }
-    public int DaysLeave { get; set; }
+    public int DaysPresent { get; set; }
     public int DaysAbsent { get; set; }
+    public int PayableDays { get; set; }
+    public decimal PerDayRate { get; set; }
+    public bool HasPerDayRate => PerDayRate > 0;
 
     // ── Earnings / deductions ledgers ───────────────────────────────
     public List<SlipLine> Earnings { get; set; } = new();
@@ -87,6 +87,18 @@ public class SalarySlipPrintData
         if (!string.IsNullOrWhiteSpace(biz?.Gstin)) contactParts.Add($"GSTIN: {biz!.Gstin}");
 
         var gross = s.Basic + s.Bonus + s.Overtime + s.Incentive;
+        // Salaries generated before the 30-day cycle carry no payable days / rate.
+        var payableDays = s.PayableDays > 0 ? s.PayableDays : s.PresentDaysDisplay;
+        var basicLabel = s.PerDayRate > 0 ? $"Basic ({payableDays} days × ₹{s.PerDayRate:N2})" : "Basic";
+        var cycleTag = s.IsFinal ? "  ·  Final settlement" : s.PerDayRate > 0 ? "  (30-day cycle)" : string.Empty;
+
+        var earnings = new List<SlipLine> { new(basicLabel, s.Basic), new("Bonus", s.Bonus) };
+        if (s.Overtime > 0) earnings.Add(new SlipLine("Overtime", s.Overtime));
+        earnings.Add(new SlipLine("Incentive", s.Incentive));
+
+        var deductions = new List<SlipLine> { new("Advance Recovery", s.DeductionAdvance), new("Penalty", s.DeductionPenalty) };
+        if (s.DeductionLeave > 0) deductions.Add(new SlipLine("Absent (old method)", s.DeductionLeave));
+        deductions.Add(new SlipLine("Other", s.DeductionOther));
         var totalDed = s.DeductionAdvance + s.DeductionPenalty + s.DeductionLeave + s.DeductionOther;
 
         return new SalarySlipPrintData
@@ -96,7 +108,7 @@ public class SalarySlipPrintData
             FirmContact = string.Join("  ·  ", contactParts),
 
             PeriodLabel = s.PeriodLabel,
-            PeriodRange = $"{FormatDate(s.PeriodStart)} — {FormatDate(s.PeriodEnd)}",
+            PeriodRange = $"{StaffDates.Long(s.PeriodStart)} — {StaffDates.Long(s.PeriodEnd)}{cycleTag}",
             StoreName = s.StoreRef?.Name ?? string.Empty,
             StatusLabel = s.StatusLabel,
 
@@ -107,26 +119,13 @@ public class SalarySlipPrintData
             StaffBank = string.Join(" · ", bankParts),
             StaffUpi = staff?.UpiVpa ?? string.Empty,
 
-            TotalDaysMarked = s.DaysWorked + s.DaysAbsent + s.DaysLeave + s.DaysHalf,
-            DaysWorked = s.DaysWorked,
-            DaysHalf = s.DaysHalf,
-            DaysLeave = s.DaysLeave,
-            DaysAbsent = s.DaysAbsent,
+            DaysPresent = s.PresentDaysDisplay,
+            DaysAbsent = s.AbsentDaysDisplay,
+            PayableDays = payableDays,
+            PerDayRate = s.PerDayRate,
 
-            Earnings = new()
-            {
-                new SlipLine("Basic", s.Basic),
-                new SlipLine("Bonus", s.Bonus),
-                new SlipLine("Overtime", s.Overtime),
-                new SlipLine("Incentive", s.Incentive),
-            },
-            Deductions = new()
-            {
-                new SlipLine("Advance Recovery", s.DeductionAdvance),
-                new SlipLine("Penalty", s.DeductionPenalty),
-                new SlipLine("Leave", s.DeductionLeave),
-                new SlipLine("Other", s.DeductionOther),
-            },
+            Earnings = earnings,
+            Deductions = deductions,
             GrossEarnings = gross,
             TotalDeductions = totalDed,
             NetPayable = s.NetPayable,

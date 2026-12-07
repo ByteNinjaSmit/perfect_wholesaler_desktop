@@ -73,7 +73,8 @@ public static class CashSessionGate
                 Message =
                     $"The cash session for {store} was opened on {openedIst:dd-MMM-yyyy} and is still open. " +
                     "Close it and open a fresh session for today (Cash Management ▸ Cash Tally) " +
-                    $"before creating a {doc}.",
+                    $"before creating a {doc}. " +
+                    "It can be closed only when the counted cash tallies (Cash Management ▸ Cash Tally).",
             };
         }
 

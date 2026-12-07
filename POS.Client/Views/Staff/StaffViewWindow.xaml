@@ -109,7 +109,7 @@
             </Grid.ColumnDefinitions>
             <Border Grid.Column="0" Style="{StaticResource TileBorder}">
                 <StackPanel>
-                    <TextBlock Text="{Binding MonthLabel, StringFormat='Earned so far ({0})'}" Style="{StaticResource TileCaption}"/>
+                    <TextBlock Text="{Binding EarnedCaption, Mode=OneWay}" Style="{StaticResource TileCaption}"/>
                     <TextBlock Text="{Binding EarnedToDate, StringFormat='₹{0:N2}'}" Style="{StaticResource TileValue}" Foreground="#1E8E4E"/>
                     <TextBlock Style="{StaticResource TileHint}"
                                Text="{Binding Preview.DaysLabel, FallbackValue='Present days × rate up to today'}"/>

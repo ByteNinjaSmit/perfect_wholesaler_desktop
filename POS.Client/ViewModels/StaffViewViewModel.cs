@@ -26,7 +26,7 @@ public partial class StaffViewViewModel : BaseViewModel
 
     // ── Earned to date (attendance based dry run for the current month) ──
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPreview), nameof(EarnedToDate), nameof(NetToday))]
+    [NotifyPropertyChangedFor(nameof(HasPreview), nameof(EarnedToDate), nameof(NetToday), nameof(EarnedCaption))]
     private SalaryPreview? _preview;
     [ObservableProperty] private string _previewError = string.Empty;
     public bool HasPreview => Preview != null;
@@ -56,7 +56,10 @@ public partial class StaffViewViewModel : BaseViewModel
     public string PayDisplay => Staff.PayLabel;
     public string OvertimeDisplay => Staff.OvertimeAllowed ? $"Allowed (₹{Staff.OvertimeRate:N0}/hr)" : "Not allowed";
     public string IncentiveDisplay => Staff.IncentiveEligible ? "Eligible" : "Not eligible";
-    public string MonthLabel => POS.Client.Helpers.IstDateTime.Today.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+    /// <summary>Heading of the earned tile: the salary cycle the preview covers.</summary>
+    public string EarnedCaption => Preview?.Cycle?.RangeLabel is { Length: > 0 } range
+        ? $"Earned so far ({range})"
+        : "Earned so far";
 
     public StaffViewViewModel(
         IStaffService staffService, ICashAdvanceService advances,
@@ -89,14 +92,8 @@ public partial class StaffViewViewModel : BaseViewModel
     {
         try
         {
-            var today = POS.Client.Helpers.IstDateTime.Today;
-            var start = new DateTime(today.Year, today.Month, 1);
-            var result = await _staffService.PreviewSalaryAsync(new GenerateSalaryRequest
-            {
-                StaffId = Staff.Id,
-                PeriodStart = start.ToString(DateFormat),
-                PeriodEnd = start.AddMonths(1).AddDays(-1).ToString(DateFormat),
-            });
+            // No period: the server picks the staff member's current salary cycle.
+            var result = await _staffService.PreviewSalaryAsync(new GenerateSalaryRequest { StaffId = Staff.Id });
             if (result.Success && result.Data != null) Preview = result.Data;
             else PreviewError = result.Message;
         }

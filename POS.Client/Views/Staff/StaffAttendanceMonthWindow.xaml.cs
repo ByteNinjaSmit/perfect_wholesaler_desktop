@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -19,6 +20,7 @@ public partial class StaffAttendanceMonthWindow : Window
     private const double DayColumnWidth = 30;
     private const string CellTemplateKey = "AttendanceDayCellTemplate";
     private const string HeaderTextStyleKey = "MatrixDayHeaderText";
+    private const string DayButtonStyleKey = "MatrixDayButton";
     private static readonly Brush SundayHeaderBrush = new SolidColorBrush(Color.FromRgb(0xC6, 0x28, 0x28));
 
     private readonly StaffAttendanceMonthViewModel _viewModel;
@@ -55,12 +57,18 @@ public partial class StaffAttendanceMonthWindow : Window
 
         var cellTemplate = (DataTemplate)FindResource(CellTemplateKey);
         var headerStyle = (Style)FindResource(HeaderTextStyleKey);
+        var buttonStyle = (Style)FindResource(DayButtonStyleKey);
         foreach (var h in headers)
         {
-            var factory = new FrameworkElementFactory(typeof(ContentPresenter));
-            factory.SetBinding(ContentPresenter.ContentProperty,
-                new Binding($"{nameof(AttendanceMatrixRow.Cells)}[{h.Index}]") { Mode = BindingMode.OneWay });
-            factory.SetValue(ContentPresenter.ContentTemplateProperty, cellTemplate);
+            // The button's DataContext is the cell itself, so its style and command can use it.
+            var cellPath = $"{nameof(AttendanceMatrixRow.Cells)}[{h.Index}]";
+            var factory = new FrameworkElementFactory(typeof(Button));
+            factory.SetValue(StyleProperty, buttonStyle);
+            factory.SetBinding(DataContextProperty, new Binding(cellPath) { Mode = BindingMode.OneWay });
+            factory.SetBinding(ContentControl.ContentProperty, new Binding { Mode = BindingMode.OneWay });
+            factory.SetValue(ContentControl.ContentTemplateProperty, cellTemplate);
+            factory.SetValue(ButtonBase.CommandProperty, _viewModel.CorrectDayCommand);
+            factory.SetBinding(ButtonBase.CommandParameterProperty, new Binding { Mode = BindingMode.OneWay });
 
             var headerText = new TextBlock { Text = h.Text, Style = headerStyle };
             if (h.IsSunday) headerText.Foreground = SundayHeaderBrush;

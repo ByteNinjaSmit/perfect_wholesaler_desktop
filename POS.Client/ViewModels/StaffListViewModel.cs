@@ -1,13 +1,16 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels.Export;
+using POS.Client.Views.Staff;
 
 namespace POS.Client.ViewModels;
 
@@ -18,6 +21,7 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
     private readonly IPermissionService _permissions;
     private readonly IAuthService _authService;
     private readonly ITabularExportService _exporter;
+    private readonly INavigationService _navigation;
 
     private const int PageSize = 30;
 
@@ -33,7 +37,6 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private StaffEnums.Option? _selectedRole;
     [ObservableProperty] private Store? _selectedStore;
     [ObservableProperty] private StaffEnums.Option? _selectedFrequency;
-    [ObservableProperty] private StaffEnums.Option? _selectedStatus;
     [ObservableProperty] private decimal _salaryAmount;
     [ObservableProperty] private decimal _dailyRate;
     [ObservableProperty] private bool _overtimeAllowed;
@@ -66,7 +69,6 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
     public ObservableCollection<Staff> Staff { get; } = new();
     public ObservableCollection<Store> Stores { get; } = new();
     public IReadOnlyList<StaffEnums.Option> RoleOptions => StaffEnums.RoleOptions;
-    public IReadOnlyList<StaffEnums.Option> StatusOptions => StaffEnums.StatusOptions;
     public IReadOnlyList<StaffEnums.Option> FrequencyOptions => StaffEnums.SalaryFrequencyOptions;
     // Filter dropdowns prepend an "All" sentinel (null Value).
     public ObservableCollection<StaffEnums.Option> RoleFilters { get; } = new();
@@ -77,8 +79,9 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
     /// <summary>The opening credit is a cash-advance record: new staff only, with that module's create right.</summary>
     public bool CanSetOpeningAdvance => !IsEditing && _permissions.CanCreate(AppModules.CashAdvances);
 
-    public StaffListViewModel(IStaffService staffService, IStoreService storeService, IPermissionService permissions, IAuthService authService, ITabularExportService exporter)
+    public StaffListViewModel(IStaffService staffService, IStoreService storeService, IPermissionService permissions, IAuthService authService, ITabularExportService exporter, INavigationService navigation)
     {
+        _navigation = navigation;
         _authService = authService;
         _staffService = staffService;
         _storeService = storeService;
@@ -92,7 +95,6 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
 
         _selectedRole = StaffEnums.RoleOptions.FirstOrDefault(o => o.Value == "salesman");
         _selectedFrequency = StaffEnums.SalaryFrequencyOptions.FirstOrDefault();
-        _selectedStatus = StaffEnums.StatusOptions.FirstOrDefault();
         _filterRole = RoleFilters.FirstOrDefault();
         _filterStatus = StatusFilters.FirstOrDefault();
     }
@@ -207,16 +209,10 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
         SetBusy(true, IsEditing ? "Updating staff…" : "Creating staff…");
         try
         {
-            ApiResponse<Staff> result;
-            if (IsEditing && !string.IsNullOrEmpty(EditingId))
-            {
-                request.Status = SelectedStatus?.Value ?? "active";
-                result = await _staffService.UpdateAsync(EditingId, request);
-            }
-            else
-            {
-                result = await _staffService.CreateAsync(request);
-            }
+            // Status is not part of a save: staff leave / return only through Deactivate / Reactivate.
+            var result = IsEditing && !string.IsNullOrEmpty(EditingId)
+                ? await _staffService.UpdateAsync(EditingId, request)
+                : await _staffService.CreateAsync(request);
 
             if (result.Success)
             {
@@ -239,6 +235,40 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
         if (staff != null) ViewRequested?.Invoke(staff);
     }
 
+    private static bool? ShowOwned(Window window)
+    {
+        window.Owner = Application.Current.MainWindow;
+        return window.ShowDialog();
+    }
+
+    [RelayCommand]
+    private async Task DeactivateStaffAsync(Staff? staff)
+    {
+        if (staff is not { IsActive: true } || !CanUpdate) return;
+        var viewModel = new DeactivateStaffViewModel(_staffService, staff);
+        if (ShowOwned(new DeactivateStaffWindow(viewModel)) != true) return;
+        if (EditingId == staff.Id) ClearForm();
+        DialogService.Info(viewModel.ResultMessage, "Staff Deactivated");
+        await LoadStaffAsync();
+    }
+
+    [RelayCommand]
+    private async Task ReactivateStaffAsync(Staff? staff)
+    {
+        if (staff is not { IsLeft: true } || !CanUpdate) return;
+        var viewModel = new ReactivateStaffViewModel(_staffService, staff, _permissions.CanRead(AppModules.StaffSalary));
+        var window = new ReactivateStaffWindow(viewModel);
+        if (ShowOwned(window) != true) return;
+        if (window.OpenSalaryRequested)
+        {
+            if (viewModel.PendingSalaryMonth is { } month) StaffSalaryViewModel.RequestMonth(month);
+            _navigation.NavigateTo("StaffSalary");
+            return;
+        }
+        SetBusy(false, $"{staff.Name} is active again.");
+        await LoadStaffAsync();
+    }
+
     [RelayCommand]
     public void EditStaff(Staff? staff)
     {
@@ -251,7 +281,6 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
         Email = staff.Email;
         SelectedRole = RoleOptions.FirstOrDefault(o => o.Value == staff.Role) ?? RoleOptions.First();
         SelectedFrequency = FrequencyOptions.FirstOrDefault(o => o.Value == staff.SalaryFrequency) ?? FrequencyOptions.First();
-        SelectedStatus = StatusOptions.FirstOrDefault(o => o.Value == staff.Status) ?? StatusOptions.First();
         SelectedStore = staff.StoreRef != null && staff.StoreRef.HasValue
             ? Stores.FirstOrDefault(s => s.Id == staff.StoreRef.Id) ?? Stores.FirstOrDefault()
             : Stores.FirstOrDefault(s => s.Id == string.Empty);
@@ -285,7 +314,6 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
         Email = string.Empty;
         SelectedRole = RoleOptions.FirstOrDefault(o => o.Value == "salesman");
         SelectedFrequency = FrequencyOptions.FirstOrDefault();
-        SelectedStatus = StatusOptions.FirstOrDefault();
         SelectedStore = Stores.FirstOrDefault(s => s.Id == string.Empty) ?? Stores.FirstOrDefault();
         SalaryAmount = 0;
         DailyRate = 0;
@@ -375,7 +403,7 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
         .Currency("Daily Rate", s => s.DailyRate)
         .Currency("Credit", s => s.CreditBalance)
         .Currency("Payable", s => s.PayableToDate)
-        .Text("Status", s => s.StatusLabel)
+        .Text("Status", s => s.EmploymentLabel)
         .Build();
 
     public IReadOnlyList<(string, string)> ExportFilterSummary()

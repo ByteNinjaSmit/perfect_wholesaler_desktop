@@ -11,295 +11,410 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
-                <ResourceDictionary Source="/Views/Staff/AttendanceDayResources.xaml"/>
+                <ResourceDictionary Source="/Views/Staff/StaffBoardStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+            <Style x:Key="StatCard" TargetType="Border">
+                <Setter Property="Background" Value="White"/>
+                <Setter Property="BorderBrush" Value="#C9D3C4"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="Padding" Value="14,6"/>
+                <Setter Property="Margin" Value="0,0,10,0"/>
+            </Style>
+            <Style x:Key="StatLbl" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Foreground" Value="#6B7684"/>
+            </Style>
+            <Style x:Key="StatVal" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="22"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="#12324A"/>
+            </Style>
+
+            <Style x:Key="CellText" TargetType="TextBlock">
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Margin" Value="6,0"/>
+                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            </Style>
+            <Style x:Key="NumText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                <Setter Property="HorizontalAlignment" Value="Right"/>
+            </Style>
+
+            <Style x:Key="BoardGrid" TargetType="DataGrid">
+                <Setter Property="AutoGenerateColumns" Value="False"/>
+                <Setter Property="IsReadOnly" Value="True"/>
+                <Setter Property="SelectionMode" Value="Single"/>
+                <Setter Property="HeadersVisibility" Value="Column"/>
+                <Setter Property="CanUserResizeRows" Value="False"/>
+                <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+                <Setter Property="HorizontalGridLinesBrush" Value="#D0D8D0"/>
+                <Setter Property="Background" Value="White"/>
+                <Setter Property="RowBackground" Value="White"/>
+                <Setter Property="AlternatingRowBackground" Value="#F5F8F5"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="ColumnHeaderHeight" Value="32"/>
+                <Setter Property="RowHeight" Value="42"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="ColumnHeaderStyle" Value="{StaticResource SetGridColHeader}"/>
+            </Style>
+
+            <!-- Icon-only row action (Segoe MDL2 glyph + tooltip). -->
+            <Style x:Key="IconBtn" BasedOn="{StaticResource SetActionBtn}" TargetType="Button">
+                <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+                <Setter Property="FontWeight" Value="Normal"/>
+                <Setter Property="Width" Value="28"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Margin" Value="0,0,3,0"/>
+            </Style>
+            <Style x:Key="GenerateRowBtn" BasedOn="{StaticResource SetActionBtn}" TargetType="Button">
+                <Setter Property="Background" Value="#2E7D32"/>
+                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="BorderBrush" Value="#1B5E20"/>
+                <Setter Property="Margin" Value="0,0,5,0"/>
+            </Style>
+            <Style x:Key="PayRowBtn" BasedOn="{StaticResource GenerateRowBtn}" TargetType="Button">
+                <Setter Property="Background" Value="#E65100"/>
+                <Setter Property="BorderBrush" Value="#BF360C"/>
+            </Style>
+
+            <DataTemplate x:Key="StaffCell">
+                <StackPanel VerticalAlignment="Center" Margin="6,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Staff.Name, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <Border Style="{StaticResource LeftBadge}"
+                                Visibility="{Binding Staff.IsLeft, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Left" Style="{StaticResource LeftBadgeText}"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Staff.Subtitle, Mode=OneWay}" Style="{StaticResource BoardSub}" FontSize="11"/>
+                </StackPanel>
+            </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
 
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*"/>
-            <ColumnDefinition Width="3*"/>
-        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
-        <!-- LEFT: Generate + Pay -->
-        <Border Grid.Column="0" Background="{StaticResource SetFormBg}"
-                BorderBrush="{StaticResource SetBorder}" BorderThickness="0,0,2,0">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-
-                <Border Grid.Row="0" Style="{StaticResource SetSectionHdr}">
-                    <TextBlock Text="💵  Salary &amp; Payroll" Style="{StaticResource SetSectionTitle}"/>
-                </Border>
-
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="12,10">
-                    <StackPanel>
-                        <!-- Payment panel + status (selected salary) - kept at the TOP so it is never below the fold -->
-                        <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
-                            <Border Margin="0,16,0,0" Background="#FFF3E0" CornerRadius="3" Padding="8,4">
-                                <TextBlock Text="💳  Record Payment" FontFamily="Segoe UI" FontWeight="Bold"
-                                           FontSize="14" Foreground="#E65100"/>
-                            </Border>
-                            <TextBlock Margin="0,6,0,0" FontFamily="Segoe UI" FontSize="13" Foreground="#333" TextWrapping="Wrap">
-                                <Run Text="{Binding SelectedSalary.StaffName, Mode=OneWay}" FontWeight="Bold"/>
-                                <Run Text=" • "/>
-                                <Run Text="{Binding SelectedSalary.PeriodLabel, Mode=OneWay}"/>
-                                <Run Text=" • Due ₹"/>
-                                <Run Text="{Binding SelectedSalary.AmountDue, Mode=OneWay, StringFormat=N2}" FontWeight="Bold" Foreground="#C62828"/>
-                            </TextBlock>
-
-                            <TextBlock Text="Payment Mode" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                            <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding PayModeOptions}"
-                                      SelectedItem="{Binding PayMode}" DisplayMemberPath="Label"/>
-                            <TextBlock Text="Amount (₹)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                            <TextBox Style="{StaticResource SetInput}" Text="{Binding PayAmount, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Text="Note" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                            <TextBox Style="{StaticResource SetInput}" Text="{Binding PayNote, UpdateSourceTrigger=PropertyChanged}"/>
-
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button Content="💳  Pay" Style="{StaticResource SetSaveBtn}" Background="#E65100" BorderBrush="#BF360C"
-                                        Command="{Binding PayCommand}" Margin="0,0,10,0"/>
-                                <Button Content="🔒 Lock / Unlock" Style="{StaticResource SetClearBtn}"
-                                        Command="{Binding ToggleLockCommand}" CommandParameter="{Binding SelectedSalary}"/>
-                            </StackPanel>
-                        </StackPanel>
-
-                        <Border Margin="0,12,0,0" Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
-                                CornerRadius="3" Padding="8,5"
-                                Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828"
-                                       FontFamily="Segoe UI" FontSize="14" TextWrapping="Wrap"/>
-                        </Border>
-                        <Border Margin="0,8,0,12" Background="#E8F5E9" BorderBrush="#A5D6A7" BorderThickness="1"
-                                CornerRadius="3" Padding="8,5"
-                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding StatusMessage}" Foreground="#2E7D32"
-                                       FontFamily="Segoe UI" FontSize="14"/>
-                        </Border>
-                        <!-- Period (shared by single + batch) -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Period Start" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                                <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding PeriodStart}"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Period End" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                                <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding PeriodEnd}"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <Border Margin="0,12,0,0" Background="#DCE8FA" CornerRadius="3" Padding="8,4">
-                            <TextBlock Text="👤  Generate for One Staff" FontFamily="Segoe UI" FontWeight="Bold"
-                                       FontSize="14" Foreground="#1C3A5C"/>
-                        </Border>
-
-                        <TextBlock Text="Staff*" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                        <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding StaffList}"
-                                  SelectedItem="{Binding SelectedStaff}" DisplayMemberPath="PayablePickerLabel"/>
-
-                        <Grid Margin="0,8,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Bonus (₹)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                                <TextBox Style="{StaticResource SetInput}" Text="{Binding Bonus, UpdateSourceTrigger=PropertyChanged}"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Overtime Top-up (₹)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                                <TextBox Style="{StaticResource SetInput}" Text="{Binding Overtime, UpdateSourceTrigger=PropertyChanged}"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid Margin="0,8,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Penalty (₹)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                                <TextBox Style="{StaticResource SetInput}" Text="{Binding Penalty, UpdateSourceTrigger=PropertyChanged}"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Other Deduction (₹)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                                <TextBox Style="{StaticResource SetInput}" Text="{Binding DeductionOther, UpdateSourceTrigger=PropertyChanged}"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <CheckBox Style="{StaticResource SetCheck}" Margin="0,10,0,0"
-                                  Content="Auto-deduct open advances" IsChecked="{Binding AutoDeductAdvances}"/>
-
-                        <TextBlock Text="Notes" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                        <TextBox Style="{StaticResource SetInput}" Height="40" TextWrapping="Wrap" AcceptsReturn="True"
-                                 VerticalContentAlignment="Top" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"/>
-
-                        <!-- Salary preview: attendance up to today, advances, net (dry run) -->
-                        <TextBlock Margin="0,10,0,0" Text="Calculating preview…" FontFamily="Segoe UI" FontSize="13" Foreground="#546E7A"
-                                   Visibility="{Binding IsPreviewLoading, Converter={StaticResource BoolToVis}}"/>
-                        <TextBlock Margin="0,10,0,0" Text="{Binding PreviewError, Mode=OneWay}" FontFamily="Segoe UI" FontSize="13"
-                                   Foreground="#C62828" TextWrapping="Wrap"/>
-                        <Border Margin="0,10,0,0" Background="#F5F9FF" BorderBrush="#90CAF9" BorderThickness="1" CornerRadius="3" Padding="10,8"
-                                Visibility="{Binding HasPreview, Converter={StaticResource BoolToVis}}">
-                            <StackPanel TextElement.FontFamily="Segoe UI" TextElement.FontSize="13">
-                                <TextBlock FontWeight="Bold" Foreground="#1C3A5C">
-                                    <Run Text="Preview — attendance up to "/><Run Text="{Binding Preview.AsOfLabel, Mode=OneWay}"/>
-                                </TextBlock>
-                                <TextBlock Margin="0,4,0,0" Foreground="#455A64" TextWrapping="Wrap" Text="{Binding Preview.DaysLabel, Mode=OneWay}"/>
-                                <!-- Per-day chips (day number + code, colour-coded); hidden when the server sends no day list. -->
-                                <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding Preview.Days.Cells, Mode=OneWay}"
-                                              ItemTemplate="{StaticResource AttendanceDayChipTemplate}"
-                                              Focusable="False"
-                                              Visibility="{Binding Preview.Days.HasCells, Mode=OneWay, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                </ItemsControl>
-                                <TextBlock Margin="0,2,0,6" Foreground="#455A64">
-                                    <Run Text="Worked "/><Run Text="{Binding Preview.WorkedLabel, Mode=OneWay}"/>
-                                    <Run Text=" · Overtime "/><Run Text="{Binding Preview.OvertimeLabel, Mode=OneWay}"/>
-                                </TextBlock>
-                                <Grid Margin="0,1"><TextBlock Text="Earned (pro-rated)" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Basic, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
-                                <Grid Margin="0,1"><TextBlock Text="− Absent / half-day" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.DeductionLeave, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
-                                <Grid Margin="0,1"><TextBlock Text="+ Overtime" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Overtime, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
-                                <Grid Margin="0,1"><TextBlock Text="+ Incentive" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Incentive, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
-                                <Grid Margin="0,1"><TextBlock Text="+ Bonus" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Bonus, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
-                                <Grid Margin="0,1"><TextBlock Text="Gross" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Gross, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
-                                <Grid Margin="0,1"><TextBlock Text="Advance / credit open" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Advance.OpenBalance, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
-                                <Grid Margin="0,1"><TextBlock Text="− Advance deducted" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Advance.Deducted, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
-                                <Grid Margin="0,1"><TextBlock Text="− Penalty" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.Penalty, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
-                                <Grid Margin="0,1"><TextBlock Text="− Other deduction" Foreground="#455A64"/><TextBlock HorizontalAlignment="Right" Text="{Binding Preview.DeductionOther, Mode=OneWay, StringFormat='₹{0:N2}'}"/></Grid>
-                                <Border Margin="0,6,0,0" BorderBrush="#90CAF9" BorderThickness="0,1,0,0" Padding="0,4,0,0">
-                                    <Grid>
-                                        <TextBlock Text="Net payable" FontWeight="Bold" Foreground="#1B5E20"/>
-                                        <TextBlock HorizontalAlignment="Right" FontWeight="Bold" Foreground="#1B5E20"
-                                                   Text="{Binding Preview.NetPayable, Mode=OneWay, StringFormat='₹{0:N2}'}"/>
-                                    </Grid>
-                                </Border>
-                                <TextBlock Margin="0,6,0,0" Foreground="#E65100" TextWrapping="Wrap"
-                                           Text="{Binding Preview.WarningsText, Mode=OneWay}"
-                                           Visibility="{Binding Preview.HasWarnings, Converter={StaticResource BoolToVis}}"/>
-                            </StackPanel>
-                        </Border>
-
-                        <Button Content="⚙  Generate Salary" Style="{StaticResource SetSaveBtn}" Margin="0,12,0,0"
-                                Command="{Binding GenerateCommand}"/>
-
-                        <Border Margin="0,16,0,0" Background="#DCE8FA" CornerRadius="3" Padding="8,4">
-                            <TextBlock Text="🏭  Batch Payroll (all active staff)" FontFamily="Segoe UI" FontWeight="Bold"
-                                       FontSize="14" Foreground="#1C3A5C"/>
-                        </Border>
-
-                        <TextBlock Text="Store Scope" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                        <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding BatchStores}"
-                                  SelectedItem="{Binding BatchStore}" DisplayMemberPath="Name"/>
-                        <CheckBox Style="{StaticResource SetCheck}" Margin="0,10,0,0"
-                                  Content="Auto-deduct open advances" IsChecked="{Binding BatchAutoDeduct}"/>
-                        <Button Content="🏭  Generate Batch Payroll" Style="{StaticResource SetGenBtn}" Margin="0,10,0,0"
-                                Height="36" FontSize="15" Command="{Binding GenerateBatchCommand}"/>
-
-                    </StackPanel>
-                </ScrollViewer>
-            </Grid>
+        <!-- Top bar -->
+        <Border Grid.Row="0" Background="{StaticResource SetTitleBg}" Padding="12,8,12,4">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Content="{Binding GenerateAllText, Mode=OneWay}" Style="{StaticResource SetSaveBtn}" Height="30" FontSize="14"
+                            Padding="12,0" Margin="0,0,8,4" Command="{Binding GenerateAllCommand}"
+                            IsEnabled="{Binding CanGenerateAll, Mode=OneWay}"
+                            Visibility="{Binding CanCreate, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                    <common:ExportMenuButton Height="30" Margin="0,0,0,4"/>
+                </StackPanel>
+                <WrapPanel>
+                    <TextBlock Text="💵  Salary &amp; Payroll" Style="{StaticResource SetSectionTitle}" Margin="0,0,14,4"/>
+                    <Button Content="◀" Width="32" Padding="0" Style="{StaticResource SetPageBtn}" Height="30" Margin="0,0,4,4"
+                            ToolTip="Previous month" AutomationProperties.Name="Previous month" Command="{Binding PrevMonthCommand}"/>
+                    <ComboBox Width="110" Style="{StaticResource SetCombo}" Margin="0,0,4,4" AutomationProperties.Name="Month"
+                              ItemsSource="{Binding MonthOptions}" SelectedValuePath="Month"
+                              SelectedValue="{Binding SelectedMonth}" DisplayMemberPath="Label"/>
+                    <Button Content="▶" Width="32" Padding="0" Style="{StaticResource SetPageBtn}" Height="30" Margin="0,0,10,4"
+                            ToolTip="Next month" AutomationProperties.Name="Next month" Command="{Binding NextMonthCommand}"/>
+                    <ComboBox Width="180" Style="{StaticResource SetCombo}" Margin="0,0,8,4" AutomationProperties.Name="Store"
+                              ItemsSource="{Binding Stores}" SelectedItem="{Binding SelectedStore}" DisplayMemberPath="Name"
+                              Visibility="{Binding ShowStorePicker, Converter={StaticResource BoolToVis}}"/>
+                    <Grid Width="170" Margin="0,0,8,4">
+                        <TextBox Style="{StaticResource SetInput}" AutomationProperties.Name="Search staff"
+                                 ToolTip="Search by name or code" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="🔍 Search name or code" Foreground="#90A4AE" Margin="9,0,0,0" FontSize="12.5"
+                                   VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Search}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <Button Content="↻ Refresh" Style="{StaticResource SetGenBtn}" Margin="0,0,0,4" Command="{Binding RefreshCommand}"/>
+                </WrapPanel>
+            </DockPanel>
         </Border>
 
-        <!-- RIGHT: List -->
-        <Grid Grid.Column="1">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-
-            <Border Grid.Row="0" Background="{StaticResource SetTitleBg}" Padding="12,8">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="6"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="6"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="6"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="🧾  Salaries" Style="{StaticResource SetSectionTitle}" Margin="0,0,10,0"/>
-                    <ComboBox Grid.Column="1" ItemsSource="{Binding StaffFilters}"
-                              SelectedItem="{Binding FilterStaff}" DisplayMemberPath="Name" Style="{StaticResource SetCombo}"/>
-                    <ComboBox Grid.Column="3" Width="130" ItemsSource="{Binding StatusFilters}"
-                              SelectedItem="{Binding FilterStatus}" DisplayMemberPath="Label" Style="{StaticResource SetCombo}"/>
-                    <Button Grid.Column="5" Content="🔍 Search" Style="{StaticResource SetGenBtn}" Command="{Binding SearchCommand}"/>
-                    <common:ExportMenuButton Grid.Column="7" Height="28" Margin="0" VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-
-            <DataGrid Grid.Row="1" ItemsSource="{Binding Salaries}" SelectedItem="{Binding SelectedSalary}"
-                      AutoGenerateColumns="False" IsReadOnly="True"
-                      SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#D0D8D0"
-                      Background="White" RowBackground="White" AlternatingRowBackground="#F5F8F5"
-                      BorderThickness="0" ColumnHeaderHeight="34" RowHeight="32"
-                      FontFamily="Segoe UI" FontSize="14"
-                      ColumnHeaderStyle="{StaticResource SetGridColHeader}">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Staff" Width="*" Binding="{Binding StaffName}"/>
-                    <DataGridTextColumn Header="Period" Width="100" Binding="{Binding PeriodLabel}"/>
-                    <DataGridTextColumn Header="Net (₹)" Width="90" Binding="{Binding NetPayable, StringFormat=N2}"/>
-                    <DataGridTextColumn Header="Paid (₹)" Width="90" Binding="{Binding AmountPaid, StringFormat=N2}"/>
-                    <DataGridTextColumn Header="Due (₹)" Width="90" Binding="{Binding AmountDue, StringFormat=N2}"/>
-                    <DataGridTextColumn Header="Status" Width="100" Binding="{Binding StatusLabel}"/>
-                    <DataGridTemplateColumn Header="Lock" Width="56">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="🔒" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           Visibility="{Binding Locked, Converter={StaticResource BoolToVis}}"/>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Slip" Width="96">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <Button Content="🖨 Slip" HorizontalAlignment="Center" Style="{StaticResource SetGenBtn}"
-                                        Command="{Binding DataContext.PrintSlipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding}"/>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                </DataGrid.Columns>
-            </DataGrid>
-
-            <Border Grid.Row="2" Background="{StaticResource SetFooterBg}"
-                    BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,7">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" FontFamily="Segoe UI" FontSize="14" Foreground="#333" VerticalAlignment="Center">
-                        <Run Text="Total: "/><Run Text="{Binding TotalCount}" FontWeight="Bold" Foreground="#1A3A5C"/><Run Text=" records"/>
-                    </TextBlock>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="◀ Prev" Style="{StaticResource SetPageBtn}" Command="{Binding PrevPageCommand}"
-                                IsEnabled="{Binding HasPrevPage}" Margin="0,0,10,0"/>
-                        <TextBlock FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold" Foreground="#1A1A1A" VerticalAlignment="Center">
-                            <Run Text="Page "/><Run Text="{Binding CurrentPage}" Foreground="#1C3A5C"/><Run Text=" / "/><Run Text="{Binding TotalPages}" Foreground="#1C3A5C"/>
-                        </TextBlock>
-                        <Button Content="Next ▶" Style="{StaticResource SetPageBtn}" Command="{Binding NextPageCommand}"
-                                IsEnabled="{Binding HasNextPage}" Margin="10,0,0,0"/>
+        <!-- Month stats -->
+        <StackPanel Grid.Row="1" Margin="12,8,2,0">
+            <UniformGrid Columns="4">
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Staff" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Text="{Binding Stats.StaffCount, Mode=OneWay}" Style="{StaticResource StatVal}"/>
                     </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Total payable" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Text="{Binding Stats.TotalPayable, Mode=OneWay, StringFormat='₹{0:N2}'}" Style="{StaticResource StatVal}"/>
+                        <TextBlock Text="{Binding Stats.EstimatedNotGenerated, Mode=OneWay, StringFormat='(includes ₹{0:N2} estimated)'}"
+                                   Style="{StaticResource StatLbl}" FontSize="11"
+                                   Visibility="{Binding Stats.HasEstimate, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Paid" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Text="{Binding Stats.Paid, Mode=OneWay, StringFormat='₹{0:N2}'}" Style="{StaticResource StatVal}" Foreground="#1B5E20"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Remaining" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Text="{Binding Stats.Remaining, Mode=OneWay, StringFormat='₹{0:N2}'}" Style="{StaticResource StatVal}" Foreground="#C62828"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+            <WrapPanel Margin="0,6,0,0">
+                <Border Style="{StaticResource CountChip}" Background="#C8E6C9">
+                    <TextBlock Style="{StaticResource CountChipText}" Foreground="#1B5E20" Text="{Binding Stats.Counts.Paid, Mode=OneWay, StringFormat='Paid {0}'}"/>
+                </Border>
+                <Border Style="{StaticResource CountChip}" Background="#E3F2FD">
+                    <TextBlock Style="{StaticResource CountChipText}" Foreground="#0D47A1" Text="{Binding Stats.Counts.Partial, Mode=OneWay, StringFormat='Partial {0}'}"/>
+                </Border>
+                <Border Style="{StaticResource CountChip}" Background="#FFF3E0">
+                    <TextBlock Style="{StaticResource CountChipText}" Foreground="#BF360C" Text="{Binding Stats.Counts.Pending, Mode=OneWay, StringFormat='Pending {0}'}"/>
+                </Border>
+                <Border Style="{StaticResource CountChip}" Background="#EDE7F6">
+                    <TextBlock Style="{StaticResource CountChipText}" Foreground="#4527A0" Text="{Binding Stats.Counts.NotGenerated, Mode=OneWay, StringFormat='Not generated {0}'}"/>
+                </Border>
+                <Border Style="{StaticResource CountChip}" Background="#ECEFF1">
+                    <TextBlock Style="{StaticResource CountChipText}" Foreground="#455A64" Text="{Binding Stats.Counts.NothingDue, Mode=OneWay, StringFormat='Nothing to pay {0}'}"/>
+                </Border>
+                <TextBlock Text="Loading…" Foreground="#546E7A" VerticalAlignment="Center" Margin="4,0,12,0"
+                           Visibility="{Binding IsBoardLoading, Converter={StaticResource BoolToVis}}"/>
+                <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" Foreground="#2E7D32" VerticalAlignment="Center"/>
+            </WrapPanel>
+        </StackPanel>
+
+        <!-- Earlier cycles still outstanding -->
+        <Border Grid.Row="2" Margin="12,4,12,0" Padding="10,4" CornerRadius="3"
+                Background="#FFF8E1" BorderBrush="#FFCA28" BorderThickness="1"
+                Visibility="{Binding HasOlderOutstanding, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding OlderOutstandingText, Mode=OneWay, StringFormat='⚠  {0}'}" Foreground="#6D4C41"
+                           FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Button Content="Go" Style="{StaticResource SetActionBtn}" Margin="12,0,0,0" Command="{Binding GoToOlderCommand}"/>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="3" Style="{StaticResource ErrorBanner}" Margin="12,4,12,0" Tag="{Binding BoardError, Mode=OneWay}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Retry" Style="{StaticResource SetActionBtn}"
+                        Command="{Binding RefreshCommand}" Margin="8,0,0,0"/>
+                <TextBlock Text="{Binding BoardError, Mode=OneWay}" Foreground="#C62828" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+
+        <TabControl Grid.Row="4" Margin="12,6,12,8" Padding="0" SelectedIndex="{Binding SelectedTabIndex}">
+
+            <!-- ═════ DUE THIS MONTH ═════ -->
+            <TabItem Header="{Binding DueTabTitle, Mode=OneWay}" Style="{StaticResource BoardTab}">
+                <Grid>
+                    <DataGrid ItemsSource="{Binding Rows}" Style="{StaticResource BoardGrid}">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Staff" Width="*" MinWidth="150" CellTemplate="{StaticResource StaffCell}"/>
+                            <DataGridTextColumn Header="Period" Width="112" Binding="{Binding PeriodLabel, Mode=OneWay}" ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTextColumn Header="Due on" Width="64" Binding="{Binding DueDateLabel, Mode=OneWay}" ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTextColumn Header="Present" Width="62" Binding="{Binding PresentDays, Mode=OneWay}" ElementStyle="{StaticResource NumText}"/>
+                            <DataGridTextColumn Header="Payable" Width="64" Binding="{Binding PayableDays, Mode=OneWay}" ElementStyle="{StaticResource NumText}"/>
+                            <DataGridTextColumn Header="Rate/day" Width="74" Binding="{Binding PerDayRate, Mode=OneWay, StringFormat=N2}" ElementStyle="{StaticResource NumText}"/>
+                            <DataGridTemplateColumn Header="Net ₹" Width="104">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding AmountLabel, Mode=OneWay}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource NumText}">
+                                                    <Setter Property="FontWeight" Value="Bold"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsEstimate}" Value="True">
+                                                            <Setter Property="FontWeight" Value="Normal"/>
+                                                            <Setter Property="FontStyle" Value="Italic"/>
+                                                            <Setter Property="Foreground" Value="#6B7684"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Paid ₹" Width="80" Binding="{Binding AmountPaid, Mode=OneWay, StringFormat=N2}" ElementStyle="{StaticResource NumText}"/>
+                            <DataGridTextColumn Header="Due ₹" Width="82" Binding="{Binding AmountDue, Mode=OneWay, StringFormat=N2}" ElementStyle="{StaticResource NumText}"/>
+                            <DataGridTemplateColumn Header="Status" Width="122">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource StateChip}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="10" Margin="0,0,4,0"
+                                                           VerticalAlignment="Center" ToolTip="Locked"
+                                                           Visibility="{Binding Locked, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                                                <TextBlock Text="{Binding StateLabel, Mode=OneWay}" FontSize="11.5" FontWeight="Bold"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Actions" Width="262">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
+                                            <Button Content="⚙ Generate" Style="{StaticResource GenerateRowBtn}"
+                                                    Command="{Binding DataContext.GenerateRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding ShowGenerate, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                                            <Button Content="{Binding PayLabel, Mode=OneWay}" Style="{StaticResource PayRowBtn}" ToolTip="Record a payment"
+                                                    Command="{Binding DataContext.PayRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding ShowPay, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                                            <Button Content="&#xE890;" Style="{StaticResource IconBtn}" ToolTip="Preview" AutomationProperties.Name="Preview"
+                                                    Command="{Binding DataContext.PreviewRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Content="&#xE72C;" Style="{StaticResource IconBtn}" ToolTip="Regenerate" AutomationProperties.Name="Regenerate"
+                                                    Command="{Binding DataContext.RegenerateRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding ShowRegenerate, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                                            <Button Content="&#xE81C;" Style="{StaticResource IconBtn}" ToolTip="Payments" AutomationProperties.Name="Payments"
+                                                    Command="{Binding DataContext.ShowPaymentsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding ShowPayments, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                                            <Button Content="&#xE749;" Style="{StaticResource IconBtn}" ToolTip="Salary slip" AutomationProperties.Name="Salary slip"
+                                                    Command="{Binding DataContext.PrintRowSlipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding ShowPrint, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                                            <Button Content="&#xE72E;" Style="{StaticResource IconBtn}" ToolTip="Lock" AutomationProperties.Name="Lock"
+                                                    Command="{Binding DataContext.ToggleLockCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding ShowLock, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                                            <Button Content="&#xE785;" Style="{StaticResource IconBtn}" ToolTip="Unlock" AutomationProperties.Name="Unlock"
+                                                    Command="{Binding DataContext.ToggleLockCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding ShowUnlock, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                                            <Button Content="&#xE711;" Style="{StaticResource IconBtn}" Foreground="#C62828" ToolTip="Cancel salary" AutomationProperties.Name="Cancel salary"
+                                                    Command="{Binding DataContext.CancelRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding ShowCancel, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="{Binding DueEmptyText, Mode=OneWay}" Style="{StaticResource EmptyText}"/>
                 </Grid>
-            </Border>
-        </Grid>
+            </TabItem>
+
+            <!-- ═════ RUNNING CYCLES (current month only) ═════ -->
+            <TabItem Header="Running cycles">
+                <TabItem.Style>
+                    <Style TargetType="TabItem" BasedOn="{StaticResource BoardTab}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsCurrentMonth}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TabItem.Style>
+                <Grid>
+                    <DataGrid ItemsSource="{Binding Running}" Style="{StaticResource BoardGrid}">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Staff" Width="*" MinWidth="170" CellTemplate="{StaticResource StaffCell}"/>
+                            <DataGridTextColumn Header="Period" Width="130" Binding="{Binding PeriodLabel, Mode=OneWay}" ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTemplateColumn Header="Progress" Width="220">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel VerticalAlignment="Center" Margin="6,0">
+                                            <TextBlock Text="{Binding DayLabel, Mode=OneWay}" FontSize="11.5"/>
+                                            <ProgressBar Height="8" Minimum="0" Maximum="30" Value="{Binding DayNumber, Mode=OneWay}"
+                                                         Foreground="#2E7D32"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Present so far" Width="110" Binding="{Binding PresentSoFar, Mode=OneWay}" ElementStyle="{StaticResource NumText}"/>
+                            <DataGridTextColumn Header="Earned so far ₹" Width="130" Binding="{Binding EarnedSoFar, Mode=OneWay, StringFormat=N2}" ElementStyle="{StaticResource NumText}"/>
+                            <DataGridTextColumn Header="Due on" Width="110" Binding="{Binding DueDateLabel, Mode=OneWay}" ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTemplateColumn Header="" Width="60">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="&#xE890;" Style="{StaticResource IconBtn}" ToolTip="Preview" AutomationProperties.Name="Preview"
+                                                HorizontalAlignment="Center"
+                                                Command="{Binding DataContext.PreviewRunningCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="{Binding RunningEmptyText, Mode=OneWay}" Style="{StaticResource EmptyText}"/>
+                </Grid>
+            </TabItem>
+
+            <!-- ═════ HISTORY ═════ -->
+            <TabItem Header="History" Style="{StaticResource BoardTab}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="{StaticResource SetFooterBg}" Padding="8,6,8,2">
+                        <WrapPanel>
+                            <ComboBox Width="240" Margin="0,0,8,4" ItemsSource="{Binding StaffFilters}"
+                                      SelectedItem="{Binding FilterStaff}" DisplayMemberPath="Name" Style="{StaticResource SetCombo}"/>
+                            <ComboBox Width="140" Margin="0,0,8,4" ItemsSource="{Binding StatusFilters}"
+                                      SelectedItem="{Binding FilterStatus}" DisplayMemberPath="Label" Style="{StaticResource SetCombo}"/>
+                            <Button Content="🔍 Search" Style="{StaticResource SetGenBtn}" Margin="0,0,0,4" Command="{Binding SearchHistoryCommand}"/>
+                        </WrapPanel>
+                    </Border>
+
+                    <Border DockPanel.Dock="Bottom" Background="{StaticResource SetFooterBg}"
+                            BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,6">
+                        <DockPanel LastChildFill="False">
+                            <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center">
+                                <Run Text="Total: "/><Run Text="{Binding TotalCount, Mode=OneWay}" FontWeight="Bold" Foreground="#1A3A5C"/><Run Text=" records"/>
+                            </TextBlock>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="◀ Prev" Style="{StaticResource SetPageBtn}" Command="{Binding PrevPageCommand}"
+                                        IsEnabled="{Binding HasPrevPage}" Margin="0,0,10,0"/>
+                                <TextBlock FontWeight="SemiBold" VerticalAlignment="Center">
+                                    <Run Text="Page "/><Run Text="{Binding CurrentPage, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding TotalPages, Mode=OneWay}"/>
+                                </TextBlock>
+                                <Button Content="Next ▶" Style="{StaticResource SetPageBtn}" Command="{Binding NextPageCommand}"
+                                        IsEnabled="{Binding HasNextPage}" Margin="10,0,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <DataGrid ItemsSource="{Binding Salaries}" Style="{StaticResource BoardGrid}" RowHeight="32">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Staff" Width="*" Binding="{Binding StaffName, Mode=OneWay}" ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTextColumn Header="Period" Width="180" Binding="{Binding PeriodLabel, Mode=OneWay}" ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTextColumn Header="Net ₹" Width="100" Binding="{Binding NetPayable, Mode=OneWay, StringFormat=N2}" ElementStyle="{StaticResource NumText}"/>
+                            <DataGridTextColumn Header="Paid ₹" Width="100" Binding="{Binding AmountPaid, Mode=OneWay, StringFormat=N2}" ElementStyle="{StaticResource NumText}"/>
+                            <DataGridTextColumn Header="Due ₹" Width="100" Binding="{Binding AmountDue, Mode=OneWay, StringFormat=N2}" ElementStyle="{StaticResource NumText}"/>
+                            <DataGridTextColumn Header="Status" Width="130" Binding="{Binding StatusLabel, Mode=OneWay}" ElementStyle="{StaticResource CellText}"/>
+                            <DataGridTemplateColumn Header="Slip" Width="90">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="🖨 Slip" HorizontalAlignment="Center" Style="{StaticResource SetActionBtn}"
+                                                Command="{Binding DataContext.PrintSlipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
     </Grid>
 </UserControl>

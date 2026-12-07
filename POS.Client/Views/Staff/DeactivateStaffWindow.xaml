@@ -1,0 +1,37 @@
+<Window x:Class="POS.Client.Views.Staff.DeactivateStaffWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Deactivate Staff" Width="440" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{DynamicResource SetPanelBg}" FontFamily="Segoe UI">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <StackPanel>
+        <Border Style="{StaticResource SetSectionHdr}">
+            <TextBlock Text="{Binding StaffName, Mode=OneWay, StringFormat='Deactivate {0}'}" Style="{StaticResource SetSectionTitle}"/>
+        </Border>
+        <StackPanel Margin="16,12">
+            <Border Background="#FFF8E1" BorderBrush="#FFCA28" BorderThickness="1" CornerRadius="3" Padding="10,7">
+                <TextBlock Text="{Binding Warning, Mode=OneWay}" TextWrapping="Wrap" Foreground="#6D4C41" FontSize="13"/>
+            </Border>
+            <TextBlock Text="Leaving date *" Style="{StaticResource SetLbl}" Margin="0,12,0,3"/>
+            <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding LeavingDate}"
+                        DisplayDateStart="{Binding EarliestDate, Mode=OneWay}" DisplayDateEnd="{Binding LatestDate, Mode=OneWay}"/>
+            <TextBlock Text="Reason (optional)" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
+            <TextBox Style="{StaticResource SetInput}" MaxLength="500" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"/>
+        </StackPanel>
+        <Border Background="{StaticResource SetFooterBg}" BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" Foreground="#2E7D32" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Button Content="Deactivate" Style="{StaticResource SetSaveBtn}" Background="#C62828" Margin="0,0,10,0"
+                        Command="{Binding SubmitCommand}"/>
+                <Button Content="Cancel" Style="{StaticResource SetClearBtn}" IsCancel="True"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</Window>

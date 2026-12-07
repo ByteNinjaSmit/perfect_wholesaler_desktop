@@ -1,0 +1,86 @@
+<Window x:Class="POS.Client.Views.Staff.PaySalaryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Pay Salary" Width="440" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{DynamicResource SetPanelBg}" FontFamily="Segoe UI">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+            <Style x:Key="Fig" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="16"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground" Value="#12324A"/>
+            </Style>
+            <Style x:Key="FigCaption" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11.5"/>
+                <Setter Property="Foreground" Value="#6B7684"/>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource SetSectionHdr}">
+            <StackPanel>
+                <TextBlock Text="{Binding StaffName, Mode=OneWay}" Style="{StaticResource SetSectionTitle}"/>
+                <TextBlock Text="{Binding PeriodLabel, Mode=OneWay, StringFormat='Salary for {0}'}" Foreground="#CFE3F5" FontSize="12"/>
+            </StackPanel>
+        </Border>
+
+        <StackPanel Margin="16,12">
+            <UniformGrid Columns="3">
+                <StackPanel>
+                    <TextBlock Text="Net" Style="{StaticResource FigCaption}"/>
+                    <TextBlock Text="{Binding NetPayable, Mode=OneWay, StringFormat='₹{0:N2}'}" Style="{StaticResource Fig}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Paid" Style="{StaticResource FigCaption}"/>
+                    <TextBlock Text="{Binding AmountPaid, Mode=OneWay, StringFormat='₹{0:N2}'}" Style="{StaticResource Fig}" Foreground="#1B5E20"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Due" Style="{StaticResource FigCaption}"/>
+                    <TextBlock Text="{Binding AmountDue, Mode=OneWay, StringFormat='₹{0:N2}'}" Style="{StaticResource Fig}" Foreground="#C62828"/>
+                </StackPanel>
+            </UniformGrid>
+
+            <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#455A64"
+                       Text="Nothing is due. Settling closes this salary and records the advance / incentive against it."
+                       Visibility="{Binding IsSettleOnly, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+
+            <StackPanel Visibility="{Binding ShowMoneyFields, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Amount (₹)" Style="{StaticResource SetLbl}" Margin="0,12,0,3"/>
+                <TextBox x:Name="AmountBox" Style="{StaticResource SetInput}" Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+
+            <TextBlock Text="Payment mode" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
+            <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding PayModeOptions}"
+                      SelectedItem="{Binding PayMode}" DisplayMemberPath="Label"/>
+
+            <StackPanel Visibility="{Binding ShowMoneyFields, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Cash &amp; Bank account" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
+                <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding Accounts}"
+                          SelectedItem="{Binding SelectedAccount}" DisplayMemberPath="Name"/>
+                <TextBlock Text="{Binding AccountHint, Mode=OneWay}" Foreground="#E65100" FontSize="12" TextWrapping="Wrap"/>
+                <TextBlock Text="Date" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
+                <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding PayDate}"/>
+                <TextBlock Text="Transaction id" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
+                <TextBox Style="{StaticResource SetInput}" MaxLength="100" Text="{Binding TransactionId, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+
+            <TextBlock Text="Note" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
+            <TextBox Style="{StaticResource SetInput}" MaxLength="500" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}"/>
+        </StackPanel>
+
+        <Border Background="{StaticResource SetFooterBg}" BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" Foreground="#2E7D32" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Button Content="{Binding ConfirmLabel, Mode=OneWay}" Style="{StaticResource SetSaveBtn}" IsDefault="True"
+                        Command="{Binding SubmitCommand}" Margin="0,0,10,0"/>
+                <Button Content="Cancel" Style="{StaticResource SetClearBtn}" IsCancel="True"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</Window>

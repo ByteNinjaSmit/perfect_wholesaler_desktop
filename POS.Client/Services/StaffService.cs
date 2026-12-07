@@ -45,6 +45,12 @@ public class StaffService : IStaffService
         return await ReadAsync<Staff>(resp);
     }
 
+    public Task<ApiResponse<DeactivateStaffResult>> DeactivateAsync(string id, DeactivateStaffRequest request) =>
+        PostAsync<DeactivateStaffResult>($"staff/{id}/deactivate", request);
+
+    public Task<ApiResponse<Staff>> ReactivateAsync(string id, ReactivateStaffRequest request) =>
+        PostAsync<Staff>($"staff/{id}/reactivate", request);
+
     // ── Attendance ──────────────────────────────────────────────────
     public async Task<PagedResponse<StaffAttendance>> GetAttendanceAsync(int page = 1, int pageSize = 50,
         string? staffId = null, string? status = null, string? startDate = null, string? endDate = null, string? storeId = null)
@@ -63,6 +69,9 @@ public class StaffService : IStaffService
 
     public Task<ApiResponse<StaffAttendance>> CheckOutAsync(CheckOutRequest request) =>
         PostAsync<StaffAttendance>("staff/attendance/check-out", request);
+
+    public Task<ApiResponse<AttendanceTodayBoard>> GetAttendanceTodayAsync(string? storeId = null) =>
+        GetAsync<AttendanceTodayBoard>(HttpQuery.Build("staff/attendance/today", new() { ["storeId"] = storeId }));
 
     // ── Salary ──────────────────────────────────────────────────────
     public async Task<PagedResponse<StaffSalary>> GetSalariesAsync(int page = 1, int pageSize = 30,
@@ -98,6 +107,15 @@ public class StaffService : IStaffService
     public Task<ApiResponse<StaffSalary>> SetSalaryLockAsync(string id, bool lockIt) =>
         PostAsync<StaffSalary>($"staff/salary/{id}/lock", new LockSalaryRequest { Lock = lockIt });
 
+    public Task<ApiResponse<SalaryBoard>> GetSalaryBoardAsync(string month, string? storeId = null) =>
+        GetAsync<SalaryBoard>(HttpQuery.Build("staff/salary/board", new() { ["month"] = month, ["storeId"] = storeId }));
+
+    public Task<ApiResponse<StaffSalary>> RegenerateSalaryAsync(string id, RegenerateSalaryRequest request) =>
+        PostAsync<StaffSalary>($"staff/salary/{id}/regenerate", request);
+
+    public Task<ApiResponse<StaffSalary>> CancelSalaryAsync(string id, string reason) =>
+        PostAsync<StaffSalary>($"staff/salary/{id}/cancel", new CancelSalaryRequest { Reason = reason });
+
     // ── Shared HTTP plumbing ────────────────────────────────────────
     private async Task<PagedResponse<T>> GetPagedAsync<T>(string url)
     {
@@ -111,6 +129,9 @@ public class StaffService : IStaffService
             PageSize = resp.Pagination.Limit == 0 ? 1 : resp.Pagination.Limit,
         };
     }
+
+    // Reads the envelope on errors too, so the server's message and code reach the screen.
+    private async Task<ApiResponse<T>> GetAsync<T>(string url) => await ReadAsync<T>(await _http.GetAsync(url));
 
     private async Task<ApiResponse<T>> PostAsync<T>(string url, object body)
     {

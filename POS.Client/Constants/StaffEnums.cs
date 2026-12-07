@@ -52,10 +52,28 @@ public static class StaffEnums
     {
         Opt("present", "Present"),
         Opt("absent", "Absent"),
-        Opt("half_day", "Half Day"),
-        Opt("leave", "Leave"),
-        Opt("holiday", "Holiday"),
-        Opt("week_off", "Week Off"),
+    };
+
+    // ── Staff status values ─────────────────────────────────────────
+    public const string StaffActive = "active";
+    /// <summary>Shown for every non-active status (inactive / terminated).</summary>
+    public const string LeftLabel = "Left";
+
+    // ── Salary state (computed by the server, shown on the payroll board) ──
+    public const string StateNotGenerated = "not_generated";
+    public const string StatePending = "pending";
+    public const string StatePartial = "partial";
+    public const string StatePaid = "paid";
+    public const string StateNothingDue = "nothing_due";
+    public const string StateCancelled = "cancelled";
+
+    public static readonly IReadOnlyList<Option> SalaryStateOptions = new[]
+    {
+        Opt(StateNotGenerated, "Not generated"),
+        Opt(StatePending, "Pending"),
+        Opt(StatePartial, "Partially paid"),
+        Opt(StatePaid, "Paid"),
+        Opt(StateNothingDue, "Nothing to pay"),
     };
 
     public static readonly IReadOnlyList<Option> SalaryStatusOptions = new[]
@@ -94,9 +112,12 @@ public static class StaffEnums
 
     // ── Label resolvers (grid display) ──────────────────────────────
     public static string RoleLabel(string value) => Label(RoleOptions, value);
-    public static string StatusLabel(string value) => Label(StatusOptions, value);
+    public static string StatusLabel(string value) => value is "inactive" or "terminated" ? LeftLabel : Label(StatusOptions, value);
     public static string AttendanceLabel(string value) => Label(AttendanceStatusOptions, value);
     public static string SalaryStatusLabel(string value) => Label(SalaryStatusOptions, value);
+    /// <summary>Label of a salary state; falls back to the stored status values (cancelled, partially_paid...).</summary>
+    public static string SalaryStateLabel(string value) =>
+        SalaryStateOptions.FirstOrDefault(o => o.Value == value)?.Label ?? SalaryStatusLabel(value);
     public static string PayModeLabel(string value) => Label(PayModeOptions, value);
     public static string AdvanceStatusLabel(string value) => Label(AdvanceStatusOptions, value);
 

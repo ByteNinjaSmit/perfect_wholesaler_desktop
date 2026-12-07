@@ -11,20 +11,271 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
+                <ResourceDictionary Source="/Views/Staff/StaffBoardStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+            <Style x:Key="MarkBtn" BasedOn="{StaticResource SetBtnBase}" TargetType="Button">
+                <Setter Property="Width" Value="108"/>
+                <Setter Property="Height" Value="40"/>
+                <Setter Property="FontSize" Value="15"/>
+                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Margin" Value="8,0,0,0"/>
+            </Style>
+            <Style x:Key="PresentBtn" BasedOn="{StaticResource MarkBtn}" TargetType="Button">
+                <Setter Property="Background" Value="#2E7D32"/>
+                <Setter Property="BorderBrush" Value="#1B5E20"/>
+            </Style>
+            <Style x:Key="AbsentBtn" BasedOn="{StaticResource MarkBtn}" TargetType="Button">
+                <Setter Property="Background" Value="#C62828"/>
+                <Setter Property="BorderBrush" Value="#B71C1C"/>
+            </Style>
+            <Style x:Key="CheckOutBtn" BasedOn="{StaticResource MarkBtn}" TargetType="Button">
+                <Setter Property="Background" Value="#E65100"/>
+                <Setter Property="BorderBrush" Value="#BF360C"/>
+            </Style>
+            <Style x:Key="UndoBtn" TargetType="Button">
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Foreground" Value="#5C6BC0"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <TextBlock x:Name="tx" Text="{TemplateBinding Content}" Background="Transparent"/>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="tx" Property="TextDecorations" Value="Underline"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="tx" Property="Opacity" Value="0.45"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Left column: waiting to be marked -->
+            <DataTemplate x:Key="NotCheckedInRow">
+                <Border Style="{StaticResource BoardCard}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Staff.Name}" Style="{StaticResource BoardName}"/>
+                                <Border Style="{StaticResource LeftBadge}"
+                                        Visibility="{Binding IsAbsent, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Absent" Style="{StaticResource LeftBadgeText}"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Staff.Subtitle, Mode=OneWay}" Style="{StaticResource BoardSub}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                    Visibility="{Binding DataContext.CanCreate, Mode=OneWay, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+                            <Button Content="✓  Present" Style="{StaticResource PresentBtn}" IsEnabled="{Binding IsIdle, Mode=OneWay}"
+                                    AutomationProperties.Name="{Binding Staff.Name, StringFormat='Present {0}'}"
+                                    Command="{Binding DataContext.MarkPresentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"/>
+                            <Button Content="✗  Absent" IsEnabled="{Binding IsIdle, Mode=OneWay}"
+                                    AutomationProperties.Name="{Binding Staff.Name, StringFormat='Absent {0}'}"
+                                    Command="{Binding DataContext.MarkAbsentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource AbsentBtn}">
+                                        <Style.Triggers>
+                                            <!-- Hidden, not collapsed: the Present buttons stay in one column. -->
+                                            <DataTrigger Binding="{Binding IsAbsent}" Value="True">
+                                                <Setter Property="Visibility" Value="Hidden"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+
+            <!-- Right column: checked in, then checked out (greyed) -->
+            <DataTemplate x:Key="CheckedInRow">
+                <Border>
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource BoardCard}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCheckedOut}" Value="True">
+                                    <Setter Property="Background" Value="#ECEFF1"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="104"/>
+                            <ColumnDefinition Width="116"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Staff.Name}" Style="{StaticResource BoardName}"/>
+                            <TextBlock Text="{Binding Staff.Subtitle, Mode=OneWay}" Style="{StaticResource BoardSub}"/>
+                            <Button Content="↶ Mark absent" Style="{StaticResource UndoBtn}" HorizontalAlignment="Left" Margin="0,3,0,0"
+                                    IsEnabled="{Binding IsIdle, Mode=OneWay}"
+                                    Command="{Binding DataContext.UndoToAbsentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Visibility="{Binding DataContext.CanUndo, Mode=OneWay, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock FontSize="13" Foreground="#1B5E20" FontWeight="SemiBold"
+                                       Text="{Binding InLabel, Mode=OneWay, StringFormat='In   {0}'}"/>
+                            <TextBlock FontSize="13" Foreground="#455A64" Margin="0,2,0,0"
+                                       Text="{Binding OutLabel, Mode=OneWay, StringFormat='Out  {0}'}"/>
+                        </StackPanel>
+                        <Grid Grid.Column="2">
+                            <Button Content="Check Out" Style="{StaticResource CheckOutBtn}" HorizontalAlignment="Right"
+                                    IsEnabled="{Binding IsIdle, Mode=OneWay}"
+                                    AutomationProperties.Name="{Binding Staff.Name, StringFormat='Check Out {0}'}"
+                                    Command="{Binding DataContext.CheckOutCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}">
+                                <Button.Visibility>
+                                    <MultiBinding Converter="{StaticResource AllTrueToVisibility}">
+                                        <Binding Path="CanCheckOut" Mode="OneWay"/>
+                                        <Binding Path="DataContext.CanUpdate" Mode="OneWay" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                    </MultiBinding>
+                                </Button.Visibility>
+                            </Button>
+                            <TextBlock Text="Checked out" Foreground="#607D8B" FontSize="13" FontWeight="SemiBold"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       Visibility="{Binding IsCheckedOut, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*"/>
-            <ColumnDefinition Width="3*"/>
-        </Grid.ColumnDefinitions>
+    <TabControl SelectedIndex="{Binding SelectedTabIndex}" BorderThickness="0" Padding="0" Background="Transparent">
 
-        <!-- LEFT: Mark form -->
-        <Border Grid.Column="0" Background="{StaticResource SetFormBg}"
-                BorderBrush="{StaticResource SetBorder}" BorderThickness="0,0,2,0">
+        <!-- ═════ TODAY ═════ -->
+        <TabItem Header="Today" Style="{StaticResource BoardTab}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Background="{StaticResource SetTitleBg}" Padding="12,8">
+                    <DockPanel LastChildFill="False">
+                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource SetSectionTitle}"
+                                   Text="{Binding TodayTitle, Mode=OneWay, StringFormat='🕒  Attendance · {0}'}"/>
+                        <Button DockPanel.Dock="Right" Content="↻ Refresh (F5)" Style="{StaticResource SetGenBtn}" Margin="8,0,0,0"
+                                Command="{Binding RefreshBoardCommand}"/>
+                        <Grid DockPanel.Dock="Right" Width="240">
+                            <TextBox x:Name="SearchBox" Style="{StaticResource SetInput}"
+                                     AutomationProperties.Name="Search staff"
+                                     ToolTip="Type a name or code. Enter marks the only match Present."
+                                     Text="{Binding BoardSearch, UpdateSourceTrigger=PropertyChanged}">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding MarkSingleMatchCommand}"/>
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <TextBlock Text="🔍 Search name or code" Foreground="#90A4AE" Margin="9,0,0,0" FontSize="13"
+                                       VerticalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding BoardSearch}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                        <ComboBox DockPanel.Dock="Right" Width="200" Margin="0,0,8,0" Style="{StaticResource SetCombo}"
+                                  AutomationProperties.Name="Store"
+                                  ItemsSource="{Binding Stores}" SelectedItem="{Binding SelectedStore}" DisplayMemberPath="Name"
+                                  Visibility="{Binding ShowStorePicker, Converter={StaticResource BoolToVis}}"/>
+                    </DockPanel>
+                </Border>
+
+                <WrapPanel Grid.Row="1" Margin="12,8,12,0">
+                    <Border Style="{StaticResource CountChip}" Background="#FFF3E0">
+                        <TextBlock Style="{StaticResource CountChipText}" Foreground="#E65100"
+                                   Text="{Binding NotMarkedCount, StringFormat='Not checked in {0}'}"/>
+                    </Border>
+                    <Border Style="{StaticResource CountChip}" Background="#FFEBEE">
+                        <TextBlock Style="{StaticResource CountChipText}" Foreground="#C62828"
+                                   Text="{Binding AbsentCount, StringFormat='Absent {0}'}"/>
+                    </Border>
+                    <Border Style="{StaticResource CountChip}" Background="#E8F5E9">
+                        <TextBlock Style="{StaticResource CountChipText}" Foreground="#1B5E20"
+                                   Text="{Binding CheckedInCount, StringFormat='Checked in {0}'}"/>
+                    </Border>
+                    <Border Style="{StaticResource CountChip}" Background="#ECEFF1">
+                        <TextBlock Style="{StaticResource CountChipText}" Foreground="#455A64"
+                                   Text="{Binding CheckedOutCount, StringFormat='Checked out {0}'}"/>
+                    </Border>
+                    <TextBlock Text="Loading…" Foreground="#546E7A" VerticalAlignment="Center"
+                               Visibility="{Binding IsBoardLoading, Converter={StaticResource BoolToVis}}"/>
+                </WrapPanel>
+
+                <Border Grid.Row="2" Style="{StaticResource ErrorBanner}" Margin="12,6,12,0" Tag="{Binding BoardError, Mode=OneWay}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Retry" Style="{StaticResource SetActionBtn}"
+                                Command="{Binding RefreshBoardCommand}" Margin="8,0,0,0"/>
+                        <TextBlock Text="{Binding BoardError, Mode=OneWay}" Foreground="#C62828"
+                                   TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+
+                <Grid Grid.Row="3" Margin="12,8,12,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource BoardColumn}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Style="{StaticResource BoardColumnHeader}" Background="#FFE0B2">
+                                <TextBlock Text="Not checked in" Style="{StaticResource BoardColumnTitle}" Foreground="#BF360C"/>
+                            </Border>
+                            <Grid>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,8,8,0">
+                                    <ItemsControl ItemsSource="{Binding NotCheckedIn}" ItemTemplate="{StaticResource NotCheckedInRow}"
+                                                  Focusable="False"/>
+                                </ScrollViewer>
+                                <TextBlock Text="{Binding NotCheckedInEmptyText, Mode=OneWay}" Style="{StaticResource EmptyText}"/>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource BoardColumn}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Style="{StaticResource BoardColumnHeader}" Background="#C8E6C9">
+                                <TextBlock Text="Checked in" Style="{StaticResource BoardColumnTitle}" Foreground="#1B5E20"/>
+                            </Border>
+                            <Grid>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,8,8,0">
+                                    <ItemsControl ItemsSource="{Binding CheckedIn}" ItemTemplate="{StaticResource CheckedInRow}"
+                                                  Focusable="False"/>
+                                </ScrollViewer>
+                                <TextBlock Text="{Binding CheckedInEmptyText, Mode=OneWay}" Style="{StaticResource EmptyText}"/>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+        </TabItem>
+
+        <!-- ═════ HISTORY ═════ -->
+        <TabItem Header="History" Style="{StaticResource BoardTab}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -32,160 +283,87 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <Border Grid.Row="0" Style="{StaticResource SetSectionHdr}">
-                    <TextBlock Text="🕒  Mark Attendance" Style="{StaticResource SetSectionTitle}"/>
+                <Border Grid.Row="0" Background="{StaticResource SetTitleBg}" Padding="12,8,12,4">
+                    <WrapPanel>
+                        <TextBlock Text="📋  Attendance history" Style="{StaticResource SetSectionTitle}" Margin="0,0,16,4"/>
+                        <ComboBox Width="220" ItemsSource="{Binding StaffFilters}" Margin="0,0,8,4"
+                                  SelectedItem="{Binding FilterStaff}" DisplayMemberPath="Name" Style="{StaticResource SetCombo}"/>
+                        <ComboBox Width="130" ItemsSource="{Binding StatusFilters}" Margin="0,0,8,4"
+                                  SelectedItem="{Binding FilterStatus}" DisplayMemberPath="Label" Style="{StaticResource SetCombo}"/>
+                        <DatePicker Width="130" Margin="0,0,8,4" Style="{StaticResource SetDatePicker}" SelectedDate="{Binding FilterStartDate}"/>
+                        <DatePicker Width="130" Margin="0,0,8,4" Style="{StaticResource SetDatePicker}" SelectedDate="{Binding FilterEndDate}"/>
+                        <Button Content="🔍 Search" Style="{StaticResource SetGenBtn}" Command="{Binding SearchCommand}" Margin="0,0,8,4"/>
+                        <common:ExportMenuButton Height="30" Margin="0,0,0,4" VerticalAlignment="Center"/>
+                    </WrapPanel>
                 </Border>
 
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="12,10">
-                    <StackPanel>
-                        <TextBlock Text="Staff*" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
-                        <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding StaffList}"
-                                  SelectedItem="{Binding SelectedStaff}" DisplayMemberPath="Name"/>
-
-                        <TextBlock Text="Status" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                        <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding StatusOptions}"
-                                  SelectedItem="{Binding SelectedStatus}" DisplayMemberPath="Label"/>
-
-                        <TextBlock Text="Date (today)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                        <TextBlock FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold" Foreground="#1A237E"
-                                   Text="{Binding AttendanceDate, Mode=OneWay, StringFormat='dd-MMM-yyyy (ddd)'}"
-                                   ToolTip="Attendance is always marked for today"/>
-
-                        <Border Margin="0,8,0,0" Background="#E3F2FD" BorderBrush="#90CAF9" BorderThickness="1"
-                                CornerRadius="3" Padding="8,5">
-                            <TextBlock FontFamily="Segoe UI" FontSize="13" Foreground="#0D47A1" TextWrapping="Wrap"
-                                       Text="Check-in time is recorded automatically when you mark Present / Half Day for today. Use Check Out on the row to record the check-out time."/>
-                        </Border>
-
-                        <StackPanel Visibility="{Binding IsPastDate, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Overtime (minutes)" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                            <TextBox Style="{StaticResource SetInput}"
-                                     Text="{Binding OvertimeMinutes, UpdateSourceTrigger=PropertyChanged}"
-                                     ToolTip="Past dates only — today's overtime is worked out from check-in / check-out"/>
-                        </StackPanel>
-
-                        <TextBlock Text="Notes" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
-                        <TextBox Style="{StaticResource SetInput}" Height="50" TextWrapping="Wrap" AcceptsReturn="True"
-                                 VerticalContentAlignment="Top" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"/>
-
-                        <Border Margin="0,12,0,0" Background="#FFEBEE" BorderBrush="#EF9A9A" BorderThickness="1"
-                                CornerRadius="3" Padding="8,5"
-                                Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828"
-                                       FontFamily="Segoe UI" FontSize="14" TextWrapping="Wrap"/>
-                        </Border>
-                        <Border Margin="0,8,0,0" Background="#E8F5E9" BorderBrush="#A5D6A7" BorderThickness="1"
-                                CornerRadius="3" Padding="8,5"
-                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding StatusMessage}" Foreground="#2E7D32"
-                                       FontFamily="Segoe UI" FontSize="14"/>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                <Grid Grid.Row="1">
+                    <DataGrid ItemsSource="{Binding Records}" AutoGenerateColumns="False" IsReadOnly="True"
+                              SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#D0D8D0"
+                              Background="White" RowBackground="White" AlternatingRowBackground="#F5F8F5"
+                              BorderThickness="0" ColumnHeaderHeight="34" RowHeight="32"
+                              FontFamily="Segoe UI" FontSize="14"
+                              ColumnHeaderStyle="{StaticResource SetGridColHeader}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Date" Width="120" Binding="{Binding DateLabel, Mode=OneWay}"/>
+                            <DataGridTextColumn Header="Staff" Width="*" Binding="{Binding StaffName, Mode=OneWay}"/>
+                            <DataGridTextColumn Header="Status" Width="100" Binding="{Binding StatusLabel, Mode=OneWay}"/>
+                            <DataGridTextColumn Header="In" Width="100" Binding="{Binding CheckInLabel, Mode=OneWay}"/>
+                            <DataGridTextColumn Header="Out" Width="100" Binding="{Binding CheckOutLabel, Mode=OneWay}"/>
+                            <DataGridTextColumn Header="Worked" Width="90" Binding="{Binding WorkedLabel, Mode=OneWay}"/>
+                            <DataGridTemplateColumn Header="Actions" Width="170">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <Button Content="📅 Month" ToolTip="Monthly attendance" AutomationProperties.Name="Monthly attendance"
+                                                    Style="{StaticResource SetActionBtn}" Padding="6,0" Margin="0,0,6,0"
+                                                    Command="{Binding DataContext.OpenMonthViewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding DataContext.CanViewMonth, Mode=OneWay, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"/>
+                                            <Button Content="Check Out"
+                                                    Style="{StaticResource SetActionBtn}" Background="#E65100" Foreground="White" BorderBrush="#BF360C"
+                                                    Command="{Binding DataContext.CheckOutRecordCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}">
+                                                <Button.Visibility>
+                                                    <MultiBinding Converter="{StaticResource AllTrueToVisibility}">
+                                                        <Binding Path="CanCheckOut" Mode="OneWay"/>
+                                                        <Binding Path="DataContext.CanUpdate" Mode="OneWay" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                    </MultiBinding>
+                                                </Button.Visibility>
+                                            </Button>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Style="{StaticResource EmptyText}" Text="Loading…"
+                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
+                </Grid>
 
                 <Border Grid.Row="2" Background="{StaticResource SetFooterBg}"
-                        BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,10">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Button Content="💾  Mark  (F2)" Style="{StaticResource SetSaveBtn}"
-                                Command="{Binding MarkCommand}" Margin="0,0,12,0"/>
-                        <Button Content="✖  Clear" Style="{StaticResource SetClearBtn}" Command="{Binding ClearFormCommand}"/>
-                    </StackPanel>
+                        BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,7">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontFamily="Segoe UI" FontSize="14" Foreground="#333" VerticalAlignment="Center">
+                            <Run Text="Total: "/><Run Text="{Binding TotalCount, Mode=OneWay}" FontWeight="Bold" Foreground="#1A3A5C"/><Run Text=" records"/>
+                        </TextBlock>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="◀ Prev" Style="{StaticResource SetPageBtn}" Command="{Binding PrevPageCommand}"
+                                    IsEnabled="{Binding HasPrevPage}" Margin="0,0,10,0"/>
+                            <TextBlock FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold" Foreground="#1A1A1A" VerticalAlignment="Center">
+                                <Run Text="Page "/><Run Text="{Binding CurrentPage, Mode=OneWay}" Foreground="#1C3A5C"/><Run Text=" / "/><Run Text="{Binding TotalPages, Mode=OneWay}" Foreground="#1C3A5C"/>
+                            </TextBlock>
+                            <Button Content="Next ▶" Style="{StaticResource SetPageBtn}" Command="{Binding NextPageCommand}"
+                                    IsEnabled="{Binding HasNextPage}" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </Grid>
                 </Border>
             </Grid>
-        </Border>
-
-        <!-- RIGHT: List -->
-        <Grid Grid.Column="1">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-
-            <Border Grid.Row="0" Background="{StaticResource SetTitleBg}" Padding="12,8">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="6"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="6"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="6"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="6"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="6"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="📋  Attendance" Style="{StaticResource SetSectionTitle}" Margin="0,0,10,0"/>
-                    <ComboBox Grid.Column="1" ItemsSource="{Binding StaffFilters}"
-                              SelectedItem="{Binding FilterStaff}" DisplayMemberPath="Name" Style="{StaticResource SetCombo}"/>
-                    <ComboBox Grid.Column="3" Width="110" ItemsSource="{Binding StatusFilters}"
-                              SelectedItem="{Binding FilterStatus}" DisplayMemberPath="Label" Style="{StaticResource SetCombo}"/>
-                    <DatePicker Grid.Column="5" Width="120" Style="{StaticResource SetDatePicker}" SelectedDate="{Binding FilterStartDate}"/>
-                    <DatePicker Grid.Column="7" Width="120" Style="{StaticResource SetDatePicker}" SelectedDate="{Binding FilterEndDate}"/>
-                    <Button Grid.Column="9" Content="🔍 Search" Style="{StaticResource SetGenBtn}" Command="{Binding SearchCommand}"/>
-                    <common:ExportMenuButton Grid.Column="11" Height="28" Margin="0" VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
-
-            <DataGrid Grid.Row="1" ItemsSource="{Binding Records}" AutoGenerateColumns="False" IsReadOnly="True"
-                      SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#D0D8D0"
-                      Background="White" RowBackground="White" AlternatingRowBackground="#F5F8F5"
-                      BorderThickness="0" ColumnHeaderHeight="34" RowHeight="32"
-                      FontFamily="Segoe UI" FontSize="14"
-                      ColumnHeaderStyle="{StaticResource SetGridColHeader}">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Date" Width="110" Binding="{Binding DateLabel}"/>
-                    <DataGridTextColumn Header="Staff" Width="*" Binding="{Binding StaffName}"/>
-                    <DataGridTextColumn Header="Status" Width="90" Binding="{Binding StatusLabel}"/>
-                    <DataGridTextColumn Header="In" Width="90" Binding="{Binding CheckInLabel}"/>
-                    <DataGridTextColumn Header="Out" Width="90" Binding="{Binding CheckOutLabel}"/>
-                    <DataGridTextColumn Header="Worked" Width="80" Binding="{Binding WorkedLabel}"/>
-                    <DataGridTemplateColumn Header="Actions" Width="140">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Button Content="📅" ToolTip="Monthly attendance" AutomationProperties.Name="Monthly attendance"
-                                            Style="{StaticResource SetActionBtn}" Padding="6,0" Margin="0,0,6,0"
-                                            Command="{Binding DataContext.OpenMonthViewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}"
-                                            Visibility="{Binding DataContext.CanViewMonth, Mode=OneWay, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"/>
-                                    <Button Content="Check Out"
-                                            Style="{StaticResource SetActionBtn}" Background="#E65100" Foreground="White" BorderBrush="#BF360C"
-                                            Command="{Binding DataContext.CheckOutCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}"
-                                            Visibility="{Binding CanCheckOut, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
-                                </StackPanel>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                </DataGrid.Columns>
-            </DataGrid>
-
-            <Border Grid.Row="2" Background="{StaticResource SetFooterBg}"
-                    BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,7">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" FontFamily="Segoe UI" FontSize="14" Foreground="#333" VerticalAlignment="Center">
-                        <Run Text="Total: "/><Run Text="{Binding TotalCount}" FontWeight="Bold" Foreground="#1A3A5C"/><Run Text=" records"/>
-                    </TextBlock>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="◀ Prev" Style="{StaticResource SetPageBtn}" Command="{Binding PrevPageCommand}"
-                                IsEnabled="{Binding HasPrevPage}" Margin="0,0,10,0"/>
-                        <TextBlock FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold" Foreground="#1A1A1A" VerticalAlignment="Center">
-                            <Run Text="Page "/><Run Text="{Binding CurrentPage}" Foreground="#1C3A5C"/><Run Text=" / "/><Run Text="{Binding TotalPages}" Foreground="#1C3A5C"/>
-                        </TextBlock>
-                        <Button Content="Next ▶" Style="{StaticResource SetPageBtn}" Command="{Binding NextPageCommand}"
-                                IsEnabled="{Binding HasNextPage}" Margin="10,0,0,0"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
-        </Grid>
-    </Grid>
+        </TabItem>
+    </TabControl>
 </UserControl>

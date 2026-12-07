@@ -289,7 +289,7 @@ public partial class CashSessionViewModel : BaseViewModel, IExportableList
             DialogService.Warning(CloseBlockedMessage, "Cash Tally");
             return;
         }
-        var dlg = new CloseSessionWindow(_sessions, ActiveSession.Id)
+        var dlg = new CloseSessionWindow(_sessions, _cashBank, _permissions, ActiveSession.Id)
         {
             Owner = System.Windows.Application.Current.MainWindow
         };

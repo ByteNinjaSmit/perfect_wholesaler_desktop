@@ -1,0 +1,42 @@
+<Window x:Class="POS.Client.Views.Staff.SalaryPaymentsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Salary Payments" Width="720" Height="400" MinWidth="560" MinHeight="300"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource SetPanelBg}" FontFamily="Segoe UI">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/SettingsStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Style="{StaticResource SetSectionHdr}">
+            <TextBlock x:Name="HeaderText" Style="{StaticResource SetSectionTitle}"/>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource SetFooterBg}"
+                BorderBrush="{StaticResource SetBorder}" BorderThickness="0,1,0,0" Padding="12,8">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Close (Esc)" Style="{StaticResource SetClearBtn}" IsCancel="True"/>
+                <TextBlock x:Name="TotalsText" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#12324A"/>
+            </DockPanel>
+        </Border>
+        <Grid>
+            <DataGrid x:Name="PaymentsGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#D0D8D0" BorderThickness="0"
+                      Background="White" RowBackground="White" RowHeight="30" FontSize="13"
+                      ColumnHeaderStyle="{StaticResource SetGridColHeader}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Date" Width="100" Binding="{Binding DateLabel, Mode=OneWay}"/>
+                    <DataGridTextColumn Header="Amount (₹)" Width="100" Binding="{Binding Amount, Mode=OneWay, StringFormat=N2}"/>
+                    <DataGridTextColumn Header="Mode" Width="100" Binding="{Binding ModeLabel, Mode=OneWay}"/>
+                    <DataGridTextColumn Header="Txn id" Width="130" Binding="{Binding TransactionId, Mode=OneWay}"/>
+                    <DataGridTextColumn Header="Note" Width="*" Binding="{Binding Note, Mode=OneWay}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="StateText" Text="Loading…" Foreground="#78909C" FontSize="14" TextWrapping="Wrap"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20"/>
+        </Grid>
+    </DockPanel>
+</Window>

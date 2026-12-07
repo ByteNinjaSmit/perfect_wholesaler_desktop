@@ -84,6 +84,9 @@ public partial class OpenSessionWindow : Window
         var brush = tallied ? "#1B7A33" : (delta > 0m ? "#1565C0" : "#C62828");
         DeltaText.Foreground = (Brush)new BrushConverter().ConvertFromString(brush)!;
         DeltaBorder.Background = (Brush)new BrushConverter().ConvertFromString(tallied ? "#F1F8F2" : "#FFF4F4")!;
+        // The session closes only when cash tallies, so syncing the books to the count is the
+        // default. Set it when the box appears, so the user can still untick it.
+        if (!tallied && SyncCheck.Visibility != Visibility.Visible) SyncCheck.IsChecked = true;
         SyncCheck.Visibility = tallied ? Visibility.Collapsed : Visibility.Visible;
         if (tallied) SyncCheck.IsChecked = false;
     }
