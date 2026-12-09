@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 
 namespace POS.Client.Models;
 
@@ -33,6 +34,18 @@ public class ExpenseAccount
 
     public bool HasCredit => AdvanceBalance > 0.005m;
 
+    /// <summary>Figures for the selected reporting period (null when no range was requested = lifetime).</summary>
+    [JsonPropertyName("period")] public AccountPeriodFigures? Period { get; set; }
+
+    // Grid / export figures: the period's when a range is active, else lifetime.
+    public decimal ListExpense => Period?.Expense ?? TotalExpense;
+    public decimal ListPaid => Period?.Paid ?? TotalPaid;
+    /// <summary>Net owed (negative = vendor credit) at the end of the period; live balance without a range.</summary>
+    public decimal ListBalance => Period?.Balance ?? (CurrentOutstanding - AdvanceBalance);
+    public decimal ListOutstanding => ListBalance > 0 ? ListBalance : 0m;
+    public decimal ListCredit => ListBalance < 0 ? -ListBalance : 0m;
+    public string ListBalanceDisplay => ListCredit > 0.005m ? $"- ₹ {ListCredit:N2} Cr" : $"₹ {ListOutstanding:N2}";
+
     /// <summary>True once the account has any expense entry or settlement (server flag on the list).</summary>
     [JsonPropertyName("hasActivity")] public bool HasActivity { get; set; }
 
@@ -51,6 +64,17 @@ public class ExpenseAccount
         string.IsNullOrWhiteSpace(ContactPerson)
             ? PhoneDisplay
             : (string.IsNullOrWhiteSpace(Phone) ? ContactPerson : $"{ContactPerson} ({Phone})");
+}
+
+/// <summary>An account's Expense / Paid / Balance for the selected period (GET /expenses/accounts with a range).</summary>
+public class AccountPeriodFigures
+{
+    /// <summary>Entries booked inside the period (opening balance excluded).</summary>
+    [JsonPropertyName("expense")] public decimal Expense { get; set; }
+    /// <summary>Payments made inside the period (refunds excluded).</summary>
+    [JsonPropertyName("paid")] public decimal Paid { get; set; }
+    /// <summary>Net owed at the period end; positive = we owe, negative = vendor credit.</summary>
+    [JsonPropertyName("balance")] public decimal Balance { get; set; }
 }
 
 // ── Expense Entry (single occurrence) ─────────────────────────────────────────
@@ -171,10 +195,12 @@ public class MonthlyPaidStat
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
 }
 
-/// <summary>One calendar month of expense activity (GET /expenses/summary → monthly).</summary>
+/// <summary>One reporting period of expense activity (GET /expenses/summary → monthly).</summary>
 public class MonthlyExpenseStats
 {
     [JsonPropertyName("month")] public string Month { get; set; } = string.Empty;
+    [JsonPropertyName("dateFrom")] public string? DateFrom { get; set; }
+    [JsonPropertyName("dateTo")] public string? DateTo { get; set; }
     [JsonPropertyName("booked")] public decimal Booked { get; set; }
     [JsonPropertyName("dueFromMonth")] public decimal DueFromMonth { get; set; }
     [JsonPropertyName("entryCount")] public int EntryCount { get; set; }
@@ -184,13 +210,13 @@ public class MonthlyExpenseStats
     [JsonPropertyName("refundsInMonth")] public decimal RefundsInMonth { get; set; }
     [JsonPropertyName("topCategories")] public List<MonthlyCategoryStat> TopCategories { get; set; } = new();
 
-    /// <summary>"Cash ₹ 500 · Exchange (Goods) ₹ 450" — how the month's payments were made.</summary>
+    /// <summary>"Cash ₹ 500 · Exchange (Goods) ₹ 450" — how the period's payments were made.</summary>
     public string PaidBreakdown => PaidByType.Count == 0
-        ? "No payments this month"
+        ? "No payments in this period"
         : string.Join(" · ", PaidByType.Select(p => $"{ExpenseEnums.SettlementTypeLabel(p.Type)} ₹ {p.Amount:N0}"));
 
     public string TopCategoriesDisplay => TopCategories.Count == 0
-        ? "No expenses booked this month"
+        ? "No expenses booked in this period"
         : string.Join("   |   ", TopCategories.Select(c => c.Display));
 }
 

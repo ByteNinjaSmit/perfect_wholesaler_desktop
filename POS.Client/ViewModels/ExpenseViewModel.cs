@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Export;
@@ -36,24 +37,87 @@ public partial class ExpenseViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private ExpenseSummary _summary = new();
     [ObservableProperty] private bool _isEmpty;
 
-    // First day of the month shown in the monthly stats strip.
+    // ── Reporting period (drives the period cards and the grid's Expense / Paid / Balance) ──────────
+    /// <summary>Preset chips (Today ... All Time); exactly one is active.</summary>
+    public IReadOnlyList<DateRangeChip> PresetChips { get; } =
+        DateRangePresets.Options.Select(o => new DateRangeChip(o)).ToList();
+
+    /// <summary>The active range; null = all time.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(RangeLabel))]
+    private DateRange? _activeRange;
+
+    /// <summary>Month the stepper moves from (first day); follows the range end when a preset is picked.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MonthLabel), nameof(CanGoNextMonth))]
+    [NotifyPropertyChangedFor(nameof(CanGoNextMonth))]
     [NotifyCanExecuteChangedFor(nameof(NextMonthCommand))]
-    private DateTime _selectedMonth = new(POS.Client.Helpers.IstDateTime.Today.Year, POS.Client.Helpers.IstDateTime.Today.Month, 1);
+    private DateTime _selectedMonth = DateRangePresets.FirstOfMonth(IstDateTime.Today);
 
-    public string MonthLabel => SelectedMonth.ToString("MMMM yyyy");
-    public bool CanGoNextMonth => SelectedMonth < new DateTime(POS.Client.Helpers.IstDateTime.Today.Year, POS.Client.Helpers.IstDateTime.Today.Month, 1);
+    [ObservableProperty] private bool _isCustomRange;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ApplyCustomRangeCommand))] private DateTime? _customFrom;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ApplyCustomRangeCommand))] private DateTime? _customTo;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasRangeError))] private string _rangeError = string.Empty;
 
-    partial void OnSelectedMonthChanged(DateTime value)
+    public string RangeLabel => DateRangePresets.Format(ActiveRange, IstDateTime.Today);
+    public bool HasRangeError => !string.IsNullOrEmpty(RangeError);
+    public bool CanGoNextMonth => SelectedMonth < DateRangePresets.FirstOfMonth(IstDateTime.Today);
+
+    partial void OnCustomFromChanged(DateTime? value) => ValidateCustomRange();
+    partial void OnCustomToChanged(DateTime? value) => ValidateCustomRange();
+
+    private bool CanApplyCustomRange => CustomFrom.HasValue && CustomTo.HasValue && CustomFrom.Value.Date <= CustomTo.Value.Date;
+
+    private void ValidateCustomRange()
     {
-        if (!_initialized) return;
-        _ = LoadAsync();
+        RangeError = CustomFrom.HasValue && CustomTo.HasValue && !CanApplyCustomRange
+            ? "From date must not be after To date."
+            : string.Empty;
     }
 
-    [RelayCommand] private void PreviousMonth() => SelectedMonth = SelectedMonth.AddMonths(-1);
-    [RelayCommand(CanExecute = nameof(CanGoNextMonth))] private void NextMonth() => SelectedMonth = SelectedMonth.AddMonths(1);
-    [RelayCommand] private void CurrentMonth() => SelectedMonth = new DateTime(POS.Client.Helpers.IstDateTime.Today.Year, POS.Client.Helpers.IstDateTime.Today.Month, 1);
+    private void Highlight(DateRangePreset? preset)
+    {
+        foreach (var chip in PresetChips) chip.IsActive = preset.HasValue && chip.Preset == preset.Value;
+        IsCustomRange = preset == DateRangePreset.Custom;
+    }
+
+    /// <summary>Make <paramref name="range"/> the active period and (optionally) reload the screen.</summary>
+    private Task ApplyRangeAsync(DateRange? range, DateRangePreset? preset, bool reload = true)
+    {
+        ActiveRange = range;
+        SelectedMonth = DateRangePresets.FirstOfMonth(range?.To ?? IstDateTime.Today);
+        Highlight(preset);
+        if (preset != DateRangePreset.Custom)
+        {
+            CustomFrom = range?.From;
+            CustomTo = range?.To;
+        }
+        return reload && _initialized ? LoadAsync() : Task.CompletedTask;
+    }
+
+    [RelayCommand]
+    private async Task SelectPresetAsync(DateRangeChip? chip)
+    {
+        if (chip == null) return;
+        if (chip.Preset == DateRangePreset.Custom)
+        {
+            // Reveal the pickers pre-filled with the current range; nothing loads until Apply.
+            CustomFrom ??= ActiveRange?.From ?? IstDateTime.Today;
+            CustomTo ??= ActiveRange?.To ?? IstDateTime.Today;
+            Highlight(DateRangePreset.Custom);
+            return;
+        }
+        await ApplyRangeAsync(DateRangePresets.Resolve(chip.Preset, IstDateTime.Today), chip.Preset);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanApplyCustomRange))]
+    private Task ApplyCustomRangeAsync() =>
+        ApplyRangeAsync(new DateRange(CustomFrom!.Value.Date, CustomTo!.Value.Date), DateRangePreset.Custom);
+
+    private Task ShowMonthAsync(DateTime month) =>
+        ApplyRangeAsync(DateRangePresets.ForMonth(month, IstDateTime.Today), DateRangePresets.PresetForMonth(month, IstDateTime.Today));
+
+    [RelayCommand] private Task PreviousMonthAsync() => ShowMonthAsync(SelectedMonth.AddMonths(-1));
+    [RelayCommand(CanExecute = nameof(CanGoNextMonth))] private Task NextMonthAsync() => ShowMonthAsync(SelectedMonth.AddMonths(1));
+    [RelayCommand] private Task CurrentMonthAsync() => ShowMonthAsync(IstDateTime.Today);
 
     public ObservableCollection<Store> Stores { get; } = new();
     public ObservableCollection<ExpenseAccount> Accounts { get; } = new();
@@ -79,6 +143,8 @@ public partial class ExpenseViewModel : BaseViewModel, IExportableList
         _permissions = permissions;
         _exporter = exporter;
         _selectedStatus = ExpenseEnums.AccountStatusFilterOptions[0];
+        // Opens on the running month, as before.
+        _ = ApplyRangeAsync(DateRangePresets.Resolve(DateRangePreset.ThisMonth, IstDateTime.Today), DateRangePreset.ThisMonth, reload: false);
     }
 
     [RelayCommand]
@@ -143,12 +209,13 @@ public partial class ExpenseViewModel : BaseViewModel, IExportableList
         try
         {
             var storeId = ScopedStoreId();
-            Summary = await _expenses.GetSummaryAsync(storeId, SelectedMonth.ToString("yyyy-MM"));
+            Summary = await _expenses.GetSummaryAsync(storeId, ActiveRange);
             var result = await _expenses.GetAccountsAsync(
                 storeId,
                 SelectedStatus?.Value,
                 string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim(),
-                activeOnly: true);
+                activeOnly: true,
+                range: ActiveRange);
             Accounts.Clear();
             foreach (var a in result.Data) Accounts.Add(a);
             IsEmpty = Accounts.Count == 0;
@@ -238,6 +305,8 @@ public partial class ExpenseViewModel : BaseViewModel, IExportableList
     private string? _exportStatus;
     private string? _exportSearch;
     private string? _exportStoreName;
+    private DateRange? _exportRange;
+    private string _exportRangeLabel = string.Empty;
 
     public bool CanExport => _permissions.CanExport(AppModules.Expenses);
 
@@ -248,17 +317,17 @@ public partial class ExpenseViewModel : BaseViewModel, IExportableList
         .Text("Category", r => r.Category)
         .Text("Contact", r => r.ContactDisplay)
         .Currency("Opening Bal", r => r.OpeningBalance)
-        .Currency("Total Expense", r => r.TotalExpense, ExportTotal.Sum)
-        .Currency("Total Paid", r => r.TotalPaid, ExportTotal.Sum)
-        .Currency("Outstanding", r => r.CurrentOutstanding, ExportTotal.Sum)
-        .Currency("Advance Bal", r => r.AdvanceBalance, ExportTotal.Sum)
+        .Currency("Expense", r => r.ListExpense, ExportTotal.Sum)
+        .Currency("Paid", r => r.ListPaid, ExportTotal.Sum)
+        .Currency("Outstanding", r => r.ListOutstanding, ExportTotal.Sum)
+        .Currency("Advance Bal", r => r.ListCredit, ExportTotal.Sum)
         .Text("Status", r => r.StatusLabel)
         .Text("Store", r => r.ScopeLabel)
         .Build();
 
     public IReadOnlyList<(string, string)> ExportFilterSummary()
     {
-        var summary = new List<(string, string)>();
+        var summary = new List<(string, string)> { ("Period", _exportRangeLabel) };
         if (!string.IsNullOrWhiteSpace(_exportStoreName)) summary.Add(("Store", _exportStoreName));
         if (!string.IsNullOrWhiteSpace(_exportStatus)) summary.Add(("Status", _exportStatus));
         if (!string.IsNullOrWhiteSpace(_exportSearch)) summary.Add(("Search", _exportSearch));
@@ -271,12 +340,14 @@ public partial class ExpenseViewModel : BaseViewModel, IExportableList
         _exportStatus = SelectedStatus?.Value;
         _exportSearch = string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim();
         _exportStoreName = IsSuperAdmin ? SelectedStore?.Name : ScopeLabel;
+        _exportRange = ActiveRange;
+        _exportRangeLabel = RangeLabel;
     }
 
     public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
     {
         if (page > 1) return new ExportPage(Array.Empty<object>(), 0);
-        var result = await _expenses.GetAccountsAsync(_exportStoreId, _exportStatus, _exportSearch, activeOnly: true);
+        var result = await _expenses.GetAccountsAsync(_exportStoreId, _exportStatus, _exportSearch, activeOnly: true, range: _exportRange);
         return new ExportPage(result.Data.Cast<object>().ToList(), result.Data.Count);
     }
 

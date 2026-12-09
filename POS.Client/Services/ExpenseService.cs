@@ -10,6 +10,9 @@ namespace POS.Client.Services;
 
 public class ExpenseService : IExpenseService
 {
+    /// <summary>Server `period` value meaning lifetime figures.</summary>
+    private const string ExpensePeriodAll = "all";
+
     private readonly HttpClient _http;
 
     public ExpenseService(IHttpClientFactory factory)
@@ -17,10 +20,16 @@ public class ExpenseService : IExpenseService
         _http = factory.CreateClient("POS");
     }
 
-    public async Task<ExpenseSummary> GetSummaryAsync(string? storeId = null, string? month = null)
+    public async Task<ExpenseSummary> GetSummaryAsync(string? storeId = null, DateRange? range = null)
     {
-        var url = HttpQuery.Build("expenses/summary",
-            new Dictionary<string, object?> { ["storeId"] = storeId, ["month"] = month });
+        var url = HttpQuery.Build("expenses/summary", new Dictionary<string, object?>
+        {
+            ["storeId"] = storeId,
+            ["dateFrom"] = range?.FromParam,
+            ["dateTo"] = range?.ToParam,
+            // No range = lifetime figures (the server would otherwise default to the current month).
+            ["period"] = range == null ? ExpensePeriodAll : null,
+        });
         try
         {
             var resp = await _http.GetFromJsonAsync<ApiResponse<ExpenseSummary>>(url);
@@ -34,7 +43,7 @@ public class ExpenseService : IExpenseService
 
     public async Task<PaginatedApiResponse<ExpenseAccount>> GetAccountsAsync(
         string? storeId = null, string? status = null, string? search = null,
-        bool activeOnly = true, int page = 1, int limit = 100)
+        bool activeOnly = true, int page = 1, int limit = 100, DateRange? range = null)
     {
         var url = HttpQuery.Build("expenses/accounts", new Dictionary<string, object?>
         {
@@ -44,6 +53,8 @@ public class ExpenseService : IExpenseService
             ["isActive"] = activeOnly ? "true" : null,
             ["page"] = page,
             ["limit"] = limit,
+            ["dateFrom"] = range?.FromParam,
+            ["dateTo"] = range?.ToParam,
         });
         var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<ExpenseAccount>>(url);
         return resp ?? new PaginatedApiResponse<ExpenseAccount>();

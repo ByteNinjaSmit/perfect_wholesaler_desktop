@@ -1,4 +1,5 @@
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 
 namespace POS.Client.Services.Interfaces;
@@ -10,12 +11,12 @@ namespace POS.Client.Services.Interfaces;
 /// </summary>
 public interface IExpenseService
 {
-    /// <param name="month">Month for the monthly stats as yyyy-MM (null = current month).</param>
-    Task<ExpenseSummary> GetSummaryAsync(string? storeId = null, string? month = null);
+    /// <param name="range">Reporting period for the period stats (inclusive IST days); null = all time.</param>
+    Task<ExpenseSummary> GetSummaryAsync(string? storeId = null, DateRange? range = null);
 
     Task<PaginatedApiResponse<ExpenseAccount>> GetAccountsAsync(
         string? storeId = null, string? status = null, string? search = null,
-        bool activeOnly = true, int page = 1, int limit = 100);
+        bool activeOnly = true, int page = 1, int limit = 100, DateRange? range = null);
 
     Task<ExpenseAccount?> GetAccountAsync(string id);
     Task<ExpenseAccount?> CreateAccountAsync(CreateExpenseAccountRequest request);
