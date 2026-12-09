@@ -20,4 +20,7 @@ public interface IFranchiseSalesService
 
     /// <summary>Header stats for the Franchise Sale List — aggregated over the same filter set.</summary>
     Task<SalesReportSummary> GetSummaryAsync(ReportQuery query);
+
+    /// <summary>Per-branch accounts (sales / received / outstanding + which account received how much), same filters as the list.</summary>
+    Task<FranchiseAccountsReport> GetAccountsAsync(ReportQuery query);
 }

@@ -31,6 +31,48 @@ public partial class FranchiseReportViewModel : ReportListViewModel
     /// <summary>Header stats — recomputed on every load so they track the active filters + scope.</summary>
     [ObservableProperty] private SalesReportSummary _summary = new();
 
+    // ── Branch Accounts tab ─────────────────────────────────────
+    private const string SelectBillHint = "Select a bill to see its payments.";
+    private const string LoadingPaymentsHint = "Loading payments…";
+    private const string NoPaymentsMessage = "No payment received (full credit)";
+    private const string BranchAccountsExportTitle = "Franchise Branch Accounts";
+
+    /// <summary>False = "Bills" grid, true = "Branch Accounts" grid.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowBills), nameof(ExportTitle), nameof(ExportColumns))]
+    private bool _showBranchAccounts;
+
+    public bool ShowBills => !ShowBranchAccounts;
+
+    public ObservableCollection<FranchiseBranchAccount> BranchAccounts { get; } = new();
+
+    /// <summary>Grand totals of the accounts report (cash / bank / UPI received feed the stats strip).</summary>
+    [ObservableProperty] private FranchiseAccountTotals _accountTotals = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedBranch), nameof(SelectedBranchHasReceipts), nameof(SelectedBranchHasNoReceipts))]
+    private FranchiseBranchAccount? _selectedBranch;
+
+    public bool HasSelectedBranch => SelectedBranch != null;
+    public bool SelectedBranchHasReceipts => SelectedBranch?.HasReceipts == true;
+    public bool SelectedBranchHasNoReceipts => SelectedBranch != null && !SelectedBranch.HasReceipts;
+
+    /// <summary>Non-empty when the accounts call failed; shown inline (the bills list is unaffected).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAccountsError))]
+    private string _accountsError = string.Empty;
+
+    public bool HasAccountsError => !string.IsNullOrEmpty(AccountsError);
+
+    /// <summary>True when the accounts call succeeded but no branch matched the filters.</summary>
+    public bool ShowNoBranches => BranchAccounts.Count == 0 && !HasAccountsError;
+
+    // ── Selected-bill payments strip ────────────────────────────
+    public ObservableCollection<FranchisePaymentLeg> SelectedBillLegs { get; } = new();
+    [ObservableProperty] private bool _isLoadingLegs;
+    [ObservableProperty] private string _legsMessage = SelectBillHint;
+    private CancellationTokenSource? _legsCts;
+
     protected override string ModuleKey => AppModules.Sales;
 
     /// <summary>Raised so the view can open the read-only franchise-sale viewer.</summary>
@@ -78,13 +120,36 @@ public partial class FranchiseReportViewModel : ReportListViewModel
         .Text("Payment", r => r.PaymentMethod)
         .Text("Status", r => r.Status)
         .Currency("Grand Total", r => r.GrandTotal, ExportTotal.Sum)
+        .Currency("Paid", r => r.Paid, ExportTotal.Sum)
+        .Currency("Due", r => r.Due, ExportTotal.Sum)
         .Build();
 
-    public override string ExportTitle => "Franchise Sales Report";
-    public override IReadOnlyList<ExportColumn> ExportColumns => FranchiseColumns;
+    private static readonly IReadOnlyList<ExportColumn> BranchAccountColumns = ExportColumnBuilder.For<FranchiseBranchAccount>()
+        .Text("Branch", r => r.StoreName)
+        .Integer("Bills", r => r.Bills, ExportTotal.Sum)
+        .Currency("Sales", r => r.Sales, ExportTotal.Sum)
+        .Currency("Received", r => r.Received, ExportTotal.Sum)
+        .Currency("Cash Received", r => r.CashReceived, ExportTotal.Sum)
+        .Currency("Bank Received", r => r.BankReceived, ExportTotal.Sum)
+        .Currency("UPI Received", r => r.UpiReceived, ExportTotal.Sum)
+        .Currency("Outstanding", r => r.Outstanding, ExportTotal.Sum)
+        .DateTime("Last Bill", r => r.LastBillDate)
+        .DateTime("Last Payment", r => r.LastPaymentDate)
+        .Build();
+
+    // The export follows the active tab: Bills -> bill rows, Branch Accounts -> one row per branch.
+    public override string ExportTitle => ShowBranchAccounts ? BranchAccountsExportTitle : "Franchise Sales Report";
+    public override IReadOnlyList<ExportColumn> ExportColumns => ShowBranchAccounts ? BranchAccountColumns : FranchiseColumns;
 
     protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
     {
+        if (ShowBranchAccounts)
+        {
+            // The accounts report is unpaged: every branch comes back in one response.
+            var accounts = await _franchise.GetAccountsAsync(query);
+            return new ExportPage(accounts.Branches.Cast<object>().ToList(), accounts.Branches.Count);
+        }
+
         var paged = await _franchise.GetReportAsync(query);
         return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
     }
@@ -110,6 +175,80 @@ public partial class FranchiseReportViewModel : ReportListViewModel
 
         // Header stats span the whole filtered set (not just this page).
         Summary = await _franchise.GetSummaryAsync(query);
+
+        await LoadAccountsAsync(query);
+    }
+
+    /// <summary>
+    /// Loads the per-branch accounts alongside the bills. A failure here must never break the
+    /// bills list, so it is reported inline on the accounts tab instead of via the error popup.
+    /// </summary>
+    private async Task LoadAccountsAsync(ReportQuery query)
+    {
+        var previousStoreId = SelectedBranch?.StoreId;
+        try
+        {
+            var report = await _franchise.GetAccountsAsync(query);
+            AccountsError = string.Empty;
+            AccountTotals = report.Totals;
+            BranchAccounts.Clear();
+            foreach (var branch in report.Branches) BranchAccounts.Add(branch);
+        }
+        catch (Exception ex)
+        {
+            AccountsError = $"Branch accounts could not be loaded: {ex.Message}";
+            AccountTotals = new FranchiseAccountTotals();
+            BranchAccounts.Clear();
+        }
+
+        SelectedBranch = previousStoreId == null
+            ? null
+            : BranchAccounts.FirstOrDefault(b => b.StoreId == previousStoreId);
+        OnPropertyChanged(nameof(ShowNoBranches));
+    }
+
+    [RelayCommand]
+    private void ShowBillsTab() => ShowBranchAccounts = false;
+
+    [RelayCommand]
+    private void ShowBranchAccountsTab() => ShowBranchAccounts = true;
+
+    // Lazily load the payments of the newly selected bill; a newer selection cancels the older load.
+    partial void OnSelectedRowChanged(FranchiseSaleListItem? value) => _ = LoadSelectedBillLegsAsync(value);
+
+    private async Task LoadSelectedBillLegsAsync(FranchiseSaleListItem? row)
+    {
+        _legsCts?.Cancel();
+        var cts = _legsCts = new CancellationTokenSource();
+        var token = cts.Token;
+
+        SelectedBillLegs.Clear();
+        if (row == null || string.IsNullOrEmpty(row.Id))
+        {
+            IsLoadingLegs = false;
+            LegsMessage = SelectBillHint;
+            return;
+        }
+
+        IsLoadingLegs = true;
+        LegsMessage = LoadingPaymentsHint;
+        try
+        {
+            var detail = await _franchise.GetDetailAsync(row.Id);
+            if (token.IsCancellationRequested) return;
+
+            foreach (var leg in detail?.PaymentLegs ?? new List<FranchisePaymentLeg>())
+                SelectedBillLegs.Add(leg);
+            LegsMessage = SelectedBillLegs.Count == 0 ? NoPaymentsMessage : string.Empty;
+        }
+        catch (Exception ex)
+        {
+            if (!token.IsCancellationRequested) LegsMessage = $"Could not load payments: {ex.Message}";
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested) IsLoadingLegs = false;
+        }
     }
 
     [RelayCommand]

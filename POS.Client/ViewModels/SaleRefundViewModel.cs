@@ -248,7 +248,8 @@ public partial class SaleRefundViewModel : BaseViewModel, IExportableList
         var existing = Lines.FirstOrDefault(l => l.ProductId == product.Id);
         if (existing != null) { existing.Qty += 1; SelectedLine = existing; return; }
 
-        var rate = SelectedScope?.IsWarehouse == true && product.WholesaleRate > 0 ? product.WholesaleRate : product.RetailRate;
+        // A no-bill refund always prices at the sale (retail) rate, whatever the scope.
+        var rate = product.RetailRate;
         var line = new SaleRefundLine
         {
             No = Lines.Count + 1,

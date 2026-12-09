@@ -98,6 +98,13 @@ public class FranchiseSalesService : IFranchiseSalesService
         return resp?.Data ?? new SalesReportSummary();
     }
 
+    public async Task<FranchiseAccountsReport> GetAccountsAsync(ReportQuery query)
+    {
+        var url  = "franchise-sales/accounts".AppendCommonFilters(query, "dateFrom", "dateTo");
+        var resp = await _http.GetWithFyAsync<ApiResponse<FranchiseAccountsReport>>(url, query.FinancialYearId);
+        return resp?.Data ?? new FranchiseAccountsReport();
+    }
+
     // Parses the response, unwrapping the server's validation payload on failure so
     // the caller can show the exact offending field instead of a bare error.
     private static async Task<ApiResponse<FranchiseSaleCreateResult>> ReadResponseAsync(HttpResponseMessage resp)

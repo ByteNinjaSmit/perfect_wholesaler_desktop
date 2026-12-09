@@ -60,6 +60,13 @@ public class SaleDetail
     [JsonPropertyName("paymentSplits")]
     public List<SalePaymentSplit> PaymentSplits { get; set; } = new();
 
+    /// <summary>
+    /// Franchise sales only: every payment received against the bill with the Cash &amp; Bank
+    /// account it landed in (at billing + later settlements), oldest first. Empty otherwise.
+    /// </summary>
+    [JsonPropertyName("paymentLegs")]
+    public List<FranchisePaymentLeg> PaymentLegs { get; set; } = new();
+
     [JsonPropertyName("returnAmount")]
     public decimal ReturnAmount { get; set; }
 

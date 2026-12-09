@@ -12,6 +12,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -28,6 +29,48 @@
                 <Setter Property="FontSize" Value="16"/>
                 <Setter Property="FontWeight" Value="Bold"/>
                 <Setter Property="Foreground" Value="#12324A"/>
+            </Style>
+            <!-- Right-aligned money cell + red "due" variant for the grids. -->
+            <Style x:Key="MoneyCell" TargetType="TextBlock">
+                <Setter Property="HorizontalAlignment" Value="Right"/>
+            </Style>
+            <Style x:Key="MoneyCellBold" TargetType="TextBlock" BasedOn="{StaticResource MoneyCell}">
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Style>
+            <Style x:Key="DueCell" TargetType="TextBlock" BasedOn="{StaticResource MoneyCell}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HasDue}" Value="True">
+                        <Setter Property="Foreground" Value="#C0392B"/>
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="OutstandingCell" TargetType="TextBlock" BasedOn="{StaticResource MoneyCell}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HasOutstanding}" Value="True">
+                        <Setter Property="Foreground" Value="#C0392B"/>
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <!-- Muted helper / empty-state / error text; collapses when its text is empty. -->
+            <Style x:Key="HintText" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Foreground" Value="#6B7684"/>
+                <Setter Property="Margin" Value="4,6"/>
+                <Style.Triggers>
+                    <Trigger Property="Text" Value="">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <!-- Tab-style toggle buttons; the active tab is bold + fully opaque. -->
+            <Style x:Key="ViewTabStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                <Setter Property="Height" Value="28"/>
+                <Setter Property="MinWidth" Value="130"/>
+                <Setter Property="Margin" Value="0,0,6,0"/>
+                <Setter Property="Opacity" Value="0.6"/>
             </Style>
             <Style x:Key="StatCard" TargetType="Border">
                 <Setter Property="Background" Value="{StaticResource WhiteBrush}"/>
@@ -105,7 +148,7 @@
                         </TextBlock>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource StatCard}" Margin="0">
+                <Border Style="{StaticResource StatCard}">
                     <StackPanel>
                         <TextBlock Text="Pending" Style="{StaticResource StatLbl}"/>
                         <TextBlock Style="{StaticResource StatVal}" Foreground="#C0392B">
@@ -113,37 +156,233 @@
                         </TextBlock>
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Cash received" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}">
+                            <Run Text="₹ "/><Run Text="{Binding AccountTotals.CashReceived, StringFormat=N2, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="Bank received" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}">
+                            <Run Text="₹ "/><Run Text="{Binding AccountTotals.BankReceived, StringFormat=N2, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="UPI received" Style="{StaticResource StatLbl}"/>
+                        <TextBlock Style="{StaticResource StatVal}">
+                            <Run Text="₹ "/><Run Text="{Binding AccountTotals.UpiReceived, StringFormat=N2, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
             </WrapPanel>
         </Border>
 
-        <DataGrid Grid.Row="4" Margin="10,8,10,4"
-                  Style="{StaticResource POSDataGridStyle}"
-                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
-                  ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
-                  IsReadOnly="True">
-            <DataGrid.InputBindings>
-                <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ViewSelectedCommand}"/>
-            </DataGrid.InputBindings>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Bill No" Binding="{Binding BillNo}" Width="120"/>
-                <DataGridTextColumn Header="Date" Binding="{Binding BillDate, StringFormat='dd/MM/yyyy hh:mm tt'}" Width="150"/>
-                <DataGridTextColumn Header="Franchise / Store (Buyer)" Binding="{Binding FranchiseName}" Width="*" MinWidth="180"/>
-                <DataGridTextColumn Header="Type" Binding="{Binding BillType}" Width="90"/>
-                <DataGridTextColumn Header="Payment" Binding="{Binding PaymentMethod}" Width="90"/>
-                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90"/>
-                <DataGridTextColumn Header="Grand Total" Binding="{Binding GrandTotal, StringFormat=N2}" Width="130">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="HorizontalAlignment" Value="Right"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
+        <!-- View switch: Bills | Branch Accounts -->
+        <Border Grid.Row="4" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Bills" Command="{Binding ShowBillsTabCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ViewTabStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowBills}" Value="True">
+                                    <Setter Property="Opacity" Value="1"/>
+                                    <Setter Property="FontWeight" Value="Bold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
                         </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-            </DataGrid.Columns>
-        </DataGrid>
+                    </Button.Style>
+                </Button>
+                <Button Content="Branch Accounts" Command="{Binding ShowBranchAccountsTabCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ViewTabStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowBranchAccounts}" Value="True">
+                                    <Setter Property="Opacity" Value="1"/>
+                                    <Setter Property="FontWeight" Value="Bold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+        </Border>
 
-        <Border Grid.Row="5" Background="{StaticResource WhiteBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
+        <!-- ═════════ BILLS tab ═════════ -->
+        <Grid Grid.Row="5" Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <DataGrid Grid.Row="0" Margin="10,8,10,4"
+                      Style="{StaticResource POSDataGridStyle}"
+                      ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                      ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
+                      IsReadOnly="True">
+                <DataGrid.InputBindings>
+                    <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ViewSelectedCommand}"/>
+                </DataGrid.InputBindings>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Bill No" Binding="{Binding BillNo}" Width="120"/>
+                    <DataGridTextColumn Header="Date" Binding="{Binding BillDate, StringFormat='dd/MM/yyyy hh:mm tt'}" Width="150"/>
+                    <DataGridTextColumn Header="Franchise / Store (Buyer)" Binding="{Binding FranchiseName}" Width="*" MinWidth="180"/>
+                    <DataGridTextColumn Header="Type" Binding="{Binding BillType}" Width="90"/>
+                    <DataGridTextColumn Header="Payment" Binding="{Binding PaymentMethod}" Width="90"/>
+                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90"/>
+                    <DataGridTextColumn Header="Grand Total" Binding="{Binding GrandTotal, StringFormat=N2}" Width="120"
+                                        ElementStyle="{StaticResource MoneyCellBold}"/>
+                    <DataGridTextColumn Header="Paid" Binding="{Binding Paid, StringFormat=N2}" Width="110"
+                                        ElementStyle="{StaticResource MoneyCell}"/>
+                    <DataGridTextColumn Header="Due" Binding="{Binding Due, StringFormat=N2, Mode=OneWay}" Width="110"
+                                        ElementStyle="{StaticResource DueCell}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Payments received on the selected bill (lazy-loaded). -->
+            <Border Grid.Row="1" Margin="10,0,10,4" Background="{StaticResource WhiteBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8,6">
+                <StackPanel>
+                    <TextBlock Text="Payments received on selected bill" Style="{StaticResource StatLbl}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding LegsMessage}" Style="{StaticResource HintText}"/>
+                    <DataGrid Style="{StaticResource POSDataGridStyle}"
+                              ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                              ItemsSource="{Binding SelectedBillLegs}" IsReadOnly="True"
+                              MaxHeight="130" Margin="0,4,0,0"
+                              Visibility="{Binding SelectedBillLegs.Count, Converter={StaticResource ZeroToVisibilityConverter}}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat='dd/MM/yyyy hh:mm tt'}" Width="150"/>
+                            <DataGridTextColumn Header="Account" Binding="{Binding AccountName}" Width="*" MinWidth="160"/>
+                            <DataGridTextColumn Header="Type" Binding="{Binding AccountTypeLabel, Mode=OneWay}" Width="80"/>
+                            <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2}" Width="120"
+                                                ElementStyle="{StaticResource MoneyCellBold}"/>
+                            <DataGridTextColumn Header="Received" Binding="{Binding KindLabel, Mode=OneWay}" Width="130"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═════════ BRANCH ACCOUNTS tab ═════════ -->
+        <Grid Grid.Row="5" Visibility="{Binding ShowBranchAccounts, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="3*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="2*" MinHeight="150"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Margin="10,6,10,0" Text="{Binding AccountsError}"
+                       Style="{StaticResource HintText}" Foreground="#C0392B"/>
+
+            <Grid Grid.Row="1">
+                <DataGrid Margin="10,8,10,4"
+                          Style="{StaticResource POSDataGridStyle}"
+                          ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                          ItemsSource="{Binding BranchAccounts}" SelectedItem="{Binding SelectedBranch}"
+                          IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Branch" Binding="{Binding StoreName}" Width="*" MinWidth="160"/>
+                        <DataGridTextColumn Header="Bills" Binding="{Binding Bills}" Width="70"/>
+                        <DataGridTextColumn Header="Sales" Binding="{Binding Sales, StringFormat=N2}" Width="120"
+                                            ElementStyle="{StaticResource MoneyCellBold}"/>
+                        <DataGridTextColumn Header="Received" Binding="{Binding Received, StringFormat=N2}" Width="120"
+                                            ElementStyle="{StaticResource MoneyCell}"/>
+                        <DataGridTextColumn Header="Outstanding" Binding="{Binding Outstanding, StringFormat=N2}" Width="120"
+                                            ElementStyle="{StaticResource OutstandingCell}"/>
+                        <DataGridTextColumn Header="Last Bill" Binding="{Binding LastBillDate, StringFormat='dd/MM/yyyy'}" Width="105"/>
+                        <DataGridTextColumn Header="Last Payment" Binding="{Binding LastPaymentDate, StringFormat='dd/MM/yyyy'}" Width="115"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13"
+                           Style="{StaticResource HintText}" Text="No franchise sales found for the selected filters.">
+                    <TextBlock.Visibility>
+                        <Binding Path="ShowNoBranches" Converter="{StaticResource BoolToVisibilityConverter}"/>
+                    </TextBlock.Visibility>
+                </TextBlock>
+            </Grid>
+
+            <!-- Footer totals across all branches -->
+            <Border Grid.Row="2" Margin="10,0,10,4" Background="{StaticResource FormPanelBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,6">
+                <WrapPanel>
+                    <TextBlock Text="Totals" FontWeight="Bold" Margin="0,0,16,0" FontFamily="{StaticResource AppFont}"/>
+                    <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}">
+                        <Run Text="Bills: "/><Run Text="{Binding AccountTotals.Bills, Mode=OneWay}" FontWeight="SemiBold"/>
+                    </TextBlock>
+                    <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}">
+                        <Run Text="Sales: ₹ "/><Run Text="{Binding AccountTotals.Sales, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                    </TextBlock>
+                    <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}" Foreground="#1E8E4E">
+                        <Run Text="Received: ₹ "/><Run Text="{Binding AccountTotals.Received, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                    </TextBlock>
+                    <TextBlock FontFamily="{StaticResource AppFont}" Foreground="#C0392B">
+                        <Run Text="Outstanding: ₹ "/><Run Text="{Binding AccountTotals.Outstanding, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                    </TextBlock>
+                </WrapPanel>
+            </Border>
+
+            <!-- Selected branch: summary + payments by account -->
+            <Border Grid.Row="3" Margin="10,0,10,4" Background="{StaticResource WhiteBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8,6">
+                <Grid>
+                    <TextBlock Style="{StaticResource HintText}" Text="Select a branch to see which accounts received its payments.">
+                        <TextBlock.Visibility>
+                            <Binding Path="HasSelectedBranch" Converter="{StaticResource InverseBoolToVisibilityConverter}"/>
+                        </TextBlock.Visibility>
+                    </TextBlock>
+
+                    <Grid Visibility="{Binding HasSelectedBranch, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <WrapPanel Grid.Row="0" Margin="0,0,0,4">
+                            <TextBlock Text="{Binding SelectedBranch.StoreName}" FontWeight="Bold" FontSize="13"
+                                       FontFamily="{StaticResource AppFont}" Margin="0,0,16,0"/>
+                            <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}">
+                                <Run Text="Sales: ₹ "/><Run Text="{Binding SelectedBranch.Sales, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                            </TextBlock>
+                            <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}" Foreground="#1E8E4E">
+                                <Run Text="Received: ₹ "/><Run Text="{Binding SelectedBranch.Received, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                            </TextBlock>
+                            <TextBlock FontFamily="{StaticResource AppFont}" Foreground="#C0392B">
+                                <Run Text="Outstanding: ₹ "/><Run Text="{Binding SelectedBranch.Outstanding, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                            </TextBlock>
+                        </WrapPanel>
+
+                        <DataGrid Grid.Row="1" Style="{StaticResource POSDataGridStyle}"
+                                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                                  ItemsSource="{Binding SelectedBranch.ByAccount}" IsReadOnly="True"
+                                  Visibility="{Binding SelectedBranchHasReceipts, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Account" Binding="{Binding AccountName}" Width="*" MinWidth="180"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding AccountTypeLabel, Mode=OneWay}" Width="90"/>
+                                <DataGridTextColumn Header="Method" Binding="{Binding Method}" Width="100"/>
+                                <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2}" Width="130"
+                                                    ElementStyle="{StaticResource MoneyCellBold}"/>
+                                <DataGridTextColumn Header="# Payments" Binding="{Binding Payments}" Width="100"/>
+                                <DataGridTextColumn Header="% of Received" Binding="{Binding PercentOfReceived, StringFormat='{}{0:N1}%', Mode=OneWay}" Width="120"
+                                                    ElementStyle="{StaticResource MoneyCell}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Grid.Row="1" Text="No payments received yet" Style="{StaticResource HintText}"
+                                   Visibility="{Binding SelectedBranchHasNoReceipts, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="6" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6"
+                Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
                            FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">

@@ -58,6 +58,21 @@ public class FranchiseSaleListItem
         }
     }
 
+    /// <summary>Money received so far against this bill (list rows carry the sale doc's paidAmount).</summary>
+    [JsonPropertyName("paidAmount")]
+    public decimal Paid { get; set; }
+
+    /// <summary>Server payment status: unpaid | partial | paid.</summary>
+    [JsonPropertyName("paymentStatus")]
+    public string PaymentStatus { get; set; } = string.Empty;
+
+    /// <summary>Outstanding on this bill (never negative; zero when cancelled).</summary>
+    [JsonIgnore]
+    public decimal Due => FranchiseAccountMath.Due(GrandTotal, Paid, Status);
+
+    [JsonIgnore]
+    public bool HasDue => Due > 0m;
+
     // Compact single-line label for the Today's-Sales panel.
     [JsonIgnore]
     public string DisplayLine
