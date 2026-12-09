@@ -48,6 +48,9 @@ public static class WarehouseReportConstants
     /// <summary>Upper bound of the unpaid-bill lookup behind "Receive" on the Customer Accounts tab.</summary>
     public const int CustomerBillLookupLimit = 200;
 
+    /// <summary>Safety cap on pages walked when looking for a customer's oldest unpaid bill (200 rows per page).</summary>
+    public const int CustomerBillLookupMaxPages = 50;
+
     /// <summary>A customer key with at least this many digits (and nothing else) is a mobile number.</summary>
     public const int MobileKeyMinDigits = 10;
 }

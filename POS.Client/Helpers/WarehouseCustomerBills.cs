@@ -1,4 +1,5 @@
 using POS.Client.Constants;
+using POS.Client.DTOs;
 using POS.Client.Models;
 
 namespace POS.Client.Helpers;
@@ -34,6 +35,24 @@ public static class WarehouseCustomerBills
         bills.Where(b => b.IsPaymentPending && Matches(b, group))
              .OrderBy(b => b.BillDate)
              .FirstOrDefault();
+
+    /// <summary>
+    /// Walks EVERY page of the customer's pending bills (the list is newest-first, so the oldest bill can sit on any
+    /// page) and returns the oldest one that still owes money. The page count comes from the server's own total.
+    /// </summary>
+    public static async Task<SaleInvoice?> FindOldestUnpaidAsync(
+        Func<int, Task<PagedResponse<SaleInvoice>>> fetchPage, WarehouseCustomerAccount group)
+    {
+        SaleInvoice? oldest = null;
+        for (var page = 1; page <= WarehouseReportConstants.CustomerBillLookupMaxPages; page++)
+        {
+            var result = await fetchPage(page);
+            var candidate = OldestUnpaid(result.Items, group);
+            if (candidate != null && (oldest == null || candidate.BillDate < oldest.BillDate)) oldest = candidate;
+            if (result.Items.Count == 0 || page >= result.TotalPages) break;
+        }
+        return oldest;
+    }
 
     private static string Digits(string? value) => new((value ?? string.Empty).Where(char.IsDigit).ToArray());
 }

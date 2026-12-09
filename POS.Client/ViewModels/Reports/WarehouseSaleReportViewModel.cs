@@ -331,11 +331,13 @@ public partial class WarehouseSaleReportViewModel : ReportListViewModel
             query.Status = WarehouseReportConstants.ConfirmedStatus;
             query.BillType = WarehouseReportConstants.InvoiceBillType;
             query.PaymentStatus = WarehouseReportConstants.PendingPaymentStatus;
-            query.Page = 1;
             query.PageSize = WarehouseReportConstants.CustomerBillLookupLimit;
 
-            var bills = await _api.GetReportAsync(query);
-            var oldest = WarehouseCustomerBills.OldestUnpaid(bills.Items, group);
+            var oldest = await WarehouseCustomerBills.FindOldestUnpaidAsync(page =>
+            {
+                query.Page = page;
+                return _api.GetReportAsync(query);
+            }, group);
             if (oldest == null)
             {
                 DialogService.Info(WarehouseReportConstants.NoCustomerDueMessage, WarehouseReportConstants.ReceiveTitle);

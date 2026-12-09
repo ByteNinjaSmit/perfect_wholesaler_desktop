@@ -241,6 +241,46 @@ public class WarehouseSaleReportTests
         Assert.Null(WarehouseCustomerBills.OldestUnpaid(Array.Empty<SaleInvoice>(), group));
     }
 
+    [Fact]
+    public async Task Oldest_unpaid_bill_is_found_even_when_it_sits_on_a_later_page()
+    {
+        var group = new WarehouseCustomerAccount { GroupId = "9876543210", GroupName = "Ramesh" };
+        var pages = new[]
+        {
+            new[] { new SaleInvoice { Id = "p1-new", BillDate = new DateTime(2026, 12, 8), CustomerMobile = "9876543210", GrandTotal = 100 } },
+            new[] { new SaleInvoice { Id = "p2-mid", BillDate = new DateTime(2026, 11, 20), CustomerMobile = "9876543210", GrandTotal = 100 } },
+            new[] { new SaleInvoice { Id = "p3-oldest", BillDate = new DateTime(2026, 10, 3), CustomerMobile = "9876543210", GrandTotal = 100 } },
+        };
+        var requested = new List<int>();
+
+        var oldest = await WarehouseCustomerBills.FindOldestUnpaidAsync(page =>
+        {
+            requested.Add(page);
+            return Task.FromResult(new PagedResponse<SaleInvoice>
+            {
+                Items = pages[page - 1].ToList(), TotalCount = 3, Page = page, PageSize = 1,
+            });
+        }, group);
+
+        Assert.Equal("p3-oldest", oldest?.Id);
+        Assert.Equal(new[] { 1, 2, 3 }, requested);
+    }
+
+    [Fact]
+    public async Task Oldest_unpaid_lookup_stops_after_the_last_page_and_returns_null_when_nothing_is_owed()
+    {
+        var group = new WarehouseCustomerAccount { GroupId = "9876543210", GroupName = "Ramesh" };
+        var calls = 0;
+        var oldest = await WarehouseCustomerBills.FindOldestUnpaidAsync(page =>
+        {
+            calls++;
+            return Task.FromResult(new PagedResponse<SaleInvoice> { Items = new(), TotalCount = 0, Page = page, PageSize = 200 });
+        }, group);
+
+        Assert.Null(oldest);
+        Assert.Equal(1, calls);
+    }
+
     // ── Shared state helpers ────────────────────────────────────────────
 
     [Fact]
