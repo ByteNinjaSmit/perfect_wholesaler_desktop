@@ -40,19 +40,28 @@ public partial class FranchiseReportView : UserControl
             if (settled) _ = _vm.RefreshAsync();
         };
 
+        // Receive from a whole branch (Branch Accounts row button): oldest bills are settled first by the server.
+        _vm.ReceiveBranchRequested += branchReceive =>
+        {
+            var settled = false;
+            branchReceive.Settled += () => settled = true;
+            new BranchReceiveWindow(branchReceive) { Owner = Window.GetWindow(this) }.ShowDialog();
+            if (settled) _ = _vm.RefreshAsync();
+        };
+
         // Warehouse Sale copy (Thermal 80mm) — super admin only, gated in the VM.
         _vm.PrintSaleRequested += sale =>
-            new SalesInvoicePrintWindow(sale, autoPrint: true)
+            new SalesInvoicePrintWindow(sale, autoPrint: false, reportPreview: true)
             {
                 Owner = Window.GetWindow(this)
-            }.Show();
+            }.ShowDialog();
 
         // Store Purchase copy (A4) — available to the scoped store user.
         _vm.PrintPurchaseRequested += purchase =>
-            new PurchaseInvoicePrintWindow(purchase, autoPrint: true)
+            new PurchaseInvoicePrintWindow(purchase, autoPrint: false, reportPreview: true)
             {
                 Owner = Window.GetWindow(this)
-            }.Show();
+            }.ShowDialog();
 
         Loaded += async (_, _) =>
         {

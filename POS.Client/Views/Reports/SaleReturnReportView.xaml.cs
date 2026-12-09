@@ -23,7 +23,7 @@ public partial class SaleReturnReportView : UserControl
             new SaleReturnViewWindow(detail) { Owner = Window.GetWindow(this) }.ShowDialog();
 
         _vm.PrintReturnRequested += data =>
-            new SaleReturnPrintWindow(data, autoPrint: true) { Owner = Window.GetWindow(this) }.ShowDialog();
+            new SaleReturnPrintWindow(data, autoPrint: false, reportPreview: true) { Owner = Window.GetWindow(this) }.ShowDialog();
 
         // Exchange Dues ▸ Receive → the shared receive-payment window; refresh cards + grid after a receipt.
         _vm.ReceivePaymentRequested += async settlement =>
@@ -45,9 +45,6 @@ public partial class SaleReturnReportView : UserControl
             if (_vm.InitCommand.CanExecute(null))
                 await _vm.InitCommand.ExecuteAsync(null);
             ApplyStoreColumnVisibility();
-            var receive = _vm.CanReceiveDue ? Visibility.Visible : Visibility.Collapsed;
-            ReceiveDueColumn.Visibility = receive;
-            ReceiveDueReturnsColumn.Visibility = receive;
         };
     }
 

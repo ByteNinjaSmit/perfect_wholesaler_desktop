@@ -167,10 +167,71 @@ public class FranchisePaymentLeg
     [JsonPropertyName("amount")]      public decimal Amount     { get; set; }
     [JsonPropertyName("kind")]        public string Kind        { get; set; } = FranchisePaymentLegKinds.AtBill;
 
+    /// <summary>Who took the money (ledger user); empty for synthetic / legacy legs.</summary>
+    [JsonPropertyName("receivedBy")]  public string ReceivedBy  { get; set; } = string.Empty;
+
+    /// <summary>Ledger note of the receipt (e.g. the franchise settlement marker); empty when none.</summary>
+    [JsonPropertyName("note")]        public string Note        { get; set; } = string.Empty;
+
     [JsonIgnore] public string AccountTypeLabel => FranchiseAccountTypes.Label(AccountType);
+
+    /// <summary>Tender label used by the payment history: Cash / UPI / Bank / Card (falls back to the account kind).</summary>
+    [JsonIgnore]
+    public string MethodLabel => PaymentHistoryLabels.Method(string.IsNullOrWhiteSpace(Method) ? AccountType : Method);
 
     [JsonIgnore]
     public string KindLabel => string.Equals(Kind, FranchisePaymentLegKinds.Settlement, StringComparison.OrdinalIgnoreCase)
         ? FranchisePaymentLegKinds.SettlementLabel
         : FranchisePaymentLegKinds.AtBillLabel;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// "Receive from branch" dialog — GET /franchise-sales/branches/:storeId/account
+// and POST /franchise-sales/branches/:storeId/settle.
+// ════════════════════════════════════════════════════════════════════════
+
+/// <summary>Branch header numbers (sales / received / outstanding) of the receive dialog.</summary>
+public class FranchiseBranchTotals
+{
+    [JsonPropertyName("bills")]       public int     Bills       { get; set; }
+    [JsonPropertyName("sales")]       public decimal Sales       { get; set; }
+    [JsonPropertyName("received")]    public decimal Received    { get; set; }
+    [JsonPropertyName("outstanding")] public decimal Outstanding { get; set; }
+}
+
+public class FranchiseBranchRef
+{
+    [JsonPropertyName("id")]   [JsonConverter(typeof(FlexibleStringConverter))] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+}
+
+/// <summary>One unpaid franchise bill of the branch (the order a receipt is applied in: oldest first).</summary>
+public class FranchiseOutstandingBill
+{
+    [JsonPropertyName("id")]     [JsonConverter(typeof(FlexibleStringConverter))] public string Id { get; set; } = string.Empty;
+    [JsonPropertyName("billNo")] [JsonConverter(typeof(FlexibleStringConverter))] public string BillNo { get; set; } = string.Empty;
+
+    [JsonPropertyName("billDate")]
+    [JsonConverter(typeof(UtcToLocalDateTimeConverter))]
+    public DateTime BillDate { get; set; } = DateTime.Now;
+
+    [JsonPropertyName("total")] public decimal Total { get; set; }
+    [JsonPropertyName("paid")]  public decimal Paid  { get; set; }
+    [JsonPropertyName("due")]   public decimal Due   { get; set; }
+}
+
+/// <summary>A payment leg of the branch history: the bill it belongs to plus the shared leg fields.</summary>
+public class FranchiseBranchPayment : FranchisePaymentLeg
+{
+    [JsonPropertyName("billId")]  [JsonConverter(typeof(FlexibleStringConverter))] public string BillId { get; set; } = string.Empty;
+    [JsonPropertyName("billNo")]  [JsonConverter(typeof(FlexibleStringConverter))] public string BillNo { get; set; } = string.Empty;
+}
+
+/// <summary>Response of GET /franchise-sales/branches/:storeId/account.</summary>
+public class FranchiseBranchAccountDetail
+{
+    [JsonPropertyName("store")]           public FranchiseBranchRef Store { get; set; } = new();
+    [JsonPropertyName("totals")]          public FranchiseBranchTotals Totals { get; set; } = new();
+    [JsonPropertyName("outstandingBills")] public List<FranchiseOutstandingBill> OutstandingBills { get; set; } = new();
+    [JsonPropertyName("payments")]        public List<FranchiseBranchPayment> Payments { get; set; } = new();
 }

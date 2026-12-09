@@ -44,6 +44,7 @@ public static class SaleBillingProfiles
         RejectZeroRate         = true,
         ShowSalesman           = false,
         SaleReturnNeedsReturnsModule = true,
+        DepositDrivesPayment   = true,
         BillNoFallbackPrefix   = SaleBillingModes.WarehouseBillNoPrefix,
         NoLocationMessage      = SaleBillingModes.WarehouseNoLocationMessage,
         ProductNotFoundMessage = SaleBillingModes.WarehouseProductNotFound,

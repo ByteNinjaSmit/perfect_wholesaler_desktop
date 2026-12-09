@@ -10,6 +10,8 @@ public enum DateRangePreset
     Today,
     Yesterday,
     Last7Days,
+    /// <summary>The previous Monday-to-Sunday calendar week.</summary>
+    LastWeek,
     ThisMonth,
     LastMonth,
     Last6Months,
@@ -69,6 +71,7 @@ public static class DateRangePresets
         new DateRangeOption(DateRangePreset.Today, "Today"),
         new DateRangeOption(DateRangePreset.Yesterday, "Yesterday"),
         new DateRangeOption(DateRangePreset.Last7Days, "Last 7 Days"),
+        new DateRangeOption(DateRangePreset.LastWeek, "Last Week"),
         new DateRangeOption(DateRangePreset.ThisMonth, "This Month"),
         new DateRangeOption(DateRangePreset.LastMonth, "Last Month"),
         new DateRangeOption(DateRangePreset.Last6Months, "Last 6 Months"),
@@ -89,12 +92,21 @@ public static class DateRangePresets
             DateRangePreset.Today => new DateRange(day, day),
             DateRangePreset.Yesterday => new DateRange(day.AddDays(-1), day.AddDays(-1)),
             DateRangePreset.Last7Days => new DateRange(day.AddDays(-(Last7DaysSpan - 1)), day),
+            DateRangePreset.LastWeek => LastWeekOf(day),
             DateRangePreset.ThisMonth => ForMonth(day, day),
             DateRangePreset.LastMonth => ForMonth(day.AddMonths(-1), day),
             DateRangePreset.Last6Months => new DateRange(FirstOfMonth(day).AddMonths(-(Last6MonthsSpan - 1)), day),
             DateRangePreset.LastYear => new DateRange(new DateTime(day.Year - 1, 1, 1), new DateTime(day.Year - 1, 12, 31)),
             _ => null,
         };
+    }
+
+    /// <summary>The Monday-to-Sunday week before the one containing <paramref name="day"/>.</summary>
+    public static DateRange LastWeekOf(DateTime day)
+    {
+        var daysSinceMonday = ((int)day.DayOfWeek + 6) % 7;
+        var thisMonday = day.Date.AddDays(-daysSinceMonday);
+        return new DateRange(thisMonday.AddDays(-7), thisMonday.AddDays(-1));
     }
 
     /// <summary>
@@ -132,4 +144,47 @@ public static class DateRangePresets
             return r.From.ToString(MonthLabelFormat, inv);
         return $"{r.From.ToString(DayLabelFormat, inv)}{RangeSeparator}{r.To.ToString(DayLabelFormat, inv)}";
     }
+}
+
+/// <summary>Outcome of <see cref="DateRangeRules.Validate"/>: the usable range, or an inline error message.</summary>
+public readonly record struct DateRangeCheck(DateRange Range, string? Error, bool WasClamped)
+{
+    public bool IsValid => Error is null;
+}
+
+/// <summary>Pure From/To validation shared by report filter bars (no clock, no UI).</summary>
+public static class DateRangeRules
+{
+    /// <summary>Longest period a range report may cover (matches the Day Book server cap).</summary>
+    public const int MaxRangeDays = 366;
+
+    public const string FromAfterToMessage = "From date must not be after To date.";
+    public const string FutureFromMessage = "From date cannot be in the future.";
+
+    /// <summary>"Pick a period of at most 366 days (selected 400 days)."</summary>
+    public static string TooLongMessage(int days, int maxDays) =>
+        $"Pick a period of at most {maxDays} days (selected {days} days).";
+
+    /// <summary>
+    /// Clamps To to <paramref name="today"/> and checks From &lt;= To and the day cap. An invalid result still
+    /// carries the (clamped) range so callers can show it.
+    /// </summary>
+    public static DateRangeCheck Validate(DateTime from, DateTime to, DateTime today, int maxDays = MaxRangeDays)
+    {
+        var f = from.Date;
+        var t = to.Date;
+        var clamped = t > today.Date;
+        if (clamped) t = today.Date;
+        var range = new DateRange(f, t);
+
+        if (f > today.Date) return new DateRangeCheck(range, FutureFromMessage, clamped);
+        if (f > t) return new DateRangeCheck(range, FromAfterToMessage, clamped);
+        var days = (t - f).Days + 1;
+        if (days > maxDays) return new DateRangeCheck(range, TooLongMessage(days, maxDays), clamped);
+        return new DateRangeCheck(range, null, clamped);
+    }
+
+    /// <summary>"09/12/2026" for one day, "01/11/2026 – 30/11/2026" for a range (export / WhatsApp period label).</summary>
+    public static string FormatPeriod(DateTime from, DateTime to, Func<DateTime, string> formatDay) =>
+        from.Date == to.Date ? formatDay(from) : $"{formatDay(from)} – {formatDay(to)}";
 }

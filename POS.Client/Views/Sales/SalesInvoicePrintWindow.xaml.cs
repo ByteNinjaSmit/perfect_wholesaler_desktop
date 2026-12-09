@@ -13,14 +13,17 @@ public partial class SalesInvoicePrintWindow : Window
     private readonly bool           _autoPrint;
     private readonly FrameworkElement _printRoot;
     private readonly PrintPaper     _paper;
+    private readonly bool           _reportPreview;
 
-    public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false)
+    /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
+    public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false, bool reportPreview = false)
     {
         InitializeComponent();
         // Direct print / PDF mode: no preview flash, the bill just prints.
         PrintOutput.HideWhenAutomatic(this, autoPrint);
         _data      = data;
         _autoPrint = autoPrint;
+        _reportPreview = reportPreview;
         // Stamp the authorised-signatory image (store override → business default).
         if (string.IsNullOrWhiteSpace(data.SignatureUrl))
             data.SignatureUrl = PrintBranding.ResolveSignature(data.FirmName);
@@ -58,6 +61,12 @@ public partial class SalesInvoicePrintWindow : Window
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
+    protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Escape) { Close(); e.Handled = true; }
+        base.OnPreviewKeyDown(e);
+    }
+
     private void Print_Click(object sender, RoutedEventArgs e) => ShowPrintDialog();
 
     private PrintJob BuildJob() => new()
@@ -66,6 +75,7 @@ public partial class SalesInvoicePrintWindow : Window
         FileStem = $"SaleInvoice-{_data.BillNo}",
         Paper    = _paper,
         Silent   = true,
+        NoDialog = _reportPreview,
         Root     = _printRoot,
     };
 

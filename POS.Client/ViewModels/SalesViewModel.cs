@@ -45,6 +45,65 @@ public partial class SalesViewModel : BaseViewModel
     /// <summary>Wholesale rate applies for the whole screen in Warehouse Selling; there is no per-bill toggle.</summary>
     public bool IsWholesale => Profile.UsesWholesaleRate;
 
+    /// <summary>
+    /// The header "Firm" picker is for store billing only. Warehouse Selling has exactly one warehouse,
+    /// resolved from the server automatically, so there is nothing to choose.
+    /// </summary>
+    public bool ShowFirmSelector => !Profile.IsWarehouse;
+
+    // True once the operator typed a deposit ("जमा रक्कम"); until then the deposit is the bill default.
+    private bool _depositEdited;
+
+    private bool IsCreditLikeBill => BillType == "Credit" || IsCredit;
+
+    /// <summary>
+    /// Unpaid amount of the bill as it would be saved. Warehouse Selling follows the Payment &amp; Save
+    /// dialog's own prefill (deposit shortfall / Credit tender), so label and dialog always agree;
+    /// retail keeps the deposit-vs-total shortfall.
+    /// </summary>
+    public decimal PendingAmount => Profile.DepositDrivesPayment
+        ? CurrentTenderPrefill.Credit
+        : Math.Max(0m, GrandTotal - ReceivedAmount);
+
+    /// <summary>
+    /// Starting split of the Payment &amp; Save dialog. Warehouse Selling: typed deposit = paid, shortfall
+    /// = Credit, ticked Credit checkbox = all Credit. Retail: the bill type alone (unchanged behaviour).
+    /// </summary>
+    public TenderPrefill CurrentTenderPrefill => PaymentTenderPrefill.Compute(
+        GrandTotal,
+        BillType,
+        Profile.DepositDrivesPayment && IsCredit,
+        Profile.DepositDrivesPayment && _depositEdited ? ReceivedAmount : null);
+
+    /// <summary>
+    /// Re-derives the deposit panel: change to return (deposit above the bill, Warehouse Selling) and
+    /// the pending label. Safe to call from any property-changed handler.
+    /// </summary>
+    private void RefreshDepositPanel()
+    {
+        if (Profile.DepositDrivesPayment) ReturnAmount = PaymentTenderPrefill.Change(ReceivedAmount, GrandTotal);
+        OnPropertyChanged(nameof(PendingAmount));
+    }
+
+    partial void OnBillTypeChanged(string value) => ApplyDefaultDeposit();
+
+    partial void OnIsCreditChanged(bool value) => ApplyDefaultDeposit();
+
+    /// <summary>
+    /// Warehouse Selling: until the operator types a deposit, it follows the bill — the full total for a
+    /// cash/UPI bill, zero for a credit bill (nothing is received yet). Retail keeps the deposit at the total.
+    /// </summary>
+    private void ApplyDefaultDeposit()
+    {
+        if (Profile.DepositDrivesPayment && !_depositEdited)
+        {
+            _syncingReceived = true;
+            ReceivedAmount = IsCreditLikeBill ? 0m : GrandTotal;
+            _syncingReceived = false;
+        }
+        RefreshDepositPanel();
+    }
+
     // True once the initial (programmatic) firm selection is done for a super admin —
     // from then on a firm change is the user's choice and is remembered per device.
     private bool _firmMemoryReady;
@@ -230,11 +289,11 @@ public partial class SalesViewModel : BaseViewModel
             BillDate = POS.Client.Helpers.IstDateTime.Instant;
             ResetEntryFields();
         }
-        catch
+        catch (Exception ex)
         {
             BillNo = FallbackBillNo();
             if (Profile.IsWarehouse && string.IsNullOrEmpty(SelectedStore?.Id))
-                SetStatus(Profile.NoLocationMessage);
+                SetStatus($"{Profile.NoLocationMessage} ({ex.Message})");
         }
         _ = LoadTodaySalesAsync();
     }
@@ -456,13 +515,9 @@ public partial class SalesViewModel : BaseViewModel
         var query = ProductSearch?.Trim();
         if (string.IsNullOrEmpty(query)) return;
 
-        if (string.IsNullOrEmpty(SelectedStore?.Id))
-        {
-            SetStatus(Profile.NoLocationMessage);
-            return;
-        }
+        if (!await EnsureLocationAsync()) return;
 
-        // Dropdown already open: pick first result and add
+        // Dropdown already open: pick first result (ranked exact-barcode first) and add
         if (IsSearchDropdownOpen && ProductSearchResults.Count > 0)
         {
             SelectSearchResult(ProductSearchResults[0]);
@@ -472,11 +527,18 @@ public partial class SalesViewModel : BaseViewModel
         SetBusy(true, "Searching…");
         try
         {
-            StoreProductLookup? lookup;
+            // 1. Exact barcode always wins, in both modes — a typed or scanned code never lands on a fuzzy hit.
+            var lookup = await Profile.Location.FindByBarcodeAsync(SelectedStore!.Id, query);
 
-            if (IsFullSearch)
+            // 2. No exact barcode: search. "Full Search" = name / partial across fields;
+            //    unticked = code lookup, i.e. only products whose barcode starts with what was typed.
+            if (lookup?.Product == null)
             {
-                var results = await Profile.Location.SearchAsync(SelectedStore.Id, query, SaleBillingModes.SearchResultLimit);
+                var found = await Profile.Location.SearchAsync(SelectedStore.Id, query, SaleBillingModes.SearchResultLimit);
+                var results = ProductScanResolver.RankByQuery(found, query, r => r.Product?.Barcode, r => r.Product?.Name);
+                if (!IsFullSearch)
+                    results = results.Where(r => ProductScanResolver.BarcodeStartsWith(r.Product?.Barcode, query)).ToList();
+
                 if (results.Count > 1)
                 {
                     // Multiple matches — show dropdown for user to pick
@@ -487,10 +549,6 @@ public partial class SalesViewModel : BaseViewModel
                 }
                 lookup = results.FirstOrDefault();
             }
-            else
-            {
-                lookup = await Profile.Location.FindByBarcodeAsync(SelectedStore.Id, query);
-            }
 
             if (lookup?.Product == null)
             {
@@ -500,14 +558,79 @@ public partial class SalesViewModel : BaseViewModel
             }
 
             // Single match — map then open batch selector
-            MapLookupToEntryRow(lookup);
-            RequestBatchSelect();
+            BeginAddFromLookup(lookup, fromScan: false);
         }
         catch (Exception ex)
         {
             SetStatus($"Search error: {ex.Message}");
         }
         finally { SetBusy(false, string.Empty); }
+    }
+
+    /// <summary>
+    /// Billing needs a resolved location (the user's store, or Warehouse Selling's single warehouse).
+    /// When it is missing — e.g. the warehouse call failed at start-up — try to load it again before
+    /// giving up, so the operator never has to leave the screen. False = still unresolved (status set).
+    /// </summary>
+    private async Task<bool> EnsureLocationAsync()
+    {
+        if (!string.IsNullOrEmpty(SelectedStore?.Id)) return true;
+        if (Profile.IsWarehouse)
+        {
+            try { await LoadLocationsAsync(); }
+            catch (Exception ex) { SetStatus($"{Profile.NoLocationMessage} ({ex.Message})"); return false; }
+            if (!string.IsNullOrEmpty(SelectedStore?.Id)) return true;
+        }
+        SetStatus(Profile.NoLocationMessage);
+        return false;
+    }
+
+    /// <summary>
+    /// Starts adding a resolved product: blocks an out-of-stock one with a clear message, increments the
+    /// existing grid line on a repeated scan, otherwise opens the batch selector.
+    /// </summary>
+    private void BeginAddFromLookup(StoreProductLookup lookup, bool fromScan)
+    {
+        var product = lookup.Product!;
+        if (lookup.AvailableQty <= 0)
+        {
+            var message = string.Format(
+                Profile.IsWarehouse ? SaleBillingModes.WarehouseOutOfStock : SaleBillingModes.RetailOutOfStock, product.Name);
+            SetStatus(message);
+            ProductNotFound?.Invoke(message);
+            return;
+        }
+
+        if (fromScan && TryIncrementExistingLine(product.Id)) return;
+
+        MapLookupToEntryRow(lookup);
+        RequestBatchSelect();
+    }
+
+    /// <summary>
+    /// A repeated scan of a product that is already on the bill (exactly one line) adds one more to that
+    /// line, capped at the stock it was added against — no second batch dialog per beep.
+    /// </summary>
+    private bool TryIncrementExistingLine(string productId)
+    {
+        var lines = InvoiceItems.Where(i => i.ProductId == productId).ToList();
+        if (lines.Count != 1) return false;
+
+        var line = lines[0];
+        var newQty = line.Qty + 1;
+        if (newQty > line.AvailableQty)
+        {
+            SetStatus($"Total qty {newQty} exceeds available {line.AvailableQty}.");
+            FocusBarcodeRequested?.Invoke();
+            return true;
+        }
+
+        UpdateExistingItem(line, newQty);
+        RecalculateTotals();
+        ResetEntryFields();
+        SetStatus(string.Empty);
+        FocusBarcodeRequested?.Invoke();
+        return true;
     }
 
     private void MapLookupToEntryRow(StoreProductLookup lookup)
@@ -589,17 +712,16 @@ public partial class SalesViewModel : BaseViewModel
         IsSearchDropdownOpen = false;
         try
         {
-            if (string.IsNullOrEmpty(SelectedStore?.Id)) { SetStatus(Profile.NoLocationMessage); return; }
+            if (!await EnsureLocationAsync()) return;
 
             SetBusy(true, "Adding…");
             StoreProductLookup? lookup;
-            try { lookup = await Profile.Location.FindByBarcodeAsync(SelectedStore.Id, code); }
+            try { lookup = await Profile.Location.FindByBarcodeAsync(SelectedStore!.Id, code); }
             finally { SetBusy(false, string.Empty); }
 
             if (lookup?.Product != null)
             {
-                MapLookupToEntryRow(lookup);
-                RequestBatchSelect();
+                BeginAddFromLookup(lookup, fromScan: true);
                 return;
             }
         }
@@ -645,8 +767,10 @@ public partial class SalesViewModel : BaseViewModel
 
         try
         {
-            var results = await Profile.Location.SearchAsync(SelectedStore.Id, query, SaleBillingModes.SearchResultLimit, cts.Token);
+            var found = await Profile.Location.SearchAsync(SelectedStore.Id, query, SaleBillingModes.SearchResultLimit, cts.Token);
             if (cts.IsCancellationRequested) return;
+            // Exact barcode first, then prefixes — so Enter on the top row is the product that was typed.
+            var results = ProductScanResolver.RankByQuery(found, query, r => r.Product?.Barcode, r => r.Product?.Name);
             if (ProductSearch?.Trim() == query.Trim())
             {
                 ProductSearchResults.Clear();
@@ -689,10 +813,10 @@ public partial class SalesViewModel : BaseViewModel
     [RelayCommand]
     public void SelectSearchResult(StoreProductLookup lookup)
     {
-        MapLookupToEntryRow(lookup);
         ProductSearchResults.Clear();
         IsSearchDropdownOpen = false;
-        RequestBatchSelect();
+        if (lookup.Product == null) return;
+        BeginAddFromLookup(lookup, fromScan: false);
     }
 
     partial void OnCustomerMobileChanged(string value)
@@ -730,6 +854,21 @@ public partial class SalesViewModel : BaseViewModel
     {
         if (_syncingReceived) return;
 
+        // Warehouse Selling: the typed deposit may exceed the bill (the excess is change to return),
+        // so only a negative deposit is corrected. It drives the Payment & Save dialog (see CurrentTenderPrefill).
+        if (Profile.DepositDrivesPayment)
+        {
+            _depositEdited = true;
+            if (value < 0)
+            {
+                _syncingReceived = true;
+                ReceivedAmount = 0;
+                _syncingReceived = false;
+            }
+            RefreshDepositPanel();
+            return;
+        }
+
         // Jama Rakkam cannot exceed the bill total, and cannot be negative.
         if (value > GrandTotal)
         {
@@ -747,6 +886,7 @@ public partial class SalesViewModel : BaseViewModel
         }
 
         ReturnAmount = Math.Max(0, GrandTotal - value);   // outstanding balance
+        OnPropertyChanged(nameof(PendingAmount));
     }
 
     partial void OnLineDiscountPercentChanged(decimal value)
@@ -1015,6 +1155,7 @@ public partial class SalesViewModel : BaseViewModel
     [RelayCommand]
     public void EditSelectedQty()
     {
+        SelectedInvoiceItem ??= InvoiceItems.LastOrDefault();   // keyboard "*" with no row picked → the last line
         if (SelectedInvoiceItem == null) return;
         LoadItemIntoEntry(SelectedInvoiceItem);
         InvoiceItems.Remove(SelectedInvoiceItem);
@@ -1027,6 +1168,7 @@ public partial class SalesViewModel : BaseViewModel
     [RelayCommand]
     public void EditSelectedRate()
     {
+        SelectedInvoiceItem ??= InvoiceItems.LastOrDefault();   // keyboard "+" with no row picked → the last line
         if (SelectedInvoiceItem == null) return;
         LoadItemIntoEntry(SelectedInvoiceItem);
         InvoiceItems.Remove(SelectedInvoiceItem);
@@ -1099,10 +1241,13 @@ public partial class SalesViewModel : BaseViewModel
         GrandTotal    = rounded;
 
         // Jama Rakkam defaults to the full bill (its max); user may reduce manually.
+        // A changed bill resets any typed deposit back to the default (as before).
+        _depositEdited   = false;
         _syncingReceived = true;
-        ReceivedAmount   = rounded;
+        ReceivedAmount   = Profile.DepositDrivesPayment && IsCreditLikeBill ? 0m : rounded;
         _syncingReceived = false;
         ReturnAmount     = 0;
+        OnPropertyChanged(nameof(PendingAmount));
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -1175,7 +1320,7 @@ public partial class SalesViewModel : BaseViewModel
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        if (string.IsNullOrEmpty(SelectedStore?.Id))
+        if (!await EnsureLocationAsync())
         {
             MessageBox.Show(Profile.NoLocationMessage, "Validation",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -1597,10 +1742,16 @@ public partial class SalesViewModel : BaseViewModel
 
             // Restore saved values that recalculation defaults override.
             BillNo = detail.BillNo;
-            _syncingReceived = true;
-            ReceivedAmount = detail.PaidAmount;
-            _syncingReceived = false;
-            ReturnAmount = detail.ReturnAmount;
+            // Warehouse Selling keeps the deposit at its bill default (a held bill has no payment yet,
+            // and the stored return amount is the unpaid balance, not change).
+            if (!Profile.DepositDrivesPayment)
+            {
+                _syncingReceived = true;
+                ReceivedAmount = detail.PaidAmount;
+                _syncingReceived = false;
+                ReturnAmount = detail.ReturnAmount;
+                OnPropertyChanged(nameof(PendingAmount));
+            }
 
             // Held draft → editable in place (save/hold updates it).
             _loadedDraftId = detail.Id;

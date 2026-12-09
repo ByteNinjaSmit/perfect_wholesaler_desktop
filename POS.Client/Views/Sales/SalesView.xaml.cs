@@ -58,6 +58,7 @@ public partial class SalesView : UserControl
             var accountScopeId = profile.Location.ScopeStoreId(viewModel.SelectedStore?.Id);
             var dialog = new PaymentSplitDialog(grandTotal, triggerPrint, cashBankService, accountScopeId,
                 billType: viewModel.BillType,
+                prefill: viewModel.CurrentTenderPrefill,
                 accountLoader: lookupCache == null ? null : async scope => profile.FilterAccounts(await lookupCache.GetDepositAccountsAsync(scope)))
             {
                 Owner = Window.GetWindow(this),
@@ -124,6 +125,13 @@ public partial class SalesView : UserControl
             SalesmanCodeBox.SelectAll();
             e.Handled = true;
         }
+        else if (TryGetEditShortcut(e, out var editQty))
+        {
+            // "*" = Edit Qty, "+" = Edit Rate of the selected (else last) line — as the links advertise.
+            if (editQty) _viewModel.EditSelectedQtyCommand.Execute(null);
+            else _viewModel.EditSelectedRateCommand.Execute(null);
+            e.Handled = true;
+        }
         else if ((e.Key == Key.D || e.SystemKey == Key.D) && e.KeyboardDevice.Modifiers == ModifierKeys.Alt)
         {
             LineDiscPercentBox.Focus();
@@ -131,6 +139,21 @@ public partial class SalesView : UserControl
             e.Handled = true;
         }
         base.OnPreviewKeyDown(e);
+    }
+
+    // "*" / "+" (numpad or shifted main keys) edit the selected line — but only while the cursor is
+    // in the empty scan box or outside a text box, so they never swallow a typed character.
+    private bool TryGetEditShortcut(KeyEventArgs e, out bool editQty)
+    {
+        var shift = (e.KeyboardDevice.Modifiers & ModifierKeys.Shift) != 0;
+        bool star = e.Key == Key.Multiply || (shift && e.Key == Key.D8);
+        bool plus = e.Key == Key.Add || (shift && e.Key == Key.OemPlus);
+        editQty = star;
+        if (!star && !plus) return false;
+
+        var focused = Keyboard.FocusedElement;
+        if (focused is TextBox tb && !(ReferenceEquals(tb, BarcodeBox) && string.IsNullOrEmpty(tb.Text))) return false;
+        return _viewModel.InvoiceItems.Count > 0;
     }
 
     // ── Customer field Enter navigation ───────────────────────────────

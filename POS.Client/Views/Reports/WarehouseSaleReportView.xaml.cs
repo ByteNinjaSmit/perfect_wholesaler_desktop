@@ -43,7 +43,7 @@ public partial class WarehouseSaleReportView : UserControl
 
         // Sale bill copy: the print window picks 80mm thermal / A5 and falls back to a PDF without a printer.
         _vm.PrintSaleRequested += printData =>
-            new SalesInvoicePrintWindow(printData, autoPrint: true) { Owner = Window.GetWindow(this) }.ShowDialog();
+            new SalesInvoicePrintWindow(printData, autoPrint: false, reportPreview: true) { Owner = Window.GetWindow(this) }.ShowDialog();
 
         Loaded += async (_, _) =>
         {

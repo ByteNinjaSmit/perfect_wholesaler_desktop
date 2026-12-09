@@ -228,14 +228,18 @@
                                    FontFamily="Segoe UI" FontSize="12" FontWeight="Bold"
                                    Foreground="#0B5345"/>
                     </Border>
-                    <TextBlock Text="Firm:"
-                               FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
-                               Foreground="#333333" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <ComboBox Style="{StaticResource SaleCombo}" Width="180"
-                              ItemsSource="{Binding Stores}"
-                              SelectedItem="{Binding SelectedStore}"
-                              DisplayMemberPath="Name"
-                              IsEnabled="{Binding StoreComboEnabled}"/>
+                    <!-- Store firm picker: retail only. Warehouse Selling has one warehouse, resolved automatically. -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="{Binding ShowFirmSelector, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Firm:"
+                                   FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="#333333" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox Style="{StaticResource SaleCombo}" Width="180"
+                                  ItemsSource="{Binding Stores}"
+                                  SelectedItem="{Binding SelectedStore}"
+                                  DisplayMemberPath="Name"
+                                  IsEnabled="{Binding StoreComboEnabled}"/>
+                    </StackPanel>
 
                     <!-- Printer + Internet status -->
                     <Border Margin="14,0,0,0" VerticalAlignment="Center">
@@ -701,7 +705,7 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Pending Payment: " Style="{StaticResource SaleLbl}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        <TextBlock Text="0.00" FontFamily="Segoe UI" FontSize="18" FontWeight="Bold" Foreground="#004D40" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding PendingAmount, Mode=OneWay, StringFormat='{}{0:N2}'}" FontFamily="Segoe UI" FontSize="18" FontWeight="Bold" Foreground="#004D40" VerticalAlignment="Center"/>
                     </StackPanel>
                 </StackPanel>
 

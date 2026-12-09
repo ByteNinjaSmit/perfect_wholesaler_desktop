@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:reports="clr-namespace:POS.Client.Views.Reports"
+             xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
              Background="{StaticResource SpeedWindowBgBrush}">
     <Grid>
@@ -74,13 +75,14 @@
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
-            <!-- Row "Receive" button: only for an open due (column hidden without Sales ▸ update, code-behind). -->
+            <!-- Right-hand row actions (shared ReportRowActions): View / Print / Receive act on ITS row. -->
             <DataTemplate x:Key="ReceiveDueCellTemplate">
-                <Button Content="Receive" Height="22" Padding="8,0" Margin="2,1"
-                        Style="{StaticResource ActionButtonStyle}"
-                        Visibility="{Binding HasOpenDue, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Command="{Binding DataContext.ReceiveDueCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                        CommandParameter="{Binding}"/>
+                <controls:ReportRowActions
+                    ViewCommand="{Binding DataContext.ViewSelectedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    PrintCommand="{Binding DataContext.PrintSelectedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    ReceiveCommand="{Binding DataContext.ReceiveDueCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    CanReceive="{Binding DataContext.CanReceiveDue, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    ReceiveEligible="{Binding HasOpenDue, Mode=OneWay}"/>
             </DataTemplate>
         </Grid.Resources>
 
@@ -261,20 +263,7 @@
                     </ListBox.ItemContainerStyle>
                 </ListBox>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Content="Receive Payment" Width="130" Height="28" Margin="0,0,8,0"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            ToolTip="Receive the selected return's exchange due / udhaar (Enter)"
-                            Visibility="{Binding ShowReceiveDue, Converter={StaticResource BoolToVisibilityConverter}}"
-                            Command="{Binding ReceiveDueCommand}"/>
-                    <Button Content="View" Width="90" Height="28" Margin="0,0,8,0"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            Visibility="{Binding ShowReturnRows, Converter={StaticResource BoolToVisibilityConverter}}"
-                            Command="{Binding ViewSelectedCommand}"/>
-                    <Button Content="🖨  Print" Width="90" Height="28" Margin="0,0,8,0"
-                            Style="{StaticResource ActionButtonStyle}"
-                            ToolTip="Reprint the selected sale return slip"
-                            Visibility="{Binding ShowReturnRows, Converter={StaticResource BoolToVisibilityConverter}}"
-                            Command="{Binding PrintSelectedCommand}"/>
+                    <!-- View / Print / Receive live in the Actions column at the right of each row. -->
                     <Button Content="Refresh" Width="90" Height="28"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding RefreshCommand}"/>
@@ -310,7 +299,7 @@
                 <DataGridTextColumn Header="Due" Binding="{Binding DueBalance, StringFormat=N2}" Width="80" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Settlement Status" Binding="{Binding SettlementStatusText, Mode=OneWay}" Width="115" ElementStyle="{StaticResource SettlementStatusCol}"/>
                 <DataGridTextColumn Header="Return Status" Binding="{Binding Status}" Width="95"/>
-                <DataGridTemplateColumn x:Name="ReceiveDueReturnsColumn" Header="" Width="90" CellTemplate="{StaticResource ReceiveDueCellTemplate}"/>
+                <DataGridTemplateColumn x:Name="ReceiveDueReturnsColumn" Header="Actions" Width="Auto" CellTemplate="{StaticResource ReceiveDueCellTemplate}"/>
             </DataGrid.Columns>
         </DataGrid>
 
@@ -337,7 +326,7 @@
                 <DataGridTextColumn Header="Balance" Binding="{Binding DueBalance, StringFormat=N2}" Width="110" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Settlement Status" Binding="{Binding SettlementStatusText, Mode=OneWay}" Width="115" ElementStyle="{StaticResource SettlementStatusCol}"/>
                 <DataGridTextColumn Header="Age (days)" Binding="{Binding AgeDays}" Width="90"/>
-                <DataGridTemplateColumn x:Name="ReceiveDueColumn" Header="" Width="90" CellTemplate="{StaticResource ReceiveDueCellTemplate}"/>
+                <DataGridTemplateColumn x:Name="ReceiveDueColumn" Header="Actions" Width="Auto" CellTemplate="{StaticResource ReceiveDueCellTemplate}"/>
             </DataGrid.Columns>
         </DataGrid>
 

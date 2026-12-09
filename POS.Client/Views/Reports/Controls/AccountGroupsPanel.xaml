@@ -1,6 +1,7 @@
 <UserControl x:Class="POS.Client.Views.Reports.Controls.AccountGroupsPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:POS.Client.Views.Reports.Controls"
              x:Name="Root">
     <!-- Accounts tab of a bill-list report: one row per group (franchise branch / warehouse customer) with
          sales, received and outstanding, grand totals, and the selected group's payments by Cash & Bank account.
@@ -34,6 +35,16 @@
                                         ElementStyle="{StaticResource BillOutstandingCellStyle}"/>
                     <DataGridTextColumn Header="Last Bill" Binding="{Binding LastBillDate, StringFormat='dd/MM/yyyy'}" Width="105"/>
                     <DataGridTextColumn Header="Last Payment" Binding="{Binding LastPaymentDate, StringFormat='dd/MM/yyyy'}" Width="115"/>
+                    <!-- Right-hand actions: Receive per group (only while it has an outstanding balance). -->
+                    <DataGridTemplateColumn x:Name="ActionsColumn" Header="Actions" Width="Auto" IsReadOnly="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <local:ReportRowActions
+                                    ReceiveCommand="{Binding ReceiveCommand, RelativeSource={RelativeSource AncestorType=local:AccountGroupsPanel}}"
+                                    ReceiveEligible="{Binding HasOutstanding, Mode=OneWay}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13"

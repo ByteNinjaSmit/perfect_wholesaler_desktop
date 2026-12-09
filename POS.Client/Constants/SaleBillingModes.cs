@@ -31,6 +31,8 @@ public static class SaleBillingModes
     public const string RetailProductNotFound      = "Product not found in this store's inventory.";
     public const string WarehouseProductNotFound   = "Product not found in the warehouse stock.";
     public const string WholesaleRateMissing       = "Wholesale rate not set for this product – enter a rate.";
+    public const string RetailOutOfStock           = "{0} is out of stock in this store.";
+    public const string WarehouseOutOfStock        = "{0} is out of stock in the warehouse.";
 
     // Mark appended to a required field's label.
     public const string RequiredMark = " *";

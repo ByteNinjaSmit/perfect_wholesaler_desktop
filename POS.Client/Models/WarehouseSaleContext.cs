@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using POS.Client.Helpers;
 
 namespace POS.Client.Models;
 
@@ -8,7 +9,10 @@ public class WarehouseSaleContext
     [JsonPropertyName("warehouse")]
     public WarehouseSaleContextWarehouse? Warehouse { get; set; }
 
+    // The server sends the next bill number as a JSON number; a plain string property made the whole
+    // context call throw, which left the warehouse unresolved (empty Firm box).
     [JsonPropertyName("nextBillNo")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
     public string NextBillNo { get; set; } = string.Empty;
 }
 

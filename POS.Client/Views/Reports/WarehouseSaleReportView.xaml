@@ -40,16 +40,7 @@
         <Border Grid.Row="2" Background="{StaticResource WhiteBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
             <StackPanel Orientation="Horizontal">
-                <Button Content="👁  View" Width="90" Height="28" Margin="0,0,8,0"
-                        Style="{StaticResource PrimaryButtonStyle}"
-                        ToolTip="View the selected bill (Bills tab)"
-                        Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Command="{Binding ViewSelectedCommand}"/>
-                <Button Content="💰  Receive Payment" Width="150" Height="28" Margin="0,0,8,0"
-                        Style="{StaticResource ActionButtonStyle}"
-                        ToolTip="Receive a payment (cash / UPI / bank, split allowed) against the selected credit bill, or the selected customer's oldest unpaid bill (Ctrl+R)"
-                        Visibility="{Binding CanReceivePayment, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Command="{Binding ReceiveFromActiveTabCommand}"/>
+                <!-- View / Receive live in the Actions column at the right of each row (Ctrl+R still receives the selection). -->
                 <Button x:Name="SaleBillButton" Content="🖨  Sale Bill  ▾" Width="130" Height="28" Margin="0,0,8,0"
                         Style="{StaticResource ActionButtonStyle}"
                         ToolTip="Print the Sale invoice: customer copy, office copy or both (80mm thermal / A5 / PDF)"
@@ -108,6 +99,7 @@
                       IsReadOnly="True">
                 <DataGrid.InputBindings>
                     <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ViewSelectedCommand}"/>
+                    <KeyBinding Key="Enter" Command="{Binding ViewSelectedCommand}"/>
                 </DataGrid.InputBindings>
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Bill No" Binding="{Binding BillNo}" Width="100"/>
@@ -122,6 +114,18 @@
                                         ElementStyle="{StaticResource BillMoneyCellStyle}"/>
                     <DataGridTextColumn Header="Due" Binding="{Binding BillDue, StringFormat=N2, Mode=OneWay}" Width="110"
                                         ElementStyle="{StaticResource BillDueCellStyle}"/>
+                    <!-- Right-hand row actions (shared control): View + Receive act on ITS row. -->
+                    <DataGridTemplateColumn Header="Actions" Width="Auto" IsReadOnly="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <controls:ReportRowActions
+                                    ViewCommand="{Binding DataContext.ViewSelectedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    ReceiveCommand="{Binding DataContext.ReceiveFromActiveTabCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    CanReceive="{Binding DataContext.CanReceivePayment, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    ReceiveEligible="{Binding IsPaymentPending, Mode=OneWay}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
 
@@ -132,6 +136,8 @@
         <!-- ═════════ CUSTOMER ACCOUNTS tab ═════════ -->
         <controls:AccountGroupsPanel Grid.Row="5" DataContext="{Binding Accounts}"
                                      GroupHeader="Customer"
+                                     ReceiveCommand="{Binding DataContext.ReceiveFromActiveTabCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
+                                     CanReceive="{Binding DataContext.CanReceivePayment, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
                                      EmptyMessage="No warehouse sales found for the selected filters."
                                      SelectHint="Select a customer to see which accounts received their payments."
                                      Visibility="{Binding DataContext.ShowCustomerAccounts, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}, Converter={StaticResource BoolToVisibilityConverter}}"/>

@@ -109,6 +109,11 @@ public class SaleDetail
 
     // ── Settlement projections (client-derived) ──
 
+    /// <summary>Payment history of this bill (legs + Total / Paid / Due / Status + tender summary) for the shared panel.</summary>
+    [JsonIgnore]
+    public PaymentHistorySummary PaymentHistory =>
+        PaymentHistorySummary.Build(BillTotal, PaidAmount, PaymentStatus, PaymentLegs);
+
     /// <summary>Effective bill total — grand total, falling back to final amount.</summary>
     [JsonIgnore]
     public decimal BillTotal =>

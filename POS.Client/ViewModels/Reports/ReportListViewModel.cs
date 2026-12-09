@@ -73,6 +73,17 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     /// <summary>The From/To range shows only when the report is not single-day.</summary>
     public virtual bool ShowDateRange => !SingleDayMode;
 
+    /// <summary>
+    /// True when the report opens on today (clamped into the chosen financial year) instead of spanning the whole
+    /// year - single-day reports and the Day Book (a From/To range that starts as today).
+    /// </summary>
+    protected virtual bool OpensOnToday => SingleDayMode;
+
+    /// <summary>Period text for export headers / share requests: "dd-MM-yyyy to dd-MM-yyyy" (a range report may override).</summary>
+    public virtual string PeriodText => SingleDayMode
+        ? ExportFormatting.FormatDate(DateFrom)
+        : $"{ExportFormatting.FormatDate(DateFrom)} to {ExportFormatting.FormatDate(DateTo)}";
+
     // Keep To pinned to From while in single-day mode (one calendar day).
     partial void OnDateFromChanged(DateTime value)
     {
@@ -390,9 +401,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     public IReadOnlyList<(string, string)> ExportFilterSummary()
     {
         var items = new List<(string, string)>();
-        items.Add(SingleDayMode
-            ? ("Date", ExportFormatting.FormatDate(DateFrom))
-            : ("Period", $"{ExportFormatting.FormatDate(DateFrom)} to {ExportFormatting.FormatDate(DateTo)}"));
+        items.Add((SingleDayMode ? "Date" : "Period", PeriodText));
         if (SelectedFinancialYear != null) items.Add(("Financial Year", SelectedFinancialYear.Name));
         items.Add((SupportsScope && Permissions.IsSuperAdmin ? "Scope" : "Store", ExportScopeLabel()));
 
@@ -451,9 +460,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
         {
             ReportType = WhatsAppShareReportType ?? string.Empty,
             ReportName = ExportTitle,
-            PeriodLabel = SingleDayMode
-                ? ExportFormatting.FormatDate(DateFrom)
-                : $"{ExportFormatting.FormatDate(DateFrom)} to {ExportFormatting.FormatDate(to)}",
+            PeriodLabel = PeriodText,
             ScopeLabel = ExportScopeLabel(),
             FinancialYearId = SelectedFinancialYear?.Id,
             Filters = new ReportShareFilters
@@ -587,7 +594,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     partial void OnSelectedFinancialYearChanged(FinancialYear? value)
     {
         if (value == null) return;
-        if (SingleDayMode)
+        if (OpensOnToday)
         {
             // Day Book opens on a single day — today, clamped inside the chosen FY.
             var today = POS.Client.Helpers.IstDateTime.Today;

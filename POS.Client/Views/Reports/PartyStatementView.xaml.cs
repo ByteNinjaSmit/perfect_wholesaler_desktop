@@ -24,6 +24,10 @@ public partial class PartyStatementView : UserControl
             if (settled) _ = _vm.RefreshAfterSettlementAsync();
         };
 
+        // Review the statement first; the preview's Print button does the printing.
+        _vm.PrintPreviewRequested += job =>
+            new Common.PrintPreviewWindow(job) { Owner = Window.GetWindow(this) }.ShowDialog();
+
         Loaded += async (_, _) =>
         {
             if (_vm.InitCommand.CanExecute(null))

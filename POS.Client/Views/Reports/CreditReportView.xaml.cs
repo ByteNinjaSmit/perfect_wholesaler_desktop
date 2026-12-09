@@ -40,13 +40,13 @@ public partial class CreditReportView : UserControl
         };
 
         _vm.PrintSaleRequested += printData =>
-            new SalesInvoicePrintWindow(printData, autoPrint: true) { Owner = Window.GetWindow(this) }.ShowDialog();
+            new SalesInvoicePrintWindow(printData, autoPrint: false, reportPreview: true) { Owner = Window.GetWindow(this) }.ShowDialog();
 
         _vm.ViewReturnRequested += detail =>
             new SaleReturnViewWindow(detail) { Owner = Window.GetWindow(this) }.ShowDialog();
 
         _vm.PrintReturnRequested += data =>
-            new SaleReturnPrintWindow(data, autoPrint: true) { Owner = Window.GetWindow(this) }.ShowDialog();
+            new SaleReturnPrintWindow(data, autoPrint: false, reportPreview: true) { Owner = Window.GetWindow(this) }.ShowDialog();
 
         // Receive → the shared receive-payment window; refresh the dues + trail after a receipt.
         _vm.ReceivePaymentRequested += async settlement =>
@@ -65,9 +65,6 @@ public partial class CreditReportView : UserControl
             if (_vm.InitCommand.CanExecute(null))
                 await _vm.InitCommand.ExecuteAsync(null);
             ApplyStoreColumnVisibility();
-            var receive = _vm.CanReceive ? Visibility.Visible : Visibility.Collapsed;
-            ReceiveColumn.Visibility = receive;
-            ReceiveReturnColumn.Visibility = receive;
         };
     }
 

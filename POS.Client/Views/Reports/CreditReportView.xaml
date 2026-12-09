@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:reports="clr-namespace:POS.Client.Views.Reports"
+             xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
              mc:Ignorable="d" d:DesignWidth="1300" d:DesignHeight="760"
              Background="{StaticResource SpeedWindowBgBrush}">
     <Grid>
@@ -61,19 +62,22 @@
                     <DataTrigger Binding="{Binding Status}" Value="settled"><Setter Property="Foreground" Value="#1E8E4E"/></DataTrigger>
                 </Style.Triggers>
             </Style>
+            <!-- Right-hand row actions (shared ReportRowActions): each button acts on ITS row. -->
             <DataTemplate x:Key="ReceiveCreditCell">
-                <Button Content="Receive" Height="22" Padding="8,0" Margin="2,1"
-                        Style="{StaticResource ActionButtonStyle}"
-                        Visibility="{Binding HasDue, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Command="{Binding DataContext.ReceiveSelectedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                        CommandParameter="{Binding}"/>
+                <controls:ReportRowActions
+                    ViewCommand="{Binding DataContext.ViewSelectedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    PrintCommand="{Binding DataContext.PrintSelectedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    ReceiveCommand="{Binding DataContext.ReceiveSelectedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    CanReceive="{Binding DataContext.CanReceive, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    ReceiveEligible="{Binding HasDue, Mode=OneWay}"/>
             </DataTemplate>
             <DataTemplate x:Key="ReceiveReturnCell">
-                <Button Content="Receive" Height="22" Padding="8,0" Margin="2,1"
-                        Style="{StaticResource ActionButtonStyle}"
-                        Visibility="{Binding HasOpenDue, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Command="{Binding DataContext.ReceiveReturnDueCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                        CommandParameter="{Binding}"/>
+                <controls:ReportRowActions
+                    ViewCommand="{Binding DataContext.ViewReturnCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    PrintCommand="{Binding DataContext.PrintReturnCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    ReceiveCommand="{Binding DataContext.ReceiveReturnDueCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    CanReceive="{Binding DataContext.CanReceive, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    ReceiveEligible="{Binding HasOpenDue, Mode=OneWay}"/>
             </DataTemplate>
         </Grid.Resources>
 
@@ -110,34 +114,7 @@
                     </ListBox.ItemContainerStyle>
                 </ListBox>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <!-- Credit bills -->
-                    <StackPanel Orientation="Horizontal"
-                                Visibility="{Binding IsSalesTab, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button Content="💵  Receive Payment" Width="150" Height="28" Margin="0,0,8,0"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Visibility="{Binding CanReceive, Converter={StaticResource BoolToVisibilityConverter}}"
-                                Command="{Binding ReceiveSelectedCommand}"/>
-                        <Button Content="👁  View" Width="90" Height="28" Margin="0,0,8,0"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Command="{Binding ViewSelectedCommand}"/>
-                        <Button Content="🖨  Print" Width="90" Height="28" Margin="0,0,8,0"
-                                Style="{StaticResource ActionButtonStyle}"
-                                Command="{Binding PrintSelectedCommand}"/>
-                    </StackPanel>
-                    <!-- Sale-return dues -->
-                    <StackPanel Orientation="Horizontal"
-                                Visibility="{Binding IsReturnDuesTab, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button Content="💵  Receive Payment" Width="150" Height="28" Margin="0,0,8,0"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Visibility="{Binding CanReceive, Converter={StaticResource BoolToVisibilityConverter}}"
-                                Command="{Binding ReceiveReturnDueCommand}"/>
-                        <Button Content="👁  View Return" Width="110" Height="28" Margin="0,0,8,0"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Command="{Binding ViewReturnCommand}"/>
-                        <Button Content="🖨  Print Return" Width="110" Height="28" Margin="0,0,8,0"
-                                Style="{StaticResource ActionButtonStyle}"
-                                Command="{Binding PrintReturnCommand}"/>
-                    </StackPanel>
+                    <!-- View / Print / Receive live in the Actions column at the right of each row. -->
                     <Button Content="🔄  Refresh" Width="100" Height="28"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding RefreshCommand}"/>
@@ -229,7 +206,7 @@
                 <DataGridTextColumn Header="Age (days)" Binding="{Binding AgeDays}" Width="80"/>
                 <DataGridTextColumn Header="Last Payment" Binding="{Binding LastPaymentText}" Width="100"/>
                 <DataGridTextColumn Header="Status" Binding="{Binding StatusLabel}" Width="100" ElementStyle="{StaticResource CreditStatusCol}"/>
-                <DataGridTemplateColumn x:Name="ReceiveColumn" Header="" Width="85" CellTemplate="{StaticResource ReceiveCreditCell}"/>
+                <DataGridTemplateColumn x:Name="ReceiveColumn" Header="Actions" Width="Auto" CellTemplate="{StaticResource ReceiveCreditCell}"/>
             </DataGrid.Columns>
         </DataGrid>
 
@@ -254,7 +231,7 @@
                 <DataGridTextColumn Header="Balance" Binding="{Binding DueBalance, StringFormat=N2}" Width="95" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Status" Binding="{Binding SettlementStatusText, Mode=OneWay}" Width="115"/>
                 <DataGridTextColumn Header="Age (days)" Binding="{Binding AgeDays}" Width="85"/>
-                <DataGridTemplateColumn x:Name="ReceiveReturnColumn" Header="" Width="85" CellTemplate="{StaticResource ReceiveReturnCell}"/>
+                <DataGridTemplateColumn x:Name="ReceiveReturnColumn" Header="Actions" Width="Auto" CellTemplate="{StaticResource ReceiveReturnCell}"/>
             </DataGrid.Columns>
         </DataGrid>
 

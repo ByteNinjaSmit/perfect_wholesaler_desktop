@@ -112,6 +112,8 @@ file class PurchaseDetailDto
     [JsonPropertyName("billType")]            public string BillType        { get; set; } = string.Empty;
     [JsonPropertyName("paymentMethod")]       public string PaymentMethod   { get; set; } = string.Empty;
     [JsonPropertyName("paymentStatus")]       public string? PaymentStatus  { get; set; }
+    [JsonPropertyName("paidAmount")]          public decimal PaidAmount     { get; set; }
+    [JsonPropertyName("paymentHistory")]      public List<FranchisePaymentLeg> PaymentHistory { get; set; } = new();
     [JsonPropertyName("status")]              public string Status          { get; set; } = string.Empty;
     [JsonPropertyName("supplierName")]        public string SupplierName    { get; set; } = string.Empty;
     [JsonPropertyName("supplierMarathiName")] public string SupplierMarathiName { get; set; } = string.Empty;
@@ -218,6 +220,9 @@ public class PurchaseService : IPurchaseService
             FreightCharges  = d.Summary.FreightCharges,
             RoundOff        = d.Summary.RoundOff,
             GrandTotal      = d.Summary.GrandTotal > 0 ? d.Summary.GrandTotal : d.Summary.FinalAmount,
+            PaidAmount      = d.PaidAmount,
+            PaymentStatus   = d.PaymentStatus ?? string.Empty,
+            PaymentLegs     = d.PaymentHistory,
             Items = d.Items.Select((it, idx) => new PurchaseInvoiceItem
             {
                 No              = idx + 1,

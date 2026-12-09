@@ -54,7 +54,7 @@ public class ReportViewsLoadTests
     }
 
     /// <summary>App.xaml's resource dictionary (merged dictionaries in file order + global converters), made loadable in a test host.</summary>
-    private static ResourceDictionary LoadAppResources()
+    internal static ResourceDictionary LoadAppResources()
     {
         var xml = AppResourceDictionary().ToString()
             .Replace($"clr-namespace:POS.Client.Helpers\"", $"clr-namespace:POS.Client.Helpers;assembly={Assembly}\"")

@@ -23,8 +23,8 @@ public partial class PurchaseReportView : UserControl
 
         _vm.PrintPurchaseRequested += printData =>
         {
-            var win = new PurchaseInvoicePrintWindow(printData, autoPrint: true) { Owner = Window.GetWindow(this) };
-            win.Show();
+            var win = new PurchaseInvoicePrintWindow(printData, autoPrint: false, reportPreview: true) { Owner = Window.GetWindow(this) };
+            win.ShowDialog();
         };
 
         Loaded += async (_, _) =>

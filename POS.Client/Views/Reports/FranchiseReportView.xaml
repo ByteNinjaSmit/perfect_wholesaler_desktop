@@ -34,23 +34,7 @@
         <Border Grid.Row="2" Background="{StaticResource WhiteBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
             <StackPanel Orientation="Horizontal">
-                <Button Content="👁  View" Width="90" Height="28" Margin="0,0,8,0"
-                        Style="{StaticResource PrimaryButtonStyle}"
-                        Command="{Binding ViewSelectedCommand}"/>
-                <Button Content="💰  Receive Payment" Width="150" Height="28" Margin="0,0,8,0"
-                        Style="{StaticResource ActionButtonStyle}"
-                        ToolTip="Receive a payment against the selected credit bill (cash / UPI / bank, split allowed)"
-                        Visibility="{Binding CanReceivePayment, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Command="{Binding ReceivePaymentCommand}"/>
-                <Button Content="🖨  Sale Bill" Width="120" Height="28" Margin="0,0,8,0"
-                        Style="{StaticResource ActionButtonStyle}"
-                        ToolTip="Print the warehouse Sale invoice copy"
-                        Visibility="{Binding CanPrintSaleCopy, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Command="{Binding PrintSaleCopyCommand}"/>
-                <Button Content="🖨  Purchase Bill" Width="140" Height="28" Margin="0,0,8,0"
-                        Style="{StaticResource ActionButtonStyle}"
-                        ToolTip="Print / download the store Purchase invoice copy"
-                        Command="{Binding PrintPurchaseCopyCommand}"/>
+                <!-- View / Receive / Sale Bill / Purchase Bill live in the Actions column at the right of each row. -->
                 <Button Content="🔄  Refresh" Width="100" Height="28"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding RefreshCommand}"/>
@@ -80,6 +64,7 @@
                       IsReadOnly="True">
                 <DataGrid.InputBindings>
                     <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ViewSelectedCommand}"/>
+                    <KeyBinding Key="Enter" Command="{Binding ViewSelectedCommand}"/>
                 </DataGrid.InputBindings>
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Bill No" Binding="{Binding BillNo}" Width="120"/>
@@ -94,6 +79,23 @@
                                         ElementStyle="{StaticResource BillMoneyCellStyle}"/>
                     <DataGridTextColumn Header="Due" Binding="{Binding Due, StringFormat=N2, Mode=OneWay}" Width="110"
                                         ElementStyle="{StaticResource BillDueCellStyle}"/>
+                    <!-- Right-hand row actions (shared control): each button acts on ITS row. -->
+                    <DataGridTemplateColumn Header="Actions" Width="Auto" IsReadOnly="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <controls:ReportRowActions
+                                    ViewCommand="{Binding DataContext.ViewSelectedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    ReceiveCommand="{Binding DataContext.ReceivePaymentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    CanReceive="{Binding DataContext.CanReceivePayment, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    ReceiveEligible="{Binding IsReceivable, Mode=OneWay}"
+                                    PrintCommand="{Binding DataContext.PrintSaleCopyCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    CanPrint="{Binding DataContext.CanPrintSaleCopy, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    PrintText="Sale Bill"
+                                    Print2Command="{Binding DataContext.PrintPurchaseCopyCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    Print2Text="Purchase Bill"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
 
@@ -104,6 +106,8 @@
         <!-- ═════════ BRANCH ACCOUNTS tab ═════════ -->
         <controls:AccountGroupsPanel Grid.Row="5" DataContext="{Binding Accounts}"
                                      GroupHeader="Branch"
+                                     ReceiveCommand="{Binding DataContext.ReceiveBranchCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
+                                     CanReceive="{Binding DataContext.CanReceivePayment, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
                                      EmptyMessage="No franchise sales found for the selected filters."
                                      SelectHint="Select a branch to see which accounts received its payments."
                                      Visibility="{Binding DataContext.ShowBranchAccounts, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}, Converter={StaticResource BoolToVisibilityConverter}}"/>

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
@@ -9,7 +10,8 @@ using POS.Client.Services.Interfaces;
 namespace POS.Client.ViewModels.Reports;
 
 /// <summary>
-/// Day Book — an owner-facing daily performance + cash-movement snapshot. Reuses
+/// Day Book — an owner-facing performance + cash-movement snapshot for a day or a
+/// date range (quick presets Today … Last Year, or a custom From – To). Reuses
 /// the shared report filter bar (date range + financial year + store scope) and
 /// renders the result as a strip of titled section cards (Sales / Profit /
 /// Cash &amp; Bank / Collections / Payments / Expenses / Statistics), each built
@@ -43,6 +45,27 @@ public partial class DayBookReportViewModel : ReportListViewModel
     [ObservableProperty] private string _billsSub = string.Empty;
     [ObservableProperty] private bool _profitIsLoss;
 
+    // ── Period-aware captions (single day vs range) ────────────────────────────
+    private const string SingleDayProfitLabel = "Net Day Profit";
+    private const string RangeProfitLabel = "Net Profit";
+    private const string BillsTodayLabel = "BILLS TODAY";
+    private const string BillsSingleDayLabel = "BILLS";
+    private const string BillsRangeLabel = "BILLS IN PERIOD";
+    private const string RangeLimitedMessage = "End date limited to today.";
+
+    /// <summary>Period the shown data was loaded for ("09-12-2026" or "01-11-2026 – 30-11-2026"); header subtitle.</summary>
+    [ObservableProperty] private string _appliedPeriodText = string.Empty;
+    [ObservableProperty] private string _profitLabel = SingleDayProfitLabel;
+    [ObservableProperty] private string _profitTileLabel = SingleDayProfitLabel.ToUpperInvariant();
+    [ObservableProperty] private string _billsLabel = BillsTodayLabel;
+
+    /// <summary>Inline validation / info message under the filter bar (empty = hidden).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRangeMessage))]
+    private string _rangeMessage = string.Empty;
+    [ObservableProperty] private bool _rangeMessageIsError;
+    public bool HasRangeMessage => !string.IsNullOrEmpty(RangeMessage);
+
     protected override string ModuleKey => AppModules.Sales;
 
     /// <summary>Reports ▸ Send on WhatsApp (shared dialog, see ReportListViewModel).</summary>
@@ -52,8 +75,12 @@ public partial class DayBookReportViewModel : ReportListViewModel
     public override bool ShowTypeFilters => false;
     public override bool ShowStatusFilter => false;
     public override bool ShowSearch => false;
-    // Day Book is a single-day report — one "Business Date" picker, defaults to today.
-    public override bool SingleDayMode => true;
+    // Day Book is a From/To range report with quick presets; it opens on today.
+    public override bool ShowDatePresets => true;
+    protected override bool OpensOnToday => true;
+
+    /// <summary>"09-12-2026" for one day, "01-11-2026 – 30-11-2026" for a range.</summary>
+    public override string PeriodText => DateRangeRules.FormatPeriod(DateFrom, DateTo, ExportFormatting.FormatDate);
 
     public DayBookReportViewModel(
         IDayBookReportService dayBook,
@@ -65,12 +92,28 @@ public partial class DayBookReportViewModel : ReportListViewModel
         : base(financialYearService, storeService, auth, permissions, exporter)
     {
         _dayBook = dayBook;
+        DateFrom = IstDateTime.Today;
+        DateTo = DateFrom;
     }
 
     protected override async Task LoadAsync()
     {
-        var summary = await _dayBook.GetSummaryAsync(BuildQuery());
-        BuildSections(summary);
+        var check = DateRangeRules.Validate(DateFrom, DateTo, IstDateTime.Today);
+        if (check.WasClamped) DateTo = check.Range.To;
+        RangeMessageIsError = !check.IsValid;
+        RangeMessage = check.Error ?? (check.WasClamped ? RangeLimitedMessage : string.Empty);
+        if (!check.IsValid)
+        {
+            ResetResult();
+            return;
+        }
+
+        var query = BuildQuery();
+        var summary = await _dayBook.GetSummaryAsync(query);
+        var from = query.From ?? DateFrom;
+        var to = query.To ?? DateTo;
+        ApplyPeriodCaptions(from, to);
+        BuildSections(summary, from.Date != to.Date);
         BuildHeroTiles(summary);
 
         NetProfit = summary.Profit.NetProfit;
@@ -86,8 +129,34 @@ public partial class DayBookReportViewModel : ReportListViewModel
         Page = 1;
     }
 
+    /// <summary>Clears the cards and tiles (an invalid range must not leave the previous period's numbers on screen).</summary>
+    private void ResetResult()
+    {
+        Sections.Clear();
+        TotalSales = ClosingCash = ClosingBank = NetProfit = ResultTotal = 0;
+        TotalBills = 0;
+        SalesSub = ProfitSub = CashSub = BankSub = BillsSub = AppliedPeriodText = string.Empty;
+        ProfitIsLoss = false;
+        HasData = false;
+        TotalCount = 0;
+    }
+
+    /// <summary>Titles that depend on whether the loaded period is today, another single day, or a range.</summary>
+    private void ApplyPeriodCaptions(DateTime from, DateTime to)
+    {
+        var isRange = from.Date != to.Date;
+        AppliedPeriodText = DateRangeRules.FormatPeriod(from, to, ExportFormatting.FormatDate);
+        ProfitLabel = ProfitTitle(isRange);
+        ProfitTileLabel = ProfitLabel.ToUpperInvariant();
+        BillsLabel = isRange ? BillsRangeLabel
+            : from.Date == IstDateTime.Today ? BillsTodayLabel
+            : BillsSingleDayLabel;
+    }
+
+    private static string ProfitTitle(bool isRange) => isRange ? RangeProfitLabel : SingleDayProfitLabel;
+
     /// <summary>Flatten the summary DTO into the reusable section/metric cards.</summary>
-    private static List<DayBookSection> BuildSectionList(DayBookSummary s)
+    private static List<DayBookSection> BuildSectionList(DayBookSummary s, bool isRange)
     {
         var list = new List<DayBookSection>();
 
@@ -103,7 +172,7 @@ public partial class DayBookReportViewModel : ReportListViewModel
             Negative("Expenses", s.Profit.Expenses),
             Negative("Staff Salary Paid", s.Profit.SalaryPaid),
             Positive("Other Income", s.Profit.OtherIncome),
-            Money("Net Day Profit", s.Profit.NetProfit, highlight: true)));
+            Money(ProfitTitle(isRange), s.Profit.NetProfit, highlight: true)));
 
         list.Add(Section("Cash & Bank", "#0B6E99",
             Money("Opening Cash", s.CashBank.OpeningCash),
@@ -139,10 +208,10 @@ public partial class DayBookReportViewModel : ReportListViewModel
         return list;
     }
 
-    private void BuildSections(DayBookSummary s)
+    private void BuildSections(DayBookSummary s, bool isRange)
     {
         Sections.Clear();
-        foreach (var section in BuildSectionList(s)) Sections.Add(section);
+        foreach (var section in BuildSectionList(s, isRange)) Sections.Add(section);
     }
 
     // -- Export (Excel / PDF): sections only, no row table --
@@ -153,8 +222,12 @@ public partial class DayBookReportViewModel : ReportListViewModel
 
     protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
     {
+        var check = DateRangeRules.Validate(query.From ?? DateFrom, query.To ?? DateTo, IstDateTime.Today);
+        if (!check.IsValid) throw new InvalidOperationException(check.Error);
+        query.From = check.Range.From;
+        query.To = check.Range.To;
         var summary = await _dayBook.GetSummaryAsync(query);
-        _exportSections = BuildSectionList(summary)
+        _exportSections = BuildSectionList(summary, check.Range.From != check.Range.To)
             .Select(sec => new ExportSection(sec.Title, sec.Metrics.Select(m => (m.Label, FormatMetric(m))).ToList()))
             .ToList();
         return new ExportPage(Array.Empty<object>(), 0);

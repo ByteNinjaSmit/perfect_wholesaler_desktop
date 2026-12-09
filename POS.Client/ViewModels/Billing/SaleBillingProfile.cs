@@ -40,6 +40,13 @@ public sealed record SaleBillingProfile
     /// <summary>The Sale Return shortcut needs the Returns module (warehouse operators have none by default).</summary>
     public bool SaleReturnNeedsReturnsModule { get; init; }
 
+    /// <summary>
+    /// The on-screen deposit ("जमा रक्कम") drives the Payment &amp; Save dialog: a typed deposit becomes the paid
+    /// tender, the shortfall defaults to Credit, a deposit above the bill shows as change, and the Credit
+    /// checkbox pre-fills the Credit tender (Warehouse Selling). Off = legacy retail behaviour.
+    /// </summary>
+    public bool DepositDrivesPayment { get; init; }
+
     public required string BillNoFallbackPrefix { get; init; }
     public required string NoLocationMessage { get; init; }
     public required string ProductNotFoundMessage { get; init; }

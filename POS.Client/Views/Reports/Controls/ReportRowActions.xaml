@@ -1,0 +1,23 @@
+<UserControl x:Class="POS.Client.Views.Reports.Controls.ReportRowActions"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Per-row ACTIONS cell shared by every bill-list report (Franchise, Warehouse, Credit, Sale Return, Branch /
+         Customer accounts). Put it in a DataGridTemplateColumn at the right end of the grid; the row (DataContext of the
+         cell) is passed as the CommandParameter and is also selected in the host grid, so selection-based commands and the
+         "payments of the selected bill" strip stay in sync. Each button shows only when its command is set, the page
+         permission flag allows it and the row is eligible for it (e.g. Receive only while Due > 0). -->
+    <StackPanel x:Name="Host" Orientation="Horizontal" VerticalAlignment="Center">
+        <StackPanel.Resources>
+            <Style x:Key="RowActionButton" TargetType="Button" BasedOn="{StaticResource ActionButtonStyle}">
+                <Setter Property="Height" Value="22"/>
+                <Setter Property="Padding" Value="8,0"/>
+                <Setter Property="Margin" Value="2,1"/>
+                <Setter Property="Focusable" Value="False"/>
+            </Style>
+        </StackPanel.Resources>
+        <Button x:Name="ViewButton" Style="{StaticResource RowActionButton}" Content="View" ToolTip="View this row" Click="OnViewClick"/>
+        <Button x:Name="ReceiveButton" Style="{StaticResource RowActionButton}" Content="Receive" ToolTip="Receive a payment" Click="OnReceiveClick"/>
+        <Button x:Name="PrintButton" Style="{StaticResource RowActionButton}" Click="OnPrintClick"/>
+        <Button x:Name="Print2Button" Style="{StaticResource RowActionButton}" Click="OnPrint2Click"/>
+    </StackPanel>
+</UserControl>

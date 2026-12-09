@@ -42,7 +42,7 @@ public partial class SalesReportView : UserControl
 
         _vm.PrintSaleRequested += printData =>
         {
-            var win = new SalesInvoicePrintWindow(printData, autoPrint: true)
+            var win = new SalesInvoicePrintWindow(printData, autoPrint: false, reportPreview: true)
             {
                 Owner = Window.GetWindow(this)
             };

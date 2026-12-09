@@ -23,4 +23,13 @@ public interface IFranchiseSalesService
 
     /// <summary>Per-branch accounts (sales / received / outstanding + which account received how much), same filters as the list.</summary>
     Task<FranchiseAccountsReport> GetAccountsAsync(ReportQuery query);
+
+    /// <summary>One branch's totals, outstanding bills (oldest first) and payment history, within the chosen financial year.</summary>
+    Task<FranchiseBranchAccountDetail> GetBranchAccountAsync(string storeId, string? financialYearId);
+
+    /// <summary>
+    /// Receive ONE payment from a branch; the server applies it to the branch's oldest due bills first (FIFO) in a
+    /// single transaction and posts it to the chosen head-office Cash &amp; Bank accounts.
+    /// </summary>
+    Task<ApiResponse<FranchiseSaleCreateResult>> SettleBranchAsync(string storeId, SettleSaleRequest request, string? financialYearId);
 }

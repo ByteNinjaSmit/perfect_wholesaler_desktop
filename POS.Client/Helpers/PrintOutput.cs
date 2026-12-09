@@ -38,6 +38,11 @@ public sealed class PrintJob
     public Size? CustomPageSizePx { get; init; }
     /// <summary>Bill / slip: prints with no window at all when DirectPrint is on (labels and reports keep the dialog).</summary>
     public bool Silent { get; init; }
+    /// <summary>
+    /// Report previews: the user already reviewed the bill and clicked Print, so the Windows print dialog is never shown.
+    /// Prints straight to the configured / default physical printer, or saves a PDF when there is none.
+    /// </summary>
+    public bool NoDialog { get; init; }
 }
 
 public enum PrintOutcome
@@ -166,13 +171,14 @@ public static class PrintOutput
     public static PrintResult Print(PrintJob job)
     {
         if (PrintOutputSettings.AlwaysSavePdf || !HasPhysicalPrinter())
-            return SavePdf(job, notify: !job.Silent);
+            return SavePdf(job, notify: !job.Silent || job.NoDialog);
 
         var dlg = new PrintDialog();
         TryPreselectPrinter(dlg);
+        if (job.NoDialog && !IsNoDialogTargetUsable(dlg)) return SavePdf(job);
         // Counter bills (job.Silent) skip the dialog only when the target printer is unambiguous;
         // everything else (labels, A4 reports, a missing/virtual printer) keeps the dialog.
-        bool silent = job.Silent && PrintOutputSettings.DirectPrint && IsSilentTargetReady(dlg);
+        bool silent = job.NoDialog || (job.Silent && PrintOutputSettings.DirectPrint && IsSilentTargetReady(dlg));
         if (!silent && dlg.ShowDialog() != true) return new PrintResult(PrintOutcome.NotPrinted);
 
         ApplyTicket(dlg, job);
@@ -296,6 +302,25 @@ public static class PrintOutput
         catch { return false; }
     }
 
+    /// <summary>
+    /// Dialog-free print target for report previews: the configured printer, else the Windows default,
+    /// as long as it is a real printer. A virtual / missing default (or an offline printer the user
+    /// declines to wait for) falls back to a PDF instead of opening the Windows dialog.
+    /// </summary>
+    private static bool IsNoDialogTargetUsable(PrintDialog dlg)
+    {
+        try
+        {
+            var queue = dlg.PrintQueue;
+            if (queue == null || IsVirtual(queue.Name) || IsVirtual(queue.FullName)) return false;
+            return Services.PrinterStatusMonitor.AllowsSilentPrint()
+                || !DialogService.Confirm(
+                    $"The printer \"{queue.Name}\" looks offline or out of paper.\n\nSave the bill as a PDF instead?",
+                    "Print");
+        }
+        catch { return false; }
+    }
+
     /// <summary>Name + full name of every installed queue; disposes the spooler handles it opens.</summary>
     private static List<(string Name, string FullName)> ListQueues()
     {
@@ -306,6 +331,12 @@ public static class PrintOutput
             using (q) result.Add((q.Name, q.FullName));
         return result;
     }
+
+    private const double PreviewRenderDpi = 110.0;
+
+    /// <summary>Page bitmaps of a job for an on-screen preview (generic <c>PrintPreviewWindow</c>).</summary>
+    public static IReadOnlyList<BitmapSource> RenderPreviewPages(PrintJob job)
+        => RenderPages(job, PreviewRenderDpi).Select(p => p.Bitmap).ToList();
 
     /// <summary>Hard black/white threshold (no dithering) for thermal output.</summary>
     private static BitmapSource ToMonochrome(BitmapSource src)

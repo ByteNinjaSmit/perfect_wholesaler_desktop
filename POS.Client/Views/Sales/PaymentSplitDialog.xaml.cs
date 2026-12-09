@@ -39,7 +39,8 @@ public partial class PaymentSplitDialog : Window
         string? storeId = null,
         string? billType = null,
         Func<string?, Task<LookupResult<List<Account>>>>? accountLoader = null,
-        bool isSupplierPayment = false)
+        bool isSupplierPayment = false,
+        TenderPrefill? prefill = null)
     {
         InitializeComponent();
         _isSupplierPayment = isSupplierPayment;
@@ -50,16 +51,15 @@ public partial class PaymentSplitDialog : Window
         _accountLoader   = accountLoader;
         _billType        = string.IsNullOrWhiteSpace(billType) ? CashMethodName : billType;
 
-        // Prefill the full bill amount into the tender that matches the selected
-        // bill type: UPI → UPI box, Credit → Credit box (unpaid on customer
-        // account), Cash (default) → Cash box. The user can still re-split.
-        bool isUpi    = string.Equals(_billType, UpiMethodName,  System.StringComparison.OrdinalIgnoreCase);
-        bool isCredit = string.Equals(_billType, CreditMethodName, System.StringComparison.OrdinalIgnoreCase);
+        // Starting split. Default: the full bill in the tender of the selected bill type (Cash,
+        // UPI → bank, Credit → unpaid on the customer account). A caller that knows more (Warehouse
+        // Selling: typed deposit, Credit checkbox) passes its own prefill. The user can still re-split.
+        var start = prefill ?? PaymentTenderPrefill.Compute(grandTotal, _billType, false, null);
 
         _suppressUpdate = true;
-        CashAmountBox.Text        = (isUpi || isCredit ? 0m : grandTotal).ToString("F2");
-        BankAmountBox.Text        = (isUpi ? grandTotal : 0m).ToString("F2");
-        CreditAmountBox.Text      = (isCredit ? grandTotal : 0m).ToString("F2");
+        CashAmountBox.Text        = start.Cash.ToString("F2");
+        BankAmountBox.Text        = start.Bank.ToString("F2");
+        CreditAmountBox.Text      = start.Credit.ToString("F2");
         PrintCountBox.Text        = "1";
         _suppressUpdate = false;
 
@@ -73,7 +73,9 @@ public partial class PaymentSplitDialog : Window
 
         Loaded += async (_, _) =>
         {
-            var focusBox = isUpi ? BankAmountBox : isCredit ? CreditAmountBox : CashAmountBox;
+            var focusBox = start.Cash > 0m ? CashAmountBox
+                : start.Bank > 0m ? BankAmountBox
+                : start.Credit > 0m ? CreditAmountBox : CashAmountBox;
             focusBox.Focus();
             focusBox.SelectAll();
             await LoadAccountsAsync();

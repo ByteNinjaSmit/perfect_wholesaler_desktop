@@ -14,14 +14,17 @@ public partial class SaleReturnPrintWindow : Window
     private readonly bool _autoPrint;
     private readonly bool _isA4;
     private readonly FrameworkElement _printRoot;
+    private readonly bool _reportPreview;
 
-    public SaleReturnPrintWindow(SaleReturnPrintData data, bool autoPrint = false)
+    /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
+    public SaleReturnPrintWindow(SaleReturnPrintData data, bool autoPrint = false, bool reportPreview = false)
     {
         InitializeComponent();
         // Direct print / PDF mode: no preview flash, the bill just prints.
         PrintOutput.HideWhenAutomatic(this, autoPrint);
         _data      = data;
         _autoPrint = autoPrint;
+        _reportPreview = reportPreview;
 
         if (string.IsNullOrWhiteSpace(data.SignatureUrl))
             data.SignatureUrl = PrintBranding.ResolveSignature(
@@ -57,6 +60,7 @@ public partial class SaleReturnPrintWindow : Window
         FileStem = $"SaleReturn-{_data.ReturnNo}",
         Paper    = _isA4 ? PrintPaper.A4 : PrintPaper.Thermal80,
         Silent   = true,
+        NoDialog = _reportPreview,
         Root     = _printRoot,
     };
 

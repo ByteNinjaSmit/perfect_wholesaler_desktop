@@ -105,6 +105,26 @@ public class FranchiseSalesService : IFranchiseSalesService
         return resp?.Data ?? new FranchiseAccountsReport();
     }
 
+    public async Task<FranchiseBranchAccountDetail> GetBranchAccountAsync(string storeId, string? financialYearId)
+    {
+        var url  = $"franchise-sales/branches/{Uri.EscapeDataString(storeId)}/account";
+        var resp = await _http.GetWithFyAsync<ApiResponse<FranchiseBranchAccountDetail>>(url, financialYearId);
+        return resp?.Data ?? throw new InvalidOperationException("The branch account could not be loaded.");
+    }
+
+    public async Task<ApiResponse<FranchiseSaleCreateResult>> SettleBranchAsync(string storeId, SettleSaleRequest request, string? financialYearId)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, $"franchise-sales/branches/{Uri.EscapeDataString(storeId)}/settle")
+        {
+            Content = JsonContent.Create(request, options: WriteOpts),
+        };
+        // The same FY header the report used, so the server settles the bills the user is looking at.
+        if (!string.IsNullOrWhiteSpace(financialYearId))
+            req.Headers.TryAddWithoutValidation(ReportHttp.FinancialYearHeader, financialYearId);
+        var resp = await _http.SendAsync(req);
+        return await ReadResponseAsync(resp);
+    }
+
     // Parses the response, unwrapping the server's validation payload on failure so
     // the caller can show the exact offending field instead of a bare error.
     private static async Task<ApiResponse<FranchiseSaleCreateResult>> ReadResponseAsync(HttpResponseMessage resp)

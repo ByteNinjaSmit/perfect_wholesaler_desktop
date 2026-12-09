@@ -73,6 +73,12 @@ public class FranchiseSaleListItem
     [JsonIgnore]
     public bool HasDue => Due > 0m;
 
+    /// <summary>Row-level eligibility of the Receive action: a confirmed invoice that still owes money (never cancelled / estimate / held).</summary>
+    [JsonIgnore]
+    public bool IsReceivable => HasDue
+        && string.Equals(BillType, "invoice", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(Status, "confirmed", StringComparison.OrdinalIgnoreCase);
+
     // Compact single-line label for the Today's-Sales panel.
     [JsonIgnore]
     public string DisplayLine

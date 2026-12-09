@@ -37,6 +37,34 @@ public static class ProductScanResolver
         return results.Count == 1 ? results[0] : null;
     }
 
+    /// <summary>Barcode starts with the typed code (trimmed, case-insensitive). Empty values never match.</summary>
+    public static bool BarcodeStartsWith(string? barcode, string? query)
+    {
+        var a = barcode?.Trim();
+        var b = query?.Trim();
+        return !string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b)
+            && a.StartsWith(b, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Orders search hits so the intended one is first: exact barcode, barcode prefix, name prefix,
+    /// barcode contains, then everything else. Stable within a rank (server order is kept). A contains-search
+    /// alone ranks by position in the database, so a scan could land on a different product.
+    /// </summary>
+    public static List<T> RankByQuery<T>(IEnumerable<T> results, string? query, Func<T, string?> barcodeOf, Func<T, string?> nameOf)
+    {
+        var q = query?.Trim();
+        int Rank(T r)
+        {
+            if (BarcodeEquals(barcodeOf(r), q)) return 0;
+            if (BarcodeStartsWith(barcodeOf(r), q)) return 1;
+            if (!string.IsNullOrEmpty(q) && (nameOf(r)?.Trim().StartsWith(q, StringComparison.OrdinalIgnoreCase) ?? false)) return 2;
+            if (!string.IsNullOrEmpty(q) && (barcodeOf(r)?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)) return 3;
+            return 4;
+        }
+        return results.OrderBy(Rank).ToList();
+    }
+
     /// <summary>
     /// Exact-barcode lookup against WAREHOUSE stock: confirms the product through
     /// <c>GET /products/barcode/:barcode</c> (true exact match, no partial-search ranking), then

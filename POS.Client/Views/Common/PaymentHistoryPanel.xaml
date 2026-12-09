@@ -1,0 +1,82 @@
+<UserControl x:Class="POS.Client.Views.Common.PaymentHistoryPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- "Payments" section of a bill viewer, shared by the Franchise sale (Sale + Purchase copy) and Purchase viewers.
+         DataContext = PaymentHistorySummary: summary line (Total / Paid / Due / Status), the tender summary
+         ("Hybrid: Cash x + UPI y") and every payment in time order with method, account, amount, received-by and note. -->
+    <UserControl.Resources>
+        <Style x:Key="HistLbl" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#666"/>
+        </Style>
+        <Style x:Key="HistVal" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#1A1A1A"/>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <TextBlock Text="Payments" FontFamily="Segoe UI" FontSize="13" FontWeight="Bold" Foreground="#0E3A57" Margin="2,0,0,4"/>
+
+        <Border Background="White" BorderBrush="#B7CFE6" BorderThickness="1" CornerRadius="3" Padding="12,8">
+            <StackPanel>
+                <WrapPanel>
+                    <StackPanel Margin="0,0,24,0">
+                        <TextBlock Text="Total" Style="{StaticResource HistLbl}"/>
+                        <TextBlock Style="{StaticResource HistVal}"><Run Text="Rs. "/><Run Text="{Binding Total, StringFormat=N2, Mode=OneWay}"/></TextBlock>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,24,0">
+                        <TextBlock Text="Paid" Style="{StaticResource HistLbl}"/>
+                        <TextBlock Style="{StaticResource HistVal}" Foreground="#1E8E4E"><Run Text="Rs. "/><Run Text="{Binding Paid, StringFormat=N2, Mode=OneWay}"/></TextBlock>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,24,0">
+                        <TextBlock Text="Due" Style="{StaticResource HistLbl}"/>
+                        <TextBlock Style="{StaticResource HistVal}" Foreground="#C0392B"><Run Text="Rs. "/><Run Text="{Binding Due, StringFormat=N2, Mode=OneWay}"/></TextBlock>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,24,0">
+                        <TextBlock Text="Status" Style="{StaticResource HistLbl}"/>
+                        <TextBlock Text="{Binding Status, Mode=OneWay}" Style="{StaticResource HistVal}"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Paid via" Style="{StaticResource HistLbl}"/>
+                        <TextBlock Text="{Binding TenderSummary, Mode=OneWay}" Style="{StaticResource HistVal}"/>
+                    </StackPanel>
+                </WrapPanel>
+
+                <TextBlock Text="{Binding NoPaymentsText, Mode=OneWay}" Margin="0,8,0,0"
+                           FontFamily="Segoe UI" FontSize="12" Foreground="#666">
+                    <TextBlock.Visibility>
+                        <Binding Path="HasNoLegs" Converter="{StaticResource BoolToVisibilityConverter}"/>
+                    </TextBlock.Visibility>
+                </TextBlock>
+
+                <DataGrid ItemsSource="{Binding Legs, Mode=OneWay}" AutoGenerateColumns="False" IsReadOnly="True"
+                          CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="#D5DEE8" Background="White" RowBackground="White"
+                          AlternatingRowBackground="#F5F8FB" BorderThickness="1" BorderBrush="#B7CFE6"
+                          FontFamily="Segoe UI" FontSize="12" RowHeight="26" ColumnHeaderHeight="28"
+                          MaxHeight="170" Margin="0,8,0,0">
+                    <DataGrid.Visibility>
+                        <Binding Path="HasLegs" Converter="{StaticResource BoolToVisibilityConverter}"/>
+                    </DataGrid.Visibility>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Date &amp; Time" Binding="{Binding Date, StringFormat='dd/MM/yyyy hh:mm tt', Mode=OneWay}" Width="140"/>
+                        <DataGridTextColumn Header="Method" Binding="{Binding MethodLabel, Mode=OneWay}" Width="70"/>
+                        <DataGridTextColumn Header="Account" Binding="{Binding AccountName, Mode=OneWay}" Width="140"/>
+                        <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2, Mode=OneWay}" Width="90">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextAlignment" Value="Right"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter Property="Margin" Value="0,0,6,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Received by" Binding="{Binding ReceivedBy, Mode=OneWay}" Width="100"/>
+                        <DataGridTextColumn Header="When" Binding="{Binding KindLabel, Mode=OneWay}" Width="105"/>
+                        <DataGridTextColumn Header="Note" Binding="{Binding Note, Mode=OneWay}" Width="*" MinWidth="90"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

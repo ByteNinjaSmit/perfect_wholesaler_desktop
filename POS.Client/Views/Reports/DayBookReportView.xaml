@@ -154,14 +154,48 @@
                 <TextBlock DockPanel.Dock="Left" Text="Day Book"
                            FontFamily="{StaticResource AppFont}" FontSize="15" FontWeight="Bold"
                            Foreground="White" VerticalAlignment="Center"/>
+                <!-- Period the numbers below were loaded for (single day or From – To) -->
+                <TextBlock DockPanel.Dock="Left" Margin="14,0,0,0" VerticalAlignment="Center"
+                           Foreground="#E3F2FD" FontSize="12.5" FontWeight="SemiBold"
+                           FontFamily="{StaticResource AppFont}"
+                           Text="{Binding AppliedPeriodText, Mode=OneWay}"/>
                 <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
                            Foreground="#E3F2FD" FontSize="12" FontFamily="{StaticResource AppFont}"
                            Text="{Binding StatusMessage}"/>
             </DockPanel>
         </Border>
 
-        <!-- Filter bar (FY + date range + store scope; status/type/search hidden) -->
-        <reports:ReportFilterBar Grid.Row="1"/>
+        <!-- Filter bar (period presets + From/To + FY + store scope; status/type/search hidden) -->
+        <StackPanel Grid.Row="1">
+            <reports:ReportFilterBar/>
+            <!-- Inline range validation / info (From after To, over 366 days, To limited to today) -->
+            <Border Padding="12,5" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
+                    Visibility="{Binding HasRangeMessage, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="#EAF3FB"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding RangeMessageIsError}" Value="True">
+                                <Setter Property="Background" Value="#FDECEA"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding RangeMessage, Mode=OneWay}"
+                           FontFamily="{StaticResource AppFont}" FontSize="12">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="#0B6E99"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding RangeMessageIsError}" Value="True">
+                                    <Setter Property="Foreground" Value="#C0392B"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Border>
+        </StackPanel>
 
         <!-- ═══ HERO KPI STRIP ═══ -->
         <UniformGrid Grid.Row="2" Rows="1" Margin="5,10,5,2">
@@ -184,7 +218,7 @@
                 <Grid>
                     <Border x:Name="ProfitAccent" Width="4" HorizontalAlignment="Left" CornerRadius="4,0,0,4" Background="#1B8A4B"/>
                     <StackPanel Margin="18,12,14,12">
-                        <TextBlock Style="{StaticResource KpiLabel}" Text="NET DAY PROFIT"/>
+                        <TextBlock Style="{StaticResource KpiLabel}" Text="{Binding ProfitTileLabel, Mode=OneWay}"/>
                         <TextBlock>
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource KpiValue}">
@@ -231,12 +265,12 @@
                 </Grid>
             </Border>
 
-            <!-- Bills Today -->
+            <!-- Bills (today / single day / period) -->
             <Border Style="{StaticResource KpiTile}">
                 <Grid>
                     <Border Width="4" HorizontalAlignment="Left" CornerRadius="4,0,0,4" Background="#B45309"/>
                     <StackPanel Margin="18,12,14,12">
-                        <TextBlock Style="{StaticResource KpiLabel}" Text="BILLS TODAY"/>
+                        <TextBlock Style="{StaticResource KpiLabel}" Text="{Binding BillsLabel, Mode=OneWay}"/>
                         <TextBlock Style="{StaticResource KpiValue}" Foreground="#B45309"
                                    Text="{Binding TotalBills, StringFormat=N0, Mode=OneWay}"/>
                         <TextBlock Style="{StaticResource KpiSub}" Text="{Binding BillsSub}"/>
@@ -262,7 +296,7 @@
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
                            FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
-                    <Run Text="Net Day Profit: ₹ "/><Run Text="{Binding NetProfit, StringFormat=N2, Mode=OneWay}"/>
+                    <Run Text="{Binding ProfitLabel, Mode=OneWay}"/><Run Text=": ₹ "/><Run Text="{Binding NetProfit, StringFormat=N2, Mode=OneWay}"/>
                 </TextBlock>
                 <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
                            FontFamily="{StaticResource AppFont}" FontSize="11" Foreground="#7A8699"

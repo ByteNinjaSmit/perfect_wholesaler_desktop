@@ -46,6 +46,15 @@ public class PurchaseInvoice
 
     public List<PurchaseInvoiceItem> Items { get; set; } = new();
 
+    // Payments to the supplier (detail view only): paid so far, server status and the dated payment trail.
+    [JsonIgnore] public decimal PaidAmount { get; set; }
+    [JsonIgnore] public string PaymentStatus { get; set; } = string.Empty;
+    [JsonIgnore] public List<FranchisePaymentLeg> PaymentLegs { get; set; } = new();
+
+    /// <summary>Payment history of this purchase (legs + Total / Paid / Due / Status + tender summary) for the shared panel.</summary>
+    [JsonIgnore]
+    public PaymentHistorySummary PaymentHistory => PaymentHistorySummary.Build(GrandTotal, PaidAmount, PaymentStatus, PaymentLegs);
+
     [JsonIgnore]
     public string DisplayLine
     {

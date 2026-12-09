@@ -121,6 +121,9 @@ public partial class PartyStatementViewModel : BaseViewModel
     /// <summary>Raised with a ready settlement dialog; the view hosts it in a window.</summary>
     public event Action<SaleSettlementViewModel>? SettleRequested;
 
+    /// <summary>Raised with the statement print job; the view shows it in the standard print preview (Print / Save PDF).</summary>
+    public event Action<PrintJob>? PrintPreviewRequested;
+
     // ── RBAC ───────────────────────────────────────────────────
     /// <summary>Sending a statement to a party is an UPDATE on Parties (super admin bypasses in the service).</summary>
     public bool CanSendWhatsApp => _permissions.CanUpdate(AppModules.Parties);
@@ -394,13 +397,16 @@ public partial class PartyStatementViewModel : BaseViewModel
             var by = string.IsNullOrWhiteSpace(user?.FullName) ? user?.Username : user.FullName;
             var header = new ExportHeader(business, PrintBranding.BusinessGstin, by ?? string.Empty, ExportFormatting.NowIst());
 
-            PrintOutput.Print(new PrintJob
+            var job = new PrintJob
             {
                 Title = $"{PrintTitle} - {Statement.Party.Name}",
                 FileStem = doc.FileSlug,
                 Paper = PrintPaper.A4,
+                NoDialog = true,
                 Paginator = new PdfTablePaginator(doc, header),
-            });
+            };
+            if (PrintPreviewRequested != null) PrintPreviewRequested.Invoke(job);
+            else PrintOutput.Print(job);
         }
         catch (Exception ex)
         {

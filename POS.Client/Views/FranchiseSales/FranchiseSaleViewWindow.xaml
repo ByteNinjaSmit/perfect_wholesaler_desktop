@@ -1,6 +1,7 @@
 <Window x:Class="POS.Client.Views.FranchiseSales.FranchiseSaleViewWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:common="clr-namespace:POS.Client.Views.Common"
         Title="Franchise Sale — View (read only)"
         Width="820" Height="660"
         WindowStartupLocation="CenterOwner"
@@ -112,7 +113,7 @@
                             <TextBlock x:Name="GrandTotalText" FontFamily="Segoe UI" FontSize="22" FontWeight="Bold" Foreground="#0E3A57"/>
                             <TextBlock Style="{StaticResource Val}" FontWeight="Normal" FontSize="12" Foreground="#555">
                                 <Run Text="Paid: Rs. "/><Run Text="{Binding PaidAmount, StringFormat=N2}"/>
-                                <Run Text="   |   Pending: Rs. "/><Run Text="{Binding ReturnAmount, StringFormat=N2}"/>
+                                <Run Text="   |   Pending: Rs. "/><Run Text="{Binding AmountDue, StringFormat=N2, Mode=OneWay}"/>
                             </TextBlock>
                         </StackPanel>
                         <Grid Grid.Column="1">
@@ -136,6 +137,9 @@
                         </Grid>
                     </Grid>
                 </Border>
+
+                <!-- Payments: every receipt in time order + Total / Paid / Due / Status + tender summary. -->
+                <common:PaymentHistoryPanel Margin="0,10,0,0" DataContext="{Binding PaymentHistory, Mode=OneWay}"/>
             </StackPanel>
         </ScrollViewer>
 

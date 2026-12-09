@@ -179,27 +179,29 @@ public partial class FranchiseReportViewModel : ReportListViewModel
     // Lazily load the payments of the newly selected bill; a newer selection cancels the older load.
     partial void OnSelectedRowChanged(FranchiseSaleListItem? value) => _ = Payments.LoadAsync(value?.Id, _franchise.GetDetailAsync);
 
+    /// <summary>View a bill: the row whose button was clicked, or (Enter / double-click) the selected row.</summary>
     [RelayCommand]
-    private async Task ViewSelectedAsync()
+    private async Task ViewSelectedAsync(FranchiseSaleListItem? row)
     {
-        if (SelectedRow == null || string.IsNullOrEmpty(SelectedRow.Id)) return;
+        row ??= SelectedRow;
+        if (row == null || string.IsNullOrEmpty(row.Id)) return;
         SetBusy(true, "Loading bill…");
         try
         {
-            var detail = await _franchise.GetDetailAsync(SelectedRow.Id);
+            var detail = await _franchise.GetDetailAsync(row.Id);
             if (detail == null) { SetError("Franchise sale not found."); return; }
-            ViewFranchiseRequested?.Invoke(detail, _warehouseName, ResolveStoreName(detail));
+            ViewFranchiseRequested?.Invoke(detail, _warehouseName, ResolveStoreName(detail, row));
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, string.Empty); }
     }
 
-    /// <summary>Receive a payment (split across accounts if needed) against the selected credit bill.</summary>
+    /// <summary>Receive a payment (split across accounts if needed) against a credit bill (the clicked row, else the selection).</summary>
     [RelayCommand]
-    private async Task ReceivePaymentAsync()
+    private async Task ReceivePaymentAsync(FranchiseSaleListItem? row)
     {
         if (!CanReceivePayment) return;
-        var detail = await LoadSelectedDetailAsync();
+        var detail = await LoadDetailAsync(row ?? SelectedRow);
         if (detail == null) return;
         if (!detail.HasPendingDue)
         {
@@ -220,36 +222,38 @@ public partial class FranchiseReportViewModel : ReportListViewModel
         ReceivePaymentRequested?.Invoke(settlement);
     }
 
-    /// <summary>Print the warehouse SALE copy of the selected bill (super admin only).</summary>
+    /// <summary>Print the warehouse SALE copy of a bill (super admin only; the clicked row, else the selection).</summary>
     [RelayCommand]
-    private async Task PrintSaleCopyAsync()
+    private async Task PrintSaleCopyAsync(FranchiseSaleListItem? row)
     {
         // Guard: a scoped store user must never reach the warehouse sell-side copy.
         if (!CanPrintSaleCopy) return;
-        var detail = await LoadSelectedDetailAsync();
+        row ??= SelectedRow;
+        var detail = await LoadDetailAsync(row);
         if (detail == null) return;
         PrintSaleRequested?.Invoke(
-            FranchisePrintFactory.BuildSalePrint(detail, _warehouseName, ResolveStoreName(detail)));
+            FranchisePrintFactory.BuildSalePrint(detail, _warehouseName, ResolveStoreName(detail, row)));
     }
 
-    /// <summary>Print / download the store PURCHASE copy of the selected bill.</summary>
+    /// <summary>Print / download the store PURCHASE copy of a bill (the clicked row, else the selection).</summary>
     [RelayCommand]
-    private async Task PrintPurchaseCopyAsync()
+    private async Task PrintPurchaseCopyAsync(FranchiseSaleListItem? row)
     {
-        var detail = await LoadSelectedDetailAsync();
+        row ??= SelectedRow;
+        var detail = await LoadDetailAsync(row);
         if (detail == null) return;
         PrintPurchaseRequested?.Invoke(
-            FranchisePrintFactory.BuildPurchasePrint(detail, _warehouseName, ResolveStoreName(detail)));
+            FranchisePrintFactory.BuildPurchasePrint(detail, _warehouseName, ResolveStoreName(detail, row)));
     }
 
-    /// <summary>Fetch the full bill for the current selection; null if nothing usable.</summary>
-    private async Task<SaleDetail?> LoadSelectedDetailAsync()
+    /// <summary>Fetch the full bill of <paramref name="row"/>; null if nothing usable.</summary>
+    private async Task<SaleDetail?> LoadDetailAsync(FranchiseSaleListItem? row)
     {
-        if (SelectedRow == null || string.IsNullOrEmpty(SelectedRow.Id)) return null;
+        if (row == null || string.IsNullOrEmpty(row.Id)) return null;
         SetBusy(true, "Preparing print…");
         try
         {
-            var detail = await _franchise.GetDetailAsync(SelectedRow.Id);
+            var detail = await _franchise.GetDetailAsync(row.Id);
             if (detail == null) SetError("Franchise sale not found.");
             return detail;
         }
@@ -257,8 +261,30 @@ public partial class FranchiseReportViewModel : ReportListViewModel
         finally { if (IsBusy) SetBusy(false, string.Empty); }
     }
 
-    private string ResolveStoreName(SaleDetail detail) =>
+    private string ResolveStoreName(SaleDetail detail, FranchiseSaleListItem? row) =>
         StoreNames.TryGetValue(detail.StoreId, out var n)
             ? n
-            : (string.IsNullOrWhiteSpace(SelectedRow?.FranchiseName) ? "—" : SelectedRow!.FranchiseName);
+            : (string.IsNullOrWhiteSpace(row?.FranchiseName) ? "—" : row!.FranchiseName);
+
+    // ── Branch Accounts: receive from a branch ──────────────────
+
+    /// <summary>Raised so the view can open the "Receive from branch" dialog.</summary>
+    public event Action<BranchReceiveViewModel>? ReceiveBranchRequested;
+
+    /// <summary>
+    /// Receive ONE payment from a branch (row button on the Branch Accounts tab). The dialog lists the branch's
+    /// outstanding bills + payment history; the server applies the amount to the oldest due bills first.
+    /// </summary>
+    [RelayCommand]
+    private void ReceiveBranch(FranchiseBranchAccount? branch)
+    {
+        branch ??= Accounts.Selected;
+        if (!CanReceivePayment || branch == null) return;
+        if (!branch.HasOutstanding)
+        {
+            DialogService.Info("This branch has no outstanding balance.", "Receive Payment");
+            return;
+        }
+        ReceiveBranchRequested?.Invoke(new BranchReceiveViewModel(_franchise, _cashBank, branch, SelectedFinancialYear?.Id));
+    }
 }
