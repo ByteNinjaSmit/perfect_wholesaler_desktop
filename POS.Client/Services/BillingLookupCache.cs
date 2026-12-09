@@ -163,6 +163,8 @@ public sealed class BillingLookupCache : IBillingLookupCache
         [JsonPropertyName("storeName")]     public string? StoreName { get; set; }
         [JsonPropertyName("isSystem")]      public bool IsSystem { get; set; }
         [JsonPropertyName("isActive")]      public bool IsActive { get; set; } = true;
+        // Balance at fetch time: a live fetch carries the real figure, an offline read a last-known one.
+        [JsonPropertyName("currentBalance")] public decimal CurrentBalance { get; set; }
 
         public static CachedAccount From(Account a) => new()
         {
@@ -176,6 +178,7 @@ public sealed class BillingLookupCache : IBillingLookupCache
             StoreName     = a.Store?.Name,
             IsSystem      = a.IsSystem,
             IsActive      = a.IsActive,
+            CurrentBalance = a.CurrentBalance,
         };
 
         public Account ToAccount() => new()
@@ -189,6 +192,7 @@ public sealed class BillingLookupCache : IBillingLookupCache
             Store         = string.IsNullOrWhiteSpace(StoreId) ? null : new PopulatedRef { Id = StoreId, Name = StoreName ?? string.Empty },
             IsSystem      = IsSystem,
             IsActive      = IsActive,
+            CurrentBalance = CurrentBalance,
         };
     }
 }

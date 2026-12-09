@@ -2,10 +2,13 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Microsoft.Extensions.DependencyInjection;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
+using POS.Client.ViewModels.Billing;
 using POS.Client.Views.Common.BillDetail;
+using POS.Client.Views.Sales;
 
 namespace POS.Client.Views.Purchase;
 
@@ -13,8 +16,9 @@ public partial class PurchaseView : UserControl
 {
     private readonly PurchaseViewModel _viewModel;
     private readonly IProductService _productService;
+    private readonly IServiceProvider _serviceProvider;
 
-    public PurchaseView(PurchaseViewModel viewModel, IProductService productService)
+    public PurchaseView(PurchaseViewModel viewModel, IProductService productService, IServiceProvider serviceProvider)
     {
         InitializeComponent();
         // ↑ / ↓ highlight and Enter pick in the search dropdown(s).
@@ -22,6 +26,7 @@ public partial class PurchaseView : UserControl
         POS.Client.Helpers.SearchDropdownNav.Attach(SupplierEnglishBox, SupplierSuggestionsList);
         _viewModel = viewModel;
         _productService = productService;
+        _serviceProvider = serviceProvider;
         DataContext = viewModel;
 
         // USB reader chars always land in the barcode box, whatever has focus.
@@ -34,6 +39,29 @@ public partial class PurchaseView : UserControl
         // Saved bills open in the shared read-only viewer; the editor stays untouched.
         viewModel.ViewBillRequested += document => Dispatcher.BeginInvoke(() =>
             BillDetailWindow.ShowModal(document, this));
+
+        // Payment & Save: how much of the bill is paid now (Cash / UPI) and what stays payable to the supplier.
+        viewModel.ShowPaymentSplitDialog += (grandTotal, triggerPrint) =>
+        {
+            var cashBankService = _serviceProvider.GetService<ICashBankService>();
+            var lookupCache = _serviceProvider.GetService<IBillingLookupCache>();
+            // Store purchase: that store's accounts. Warehouse / company purchase: company-level accounts only.
+            var scopeId = viewModel.PaymentScopeStoreId;
+            var dialog = new PaymentSplitDialog(grandTotal, triggerPrint, cashBankService, scopeId,
+                billType: viewModel.BillType,
+                accountLoader: lookupCache == null ? null : async scope =>
+                {
+                    var loaded = await lookupCache.GetDepositAccountsAsync(scope);
+                    return string.IsNullOrEmpty(scopeId)
+                        ? loaded with { Value = loaded.Value.Where(SaleBillingProfile.IsCompanyAccount).ToList() }
+                        : loaded;
+                },
+                isSupplierPayment: true)
+            {
+                Owner = Window.GetWindow(this),
+            };
+            return dialog.ShowDialog() == true ? dialog.Result : null;
+        };
 
         viewModel.PrintRequested        += (data, auto) => Dispatcher.BeginInvoke(() =>
         {

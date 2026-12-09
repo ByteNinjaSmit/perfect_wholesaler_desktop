@@ -31,6 +31,14 @@ public class CreatePurchaseRequest
     [JsonPropertyName("paymentMethod")]
     public string PaymentMethod { get; set; } = "credit";
 
+    /// <summary>
+    /// Split payment legs (cash | upi | bank). Omitted when null/empty so the server keeps the
+    /// legacy single <see cref="PaymentMethod"/> behaviour (Zod rejects JSON null).
+    /// </summary>
+    [JsonPropertyName("paymentSplits")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<PurchasePaymentSplit>? PaymentSplits { get; set; }
+
     [JsonPropertyName("storeId")]
     public string? StoreId { get; set; }
 
@@ -90,4 +98,20 @@ public class CreatePurchaseItemRequest
 
     [JsonPropertyName("wholesaleRate")]
     public decimal WholesaleRate { get; set; }
+}
+
+/// <summary>One tender paid to the supplier at bill time. The unpaid remainder stays payable.</summary>
+public class PurchasePaymentSplit
+{
+    /// <summary>cash | upi | bank (server enum).</summary>
+    [JsonPropertyName("method")]
+    public string Method { get; set; } = "cash";
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+
+    /// <summary>Cash &amp; Bank account the money leaves from. Omitted when null (server picks the scope default).</summary>
+    [JsonPropertyName("accountId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccountId { get; set; }
 }

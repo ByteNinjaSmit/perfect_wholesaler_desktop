@@ -20,6 +20,10 @@ public partial class PaymentSplitDialog : Window
     private readonly string _billType;
     private readonly Func<string?, Task<LookupResult<List<Account>>>>? _accountLoader;
     private bool _suppressUpdate;
+    // Outgoing (supplier) payment: wording flips and a selected account's balance caps each paid tender.
+    private readonly bool _isSupplierPayment;
+    // Balances from the offline cache are last-known only: never block Save on them.
+    private bool _balancesStale;
 
     public PaymentSplitResult? Result { get; private set; }
 
@@ -34,9 +38,12 @@ public partial class PaymentSplitDialog : Window
         ICashBankService? cashBankService = null,
         string? storeId = null,
         string? billType = null,
-        Func<string?, Task<LookupResult<List<Account>>>>? accountLoader = null)
+        Func<string?, Task<LookupResult<List<Account>>>>? accountLoader = null,
+        bool isSupplierPayment = false)
     {
         InitializeComponent();
+        _isSupplierPayment = isSupplierPayment;
+        if (isSupplierPayment) ApplySupplierWording();
         _grandTotal      = grandTotal;
         _cashBankService = cashBankService;
         _storeId         = storeId;
@@ -73,6 +80,17 @@ public partial class PaymentSplitDialog : Window
         };
     }
 
+    /// <summary>Switch the customer-facing wording to supplier-payment wording and show balances in the pickers.</summary>
+    private void ApplySupplierWording()
+    {
+        Title                    = "Pay Supplier & Save";
+        TotalReceiveLabel.Text   = "Total Paid: ";
+        AccountCaption.Text      = "Pay from account (balance)";
+        CreditNote.Text          = "Payable to supplier";
+        CashAccountCombo.DisplayMemberPath = nameof(Account.DisplayNameWithBalance);
+        BankAccountCombo.DisplayMemberPath = nameof(Account.DisplayNameWithBalance);
+    }
+
     /// <summary>
     /// Populate the cash and UPI/bank account pickers from Cash &amp; Bank — through the
     /// optional loader (offline billing cache on Sale Invoice / Sale Return), else the
@@ -88,6 +106,13 @@ public partial class PaymentSplitDialog : Window
             try { loaded = await _accountLoader(_storeId); }
             catch { return; }
             accounts = loaded.Value;
+            _balancesStale = loaded.FromCache;
+            // Old offline-cache files carry no balances (all 0): show plain names, not a misleading "(₹0.00)".
+            if (_isSupplierPayment && loaded.FromCache && accounts.Count > 0 && accounts.All(a => a.CurrentBalance == 0m))
+            {
+                CashAccountCombo.DisplayMemberPath = nameof(Account.DisplayName);
+                BankAccountCombo.DisplayMemberPath = nameof(Account.DisplayName);
+            }
             if (loaded.FromCache && accounts.Count > 0)
             {
                 OfflineAccountsHint.Text       = BillingCachePolicy.OfflineAccountsHint;
@@ -107,7 +132,11 @@ public partial class PaymentSplitDialog : Window
 
         // Default each picker to the account this store last deposited into for
         // that tender; see DepositAccountSelector for the fallback order.
-        var (lastCashId, lastBankId) = DepositAccountPreferenceStore.Get(_storeId);
+        // Supplier payments are outflows: the remembered *customer deposit* accounts do not apply, so
+        // they get the plain store default (null preference) and never write to that memory.
+        var (lastCashId, lastBankId) = _isSupplierPayment
+            ? ((string?)null, (string?)null)
+            : DepositAccountPreferenceStore.Get(_storeId);
 
         CashAccountCombo.ItemsSource = cashAccounts;
         CashAccountCombo.SelectedItem = DepositAccountSelector.Pick(cashAccounts, lastCashId, _storeId);
@@ -132,6 +161,52 @@ public partial class PaymentSplitDialog : Window
         {
             TotalPendingText.Text = pending.ToString("F2");
         }
+
+        RefreshBalanceWarning();
+    }
+
+    private void AccountCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshBalanceWarning();
+
+    /// <summary>
+    /// Supplier payments only: a paid tender above the selected account's balance would overdraw it
+    /// (the server rejects that too). Returns the message, or null when every tender is covered.
+    /// </summary>
+    private string? GetOverdrawMessage()
+    {
+        if (!_isSupplierPayment || _balancesStale) return null;
+
+        var problems = new List<string>();
+        void Check(string label, decimal amount, Account? account)
+        {
+            if (amount > 0 && account != null && amount > account.CurrentBalance)
+                problems.Add($"{label}: {amount:N2} exceeds the balance of {account.Name} ({account.CurrentBalance:N2}).");
+        }
+        Check(CashMethodName, ParseDecimal(CashAmountBox?.Text), CashAccountCombo?.SelectedItem as Account);
+        Check(UpiMethodName,  ParseDecimal(BankAmountBox?.Text), BankAccountCombo?.SelectedItem as Account);
+        return problems.Count == 0 ? null : string.Join("\n", problems);
+    }
+
+    /// <summary>
+    /// Supplier payments only: every rupee of the bill must be a Cash/UPI tender or Credit (payable).
+    /// Returns the message while something is left unaccounted, else null.
+    /// </summary>
+    private string? GetUnaccountedMessage()
+    {
+        if (!_isSupplierPayment) return null;
+        decimal pending = _grandTotal - ParseDecimal(CashAmountBox?.Text) - ParseDecimal(BankAmountBox?.Text) - ParseDecimal(CreditAmountBox?.Text);
+        return Math.Abs(pending) > 0.005m
+            ? $"{Math.Abs(pending):N2} is {(pending > 0 ? "not yet allocated" : "over the bill total")}. Pay it by Cash/UPI or leave it as Credit (payable)."
+            : null;
+    }
+
+    private string? GetBlockingMessage() => GetOverdrawMessage() ?? GetUnaccountedMessage();
+
+    private void RefreshBalanceWarning()
+    {
+        if (BalanceWarningText == null) return;
+        var message = GetBlockingMessage();
+        BalanceWarningText.Text       = message ?? string.Empty;
+        BalanceWarningText.Visibility = message == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Amount_TextChanged(object sender, TextChangedEventArgs e)
@@ -197,13 +272,23 @@ public partial class PaymentSplitDialog : Window
         var cashAccount = CashAccountCombo.SelectedItem as Account;
         var bankAccount = BankAccountCombo.SelectedItem as Account;
 
+        // Insufficient account balance blocks Save (supplier payments); the warning above says which tender.
+        if (GetBlockingMessage() != null)
+        {
+            RefreshBalanceWarning();
+            return;
+        }
+
         // Remember the deposit accounts actually used by a paid tender so the next
         // bill for this store pre-selects them. A tender left at 0 does not update
         // its memory.
-        DepositAccountPreferenceStore.Remember(
-            _storeId,
-            cash > 0 ? cashAccount?.Id : null,
-            bank > 0 ? bankAccount?.Id : null);
+        if (!_isSupplierPayment)
+        {
+            DepositAccountPreferenceStore.Remember(
+                _storeId,
+                cash > 0 ? cashAccount?.Id : null,
+                bank > 0 ? bankAccount?.Id : null);
+        }
 
         Result = new PaymentSplitResult
         {
@@ -214,6 +299,7 @@ public partial class PaymentSplitDialog : Window
             BankAccountName   = bankAccount?.Name ?? UpiMethodName,
             CashAccountId     = cashAccount?.Id,
             BankAccountId     = bankAccount?.Id,
+            BankAccountType   = bankAccount?.Type,
             PrintCount        = printCount,
         };
 

@@ -12,6 +12,8 @@ public class PaymentSplitResult
     public string? CashAccountId     { get; set; }
     /// <summary>Selected UPI / bank account id (null → server auto-routes).</summary>
     public string? BankAccountId     { get; set; }
+    /// <summary>Type of the selected UPI / bank account: "upi" | "bank" (null when none picked).</summary>
+    public string? BankAccountType   { get; set; }
     public string  PrintTemplateName { get; set; } = string.Empty;
     public int     PrintCount        { get; set; } = 1;
 }

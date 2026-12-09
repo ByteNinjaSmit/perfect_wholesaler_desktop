@@ -72,6 +72,9 @@ public class Account
     public string ScopeText => Store?.Name ?? "Business-level";
     public string ScopeStoreId => Store?.Id ?? string.Empty;
 
+    /// <summary>Picker label that also shows what the account holds (supplier payments), e.g. "HDFC Saving · ••••7950 · ₹12,500.00".</summary>
+    public string DisplayNameWithBalance => $"{DisplayName} · ₹{CurrentBalance:N2}";
+
     /// <summary>Label for combo display, e.g. "HDFC Saving · ••••7950".</summary>
     public string DisplayName
     {

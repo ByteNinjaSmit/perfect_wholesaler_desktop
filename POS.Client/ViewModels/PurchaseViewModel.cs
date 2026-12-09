@@ -147,6 +147,18 @@ public partial class PurchaseViewModel : BaseViewModel
     public event Action? FocusRateRequested;
     public event Action<PurchasePrintData, bool>? PrintRequested;
 
+    /// <summary>
+    /// Asks the view to show the Payment &amp; Save dialog (args: grand total, print section).
+    /// Returns the Cash / UPI / Credit split, or null when the user cancelled.
+    /// </summary>
+    public event Func<decimal, bool, PaymentSplitResult?>? ShowPaymentSplitDialog;
+
+    /// <summary>
+    /// Store whose Cash &amp; Bank accounts the supplier is paid from (null = warehouse / company level).
+    /// Exposed for the view that wires the payment dialog.
+    /// </summary>
+    public string? PaymentScopeStoreId => _selectedStoreId;
+
     public PurchaseViewModel(IProductService productService, IPurchaseService purchaseService,
                              IAuthService authService, IStoreService storeService,
                              INavigationService navigationService,
@@ -735,17 +747,26 @@ public partial class PurchaseViewModel : BaseViewModel
             return;
         }
 
+        // Pay-supplier split (Cash / UPI / Credit). Warehouse-source purchases move stock inside the
+        // business and owe no supplier, so they skip it. Cancelling the dialog cancels the save.
+        PaymentSplitResult? payment = null;
+        if (isExternal && GrandTotal > 0m && ShowPaymentSplitDialog is { } showDialog)
+        {
+            payment = showDialog(GrandTotal, false);
+            if (payment == null) { ReleaseViewModeAfterFailedSave(); return; }
+        }
+
         SetBusy(true, "Saving purchase…");
         try
         {
-            var request = BuildCreateRequest();
+            var request = BuildCreateRequest(payment);
             var result  = await _purchaseService.CreateAsync(request);
             if (result.Success)
             {
                 var savedBillNo = result.Data?.BillNo ?? BillNo;
 
                 // Snapshot print data before ResetBillAsync clears everything
-                PurchasePrintData? printData = triggerPrint ? BuildPrintData(savedBillNo) : null;
+                PurchasePrintData? printData = triggerPrint ? BuildPrintData(savedBillNo, DescribeTender(payment)) : null;
 
                 SetStatus($"Purchase {savedBillNo} saved.");
                 await ResetBillAsync();
@@ -770,12 +791,44 @@ public partial class PurchaseViewModel : BaseViewModel
         if (_loadedPurchaseId == null) IsViewMode = false;
     }
 
-    private PurchasePrintData BuildPrintData(string billNo) => new()
+    /// <summary>Short bill-type text for the print: the actual payment outcome, else the dropdown value.</summary>
+    private string DescribeTender(PaymentSplitResult? payment)
+    {
+        if (payment == null) return BillType;
+        bool cash = payment.CashAmount > 0m, bank = payment.BankAmount > 0m, credit = payment.CreditAmount > 0m;
+        if (!cash && !bank) return "Credit";
+        if (credit)         return "Part-paid";
+        if (cash && bank)   return "Cash+UPI";
+        return cash ? "Cash" : "UPI";
+    }
+
+    /// <summary>
+    /// Maps the dialog result to supplier-payment legs: one per non-zero Cash / UPI tender (with its
+    /// account). The Credit remainder is not a leg: it stays payable to the supplier on the server.
+    /// </summary>
+    private static List<PurchasePaymentSplit> BuildPaymentLegs(PaymentSplitResult payment)
+    {
+        var legs = new List<PurchasePaymentSplit>();
+        if (payment.CashAmount > 0m)
+            legs.Add(new PurchasePaymentSplit { Method = "cash", Amount = payment.CashAmount, AccountId = payment.CashAccountId });
+        if (payment.BankAmount > 0m)
+            legs.Add(new PurchasePaymentSplit { Method = BankLegMethod(payment), Amount = payment.BankAmount, AccountId = payment.BankAccountId });
+        return legs;
+    }
+
+    /// <summary>"bank" when the chosen account is a bank account, else "upi" (also the default when none was picked).</summary>
+    private static string BankLegMethod(PaymentSplitResult payment) =>
+        string.Equals(payment.BankAccountType, "bank", StringComparison.OrdinalIgnoreCase) ? "bank" : "upi";
+
+    /// <summary>Leg tender -> the legacy single `paymentMethod` enum (it has no "bank"; NEFT is its bank rail).</summary>
+    private static string ToLegacyMethod(string legMethod) => legMethod == "bank" ? "neft" : legMethod;
+
+    private PurchasePrintData BuildPrintData(string billNo, string? billTypeLabel = null) => new()
     {
         FirmName        = "Perfect Wholesaler",
         BillNo          = billNo,
         BillDate        = BillDate,
-        BillType        = BillType,
+        BillType        = billTypeLabel ?? BillType,
         StateType       = _gstStateType,
         SupplierName    = SupplierEnglishName,
         SupplierAddress = SupplierAddress,
@@ -794,10 +847,19 @@ public partial class PurchaseViewModel : BaseViewModel
         TotalQty        = TotalQty,
     };
 
-    private CreatePurchaseRequest BuildCreateRequest()
+    private CreatePurchaseRequest BuildCreateRequest(PaymentSplitResult? payment = null)
     {
         var source = string.Equals(PurchaseSource, "Warehouse", StringComparison.OrdinalIgnoreCase)
             ? "warehouse" : "external";
+
+        // Dialog outcome wins over the Bill Type dropdown. Legacy `paymentMethod` follows the largest paid leg
+        // when the bill is fully paid. A part-paid bill sends "credit" instead: an older server ignores
+        // `paymentSplits` (unknown key) and would otherwise book the whole bill as paid by that one method.
+        var legs = payment != null ? BuildPaymentLegs(payment) : null;
+        bool fullyPaid = payment != null && payment.CreditAmount <= 0.005m;
+        var paymentMethod = legs == null
+            ? BillType.ToLowerInvariant()
+            : legs.Count == 0 || !fullyPaid ? "credit" : ToLegacyMethod(legs.OrderByDescending(l => l.Amount).First().Method);
 
         return new CreatePurchaseRequest
         {
@@ -809,7 +871,8 @@ public partial class PurchaseViewModel : BaseViewModel
             SupplierGstin         = SupplierGstin?.Trim(),
             ReferenceNumber       = BillNo,
             BillDate              = BillDate.ToString("yyyy-MM-ddTHH:mm:ss"),
-            PaymentMethod         = BillType.ToLowerInvariant(),
+            PaymentMethod         = paymentMethod,
+            PaymentSplits         = legs,
             StoreId               = _selectedStoreId,
             Source                = source,
             GstStateType          = _gstStateType,
@@ -1120,7 +1183,7 @@ public partial class PurchaseViewModel : BaseViewModel
         IEnumerable<PurchaseInvoice> q = _allTodayPurchases;
 
         if (ShowCreditOnly)
-            q = q.Where(p => string.Equals(p.BillType, "Credit", ci));
+            q = q.Where(p => string.Equals(p.BillType, "Credit", ci) || string.Equals(p.BillType, "Part-paid", ci));
 
         if (!string.IsNullOrWhiteSpace(FilterBillNo))
             q = q.Where(p => p.BillNo.Contains(FilterBillNo.Trim(), ci));
@@ -1182,7 +1245,8 @@ public partial class PurchaseViewModel : BaseViewModel
             SupplierGstin       = full.SupplierGstin;
             RefBillPerson       = full.RefBillPerson;
             RefBillNo           = full.RefBillNo;
-            BillType                   = full.BillType;
+            // "Part-paid" is a display-only label: the dropdown only offers Credit / Cash / UPI.
+            BillType                   = BillTypes.Contains(full.BillType) ? full.BillType : "Credit";
             BillNo                     = full.BillNo;
             BillDate                   = full.BillDate;
             LineDiscountPercent        = full.LineDiscountPercent;

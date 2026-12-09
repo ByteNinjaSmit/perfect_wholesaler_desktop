@@ -51,6 +51,18 @@ file class PurchaseListPaginationDto
     [JsonPropertyName("limit")] public int Limit { get; set; }
 }
 
+/// <summary>Single place that turns a purchase's paymentMethod + paymentStatus into the bill-type label.</summary>
+file static class PurchaseBillTypeLabel
+{
+    public static string From(string? paymentMethod, string? paymentStatus)
+    {
+        const StringComparison ci = StringComparison.OrdinalIgnoreCase;
+        if (string.Equals(paymentStatus, "partial", ci)) return "Part-paid";
+        if (string.Equals(paymentStatus, "unpaid", ci) || string.Equals(paymentMethod, "credit", ci)) return "Credit";
+        return paymentMethod?.ToLowerInvariant() is "upi" or "neft" or "imps" or "rtgs" or "card" ? "UPI" : "Cash";
+    }
+}
+
 file class PurchaseListItemDto
 {
     [JsonPropertyName("_id")]             public string Id              { get; set; } = string.Empty;
@@ -58,6 +70,7 @@ file class PurchaseListItemDto
     [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] [JsonPropertyName("billDate")]        public DateTime BillDate      { get; set; }
     [JsonPropertyName("billType")]        public string BillType        { get; set; } = string.Empty;
     [JsonPropertyName("paymentMethod")]   public string PaymentMethod   { get; set; } = string.Empty;
+    [JsonPropertyName("paymentStatus")]   public string? PaymentStatus  { get; set; }
     [JsonPropertyName("status")]          public string Status          { get; set; } = string.Empty;
     [JsonPropertyName("totalQty")]        public decimal TotalQty       { get; set; }
     [JsonPropertyName("supplierName")]    public string SupplierName    { get; set; } = string.Empty;
@@ -98,6 +111,7 @@ file class PurchaseDetailDto
     [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalDateTimeConverter))] [JsonPropertyName("billDate")]            public DateTime BillDate      { get; set; }
     [JsonPropertyName("billType")]            public string BillType        { get; set; } = string.Empty;
     [JsonPropertyName("paymentMethod")]       public string PaymentMethod   { get; set; } = string.Empty;
+    [JsonPropertyName("paymentStatus")]       public string? PaymentStatus  { get; set; }
     [JsonPropertyName("status")]              public string Status          { get; set; } = string.Empty;
     [JsonPropertyName("supplierName")]        public string SupplierName    { get; set; } = string.Empty;
     [JsonPropertyName("supplierMarathiName")] public string SupplierMarathiName { get; set; } = string.Empty;
@@ -186,7 +200,7 @@ public class PurchaseService : IPurchaseService
             Id              = d.Id,
             BillNo          = d.ReferenceNumber,
             BillDate        = d.BillDate,
-            BillType        = string.Equals(d.PaymentMethod, "credit", StringComparison.OrdinalIgnoreCase) ? "Credit" : "Cash",
+            BillType        = PurchaseBillTypeLabel.From(d.PaymentMethod, d.PaymentStatus),
             Status          = string.IsNullOrEmpty(d.Status) ? "confirmed" : d.Status,
             StateType       = string.IsNullOrEmpty(d.GstStateType) ? "Within State" : d.GstStateType,
             SupplierName        = d.SupplierName,
@@ -241,7 +255,7 @@ public class PurchaseService : IPurchaseService
             Id              = d.Id,
             BillNo          = d.ReferenceNumber,
             BillDate        = d.BillDate,
-            BillType        = string.Equals(d.PaymentMethod, "credit", StringComparison.OrdinalIgnoreCase) ? "Credit" : "Cash",
+            BillType        = PurchaseBillTypeLabel.From(d.PaymentMethod, d.PaymentStatus),
             Status          = string.IsNullOrEmpty(d.Status) ? "confirmed" : d.Status,
             StateType       = string.IsNullOrEmpty(d.GstStateType) ? "Within State" : d.GstStateType,
             SupplierName    = d.SupplierName,
@@ -278,7 +292,7 @@ public class PurchaseService : IPurchaseService
             Id               = d.Id,
             BillNo           = d.ReferenceNumber,
             BillDate         = d.BillDate,
-            BillType         = string.Equals(d.PaymentMethod, "credit", StringComparison.OrdinalIgnoreCase) ? "Credit" : "Cash",
+            BillType         = PurchaseBillTypeLabel.From(d.PaymentMethod, d.PaymentStatus),
             Status           = string.IsNullOrEmpty(d.Status) ? "confirmed" : d.Status,
             StateType        = string.IsNullOrEmpty(d.GstStateType) ? "Within State" : d.GstStateType,
             SupplierName     = d.SupplierName,
