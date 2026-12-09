@@ -28,13 +28,6 @@ public static class WarehouseReportConstants
     public static string WhatsAppConfirm(string billNo, string mobile) =>
         $"Send the receipt of bill {billNo} on WhatsApp to {mobile}?";
 
-    public const string CancelTitle = "Cancel Warehouse Bill";
-    public const string CancellingBill = "Cancelling bill…";
-    public const string CancelNeedsReturnMessage =
-        "This bill has a payment on it and cannot be cancelled. Use a Sale Return instead.";
-    public static string CancelConfirm(string billNo) =>
-        $"Cancel bill {billNo}? This reverses stock and ledger entries and cannot be undone.";
-    public static string BillCancelled(string billNo) => $"Bill {billNo} cancelled.";
     public const string AccountsLoadFailedPrefix = "Customer accounts could not be loaded: ";
 
     public const string AccountsEmptyMessage = "No warehouse sales found for the selected filters.";

@@ -4,10 +4,12 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:reports="clr-namespace:POS.Client.Views.Reports"
+             xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
              Background="{StaticResource SpeedWindowBgBrush}">
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -129,7 +131,25 @@
             </WrapPanel>
         </Border>
 
-        <DataGrid Grid.Row="4" Margin="10,8,10,4"
+        <!-- View switch: Bills | Supplier Accounts -->
+        <controls:ReportTabStrip Grid.Row="4" FirstHeader="Bills" SecondHeader="Supplier Accounts"
+                                 IsSecondActive="{Binding ShowSupplierAccounts}"
+                                 FirstCommand="{Binding ShowBillsTabCommand}"
+                                 SecondCommand="{Binding ShowSupplierAccountsTabCommand}"/>
+
+        <!-- ═════════ SUPPLIER ACCOUNTS tab ═════════ -->
+        <controls:AccountGroupsPanel Grid.Row="5" DataContext="{Binding Accounts}"
+                                     GroupHeader="Supplier" SalesLabel="Purchases" ReceivedLabel="Paid" PersonLabel="Paid By"
+                                     ViewCommand="{Binding DataContext.ViewSupplierStatementCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
+                                     ReceiveCommand="{Binding DataContext.PaySupplierCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
+                                     ReceiveText="Pay"
+                                     CanReceive="{Binding DataContext.CanPaySupplier, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
+                                     EmptyMessage="No purchases found for the selected filters."
+                                     SelectHint="Select a supplier to see the payments made to them."
+                                     Visibility="{Binding DataContext.ShowSupplierAccounts, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}, Converter={StaticResource BoolToVisibilityConverter}}"/>
+
+        <DataGrid Grid.Row="5" Margin="10,8,10,4"
+                  Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}"
                   Style="{StaticResource POSDataGridStyle}"
                   ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
@@ -170,8 +190,9 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <Border Grid.Row="5" Background="{StaticResource WhiteBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
+        <Border Grid.Row="6" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6"
+                Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}">
             <DockPanel LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
                            FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">

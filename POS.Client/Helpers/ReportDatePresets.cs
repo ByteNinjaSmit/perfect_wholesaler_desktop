@@ -14,4 +14,10 @@ public static class ReportDatePresets
 
     /// <summary>The From/To a chip stands for on <paramref name="today"/> (IST); null for an unbounded preset.</summary>
     public static DateRange? Resolve(DateRangePreset preset, DateTime today) => DateRangePresets.Resolve(preset, today);
+
+    /// <summary>
+    /// Same as <see cref="Resolve"/> for every chip except Last 6 Months / Last Year, which roll back from today
+    /// (see <see cref="DateRangePresets.ResolveRolling"/>). Used by reports that opt in (Day Book).
+    /// </summary>
+    public static DateRange? ResolveRolling(DateRangePreset preset, DateTime today) => DateRangePresets.ResolveRolling(preset, today);
 }

@@ -27,6 +27,9 @@ public interface IFranchiseSalesService
     /// <summary>One branch's totals, outstanding bills (oldest first) and payment history, within the chosen financial year.</summary>
     Task<FranchiseBranchAccountDetail> GetBranchAccountAsync(string storeId, string? financialYearId);
 
+    /// <summary>One branch's receivable statement (opening, bills/payments with running balance, closing) for a date range (null = the financial year to today).</summary>
+    Task<FranchiseBranchStatement> GetBranchStatementAsync(string storeId, DateTime? from, DateTime? to, string? financialYearId);
+
     /// <summary>
     /// Receive ONE payment from a branch; the server applies it to the branch's oldest due bills first (FIFO) in a
     /// single transaction and posts it to the chosen head-office Cash &amp; Bank accounts.

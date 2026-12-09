@@ -11,7 +11,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="3*"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="2*" MinHeight="150"/>
+            <RowDefinition Height="2*" MinHeight="190"/>
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" Margin="10,6,10,0" Text="{Binding Error, Mode=OneWay}"
@@ -27,9 +27,9 @@
                     <DataGridTextColumn x:Name="GroupColumn" Header="Group"
                                         Binding="{Binding DisplayName, Mode=OneWay}" Width="*" MinWidth="160"/>
                     <DataGridTextColumn Header="Bills" Binding="{Binding Bills}" Width="70"/>
-                    <DataGridTextColumn Header="Sales" Binding="{Binding Sales, StringFormat=N2}" Width="120"
+                    <DataGridTextColumn x:Name="SalesColumn" Header="Sales" Binding="{Binding Sales, StringFormat=N2}" Width="120"
                                         ElementStyle="{StaticResource BillMoneyCellBoldStyle}"/>
-                    <DataGridTextColumn Header="Received" Binding="{Binding Received, StringFormat=N2}" Width="120"
+                    <DataGridTextColumn x:Name="ReceivedColumn" Header="Received" Binding="{Binding Received, StringFormat=N2}" Width="120"
                                         ElementStyle="{StaticResource BillMoneyCellStyle}"/>
                     <DataGridTextColumn Header="Outstanding" Binding="{Binding Outstanding, StringFormat=N2}" Width="120"
                                         ElementStyle="{StaticResource BillOutstandingCellStyle}"/>
@@ -40,7 +40,10 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <local:ReportRowActions
+                                    ViewCommand="{Binding ViewCommand, RelativeSource={RelativeSource AncestorType=local:AccountGroupsPanel}}"
+                                    ViewText="{Binding ViewText, RelativeSource={RelativeSource AncestorType=local:AccountGroupsPanel}}"
                                     ReceiveCommand="{Binding ReceiveCommand, RelativeSource={RelativeSource AncestorType=local:AccountGroupsPanel}}"
+                                    ReceiveText="{Binding ReceiveText, RelativeSource={RelativeSource AncestorType=local:AccountGroupsPanel}}"
                                     ReceiveEligible="{Binding HasOutstanding, Mode=OneWay}"/>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
@@ -65,10 +68,10 @@
                     <Run Text="Bills: "/><Run Text="{Binding Totals.Bills, Mode=OneWay}" FontWeight="SemiBold"/>
                 </TextBlock>
                 <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}">
-                    <Run Text="Sales: ₹ "/><Run Text="{Binding Totals.Sales, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                    <Run Text="{Binding SalesLabel, ElementName=Root, Mode=OneWay}"/><Run Text=": ₹ "/><Run Text="{Binding Totals.Sales, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
                 </TextBlock>
                 <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}" Foreground="#1E8E4E">
-                    <Run Text="Received: ₹ "/><Run Text="{Binding Totals.Received, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                    <Run Text="{Binding ReceivedLabel, ElementName=Root, Mode=OneWay}"/><Run Text=": ₹ "/><Run Text="{Binding Totals.Received, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
                 </TextBlock>
                 <TextBlock FontFamily="{StaticResource AppFont}" Foreground="#C0392B">
                     <Run Text="Outstanding: ₹ "/><Run Text="{Binding Totals.Outstanding, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
@@ -95,34 +98,83 @@
                     <WrapPanel Grid.Row="0" Margin="0,0,0,4">
                         <TextBlock Text="{Binding Selected.DisplayName, Mode=OneWay}" FontWeight="Bold" FontSize="13"
                                    FontFamily="{StaticResource AppFont}" Margin="0,0,16,0"/>
+                        <!-- Optional: opens the detailed statement of the selected group (shown only when the report supplies ViewCommand). -->
+                        <Button x:Name="StatementButton" Content="📒 View Statement" Height="22" Padding="8,0" Margin="0,0,16,0"
+                                Style="{StaticResource ActionButtonStyle}" Visibility="Collapsed"
+                                Command="{Binding ViewCommand, ElementName=Root}" CommandParameter="{Binding Selected}"/>
                         <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}">
-                            <Run Text="Sales: ₹ "/><Run Text="{Binding Selected.Sales, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                            <Run Text="{Binding SalesLabel, ElementName=Root, Mode=OneWay}"/><Run Text=": ₹ "/><Run Text="{Binding Selected.Sales, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
                         </TextBlock>
                         <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}" Foreground="#1E8E4E">
-                            <Run Text="Received: ₹ "/><Run Text="{Binding Selected.Received, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                            <Run Text="{Binding ReceivedLabel, ElementName=Root, Mode=OneWay}"/><Run Text=": ₹ "/><Run Text="{Binding Selected.Received, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
                         </TextBlock>
                         <TextBlock FontFamily="{StaticResource AppFont}" Foreground="#C0392B">
                             <Run Text="Outstanding: ₹ "/><Run Text="{Binding Selected.Outstanding, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
                         </TextBlock>
                     </WrapPanel>
 
-                    <DataGrid Grid.Row="1" Style="{StaticResource POSDataGridStyle}"
-                              ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
-                              ItemsSource="{Binding Selected.ByAccount}" IsReadOnly="True"
-                              Visibility="{Binding SelectedHasReceipts, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Account" Binding="{Binding AccountName}" Width="*" MinWidth="180"/>
-                            <DataGridTextColumn Header="Type" Binding="{Binding AccountTypeLabel, Mode=OneWay}" Width="90"/>
-                            <DataGridTextColumn Header="Method" Binding="{Binding Method}" Width="100"/>
-                            <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2}" Width="130"
-                                                ElementStyle="{StaticResource BillMoneyCellBoldStyle}"/>
-                            <DataGridTextColumn Header="# Payments" Binding="{Binding Payments}" Width="100"/>
-                            <DataGridTextColumn Header="% of Received" Binding="{Binding PercentOfReceived, StringFormat='{}{0:N1}%', Mode=OneWay}" Width="120"
-                                                ElementStyle="{StaticResource BillMoneyCellStyle}"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                    <TextBlock Grid.Row="1" Text="No payments received yet" Style="{StaticResource BillHintTextStyle}"
-                               Visibility="{Binding SelectedHasNoReceipts, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Grid Grid.Row="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Payments | By Account switch (only when the report supplies a payments list). -->
+                        <local:ReportTabStrip Grid.Row="0" FirstHeader="Payments" SecondHeader="By Account"
+                                              IsSecondActive="{Binding ShowByAccount, Mode=OneWay}"
+                                              FirstCommand="{Binding ShowPaymentsTabCommand}"
+                                              SecondCommand="{Binding ShowByAccountTabCommand}"
+                                              Visibility="{Binding HasPaymentsFeed, Converter={StaticResource BoolToVisibilityConverter}}"/>
+
+                        <!-- Every payment received from the selected group, newest first. -->
+                        <Grid Grid.Row="1" Visibility="{Binding ShowPaymentsList, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <DataGrid Grid.Row="0" Margin="0,4,0,0" Style="{StaticResource POSDataGridStyle}"
+                                      ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                                      ItemsSource="{Binding Payments.Rows}" IsReadOnly="True">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Date &amp; Time" Binding="{Binding Date, StringFormat='dd/MM/yyyy hh:mm tt', Mode=OneWay}" Width="150"/>
+                                    <DataGridTextColumn Header="Bill No" Binding="{Binding BillNo, Mode=OneWay}" Width="90"/>
+                                    <DataGridTextColumn Header="Method" Binding="{Binding MethodLabel, Mode=OneWay}" Width="80"/>
+                                    <DataGridTextColumn Header="Account" Binding="{Binding AccountName, Mode=OneWay}" Width="*" MinWidth="140"/>
+                                    <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2, Mode=OneWay}" Width="110"
+                                                        ElementStyle="{StaticResource BillMoneyCellBoldStyle}"/>
+                                    <DataGridTextColumn x:Name="PersonColumn" Header="Received By" Binding="{Binding ReceivedBy, Mode=OneWay}" Width="130"/>
+                                    <DataGridTextColumn Header="Type / Note" Binding="{Binding KindNote, Mode=OneWay}" Width="200"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Style="{StaticResource BillHintTextStyle}"
+                                       Text="{Binding Payments.Message, Mode=OneWay}"
+                                       Visibility="{Binding Payments.HasMessage, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <TextBlock Grid.Row="1" Margin="0,4,0,0" FontFamily="{StaticResource AppFont}" HorizontalAlignment="Right">
+                                <Run Text="Payments: "/><Run Text="{Binding Payments.Count, Mode=OneWay}" FontWeight="SemiBold"/>
+                                <Run Text="   Total: ₹ "/><Run Text="{Binding Payments.Total, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold" Foreground="#1E8E4E"/>
+                            </TextBlock>
+                        </Grid>
+
+                        <!-- Per-account breakdown (the whole pane when there is no payments list). -->
+                        <DataGrid Grid.Row="1" Style="{StaticResource POSDataGridStyle}"
+                                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                                  ItemsSource="{Binding Selected.ByAccount}" IsReadOnly="True"
+                                  Visibility="{Binding ShowAccountsGrid, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Account" Binding="{Binding AccountName}" Width="*" MinWidth="180"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding AccountTypeLabel, Mode=OneWay}" Width="90"/>
+                                <DataGridTextColumn Header="Method" Binding="{Binding Method}" Width="100"/>
+                                <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2}" Width="130"
+                                                    ElementStyle="{StaticResource BillMoneyCellBoldStyle}"/>
+                                <DataGridTextColumn Header="# Payments" Binding="{Binding Payments}" Width="100"/>
+                                <DataGridTextColumn Header="% of Received" Binding="{Binding PercentOfReceived, StringFormat='{}{0:N1}%', Mode=OneWay}" Width="120"
+                                                    ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Grid.Row="1" Text="No payments received yet" Style="{StaticResource BillHintTextStyle}"
+                                   Visibility="{Binding ShowNoReceipts, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    </Grid>
                 </Grid>
             </Grid>
         </Border>

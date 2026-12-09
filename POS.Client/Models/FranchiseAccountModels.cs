@@ -13,9 +13,12 @@ public static class FranchisePaymentLegKinds
 {
     public const string AtBill = "at-bill";
     public const string Settlement = "settlement";
+    /// <summary>Supplier payments only: money advanced to the supplier before any bill.</summary>
+    public const string Advance = "advance";
 
     public const string AtBillLabel = "Paid at billing";
     public const string SettlementLabel = "Settlement";
+    public const string AdvanceLabel = "Advance";
 }
 
 /// <summary>Cash &amp; Bank account kinds the server reports on a receipt.</summary>
@@ -107,7 +110,7 @@ public abstract class AccountGroupRow : IJsonOnDeserialized
     [JsonPropertyName("byAccount")]
     public List<FranchiseAccountReceipt> ByAccount { get; set; } = new();
 
-    [JsonIgnore] public bool HasOutstanding => Outstanding > 0m;
+    [JsonIgnore] public virtual bool HasOutstanding => Outstanding > 0m;
     [JsonIgnore] public bool HasReceipts => ByAccount.Count > 0;
 
     [JsonIgnore] public decimal CashReceived => ReceivedBy(FranchiseAccountTypes.Cash);
@@ -179,9 +182,14 @@ public class FranchisePaymentLeg
     [JsonIgnore]
     public string MethodLabel => PaymentHistoryLabels.Method(string.IsNullOrWhiteSpace(Method) ? AccountType : Method);
 
+    /// <summary>"Paid at billing" / "Settlement", followed by the ledger note when there is one.</summary>
     [JsonIgnore]
-    public string KindLabel => string.Equals(Kind, FranchisePaymentLegKinds.Settlement, StringComparison.OrdinalIgnoreCase)
-        ? FranchisePaymentLegKinds.SettlementLabel
+    public string KindNote => string.IsNullOrWhiteSpace(Note) ? KindLabel : $"{KindLabel} — {Note}";
+
+    [JsonIgnore]
+    public string KindLabel =>
+        string.Equals(Kind, FranchisePaymentLegKinds.Settlement, StringComparison.OrdinalIgnoreCase) ? FranchisePaymentLegKinds.SettlementLabel
+        : string.Equals(Kind, FranchisePaymentLegKinds.Advance, StringComparison.OrdinalIgnoreCase) ? FranchisePaymentLegKinds.AdvanceLabel
         : FranchisePaymentLegKinds.AtBillLabel;
 }
 

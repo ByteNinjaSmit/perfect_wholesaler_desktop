@@ -112,6 +112,16 @@ public class FranchiseSalesService : IFranchiseSalesService
         return resp?.Data ?? throw new InvalidOperationException("The branch account could not be loaded.");
     }
 
+    public async Task<FranchiseBranchStatement> GetBranchStatementAsync(string storeId, DateTime? from, DateTime? to, string? financialYearId)
+    {
+        var query = new List<string>();
+        if (from.HasValue) query.Add($"from={from.Value:yyyy-MM-dd}");
+        if (to.HasValue) query.Add($"to={to.Value:yyyy-MM-dd}");
+        var url = $"franchise-sales/branches/{Uri.EscapeDataString(storeId)}/statement" + (query.Count > 0 ? "?" + string.Join("&", query) : string.Empty);
+        var resp = await _http.GetWithFyAsync<ApiResponse<FranchiseBranchStatement>>(url, financialYearId);
+        return resp?.Data ?? throw new InvalidOperationException("The branch statement could not be loaded.");
+    }
+
     public async Task<ApiResponse<FranchiseSaleCreateResult>> SettleBranchAsync(string storeId, SettleSaleRequest request, string? financialYearId)
     {
         using var req = new HttpRequestMessage(HttpMethod.Post, $"franchise-sales/branches/{Uri.EscapeDataString(storeId)}/settle")

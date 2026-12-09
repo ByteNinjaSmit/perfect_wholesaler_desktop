@@ -101,6 +101,28 @@ public static class DateRangePresets
         };
     }
 
+    /// <summary>Calendar months a rolling "Last 6 Months" window reaches back (<see cref="ResolveRolling"/>).</summary>
+    public const int RollingLast6MonthsBack = 6;
+
+    /// <summary>Calendar months a rolling "Last Year" window reaches back (<see cref="ResolveRolling"/>).</summary>
+    public const int RollingLastYearMonthsBack = 12;
+
+    /// <summary>
+    /// Like <see cref="Resolve"/> but Last 6 Months / Last Year are ROLLING windows ending today:
+    /// (today - N calendar months + 1 day) .. today. <c>AddMonths</c> clamps to the month end (31 Aug - 6 months =
+    /// 28 Feb), and the +1 day keeps the window to at most 366 days. Every other preset resolves as in <see cref="Resolve"/>.
+    /// </summary>
+    public static DateRange? ResolveRolling(DateRangePreset preset, DateTime today)
+    {
+        var day = today.Date;
+        return preset switch
+        {
+            DateRangePreset.Last6Months => new DateRange(day.AddMonths(-RollingLast6MonthsBack).AddDays(1), day),
+            DateRangePreset.LastYear => new DateRange(day.AddMonths(-RollingLastYearMonthsBack).AddDays(1), day),
+            _ => Resolve(preset, today),
+        };
+    }
+
     /// <summary>The Monday-to-Sunday week before the one containing <paramref name="day"/>.</summary>
     public static DateRange LastWeekOf(DateTime day)
     {

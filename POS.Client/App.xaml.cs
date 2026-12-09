@@ -219,6 +219,7 @@ public partial class App : Application
         services.AddTransient<ICreditSaleReportService, CreditSaleReportService>();
         services.AddTransient<IReorderAlertService, ReorderAlertService>();
         services.AddTransient<IPartyStatementService, PartyStatementService>();
+        services.AddTransient<ISupplierAccountsService, SupplierAccountsService>();
         services.AddTransient<IReportAnalyticsService, ReportAnalyticsService>();
         services.AddTransient<IInventoryReportService, InventoryReportService>();
         services.AddTransient<IDayBookReportService, DayBookReportService>();

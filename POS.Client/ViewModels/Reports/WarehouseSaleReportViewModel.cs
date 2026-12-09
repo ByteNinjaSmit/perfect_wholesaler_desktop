@@ -30,7 +30,7 @@ public partial class WarehouseSaleReportViewModel : ReportListViewModel
 
     public ObservableCollection<SaleInvoice> Rows { get; } = new();
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SendWhatsAppCommand), nameof(CancelBillCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SendWhatsAppCommand))]
     private SaleInvoice? _selectedRow;
 
     /// <summary>Header stats — recomputed on every load so they track the active filters.</summary>
@@ -65,9 +65,6 @@ public partial class WarehouseSaleReportViewModel : ReportListViewModel
 
     /// <summary>WhatsApp resend rides on UPDATE (same right as receiving a payment).</summary>
     public bool CanWhatsApp => CanReceivePayment;
-
-    /// <summary>Cancelling a bill needs DELETE on the warehouse module (manager / super admin; the Operator preset has none).</summary>
-    public bool CanCancelBill => Permissions.CanUseWarehouseModule(ModuleKey, PermissionAction.Delete);
 
     // ── Events the view turns into windows ──────────────────────
     /// <summary>Raised so the view can open the read-only bill viewer.</summary>
@@ -258,39 +255,6 @@ public partial class WarehouseSaleReportViewModel : ReportListViewModel
     }
 
     private bool CanSendWhatsAppSelected() => WarehouseBillRules.CanSendWhatsApp(SelectedRow, CanWhatsApp);
-
-    /// <summary>Cancel the selected unpaid bill (reverses stock + ledger). Paid / part-paid bills need a Sale Return.</summary>
-    [RelayCommand(CanExecute = nameof(CanCancelSelected))]
-    private async Task CancelBillAsync()
-    {
-        var bill = SelectedRow;
-        if (bill == null || !CanCancelBill) return;
-        if (WarehouseBillRules.HasPayment(bill))
-        {
-            DialogService.Info(WarehouseReportConstants.CancelNeedsReturnMessage, WarehouseReportConstants.CancelTitle);
-            return;
-        }
-        if (!DialogService.Confirm(WarehouseReportConstants.CancelConfirm(bill.BillNo), WarehouseReportConstants.CancelTitle))
-            return;
-
-        SetBusy(true, WarehouseReportConstants.CancellingBill);
-        try
-        {
-            var result = await _api.CancelAsync(bill.Id);
-            if (!result.Success)
-            {
-                SetError(result.Message);
-                return;
-            }
-        }
-        catch (Exception ex) { SetError(ex.Message); return; }
-        finally { SetBusy(false, string.Empty); }
-
-        DialogService.Info(WarehouseReportConstants.BillCancelled(bill.BillNo), WarehouseReportConstants.CancelTitle);
-        await RefreshAsync();
-    }
-
-    private bool CanCancelSelected() => WarehouseBillRules.CanCancel(SelectedRow, CanCancelBill);
 
     /// <summary>Button / Ctrl+R: Bills tab receives against the selected bill, Customer Accounts tab against the customer's oldest unpaid bill.</summary>
     [RelayCommand]

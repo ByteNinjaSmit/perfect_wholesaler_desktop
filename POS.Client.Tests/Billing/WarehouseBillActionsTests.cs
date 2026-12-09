@@ -11,7 +11,7 @@ using Xunit;
 
 namespace POS.Client.Tests.Billing;
 
-/// <summary>Warehouse Sale List row actions: WhatsApp resend, Cancel Bill, copy labels, Users scope label.</summary>
+/// <summary>Warehouse Sale List row actions: WhatsApp resend, copy labels, Users scope label.</summary>
 public class WarehouseBillActionsTests
 {
     private const string ValidMobile = "9876543210";
@@ -36,17 +36,6 @@ public class WarehouseBillActionsTests
         Assert.False(WarehouseBillRules.CanSendWhatsApp(Bill(status: "cancelled"), canUpdate: true));
         Assert.False(WarehouseBillRules.CanSendWhatsApp(Bill(billType: "estimate"), canUpdate: true));
         Assert.True(WarehouseBillRules.CanSendWhatsApp(Bill(mobile: "+91 98765-43210"), canUpdate: true));
-    }
-
-    [Fact]
-    public void Cancel_needs_delete_right_and_an_unpaid_live_bill()
-    {
-        Assert.True(WarehouseBillRules.CanCancel(Bill(), canDelete: true));
-        Assert.False(WarehouseBillRules.CanCancel(Bill(), canDelete: false));
-        Assert.False(WarehouseBillRules.CanCancel(null, canDelete: true));
-        Assert.False(WarehouseBillRules.CanCancel(Bill(status: "cancelled"), canDelete: true));
-        Assert.False(WarehouseBillRules.CanCancel(Bill(paymentStatus: "paid", paid: 1000), canDelete: true));
-        Assert.False(WarehouseBillRules.CanCancel(Bill(paymentStatus: "partial", paid: 400), canDelete: true));
     }
 
     [Fact]
@@ -81,34 +70,14 @@ public class WarehouseBillActionsTests
     };
 
     [Fact]
-    public async Task Operator_without_delete_cannot_cancel_but_can_send_whatsapp()
+    public async Task Operator_can_send_whatsapp_on_a_valid_bill()
     {
         var api = new WarehouseSaleReportTests.FakeWarehouseApi();
         var vm = WarehouseSaleReportTests.CreateVm(api, UserWith(update: true, delete: false));
         await vm.InitAsync();
         vm.SelectedRow = new SaleInvoice { Id = "b1", BillNo = "1", CustomerMobile = ValidMobile };
 
-        Assert.False(vm.CanCancelBill);
-        Assert.False(vm.CancelBillCommand.CanExecute(null));
         Assert.True(vm.SendWhatsAppCommand.CanExecute(null));
-    }
-
-    [Fact]
-    public async Task Manager_can_cancel_only_an_unpaid_bill()
-    {
-        var api = new WarehouseSaleReportTests.FakeWarehouseApi();
-        var vm = WarehouseSaleReportTests.CreateVm(api, UserWith(update: true, delete: true));
-        await vm.InitAsync();
-
-        vm.SelectedRow = Bill();
-        Assert.True(vm.CanCancelBill);
-        Assert.True(vm.CancelBillCommand.CanExecute(null));
-
-        vm.SelectedRow = Bill(paymentStatus: "partial", paid: 100);
-        Assert.False(vm.CancelBillCommand.CanExecute(null));
-
-        vm.SelectedRow = Bill(status: "cancelled");
-        Assert.False(vm.CancelBillCommand.CanExecute(null));
     }
 
     [Fact]

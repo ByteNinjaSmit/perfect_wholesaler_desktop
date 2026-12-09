@@ -48,6 +48,8 @@ public sealed class PaymentHistorySummary
 
     public bool HasLegs => Legs.Count > 0;
     public bool HasNoLegs => Legs.Count == 0;
+    /// <summary>True when the bill was settled with more than one tender (the "Hybrid: ..." summary line).</summary>
+    public bool IsHybrid => TenderSummary.StartsWith(PaymentHistoryLabels.HybridPrefix, StringComparison.Ordinal);
     public string NoPaymentsText => PaymentHistoryLabels.NoPaymentsText;
 
     private PaymentHistorySummary(IReadOnlyList<FranchisePaymentLeg> legs, decimal total, decimal paid, decimal due, string status, string tenders)

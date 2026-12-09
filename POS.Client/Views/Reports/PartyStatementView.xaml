@@ -188,7 +188,10 @@
                                         Binding="{Binding Date, StringFormat='{}{0:dd-MMM-yyyy}', Mode=OneWay}"/>
                     <DataGridTextColumn Header="Type" Width="90" Binding="{Binding TypeLabel, Mode=OneWay}"/>
                     <DataGridTextColumn Header="Ref No" Width="130" Binding="{Binding RefNo, Mode=OneWay}"/>
-                    <DataGridTextColumn Header="Particulars" Width="2*" MinWidth="220" Binding="{Binding Particulars, Mode=OneWay}"/>
+                    <DataGridTextColumn Header="Particulars" Width="2*" MinWidth="200" Binding="{Binding Particulars, Mode=OneWay}"/>
+                    <DataGridTextColumn Header="Method" Width="110" Binding="{Binding MethodDisplay, Mode=OneWay}"/>
+                    <DataGridTextColumn Header="Account" Width="130" Binding="{Binding AccountName, Mode=OneWay}"/>
+                    <DataGridTextColumn Header="By" Width="100" Binding="{Binding PaidBy, Mode=OneWay}"/>
                     <DataGridTextColumn Header="Debit" Width="130" Binding="{Binding Debit, StringFormat=N2, Mode=OneWay}"
                                         ElementStyle="{StaticResource NumCell}"/>
                     <DataGridTextColumn Header="Credit" Width="130" Binding="{Binding Credit, StringFormat=N2, Mode=OneWay}"

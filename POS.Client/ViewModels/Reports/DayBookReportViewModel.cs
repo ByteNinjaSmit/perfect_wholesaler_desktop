@@ -77,6 +77,8 @@ public partial class DayBookReportViewModel : ReportListViewModel
     public override bool ShowSearch => false;
     // Day Book is a From/To range report with quick presets; it opens on today.
     public override bool ShowDatePresets => true;
+    // Last 6 Months / Last Year roll back from today (not calendar months / previous calendar year).
+    protected override bool UsesRollingDatePresets => true;
     protected override bool OpensOnToday => true;
 
     /// <summary>"09-12-2026" for one day, "01-11-2026 – 30-11-2026" for a range.</summary>

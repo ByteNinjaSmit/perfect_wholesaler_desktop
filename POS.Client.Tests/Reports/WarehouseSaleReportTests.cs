@@ -433,13 +433,8 @@ public class WarehouseSaleReportTests
         public Task<ApiResponse<SaleInvoice>> CreateWithPayloadAsync(CreateSaleRequest request) => throw new NotSupportedException();
         public Task<ApiResponse<SaleInvoice>> UpdateWithPayloadAsync(string id, CreateSaleRequest request) => throw new NotSupportedException();
         public Task<SaleDetail?> GetDetailAsync(string id) => Task.FromResult<SaleDetail?>(new SaleDetail { Id = id });
-        public List<string> Cancelled { get; } = new();
         public List<string> WhatsAppSent { get; } = new();
-        public Task<ApiResponse<SaleInvoice>> CancelAsync(string id)
-        {
-            Cancelled.Add(id);
-            return Task.FromResult(new ApiResponse<SaleInvoice> { Success = true });
-        }
+        public Task<ApiResponse<SaleInvoice>> CancelAsync(string id) => throw new NotSupportedException();
         public Task<WhatsAppResendResult> ResendWhatsAppReceiptAsync(string id)
         {
             WhatsAppSent.Add(id);

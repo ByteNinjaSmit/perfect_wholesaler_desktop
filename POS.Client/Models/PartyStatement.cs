@@ -29,6 +29,20 @@ public class PartyStatementRow
     [JsonPropertyName("credit")]      public decimal Credit { get; set; }
     [JsonPropertyName("balance")]     public decimal Balance { get; set; }
 
+    // Additive payment detail (payment / advance / settlement / return rows; absent on older servers).
+    [JsonPropertyName("method")]      public string Method { get; set; } = string.Empty;
+    [JsonPropertyName("accountName")] public string AccountName { get; set; } = string.Empty;
+    [JsonPropertyName("paidBy")]      public string PaidBy { get; set; } = string.Empty;
+
+    /// <summary>Bill rows: the part paid at billing time, and how.</summary>
+    [JsonPropertyName("paidAtBilling")]       public decimal? PaidAtBilling { get; set; }
+    [JsonPropertyName("paidAtBillingMethod")] public string PaidAtBillingMethod { get; set; } = string.Empty;
+
+    /// <summary>Payment rows: the tender; bill rows: "Cash 400.00" style paid-at-billing summary.</summary>
+    [JsonIgnore]
+    public string MethodDisplay => !string.IsNullOrWhiteSpace(Method) ? Method
+        : PaidAtBilling is > 0m ? $"{PaidAtBillingMethod} {PaidAtBilling:N2}".Trim() : string.Empty;
+
     /// <summary>Friendly row type for the grid / print.</summary>
     [JsonIgnore] public string TypeLabel => PartyStatementConstants.RowTypeLabel(Type);
 }

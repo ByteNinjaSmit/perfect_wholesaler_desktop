@@ -13,6 +13,16 @@ public partial class AccountGroupsPanel : UserControl
     public static readonly DependencyProperty GroupHeaderProperty = DependencyProperty.Register(
         nameof(GroupHeader), typeof(string), typeof(AccountGroupsPanel),
         new PropertyMetadata("Group", (d, e) => ((AccountGroupsPanel)d).GroupColumn.Header = e.NewValue));
+    /// <summary>Money captions: Franchise / Warehouse say Sales + Received; the supplier accounts say Purchases + Paid.</summary>
+    public static readonly DependencyProperty SalesLabelProperty = DependencyProperty.Register(
+        nameof(SalesLabel), typeof(string), typeof(AccountGroupsPanel),
+        new PropertyMetadata("Sales", (d, e) => ((AccountGroupsPanel)d).SalesColumn.Header = e.NewValue));
+    public static readonly DependencyProperty ReceivedLabelProperty = DependencyProperty.Register(
+        nameof(ReceivedLabel), typeof(string), typeof(AccountGroupsPanel),
+        new PropertyMetadata("Received", (d, e) => ((AccountGroupsPanel)d).ReceivedColumn.Header = e.NewValue));
+    public static readonly DependencyProperty PersonLabelProperty = DependencyProperty.Register(
+        nameof(PersonLabel), typeof(string), typeof(AccountGroupsPanel),
+        new PropertyMetadata("Received By", (d, e) => ((AccountGroupsPanel)d).PersonColumn.Header = e.NewValue));
     public static readonly DependencyProperty EmptyMessageProperty = DependencyProperty.Register(
         nameof(EmptyMessage), typeof(string), typeof(AccountGroupsPanel), new PropertyMetadata("No bills found for the selected filters."));
     public static readonly DependencyProperty SelectHintProperty = DependencyProperty.Register(
@@ -26,8 +36,25 @@ public partial class AccountGroupsPanel : UserControl
         nameof(CanReceive), typeof(bool), typeof(AccountGroupsPanel),
         new PropertyMetadata(true, (d, _) => ((AccountGroupsPanel)d).UpdateActionsColumn()));
 
+    /// <summary>Row "View" action + the pane header "View Statement" button (optional; both hidden when unset).</summary>
+    public static readonly DependencyProperty ViewCommandProperty = DependencyProperty.Register(
+        nameof(ViewCommand), typeof(ICommand), typeof(AccountGroupsPanel),
+        new PropertyMetadata(null, (d, _) => ((AccountGroupsPanel)d).UpdateActionsColumn()));
+    public static readonly DependencyProperty ViewTextProperty = DependencyProperty.Register(
+        nameof(ViewText), typeof(string), typeof(AccountGroupsPanel), new PropertyMetadata(ReportRowActions.ViewLabel));
+    public static readonly DependencyProperty ReceiveTextProperty = DependencyProperty.Register(
+        nameof(ReceiveText), typeof(string), typeof(AccountGroupsPanel), new PropertyMetadata(ReportRowActions.ReceiveLabel));
+
+    public ICommand? ViewCommand { get => (ICommand?)GetValue(ViewCommandProperty); set => SetValue(ViewCommandProperty, value); }
+    public string ViewText { get => (string)GetValue(ViewTextProperty); set => SetValue(ViewTextProperty, value); }
+    public string ReceiveText { get => (string)GetValue(ReceiveTextProperty); set => SetValue(ReceiveTextProperty, value); }
+
     public ICommand? ReceiveCommand { get => (ICommand?)GetValue(ReceiveCommandProperty); set => SetValue(ReceiveCommandProperty, value); }
     public bool CanReceive { get => (bool)GetValue(CanReceiveProperty); set => SetValue(CanReceiveProperty, value); }
+
+    public string SalesLabel { get => (string)GetValue(SalesLabelProperty); set => SetValue(SalesLabelProperty, value); }
+    public string ReceivedLabel { get => (string)GetValue(ReceivedLabelProperty); set => SetValue(ReceivedLabelProperty, value); }
+    public string PersonLabel { get => (string)GetValue(PersonLabelProperty); set => SetValue(PersonLabelProperty, value); }
 
     public string GroupHeader { get => (string)GetValue(GroupHeaderProperty); set => SetValue(GroupHeaderProperty, value); }
     public string EmptyMessage { get => (string)GetValue(EmptyMessageProperty); set => SetValue(EmptyMessageProperty, value); }
@@ -38,12 +65,16 @@ public partial class AccountGroupsPanel : UserControl
         InitializeComponent();
         // DataGrid columns are not in the visual tree, so their header cannot bind to this control: set it here.
         GroupColumn.Header = GroupHeader;
+        SalesColumn.Header = SalesLabel;
+        ReceivedColumn.Header = ReceivedLabel;
+        PersonColumn.Header = PersonLabel;
         UpdateActionsColumn();
     }
 
     private void UpdateActionsColumn()
     {
-        if (ActionsColumn == null) return; // property set during InitializeComponent
-        ActionsColumn.Visibility = ReceiveCommand != null && CanReceive ? Visibility.Visible : Visibility.Collapsed;
+        if (ActionsColumn == null || StatementButton == null) return; // property set during InitializeComponent
+        ActionsColumn.Visibility = ViewCommand != null || (ReceiveCommand != null && CanReceive) ? Visibility.Visible : Visibility.Collapsed;
+        StatementButton.Visibility = ViewCommand != null ? Visibility.Visible : Visibility.Collapsed;
     }
 }

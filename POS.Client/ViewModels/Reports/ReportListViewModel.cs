@@ -101,11 +101,20 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     public IReadOnlyList<DateRangeChip> DatePresetChips { get; } =
         ReportDatePresets.Options.Select(o => new DateRangeChip(o)).ToList();
 
+    /// <summary>
+    /// Override to true so Last 6 Months / Last Year roll back from today instead of using calendar months / the
+    /// previous calendar year (Day Book). Must be a constant - it is not read during construction.
+    /// </summary>
+    protected virtual bool UsesRollingDatePresets => false;
+
+    private DateRange? ResolveDatePreset(DateRangePreset preset, DateTime today) =>
+        UsesRollingDatePresets ? ReportDatePresets.ResolveRolling(preset, today) : ReportDatePresets.Resolve(preset, today);
+
     [RelayCommand]
     private async Task SelectDatePresetAsync(DateRangeChip? chip)
     {
         if (chip == null) return;
-        var range = ReportDatePresets.Resolve(chip.Preset, POS.Client.Helpers.IstDateTime.Today);
+        var range = ResolveDatePreset(chip.Preset, POS.Client.Helpers.IstDateTime.Today);
         if (range is not { } r) return;
         DateFrom = r.From;
         DateTo = r.To;
@@ -119,7 +128,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
         var today = POS.Client.Helpers.IstDateTime.Today;
         foreach (var chip in DatePresetChips)
         {
-            var range = ReportDatePresets.Resolve(chip.Preset, today);
+            var range = ResolveDatePreset(chip.Preset, today);
             chip.IsActive = range is { } r && r.From.Date == DateFrom.Date && r.To.Date == DateTo.Date;
         }
     }

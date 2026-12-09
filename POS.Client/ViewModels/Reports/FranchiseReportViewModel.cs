@@ -23,6 +23,8 @@ public partial class FranchiseReportViewModel : ReportListViewModel
 {
     private readonly IFranchiseSalesService _franchise;
     private readonly ICashBankService _cashBank;
+    private readonly ITabularExportService _statementExporter;
+    private readonly IAuthService _statementAuth;
     private string _warehouseName = "Warehouse (Central)";
 
     public ObservableCollection<FranchiseSaleListItem> Rows { get; } = new();
@@ -83,6 +85,17 @@ public partial class FranchiseReportViewModel : ReportListViewModel
     {
         _franchise = franchise;
         _cashBank = cashBank;
+        _statementExporter = exporter;
+        _statementAuth = auth;
+        // Bottom pane of the Branch Accounts tab lists every payment of the selected branch (lazy, cached per branch).
+        Accounts.UsePayments(new GroupPaymentsState(FetchBranchPaymentsAsync));
+    }
+
+    /// <summary>All payments of one branch for the report's financial year (same call as the Receive dialog).</summary>
+    private async Task<IReadOnlyList<FranchiseBranchPayment>> FetchBranchPaymentsAsync(string storeId)
+    {
+        var detail = await _franchise.GetBranchAccountAsync(storeId, SelectedFinancialYear?.Id);
+        return detail.Payments;
     }
 
     // -- Export (Excel / PDF) --
@@ -286,5 +299,20 @@ public partial class FranchiseReportViewModel : ReportListViewModel
             return;
         }
         ReceiveBranchRequested?.Invoke(new BranchReceiveViewModel(_franchise, _cashBank, branch, SelectedFinancialYear?.Id));
+    }
+
+    // ── Branch Accounts: statement (ledger) ─────────────────────
+
+    /// <summary>Raised so the view can open the branch statement window.</summary>
+    public event Action<BranchStatementViewModel>? BranchStatementRequested;
+
+    /// <summary>Open the detailed statement of a branch (the clicked row, else the selected branch).</summary>
+    [RelayCommand]
+    private void ViewBranchStatement(FranchiseBranchAccount? branch)
+    {
+        branch ??= Accounts.Selected;
+        if (branch == null) return;
+        BranchStatementRequested?.Invoke(new BranchStatementViewModel(
+            _franchise, _statementExporter, Permissions, _statementAuth, branch, SelectedFinancialYear?.Id));
     }
 }

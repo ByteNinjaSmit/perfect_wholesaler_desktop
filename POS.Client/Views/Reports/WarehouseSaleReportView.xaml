@@ -65,11 +65,6 @@
                         ToolTip="Send this bill's receipt to the customer on WhatsApp (needs a valid customer mobile on a confirmed invoice)"
                         Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}"
                         Command="{Binding SendWhatsAppCommand}"/>
-                <Button Content="✖  Cancel Bill" Width="120" Height="28" Margin="0,0,8,0"
-                        Style="{StaticResource ActionButtonStyle}"
-                        ToolTip="Cancel the selected unpaid bill (reverses stock and ledger). Paid or part-paid bills need a Sale Return instead."
-                        Visibility="{Binding CanCancelBill, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Command="{Binding CancelBillCommand}"/>
                 <Button Content="🔄  Refresh" Width="100" Height="28"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding RefreshCommand}"/>

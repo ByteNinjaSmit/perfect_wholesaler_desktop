@@ -106,6 +106,7 @@
         <!-- ═════════ BRANCH ACCOUNTS tab ═════════ -->
         <controls:AccountGroupsPanel Grid.Row="5" DataContext="{Binding Accounts}"
                                      GroupHeader="Branch"
+                                     ViewCommand="{Binding DataContext.ViewBranchStatementCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
                                      ReceiveCommand="{Binding DataContext.ReceiveBranchCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
                                      CanReceive="{Binding DataContext.CanReceivePayment, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
                                      EmptyMessage="No franchise sales found for the selected filters."

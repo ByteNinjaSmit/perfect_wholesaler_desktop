@@ -34,7 +34,6 @@ public sealed class StatementKindOption
 /// </summary>
 public partial class PartyStatementViewModel : BaseViewModel
 {
-    private const int FyStartMonth = 4;
     private const string FallbackBusinessName = "Perfect Wholesaler";
     private const string PrintTitle = "Statement of Account";
     private const string PdfDialogTitle = "Save party statement PDF";
@@ -153,12 +152,7 @@ public partial class PartyStatementViewModel : BaseViewModel
         };
     }
 
-    private static DateTime DefaultFrom()
-    {
-        var today = IstDateTime.Today;
-        var year = today.Month >= FyStartMonth ? today.Year : today.Year - 1;
-        return new DateTime(year, FyStartMonth, 1);
-    }
+    private static DateTime DefaultFrom() => PartySettlementBuilder.FinancialYearStart();
 
     partial void OnHasStatementChanged(bool value)
     {
@@ -167,12 +161,15 @@ public partial class PartyStatementViewModel : BaseViewModel
         OnPropertyChanged(nameof(ShowEmptyState));
     }
 
+    // True while PreselectSupplier switches the kind: InitAsync does the one party search, so the change handler must not race it.
+    private bool _suppressKindSearch;
+
     partial void OnSelectedKindChanged(StatementKindOption? value)
     {
         _customerCache = null;
         PartyOptions.Clear();
         SelectedParty = null;
-        _ = SearchPartiesAsync();
+        if (!_suppressKindSearch) _ = SearchPartiesAsync();
     }
 
     partial void OnSelectedPartyChanged(StatementPartyOption? value) => ClearStatement();
@@ -194,6 +191,24 @@ public partial class PartyStatementViewModel : BaseViewModel
     }
 
     private StatementPartyOption? _preselect;
+
+    /// <summary>
+    /// Deep link from Purchase Report ▸ Supplier Accounts ▸ View: the next <see cref="InitAsync"/> selects this
+    /// supplier on the Suppliers kind and loads its statement for the given period (default: financial year to date).
+    /// </summary>
+    public void PreselectSupplier(string supplierId, string name, string mobile, DateTime? from = null, DateTime? to = null)
+    {
+        if (string.IsNullOrWhiteSpace(supplierId)) return;
+        _preselect = new StatementPartyOption
+        {
+            PartyId = supplierId, Name = name, Mobile = mobile, Kind = PartyStatementConstants.KindSupplier,
+        };
+        _suppressKindSearch = true;
+        try { SelectedKind = KindOptions.First(k => k.Value == PartyStatementConstants.KindSupplier); }
+        finally { _suppressKindSearch = false; }
+        if (from.HasValue) DateFrom = from.Value;
+        if (to.HasValue) DateTo = to.Value;
+    }
 
     [RelayCommand]
     public async Task InitAsync()
@@ -308,48 +323,9 @@ public partial class PartyStatementViewModel : BaseViewModel
         SetBusy(true, "Checking outstanding…");
         try
         {
-            // The server settles against what is owed today, whatever period is on screen.
-            var today = IstDateTime.Today;
-            var current = await _statements.GetStatementAsync(_loadedPartyId, DefaultFrom(), today);
+            var settlement = await PartySettlementBuilder.BuildAsync(_statements, _cashBank, _auth, _loadedPartyId);
             SetBusy(false);
-            var due = current.ClosingBalance;
-            if (due <= DueEpsilon)
-            {
-                DialogService.Info("Nothing is outstanding for this party.", "Settlement");
-                return;
-            }
-
-            var supplier = IsSupplierStatement;
-            var partyId = _loadedPartyId;
-            var detail = new SaleDetail
-            {
-                Id = partyId,
-                BillNo = current.Party.Name,
-                StoreId = _auth.CurrentUser?.StoreId ?? string.Empty,
-                Customer = new SaleCustomerNested { Name = current.Party.Name, Mobile = current.Party.Mobile },
-                // Billed (incl. opening) minus settled = what is outstanding now.
-                Summary = new SaleSummaryNested
-                {
-                    GrandTotal = current.OpeningBalance + current.Totals.Debit,
-                    FinalAmount = current.OpeningBalance + current.Totals.Debit,
-                },
-                PaidAmount = current.Totals.Credit,
-            };
-            var settlement = new SaleSettlementViewModel(
-                async req =>
-                {
-                    var r = await _statements.SettleAsync(partyId, req);
-                    return (r.Success, r.Message);
-                },
-                _cashBank, detail,
-                accountStoreId: string.IsNullOrWhiteSpace(detail.StoreId) ? null : detail.StoreId,
-                accountFilter: null)
-            {
-                OutstandingCaption = supplier ? "Outstanding to pay the supplier" : "Outstanding to receive from the customer",
-                TotalCaption = supplier ? "Total billed by supplier: Rs. " : "Total billed to customer: Rs. ",
-                PaidCaption = supplier ? "Already paid: Rs. " : "Already received: Rs. ",
-            };
-            SettleRequested?.Invoke(settlement);
+            if (settlement != null) SettleRequested?.Invoke(settlement);
         }
         catch (Exception ex) { SetError(ex.Message); }
     }
@@ -414,11 +390,15 @@ public partial class PartyStatementViewModel : BaseViewModel
         }
     }
 
-    // Six columns keeps the paginator in portrait (the printer ticket is portrait).
-    private static readonly IReadOnlyList<ExportColumn> PrintColumns = ExportColumnBuilder.For<PartyStatementRow>()
+    // Payment detail (method / account / by) makes the statement wider than six columns, so it prints landscape.
+    public static readonly IReadOnlyList<ExportColumn> PrintColumns = ExportColumnBuilder.For<PartyStatementRow>()
         .Text("Date", r => ExportFormatting.FormatDate(r.Date))
+        .Text("Type", r => r.TypeLabel)
         .Text("Ref No", r => r.RefNo)
         .Text("Particulars", r => r.Particulars)
+        .Text("Method", r => r.MethodDisplay)
+        .Text("Account", r => r.AccountName)
+        .Text("By", r => r.PaidBy)
         .Currency("Debit", r => r.Debit, ExportTotal.Sum)
         .Currency("Credit", r => r.Credit, ExportTotal.Sum)
         .Currency("Balance", r => r.Balance)
