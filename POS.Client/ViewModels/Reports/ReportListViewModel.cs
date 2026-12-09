@@ -77,6 +77,40 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     partial void OnDateFromChanged(DateTime value)
     {
         if (SingleDayMode && DateTo != value) DateTo = value;
+        RefreshActiveDateChips();
+    }
+
+    partial void OnDateToChanged(DateTime value) => RefreshActiveDateChips();
+
+    // ── Date preset chips (opt-in) ─────────────────────────────
+    /// <summary>Override to true to show the quick date chips (Today, Last 7 Days, This Month, …) above the From/To pickers.</summary>
+    public virtual bool ShowDatePresets => false;
+
+    /// <summary>The quick date chips; a chip reads as active while the From/To range equals its range.</summary>
+    public IReadOnlyList<DateRangeChip> DatePresetChips { get; } =
+        ReportDatePresets.Options.Select(o => new DateRangeChip(o)).ToList();
+
+    [RelayCommand]
+    private async Task SelectDatePresetAsync(DateRangeChip? chip)
+    {
+        if (chip == null) return;
+        var range = ReportDatePresets.Resolve(chip.Preset, POS.Client.Helpers.IstDateTime.Today);
+        if (range is not { } r) return;
+        DateFrom = r.From;
+        DateTo = r.To;
+        Page = 1;
+        await ReloadAsync();
+    }
+
+    private void RefreshActiveDateChips()
+    {
+        if (!ShowDatePresets) return;
+        var today = POS.Client.Helpers.IstDateTime.Today;
+        foreach (var chip in DatePresetChips)
+        {
+            var range = ReportDatePresets.Resolve(chip.Preset, today);
+            chip.IsActive = range is { } r && r.From.Date == DateFrom.Date && r.To.Date == DateTo.Date;
+        }
     }
 
     // ── Free-text search ───────────────────────────────────────
@@ -120,7 +154,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     [ObservableProperty] private ScopePickerOption? _selectedScopePick;
 
     /// <summary>The picker shows only for a super admin with more than one selectable option; otherwise the locked badge.</summary>
-    public bool ShowScopePicker => Permissions.IsSuperAdmin && ScopePickerOptions.Count(o => o.IsSelectable) > 1;
+    public bool ShowScopePicker => UsesStoreFilter && Permissions.IsSuperAdmin && ScopePickerOptions.Count(o => o.IsSelectable) > 1;
 
     // Maps the picked option onto SelectedScope + SelectedStore. Picking a non-store
     // option always resets the store to "All Stores", so a store chosen earlier is
@@ -209,6 +243,27 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     /// <summary>Override to true on reports that carry a receivable (e.g. sales).</summary>
     public virtual bool ShowPaymentStatusFilter => false;
 
+    /// <summary>
+    /// Override to false on reports whose server list has no payment-method filter (the combo is hidden and the
+    /// param is never sent). The bill-type combo is unaffected (see <see cref="ShowTypeFilters"/>).
+    /// </summary>
+    public virtual bool ShowPaymentMethodFilter => true;
+
+    /// <summary>The payment combo shows when type filters are on and the report supports a payment-method filter.</summary>
+    public bool ShowPaymentCombo => ShowTypeFilters && ShowPaymentMethodFilter;
+
+    /// <summary>
+    /// Override to false on head-office reports that are not store-scoped (warehouse sales): no store loading,
+    /// no scope picker, <c>storeId</c> is never sent and the locked badge shows <see cref="FixedScopeLabel"/>.
+    /// </summary>
+    protected virtual bool UsesStoreFilter => true;
+
+    /// <summary>Badge text of a report that does not use the store filter (e.g. the warehouse name).</summary>
+    protected virtual string FixedScopeLabel => string.Empty;
+
+    /// <summary>Caption above the locked scope badge.</summary>
+    public virtual string ScopeBadgeCaption => "Store";
+
     /// <summary>Override to false on summary reports that have no status filter (e.g. profit).</summary>
     public virtual bool ShowStatusFilter => true;
 
@@ -246,7 +301,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     // Store column shows only when the result set can span multiple stores —
     // i.e. super admin viewing "All Stores". A scoped user or a specific-store
     // filter already pins every row to one store, so the column is redundant.
-    public bool ShowStoreColumn => Permissions.IsSuperAdmin && string.IsNullOrEmpty(SelectedStore?.Id);
+    public bool ShowStoreColumn => UsesStoreFilter && Permissions.IsSuperAdmin && string.IsNullOrEmpty(SelectedStore?.Id);
 
     partial void OnSelectedStoreChanged(StoreOption? value) => OnPropertyChanged(nameof(ShowStoreColumn));
 
@@ -327,7 +382,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     private string ExportScopeLabel()
     {
         var store = string.IsNullOrEmpty(SelectedStore?.Id) ? null : SelectedStore!.Name;
-        if (!Permissions.IsSuperAdmin) return LockedStoreName;
+        if (!UsesStoreFilter || !Permissions.IsSuperAdmin) return LockedStoreName;
         if (!SupportsScope) return store ?? "All Stores";
         return SelectedScope?.Value == ReportScopes.Store && store != null ? store : SelectedScope?.Label ?? ReportScopes.CompanyLabel;
     }
@@ -347,7 +402,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
         }
         AddOption(ShowStatusFilter, "Status", SelectedStatus);
         AddOption(ShowTypeFilters, BillTypeFilterLabel, SelectedBillType);
-        AddOption(ShowTypeFilters, PaymentFilterLabel, SelectedPayment);
+        AddOption(ShowTypeFilters && ShowPaymentMethodFilter, PaymentFilterLabel, SelectedPayment);
         AddOption(ShowPaymentStatusFilter, "Payment Status", SelectedPaymentStatus);
         AddOption(ShowStockStatusFilter, "Stock", SelectedStockStatus);
         if (ShowCategoryFilter && !string.IsNullOrEmpty(SelectedCategory?.Id)) items.Add(("Category", SelectedCategory!.Name));
@@ -462,6 +517,13 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
 
     private async Task LoadStoreScopeAsync()
     {
+        if (!UsesStoreFilter)
+        {
+            // Head-office report: nothing to load, the badge names the fixed scope.
+            LockedStoreName = FixedScopeLabel;
+            return;
+        }
+
         if (Permissions.IsSuperAdmin)
         {
             // One scope picker: aggregate scopes (scope-aware reports) + every store.
@@ -497,7 +559,8 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
 
     /// <summary>Store id applied to every query for the current user's scope.</summary>
     protected string? EffectiveStoreId =>
-        Permissions.IsSuperAdmin
+        !UsesStoreFilter ? null
+        : Permissions.IsSuperAdmin
             ? (string.IsNullOrEmpty(SelectedStore?.Id) ? null : SelectedStore!.Id)
             : (string.IsNullOrWhiteSpace(Auth.CurrentUser?.StoreId) ? null : Auth.CurrentUser!.StoreId);
 
@@ -509,7 +572,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
         Search          = SearchText,
         Status          = SelectedStatus?.Value,
         BillType        = ShowTypeFilters ? SelectedBillType?.Value : null,
-        PaymentMethod   = ShowTypeFilters ? SelectedPayment?.Value : null,
+        PaymentMethod   = ShowTypeFilters && ShowPaymentMethodFilter ? SelectedPayment?.Value : null,
         PaymentStatus   = ShowPaymentStatusFilter ? SelectedPaymentStatus?.Value : null,
         StoreId         = EffectiveStoreId,
         Scope           = SupportsScope ? (SelectedScope?.Value ?? ReportScopes.Company) : null,

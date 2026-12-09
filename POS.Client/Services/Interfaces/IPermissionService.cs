@@ -13,6 +13,18 @@ public interface IPermissionService
     /// <summary>True when the signed-in user is a super admin (full access).</summary>
     bool IsSuperAdmin { get; }
 
+    /// <summary>
+    /// True for a head-office ("central") user: a super admin, or any user with no store assigned.
+    /// Warehouse-only screens are reachable by central users only — the server rejects store users too.
+    /// </summary>
+    bool IsCentralUser { get; }
+
+    /// <summary>
+    /// <see cref="Can"/> restricted to central users. Single gate for warehouse-only modules
+    /// (Warehouse Selling): a store-scoped user is denied even when the role grants the module.
+    /// </summary>
+    bool CanUseWarehouseModule(string module, PermissionAction action);
+
     /// <summary>True if the user may perform <paramref name="action"/> on <paramref name="module"/>.</summary>
     bool Can(string module, PermissionAction action);
 

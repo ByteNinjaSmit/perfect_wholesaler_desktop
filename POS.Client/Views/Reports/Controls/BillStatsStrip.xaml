@@ -1,0 +1,67 @@
+<UserControl x:Class="POS.Client.Views.Reports.Controls.BillStatsStrip"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <!-- Stats strip of a bill-list report: Bills / Revenue / Received / Pending from the list summary, plus the
+         Cash / Bank / UPI received split from the accounts totals. Bind Summary and Totals; shared by the
+         Franchise and Warehouse sale lists. -->
+    <Border Background="{StaticResource FormPanelBrush}"
+            BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+        <WrapPanel Orientation="Horizontal">
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Bills" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Text="{Binding Summary.TotalBills, ElementName=Root, Mode=OneWay}" Style="{StaticResource BillStatValueStyle}"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Revenue" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                        <Run Text="₹ "/><Run Text="{Binding Summary.TotalRevenue, ElementName=Root, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Received" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}" Foreground="#1E8E4E">
+                        <Run Text="₹ "/><Run Text="{Binding Summary.TotalPaid, ElementName=Root, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Pending" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}" Foreground="#C0392B">
+                        <Run Text="₹ "/><Run Text="{Binding Summary.TotalUnpaid, ElementName=Root, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Cash received" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                        <Run Text="₹ "/><Run Text="{Binding Totals.CashReceived, ElementName=Root, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Bank received" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                        <Run Text="₹ "/><Run Text="{Binding Totals.BankReceived, ElementName=Root, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}" Margin="0">
+                <StackPanel>
+                    <TextBlock Text="UPI received" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                        <Run Text="₹ "/><Run Text="{Binding Totals.UpiReceived, ElementName=Root, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </WrapPanel>
+    </Border>
+</UserControl>

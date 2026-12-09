@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using Microsoft.Extensions.DependencyInjection;
 using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
@@ -49,6 +50,8 @@ public partial class MainWindow : Window
         {
             ["Sales"]          = AppModules.Sales,
             ["FranchiseSale"]  = AppModules.FranchiseSales,
+            [SaleBillingModes.WarehouseNavKey]       = AppModules.WarehouseSales,
+            [SaleBillingModes.WarehouseReportNavKey] = AppModules.WarehouseSales,   // Stage 2: Warehouse Sale List
             ["Purchase"]       = AppModules.Purchases,
             ["PurchaseReturn"] = AppModules.Purchases,
             ["SaleReturn"]     = AppModules.Returns,
@@ -179,7 +182,15 @@ public partial class MainWindow : Window
     private static readonly HashSet<string> CreateGatedViews =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            "FranchiseSale", "Purchase", "PurchaseReturn", "TransferStock",
+            "FranchiseSale", SaleBillingModes.WarehouseNavKey, "Purchase", "PurchaseReturn", "TransferStock",
+        };
+
+    // Head-office screens: reachable only by central users (no store) holding the module permission.
+    // Super admin bypasses; store users are denied even when their role grants the module.
+    private static readonly HashSet<string> CentralOnlyViews =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            SaleBillingModes.WarehouseNavKey, SaleBillingModes.WarehouseReportNavKey,
         };
 
     // Central RBAC gate: block navigation to any module the user can't access.
@@ -187,6 +198,9 @@ public partial class MainWindow : Window
     {
         if (SuperAdminOnlyViews.Contains(viewName)) return _permissions.IsSuperAdmin;
         if (!ViewModuleMap.TryGetValue(viewName, out var module)) return true;
+        if (CentralOnlyViews.Contains(viewName))
+            return _permissions.CanUseWarehouseModule(module,
+                CreateGatedViews.Contains(viewName) ? PermissionAction.Create : PermissionAction.Read);
         if (CreateGatedViews.Contains(viewName)) return _permissions.CanCreate(module);
         return _permissions.HasModule(module);
     }
@@ -210,6 +224,8 @@ public partial class MainWindow : Window
             "Dashboard" => _serviceProvider.GetService(typeof(DashboardView)),
             "Sales"     => _serviceProvider.GetService(typeof(SalesView)),
             "FranchiseSale" => _serviceProvider.GetService(typeof(FranchiseSalesView)),
+            // Same billing screen as "Sales", built with the warehouse (wholesale, head-office) profile.
+            SaleBillingModes.WarehouseNavKey => _serviceProvider.GetRequiredService<SalesViewFactory>().CreateWarehouse(),
             "Purchase"  => _serviceProvider.GetService(typeof(PurchaseView)),
             "PurchaseReturn" => _serviceProvider.GetService(typeof(PurchaseReturnView)),
             "SaleReturn" => _serviceProvider.GetService(typeof(SaleReturnView)),
@@ -224,6 +240,7 @@ public partial class MainWindow : Window
             "SalesReport"     => _serviceProvider.GetService(typeof(Reports.SalesReportView)),
             "PurchaseReport"  => _serviceProvider.GetService(typeof(Reports.PurchaseReportView)),
             "FranchiseReport" => _serviceProvider.GetService(typeof(Reports.FranchiseReportView)),
+            SaleBillingModes.WarehouseReportNavKey => _serviceProvider.GetService(typeof(Reports.WarehouseSaleReportView)),
             "ProfitReport"    => _serviceProvider.GetService(typeof(Reports.ProfitReportView)),
             "ProductSalesReport"    => _serviceProvider.GetService(typeof(Reports.ProductSalesReportView)),
             "SalespersonReport"     => _serviceProvider.GetService(typeof(Reports.SalespersonReportView)),

@@ -11,17 +11,18 @@ namespace POS.Client.Services;
 
 public class SalesService : ISalesService
 {
+    private const string RoutePrefix = "sales";
+
     private readonly HttpClient _http;
+    private readonly SaleBillingHttpClient _billing;
 
     // Drop null optional props so blank fields arrive as `undefined` (Zod rejects null).
-    private static readonly JsonSerializerOptions WriteOpts = new()
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
+    private static readonly JsonSerializerOptions WriteOpts = SaleBillingHttpClient.WriteOpts;
 
     public SalesService(IHttpClientFactory factory)
     {
         _http = factory.CreateClient("POS");
+        _billing = new SaleBillingHttpClient(_http, RoutePrefix);
     }
 
     // Legacy — sends SaleInvoice (UI model) as-is. Kept for compatibility.
@@ -33,64 +34,11 @@ public class SalesService : ISalesService
     }
 
     // Preferred — sends CreateSaleRequest (backend-shaped payload).
-    public async Task<ApiResponse<SaleInvoice>> CreateWithPayloadAsync(CreateSaleRequest request)
-    {
-        var resp = await _http.PostAsJsonAsync("sales", request, WriteOpts);
-        return await ReadSaleResponseAsync(resp);
-    }
+    public Task<ApiResponse<SaleInvoice>> CreateWithPayloadAsync(CreateSaleRequest request)
+        => _billing.CreateAsync(request);
 
-    public async Task<ApiResponse<SaleInvoice>> UpdateWithPayloadAsync(string id, CreateSaleRequest request)
-    {
-        var resp = await _http.PutAsJsonAsync($"sales/{Uri.EscapeDataString(id)}", request, WriteOpts);
-        return await ReadSaleResponseAsync(resp);
-    }
-
-    // Parses the sale response. On failure, unwraps the server's validation
-    // payload ({ message, details: [{ field, message }] }) so the caller can
-    // show the exact offending field instead of a bare "Validation failed".
-    private static async Task<ApiResponse<SaleInvoice>> ReadSaleResponseAsync(HttpResponseMessage resp)
-    {
-        if (!resp.IsSuccessStatusCode)
-        {
-            var raw = await resp.Content.ReadAsStringAsync();
-            string message = $"Server returned {(int)resp.StatusCode}.";
-            try
-            {
-                var err = JsonSerializer.Deserialize<ApiErrorBody>(raw);
-                if (err != null)
-                {
-                    if (!string.IsNullOrWhiteSpace(err.Message)) message = err.Message!;
-                    if (err.Details is { Count: > 0 })
-                    {
-                        var fields = string.Join("; ", err.Details.Select(d =>
-                            string.IsNullOrWhiteSpace(d.Field)
-                                ? d.Message
-                                : $"{d.Field}: {d.Message}"));
-                        message = $"{message} — {fields}";
-                    }
-                }
-            }
-            catch { /* non-JSON body */ }
-            return new ApiResponse<SaleInvoice> { Success = false, Message = message, StatusCode = (int)resp.StatusCode };
-        }
-
-        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>();
-        if (parsed != null) { parsed.Success = true; return parsed; }
-        return new ApiResponse<SaleInvoice> { Success = true, StatusCode = (int)resp.StatusCode };
-    }
-
-    // Minimal shape of the server's error envelope (errorHandler.middleware).
-    private sealed class ApiErrorBody
-    {
-        [JsonPropertyName("message")] public string? Message { get; set; }
-        [JsonPropertyName("details")] public List<FieldError>? Details { get; set; }
-    }
-
-    private sealed class FieldError
-    {
-        [JsonPropertyName("field")]   public string? Field   { get; set; }
-        [JsonPropertyName("message")] public string? Message { get; set; }
-    }
+    public Task<ApiResponse<SaleInvoice>> UpdateWithPayloadAsync(string id, CreateSaleRequest request)
+        => _billing.UpdateAsync(id, request);
 
     public async Task<SaleInvoice?> GetByIdAsync(int id)
     {
@@ -98,24 +46,12 @@ public class SalesService : ISalesService
         return resp?.Data;
     }
 
-    public async Task<SaleDetail?> GetDetailAsync(string id)
-    {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<SaleDetail>>($"sales/{Uri.EscapeDataString(id)}");
-        return resp?.Data;
-    }
+    public Task<SaleDetail?> GetDetailAsync(string id) => _billing.GetDetailAsync(id);
 
-    public async Task<ApiResponse<SaleInvoice>> CancelAsync(string id)
-    {
-        var resp = await _http.PostAsync($"sales/{Uri.EscapeDataString(id)}/cancel", null);
-        return await resp.Content.ReadFromJsonAsync<ApiResponse<SaleInvoice>>()
-               ?? new ApiResponse<SaleInvoice> { Success = false };
-    }
+    public Task<ApiResponse<SaleInvoice>> CancelAsync(string id) => _billing.CancelAsync(id);
 
-    public async Task<ApiResponse<SaleInvoice>> SettleAsync(string id, SettleSaleRequest request)
-    {
-        var resp = await _http.PostAsJsonAsync($"sales/{Uri.EscapeDataString(id)}/settle", request, WriteOpts);
-        return await ReadSaleResponseAsync(resp);
-    }
+    public Task<ApiResponse<SaleInvoice>> SettleAsync(string id, SettleSaleRequest request)
+        => _billing.SettleAsync(id, request);
 
     public async Task<SaleInvoice?> GetByBillNoAsync(string billNo)
     {
@@ -139,32 +75,11 @@ public class SalesService : ISalesService
                ?? new ApiResponse<SaleInvoice> { Success = false };
     }
 
-    public async Task<PagedResponse<SaleInvoice>> GetReportAsync(ReportQuery query)
-    {
-        var url  = "sales".AppendCommonFilters(query, "dateFrom", "dateTo");
-        var resp = await _http.GetWithFyAsync<PaginatedApiResponse<SaleInvoice>>(url, query.FinancialYearId);
-        return new PagedResponse<SaleInvoice>
-        {
-            Items      = resp?.Data ?? new List<SaleInvoice>(),
-            TotalCount = resp?.Pagination?.Total ?? (resp?.Data?.Count ?? 0),
-            Page       = resp?.Pagination?.Page  ?? query.Page,
-            PageSize   = resp?.Pagination?.Limit ?? query.PageSize,
-        };
-    }
+    public Task<PagedResponse<SaleInvoice>> GetReportAsync(ReportQuery query) => _billing.GetReportAsync(query);
 
-    public async Task<SalesReportSummary> GetSummaryAsync(ReportQuery query)
-    {
-        // Same filter set as the list (via AppendCommonFilters) so header ⇄ rows agree.
-        var url  = "sales/summary".AppendCommonFilters(query, "dateFrom", "dateTo");
-        var resp = await _http.GetWithFyAsync<ApiResponse<SalesReportSummary>>(url, query.FinancialYearId);
-        return resp?.Data ?? new SalesReportSummary();
-    }
+    public Task<SalesReportSummary> GetSummaryAsync(ReportQuery query) => _billing.GetSummaryAsync(query);
 
-    public async Task<string> GetNextBillNoAsync()
-    {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<string>>("sales/next-billno");
-        return resp?.Data ?? string.Empty;
-    }
+    public Task<string> GetNextBillNoAsync() => _billing.GetNextBillNoAsync();
 
     public async Task<SalesmanLookupResult?> LookupSalesmanAsync(string code, string? storeId = null)
     {
@@ -183,31 +98,11 @@ public class SalesService : ISalesService
         }
     }
 
-    public async Task<SaleCustomerLookup?> LookupCustomerByMobileAsync(string mobile)
-    {
-        var digits = new string((mobile ?? string.Empty).Where(char.IsDigit).ToArray());
-        if (digits.Length < 10) return null;
-        try
-        {
-            var resp = await _http.GetFromJsonAsync<ApiResponse<SaleCustomerLookup?>>(
-                $"sales/customer-lookup?mobile={Uri.EscapeDataString(digits)}");
-            return resp?.Data;
-        }
-        catch
-        {
-            return null;   // network/parse error — auto-fill is a convenience, not required
-        }
-    }
+    public Task<SaleCustomerLookup?> LookupCustomerByMobileAsync(string mobile)
+        => _billing.LookupCustomerByMobileAsync(mobile);
 
-    public async Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null)
-    {
-        var today = POS.Client.Helpers.IstDateTime.Today;
-        var url   = $"sales?dateFrom={today:yyyy-MM-dd}&dateTo={today:yyyy-MM-dd}&limit=200";
-        if (!string.IsNullOrEmpty(storeId))
-            url += $"&storeId={Uri.EscapeDataString(storeId)}";
-        var resp  = await _http.GetFromJsonAsync<PaginatedApiResponse<SaleInvoice>>(url);
-        return resp?.Data ?? [];
-    }
+    public Task<List<SaleInvoice>> GetTodayListAsync(string? storeId = null)
+        => _billing.GetTodayListAsync(storeId);
 
     public async Task<SaleForReturn?> GetSaleForReturnAsync(string saleId, string? scopeStoreId = null, string? scopeWarehouseId = null)
     {

@@ -32,9 +32,6 @@ public partial class FranchiseReportViewModel : ReportListViewModel
     [ObservableProperty] private SalesReportSummary _summary = new();
 
     // ── Branch Accounts tab ─────────────────────────────────────
-    private const string SelectBillHint = "Select a bill to see its payments.";
-    private const string LoadingPaymentsHint = "Loading payments…";
-    private const string NoPaymentsMessage = "No payment received (full credit)";
     private const string BranchAccountsExportTitle = "Franchise Branch Accounts";
 
     /// <summary>False = "Bills" grid, true = "Branch Accounts" grid.</summary>
@@ -44,34 +41,11 @@ public partial class FranchiseReportViewModel : ReportListViewModel
 
     public bool ShowBills => !ShowBranchAccounts;
 
-    public ObservableCollection<FranchiseBranchAccount> BranchAccounts { get; } = new();
+    /// <summary>Branch accounts: rows, grand totals (cash / bank / UPI received feed the stats strip), selection, inline error.</summary>
+    public BillAccountsState<FranchiseBranchAccount> Accounts { get; } = new();
 
-    /// <summary>Grand totals of the accounts report (cash / bank / UPI received feed the stats strip).</summary>
-    [ObservableProperty] private FranchiseAccountTotals _accountTotals = new();
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedBranch), nameof(SelectedBranchHasReceipts), nameof(SelectedBranchHasNoReceipts))]
-    private FranchiseBranchAccount? _selectedBranch;
-
-    public bool HasSelectedBranch => SelectedBranch != null;
-    public bool SelectedBranchHasReceipts => SelectedBranch?.HasReceipts == true;
-    public bool SelectedBranchHasNoReceipts => SelectedBranch != null && !SelectedBranch.HasReceipts;
-
-    /// <summary>Non-empty when the accounts call failed; shown inline (the bills list is unaffected).</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasAccountsError))]
-    private string _accountsError = string.Empty;
-
-    public bool HasAccountsError => !string.IsNullOrEmpty(AccountsError);
-
-    /// <summary>True when the accounts call succeeded but no branch matched the filters.</summary>
-    public bool ShowNoBranches => BranchAccounts.Count == 0 && !HasAccountsError;
-
-    // ── Selected-bill payments strip ────────────────────────────
-    public ObservableCollection<FranchisePaymentLeg> SelectedBillLegs { get; } = new();
-    [ObservableProperty] private bool _isLoadingLegs;
-    [ObservableProperty] private string _legsMessage = SelectBillHint;
-    private CancellationTokenSource? _legsCts;
+    /// <summary>Money history of the selected bill (lazy-loaded; a newer selection cancels the older load).</summary>
+    public BillPaymentLegsState Payments { get; } = new();
 
     protected override string ModuleKey => AppModules.Sales;
 
@@ -185,26 +159,15 @@ public partial class FranchiseReportViewModel : ReportListViewModel
     /// </summary>
     private async Task LoadAccountsAsync(ReportQuery query)
     {
-        var previousStoreId = SelectedBranch?.StoreId;
         try
         {
             var report = await _franchise.GetAccountsAsync(query);
-            AccountsError = string.Empty;
-            AccountTotals = report.Totals;
-            BranchAccounts.Clear();
-            foreach (var branch in report.Branches) BranchAccounts.Add(branch);
+            Accounts.Apply(report.Totals, report.Branches);
         }
         catch (Exception ex)
         {
-            AccountsError = $"Branch accounts could not be loaded: {ex.Message}";
-            AccountTotals = new FranchiseAccountTotals();
-            BranchAccounts.Clear();
+            Accounts.Fail($"Branch accounts could not be loaded: {ex.Message}");
         }
-
-        SelectedBranch = previousStoreId == null
-            ? null
-            : BranchAccounts.FirstOrDefault(b => b.StoreId == previousStoreId);
-        OnPropertyChanged(nameof(ShowNoBranches));
     }
 
     [RelayCommand]
@@ -214,42 +177,7 @@ public partial class FranchiseReportViewModel : ReportListViewModel
     private void ShowBranchAccountsTab() => ShowBranchAccounts = true;
 
     // Lazily load the payments of the newly selected bill; a newer selection cancels the older load.
-    partial void OnSelectedRowChanged(FranchiseSaleListItem? value) => _ = LoadSelectedBillLegsAsync(value);
-
-    private async Task LoadSelectedBillLegsAsync(FranchiseSaleListItem? row)
-    {
-        _legsCts?.Cancel();
-        var cts = _legsCts = new CancellationTokenSource();
-        var token = cts.Token;
-
-        SelectedBillLegs.Clear();
-        if (row == null || string.IsNullOrEmpty(row.Id))
-        {
-            IsLoadingLegs = false;
-            LegsMessage = SelectBillHint;
-            return;
-        }
-
-        IsLoadingLegs = true;
-        LegsMessage = LoadingPaymentsHint;
-        try
-        {
-            var detail = await _franchise.GetDetailAsync(row.Id);
-            if (token.IsCancellationRequested) return;
-
-            foreach (var leg in detail?.PaymentLegs ?? new List<FranchisePaymentLeg>())
-                SelectedBillLegs.Add(leg);
-            LegsMessage = SelectedBillLegs.Count == 0 ? NoPaymentsMessage : string.Empty;
-        }
-        catch (Exception ex)
-        {
-            if (!token.IsCancellationRequested) LegsMessage = $"Could not load payments: {ex.Message}";
-        }
-        finally
-        {
-            if (!token.IsCancellationRequested) IsLoadingLegs = false;
-        }
-    }
+    partial void OnSelectedRowChanged(FranchiseSaleListItem? value) => _ = Payments.LoadAsync(value?.Id, _franchise.GetDetailAsync);
 
     [RelayCommand]
     private async Task ViewSelectedAsync()

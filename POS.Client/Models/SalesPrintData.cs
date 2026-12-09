@@ -1,3 +1,4 @@
+using POS.Client.Constants;
 using POS.Client.Helpers;
 
 namespace POS.Client.Models;
@@ -42,6 +43,14 @@ public class SalesPrintData
     public decimal BankAmount      { get; set; }
     public string  Narration       { get; set; } = string.Empty;
     public int     PrintCount      { get; set; } = 1;
+
+    /// <summary>"CUSTOMER COPY" / "OFFICE COPY" (see PrintCopyLabels); empty prints the plain bill.</summary>
+    public string  CopyLabel       { get; set; } = string.Empty;
+
+    /// <summary>Title line of the bill: "TAX INVOICE", followed by the copy label when one is set.</summary>
+    public string DocumentTitle => string.IsNullOrWhiteSpace(CopyLabel)
+        ? PrintCopyLabels.TaxInvoiceTitle
+        : $"{PrintCopyLabels.TaxInvoiceTitle} - {CopyLabel}";
 
     /// <summary>Dated payment trail (billing, credit left, later receipts) — empty for plain paid bills.</summary>
     public List<POS.Client.Helpers.PaymentHistoryEntry> PaymentHistory { get; set; } = new();

@@ -1,0 +1,151 @@
+<UserControl x:Class="POS.Client.Views.Reports.WarehouseSaleReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:reports="clr-namespace:POS.Client.Views.Reports"
+             xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
+             xmlns:c="clr-namespace:POS.Client.Constants"
+             xmlns:h="clr-namespace:POS.Client.Helpers"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+             Background="{StaticResource SpeedWindowBgBrush}">
+    <UserControl.InputBindings>
+        <!-- Receive payment: selected bill (Bills tab) / customer's oldest unpaid bill (Customer Accounts tab). -->
+        <KeyBinding Key="R" Modifiers="Control" Command="{Binding ReceiveFromActiveTabCommand}"/>
+    </UserControl.InputBindings>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" Text="Warehouse Sale List"
+                           FontFamily="{StaticResource AppFont}" FontSize="15" FontWeight="Bold"
+                           Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                           Foreground="#E3F2FD" FontSize="12" FontFamily="{StaticResource AppFont}"
+                           Text="{Binding StatusMessage}"/>
+            </DockPanel>
+        </Border>
+
+        <reports:ReportFilterBar Grid.Row="1"/>
+
+        <Border Grid.Row="2" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="👁  View" Width="90" Height="28" Margin="0,0,8,0"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        ToolTip="View the selected bill (Bills tab)"
+                        Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Command="{Binding ViewSelectedCommand}"/>
+                <Button Content="💰  Receive Payment" Width="150" Height="28" Margin="0,0,8,0"
+                        Style="{StaticResource ActionButtonStyle}"
+                        ToolTip="Receive a payment (cash / UPI / bank, split allowed) against the selected credit bill, or the selected customer's oldest unpaid bill (Ctrl+R)"
+                        Visibility="{Binding CanReceivePayment, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Command="{Binding ReceiveFromActiveTabCommand}"/>
+                <Button x:Name="SaleBillButton" Content="🖨  Sale Bill  ▾" Width="130" Height="28" Margin="0,0,8,0"
+                        Style="{StaticResource ActionButtonStyle}"
+                        ToolTip="Print the Sale invoice: customer copy, office copy or both (80mm thermal / A5 / PDF)"
+                        Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Click="SaleBillButton_Click">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="{x:Static c:PrintCopyLabels.CustomerMenuCaption}"
+                                      Command="{Binding PrintCopyCommand}"
+                                      CommandParameter="{x:Static c:PrintCopyLabels.Customer}"/>
+                            <MenuItem Header="{x:Static c:PrintCopyLabels.OfficeMenuCaption}"
+                                      Command="{Binding PrintCopyCommand}"
+                                      CommandParameter="{x:Static c:PrintCopyLabels.Office}"/>
+                            <MenuItem Header="{x:Static c:PrintCopyLabels.BothMenuCaption}"
+                                      Command="{Binding PrintCopyCommand}"
+                                      CommandParameter="{x:Static h:PrintCopySelection.Both}"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <Button Content="💬  WhatsApp" Width="110" Height="28" Margin="0,0,8,0"
+                        Style="{StaticResource ActionButtonStyle}"
+                        ToolTip="Send this bill's receipt to the customer on WhatsApp (needs a valid customer mobile on a confirmed invoice)"
+                        Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Command="{Binding SendWhatsAppCommand}"/>
+                <Button Content="✖  Cancel Bill" Width="120" Height="28" Margin="0,0,8,0"
+                        Style="{StaticResource ActionButtonStyle}"
+                        ToolTip="Cancel the selected unpaid bill (reverses stock and ledger). Paid or part-paid bills need a Sale Return instead."
+                        Visibility="{Binding CanCancelBill, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Command="{Binding CancelBillCommand}"/>
+                <Button Content="🔄  Refresh" Width="100" Height="28"
+                        Style="{StaticResource ActionButtonStyle}"
+                        Command="{Binding RefreshCommand}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Stats strip — follows the active filters (spans whole result set) -->
+        <controls:BillStatsStrip Grid.Row="3" Summary="{Binding Summary}" Totals="{Binding Accounts.Totals}"/>
+
+        <!-- View switch: Bills | Customer Accounts -->
+        <controls:ReportTabStrip Grid.Row="4" FirstHeader="Bills" SecondHeader="Customer Accounts"
+                                 IsSecondActive="{Binding ShowCustomerAccounts}"
+                                 FirstCommand="{Binding ShowBillsTabCommand}"
+                                 SecondCommand="{Binding ShowCustomerAccountsTabCommand}"/>
+
+        <!-- ═════════ BILLS tab ═════════ -->
+        <Grid Grid.Row="5" Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <DataGrid Grid.Row="0" Margin="10,8,10,4"
+                      Style="{StaticResource POSDataGridStyle}"
+                      ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                      ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
+                      IsReadOnly="True">
+                <DataGrid.InputBindings>
+                    <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ViewSelectedCommand}"/>
+                </DataGrid.InputBindings>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Bill No" Binding="{Binding BillNo}" Width="100"/>
+                    <DataGridTextColumn Header="Date" Binding="{Binding BillDate, StringFormat='dd/MM/yyyy hh:mm tt'}" Width="150"/>
+                    <DataGridTextColumn Header="Customer" Binding="{Binding CustomerLabel, Mode=OneWay}" Width="*" MinWidth="180"/>
+                    <DataGridTextColumn Header="Type" Binding="{Binding BillType}" Width="80"/>
+                    <DataGridTextColumn Header="Payment" Binding="{Binding PaymentDisplay, Mode=OneWay}" Width="130"/>
+                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90"/>
+                    <DataGridTextColumn Header="Grand Total" Binding="{Binding GrandTotal, StringFormat=N2}" Width="120"
+                                        ElementStyle="{StaticResource BillMoneyCellBoldStyle}"/>
+                    <DataGridTextColumn Header="Paid" Binding="{Binding PaidAmount, StringFormat=N2}" Width="110"
+                                        ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                    <DataGridTextColumn Header="Due" Binding="{Binding BillDue, StringFormat=N2, Mode=OneWay}" Width="110"
+                                        ElementStyle="{StaticResource BillDueCellStyle}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Money history of the selected bill (lazy-loaded). -->
+            <controls:BillPaymentsStrip Grid.Row="1" Margin="10,0,10,4" DataContext="{Binding Payments}"/>
+        </Grid>
+
+        <!-- ═════════ CUSTOMER ACCOUNTS tab ═════════ -->
+        <controls:AccountGroupsPanel Grid.Row="5" DataContext="{Binding Accounts}"
+                                     GroupHeader="Customer"
+                                     EmptyMessage="No warehouse sales found for the selected filters."
+                                     SelectHint="Select a customer to see which accounts received their payments."
+                                     Visibility="{Binding DataContext.ShowCustomerAccounts, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}, Converter={StaticResource BoolToVisibilityConverter}}"/>
+
+        <Border Grid.Row="6" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6"
+                Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
+                           FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
+                    <Run Text="Total (this page): Rs. "/><Run Text="{Binding ResultTotal, StringFormat=N2, Mode=OneWay}"/>
+                </TextBlock>
+                <reports:ReportPaginationBar DockPanel.Dock="Right"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

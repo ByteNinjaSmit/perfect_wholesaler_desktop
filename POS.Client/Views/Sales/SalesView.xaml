@@ -16,6 +16,8 @@
         <!-- Sale Invoice palette -->
         <SolidColorBrush x:Key="SaleFormBg"         Color="#F0F0F0"/>
         <SolidColorBrush x:Key="SaleTitleBox"        Color="#411A42"/>
+        <!-- Warehouse Selling accent (title box + mode badge) — distinct from the retail purple. -->
+        <SolidColorBrush x:Key="WarehouseTitleBox"   Color="#0B5345"/>
         <SolidColorBrush x:Key="SaleBtnBg"           Color="#BFC8FA"/>
         <SolidColorBrush x:Key="SaleBtnBorder"       Color="#9DAAF0"/>
         <SolidColorBrush x:Key="SaleBtnText"         Color="#000066"/>
@@ -203,10 +205,28 @@
 
                 <!-- Center: Sale Invoice box + Firm -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Border Background="{StaticResource SaleTitleBox}" Padding="18,6" Margin="0,0,10,0" CornerRadius="3">
-                        <TextBlock Text="Sale Invoice"
+                    <Border Padding="18,6" Margin="0,0,10,0" CornerRadius="3">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource SaleTitleBox}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsWarehouseMode}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource WarehouseTitleBox}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Title}"
                                    FontFamily="Segoe UI" FontSize="16" FontWeight="Bold"
                                    Foreground="White"/>
+                    </Border>
+                    <!-- Mode indicator: only in Warehouse Selling so the wholesale rate is never a surprise. -->
+                    <Border Background="#E8F5E9" BorderBrush="#0B5345" BorderThickness="1" CornerRadius="3"
+                            Padding="8,3" Margin="0,0,10,0" VerticalAlignment="Center"
+                            Visibility="{Binding IsWarehouseMode, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding ModeBadge}"
+                                   FontFamily="Segoe UI" FontSize="12" FontWeight="Bold"
+                                   Foreground="#0B5345"/>
                     </Border>
                     <TextBlock Text="Firm:"
                                FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
@@ -285,13 +305,13 @@
                 <Border Grid.Row="0" Grid.RowSpan="3" Grid.Column="8" Grid.ColumnSpan="6" Background="White" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="3" Margin="-2"/>
 
                 <!-- ROW 0 -->
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="Cust English Name:" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right"/>
+                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right"><Run Text="Cust English Name:"/><Run Text="{Binding RequiredMarkText, Mode=OneWay}" Foreground="#C62828" FontWeight="Bold"/></TextBlock>
                 <TextBox Grid.Row="0" Grid.Column="1" x:Name="CustomerEnglishBox"
                          Text="{Binding CustomerEnglishName, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource SaleInput}" Margin="0,1"
                          KeyDown="CustomerField_EnterNext"/>
 
-                <TextBlock Grid.Row="0" Grid.Column="3" Text="Mobile:" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right"/>
+                <TextBlock Grid.Row="0" Grid.Column="3" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right"><Run Text="Mobile:"/><Run Text="{Binding RequiredMarkText, Mode=OneWay}" Foreground="#C62828" FontWeight="Bold"/></TextBlock>
                 <TextBox Grid.Row="0" Grid.Column="4" x:Name="MobileBox"
                          Text="{Binding CustomerMobile, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource SaleInput}" Margin="0,1"
@@ -304,7 +324,7 @@
                 <TextBlock Grid.Row="0" Grid.Column="8" Text="Bill Date:" Style="{StaticResource SaleLbl}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 <TextBox Grid.Row="0" Grid.Column="9" Text="{Binding BillDate, StringFormat='{}{0:dd/MM/yyyy hh:mm:ss tt}'}" Style="{StaticResource SaleInput}" Width="190" HorizontalAlignment="Left" Margin="4,2" BorderBrush="#81C784" BorderThickness="1" IsReadOnly="True" Background="#F9FFF9"/>
 
-                <CheckBox Grid.Row="0" Grid.Column="11" Content="Wholesale" IsChecked="{Binding IsWholesale}" Style="{StaticResource CheckBoxStyle}" VerticalAlignment="Center"/>
+                <!-- No per-bill "Wholesale" toggle: wholesale pricing exists only in Warehouse Selling (its own screen mode). -->
 
                 <Button Grid.Row="0" Grid.Column="13" Grid.RowSpan="2" Style="{StaticResource SaleSaveBtnStyle}" Command="{Binding SaveAndPrintCommand}" Margin="0,1,0,2">
                     <TextBlock TextAlignment="Center" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="{StaticResource SaleBtnText}">Save and<LineBreak/>Print(F3)</TextBlock>
@@ -364,7 +384,8 @@
           <StackPanel>
 
             <!-- Salesman / Staff Code bar — sits above the barcode entry row. -->
-            <Border Background="#EEF2FF" BorderBrush="#C5CAE9" BorderThickness="0,0,0,1" Padding="8,5">
+            <Border Background="#EEF2FF" BorderBrush="#C5CAE9" BorderThickness="0,0,0,1" Padding="8,5"
+                    Visibility="{Binding ShowSalesman, Converter={StaticResource BoolToVis}}">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Salesman / Staff Code" FontFamily="Segoe UI" FontSize="14"
                                FontWeight="Bold" Foreground="#3949AB" VerticalAlignment="Center"/>
@@ -917,7 +938,8 @@
                             </Button.Style>
                         </Button>
                         <Button Grid.Column="1" Background="#BFC8FA" BorderBrush="#32CD32" BorderThickness="1" Height="45" VerticalAlignment="Bottom" Margin="2,0" Cursor="Hand" Padding="2,0"
-                                Command="{Binding OpenSaleReturnCommand}" ToolTip="Open Sale Return for selected bill">
+                                Command="{Binding OpenSaleReturnCommand}" ToolTip="Open Sale Return for selected bill"
+                                Visibility="{Binding CanOpenSaleReturn, Converter={StaticResource BoolToVis}}">
                             <TextBlock TextAlignment="Center" TextWrapping="Wrap" FontSize="12">Sale Return</TextBlock>
                         </Button>
                         <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Margin="2,0">

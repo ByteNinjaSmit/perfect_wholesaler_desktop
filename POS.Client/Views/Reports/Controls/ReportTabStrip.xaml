@@ -1,0 +1,36 @@
+<UserControl x:Class="POS.Client.Views.Reports.Controls.ReportTabStrip"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <!-- Two-tab switch of a report (e.g. Bills | Branch Accounts). The second tab is active while
+         IsSecondActive is true; each tab raises its own command. -->
+    <Border Background="{StaticResource WhiteBrush}"
+            BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+        <StackPanel Orientation="Horizontal">
+            <Button Content="{Binding FirstHeader, ElementName=Root}" Command="{Binding FirstCommand, ElementName=Root}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource ReportTabStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSecondActive, ElementName=Root}" Value="False">
+                                <Setter Property="Opacity" Value="1"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button Content="{Binding SecondHeader, ElementName=Root}" Command="{Binding SecondCommand, ElementName=Root}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource ReportTabStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSecondActive, ElementName=Root}" Value="True">
+                                <Setter Property="Opacity" Value="1"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </StackPanel>
+    </Border>
+</UserControl>

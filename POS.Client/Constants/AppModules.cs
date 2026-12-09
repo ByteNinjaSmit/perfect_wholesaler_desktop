@@ -20,6 +20,7 @@ public static class AppModules
     public const string Purchases       = "purchases";
     public const string Sales           = "sales";
     public const string FranchiseSales   = "franchise_sales";
+    public const string WarehouseSales   = "warehouse_sales";
     public const string Transfers       = "transfers";
     public const string Returns         = "returns";
     public const string Expenses        = "expenses";

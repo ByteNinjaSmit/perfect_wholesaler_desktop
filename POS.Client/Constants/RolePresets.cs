@@ -107,6 +107,26 @@ public static class RolePresets
             // supplier management; sale customers are entered inline, not from Parties).
         }),
 
+        // Warehouse Operator — head-office user (NO store assigned) who bills from the warehouse at
+        // the wholesale rate. No Sales / Returns / CashSessions: warehouse bills are not store bills,
+        // and warehouse money lands in company accounts (read-only Cash & Bank for the account pickers).
+        new("Warehouse Operator", new List<PresetPermission>
+        {
+            RW(AppModules.WarehouseSales),
+            RW(AppModules.Purchases),
+            RW(AppModules.Transfers),
+            RW(AppModules.FranchiseSales),
+            RW(AppModules.Parties),
+            RW(AppModules.BranchRequests),
+            Full(AppModules.Inventory),
+            RO(AppModules.Products),
+            RO(AppModules.Pricing),
+            RO(AppModules.CashBank),
+            RO(AppModules.Warehouse),
+            RO(AppModules.Stores),
+            RO(AppModules.Business),
+        }),
+
         new("Read-Only / Auditor", new List<PresetPermission>
         {
             RO(AppModules.Sales),

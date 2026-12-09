@@ -52,9 +52,13 @@ public partial class SalesView : UserControl
             var cashBankService = _serviceProvider.GetService<ICashBankService>();
             // Accounts through the offline billing cache (slow / no internet → last known list).
             var lookupCache = _serviceProvider.GetService<IBillingLookupCache>();
-            var dialog = new PaymentSplitDialog(grandTotal, triggerPrint, cashBankService, viewModel.SelectedStore?.Id,
+            var profile = viewModel.Profile;
+            // Retail: accounts of the selected store. Warehouse: company level (null scope) and only
+            // company accounts — warehouse money never lands in a store drawer.
+            var accountScopeId = profile.Location.ScopeStoreId(viewModel.SelectedStore?.Id);
+            var dialog = new PaymentSplitDialog(grandTotal, triggerPrint, cashBankService, accountScopeId,
                 billType: viewModel.BillType,
-                accountLoader: lookupCache == null ? null : lookupCache.GetDepositAccountsAsync)
+                accountLoader: lookupCache == null ? null : async scope => profile.FilterAccounts(await lookupCache.GetDepositAccountsAsync(scope)))
             {
                 Owner = Window.GetWindow(this),
             };
@@ -62,6 +66,14 @@ public partial class SalesView : UserControl
         };
 
         viewModel.BatchSelectRequested  += OnBatchSelectRequested;
+
+        // A failed customer rule (Warehouse Selling) puts the cursor on the offending field.
+        viewModel.FocusCustomerRequested += field => Dispatcher.BeginInvoke(() =>
+        {
+            var box = field == POS.Client.Helpers.CustomerField.Mobile ? MobileBox : CustomerEnglishBox;
+            box.Focus();
+            box.SelectAll();
+        });
 
         viewModel.SaleReturnRequested += OnSaleReturnRequested;
 
@@ -106,7 +118,7 @@ public partial class SalesView : UserControl
             _ = _viewModel.HoldBillCommand.ExecuteAsync(null);
             e.Handled = true;
         }
-        else if (e.Key == Key.F6)
+        else if (e.Key == Key.F6 && _viewModel.ShowSalesman)
         {
             SalesmanCodeBox.Focus();
             SalesmanCodeBox.SelectAll();

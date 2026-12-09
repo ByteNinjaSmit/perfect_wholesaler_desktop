@@ -8,12 +8,14 @@
                 <ResourceDictionary Source="/Resources/Colors.xaml"/>
                 <ResourceDictionary Source="/Resources/Styles.xaml"/>
                 <ResourceDictionary Source="/Resources/OpsStyles.xaml"/>
+                <ResourceDictionary Source="/Resources/BillReportStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <!-- Global Converters -->
             <helpers:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
             <helpers:IstDateTimeConverter x:Key="IstDateTime"/>
             <helpers:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter"/>
+            <helpers:ZeroToVisibilityConverter x:Key="ZeroToVisibilityConverter"/>
             <helpers:DecimalToStringConverter x:Key="DecimalToStringConverter"/>
             <helpers:NegativeStockColorConverter x:Key="NegativeStockColorConverter"/>
             <helpers:InverseBooleanConverter x:Key="InverseBooleanConverter"/>

@@ -16,6 +16,8 @@ internal sealed class FakePermissions : IPermissionService
     }
 
     public bool IsSuperAdmin { get; }
+    public bool IsCentralUser => IsSuperAdmin;
+    public bool CanUseWarehouseModule(string module, PermissionAction action) => IsCentralUser && Can(module, action);
     public bool Can(string module, PermissionAction action) => IsSuperAdmin || _modules.Contains(module);
     public bool CanCreate(string module) => Can(module, PermissionAction.Create);
     public bool CanRead(string module) => Can(module, PermissionAction.Read);

@@ -32,9 +32,9 @@
 
   <PropertyGroup>
     <ApplicationIcon>Resources\Icons\app.ico</ApplicationIcon>
-    <AssemblyVersion>2.4.2.0</AssemblyVersion>
-    <FileVersion>2.4.2.0</FileVersion>
-    <Version>2.4.2</Version>
+    <AssemblyVersion>3.0.0.0</AssemblyVersion>
+    <FileVersion>3.0.0.0</FileVersion>
+    <Version>3.0.0</Version>
     <Product>Perfect Wholesaler POS</Product>
     <Company>Perfect Wholesaler</Company>
     <Copyright>Copyright © Perfect Wholesaler 2026</Copyright>

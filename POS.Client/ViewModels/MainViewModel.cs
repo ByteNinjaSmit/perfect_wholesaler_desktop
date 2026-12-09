@@ -77,7 +77,7 @@ public partial class MainViewModel : BaseViewModel
     // GST Reconciliation — same module gate as GST Returns.
     public bool CanGstReconciliation     => _permissions.HasModule(AppModules.GstReports);
     // The "Reports" button shows if any report is accessible.
-    public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanProfitReport
+    public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanWarehouseSaleReport || CanProfitReport
                                   || CanProductSalesReport || CanSalespersonReport || CanSaleReturnReport || CanSaleRefundReport || CanCreditReport || CanCustomerContactsReport || CanProductPurchaseReport || CanTransferReport
                                   || CanFranchiseAnalytics || CanInventoryReport || CanDayBook
                                   || CanAuditLog || CanGstReports || CanGstReconciliation || CanPartyStatement;
@@ -102,11 +102,15 @@ public partial class MainViewModel : BaseViewModel
     public bool CanReturns        => _permissions.HasModule(AppModules.Returns);   // Sale Return
     public bool CanPurchaseReturn => _permissions.CanCreate(AppModules.Purchases); // purchase returns live under PURCHASES
     public bool CanFranchise      => _permissions.CanCreate(AppModules.FranchiseSales);
+    // Warehouse Selling — head-office (central) users only; the central-user check is inside the permission helper.
+    public bool CanWarehouseSale  => _permissions.CanUseWarehouseModule(AppModules.WarehouseSales, PermissionAction.Create);
+    // Warehouse Sale List (Reports menu) — read-only access is enough; central users + super admin only.
+    public bool CanWarehouseSaleReport => _permissions.CanUseWarehouseModule(AppModules.WarehouseSales, PermissionAction.Read);
     public bool CanItems          => _permissions.HasModule(AppModules.Products);
     public bool CanStock          => _permissions.HasModule(AppModules.Inventory);
     // The "Menu" button shows if any of its children are accessible.
     public bool CanMenu => CanSale || CanPurchase || CanReturns || CanPurchaseReturn
-                           || CanFranchise || CanItems || CanStock
+                           || CanFranchise || CanWarehouseSale || CanItems || CanStock
                            || CanBarcode || CanParties;
     // Settings is super-admin only — the whole menu + every sub-screen.
     public bool CanSettings => _permissions.IsSuperAdmin;
@@ -280,6 +284,8 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanReturns));
         OnPropertyChanged(nameof(CanPurchaseReturn));
         OnPropertyChanged(nameof(CanFranchise));
+        OnPropertyChanged(nameof(CanWarehouseSale));
+        OnPropertyChanged(nameof(CanWarehouseSaleReport));
         OnPropertyChanged(nameof(CanItems));
         OnPropertyChanged(nameof(CanStock));
         OnPropertyChanged(nameof(CanSettings));
@@ -305,6 +311,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToDashboard() => _navigationService.NavigateTo("Dashboard");
     [RelayCommand] public void NavigateToSales() => _navigationService.NavigateTo("Sales");
     [RelayCommand] public void NavigateToFranchiseSale() => _navigationService.NavigateTo("FranchiseSale");
+    [RelayCommand] public void NavigateToWarehouseSale() => _navigationService.NavigateTo(SaleBillingModes.WarehouseNavKey);
     [RelayCommand] public void NavigateToPurchase() => _navigationService.NavigateTo("Purchase");
     [RelayCommand] public void NavigateToPurchaseReturn() => _navigationService.NavigateTo("PurchaseReturn");
     [RelayCommand] public void NavigateToSaleReturn() => _navigationService.NavigateTo("SaleReturn");
@@ -317,6 +324,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToSalesReport() => _navigationService.NavigateTo("SalesReport");
     [RelayCommand] public void NavigateToPurchaseReport() => _navigationService.NavigateTo("PurchaseReport");
     [RelayCommand] public void NavigateToFranchiseReport() => _navigationService.NavigateTo("FranchiseReport");
+    [RelayCommand] public void NavigateToWarehouseSaleReport() => _navigationService.NavigateTo(SaleBillingModes.WarehouseReportNavKey);
     [RelayCommand] public void NavigateToProfitReport() => _navigationService.NavigateTo("ProfitReport");
     [RelayCommand] public void NavigateToProductSalesReport() => _navigationService.NavigateTo("ProductSalesReport");
     [RelayCommand] public void NavigateToSalespersonReport() => _navigationService.NavigateTo("SalespersonReport");

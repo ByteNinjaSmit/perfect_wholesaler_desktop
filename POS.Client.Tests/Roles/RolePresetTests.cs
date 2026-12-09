@@ -14,6 +14,25 @@ public class RolePresetTests
     private static ModulePermission P(string module, bool c = false, bool r = false, bool u = false, bool d = false, bool x = false)
         => new() { Module = module, Create = c, Read = r, Update = u, Delete = d, Export = x };
 
+    // ── Warehouse Operator preset ───────────────────────────────────
+
+    [Fact]
+    public void WarehouseOperator_CanSellFromWarehouse_ButHasNoStoreSalesReturnsOrCashSessions()
+    {
+        var preset = RolePresets.All.Single(r => r.Name == "Warehouse Operator");
+        var modules = preset.Permissions.Select(p => p.Module).ToList();
+
+        Assert.Contains(AppModules.WarehouseSales, modules);
+        Assert.DoesNotContain(AppModules.Sales, modules);
+        Assert.DoesNotContain(AppModules.Returns, modules);
+        Assert.DoesNotContain(AppModules.CashSessions, modules);
+
+        var ws = preset.Permissions.Single(p => p.Module == AppModules.WarehouseSales);
+        Assert.True(ws.Create && ws.Read && ws.Update);
+        Assert.False(ws.Delete);   // cancelling is for the manager / super admin
+        Assert.Equal(modules.Count, modules.Distinct().Count());
+    }
+
     // ── Summary builder ─────────────────────────────────────────────
 
     [Fact]

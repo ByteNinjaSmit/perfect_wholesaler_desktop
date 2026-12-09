@@ -57,6 +57,9 @@ public partial class UserSettingsViewModel : BaseViewModel
     /// Resetting another user's password is a super-admin-only action — the
     /// server enforces the same rule, this only hides the button.
     /// </summary>
+    /// <summary>Hint under the Store Scope picker (warehouse roles need a central user).</summary>
+    public string StoreScopeHint => UserScopeLabels.CentralScopeHint;
+
     public bool CanResetPassword => _permissions.IsSuperAdmin;
 
     /// <summary>Selected role's description, shown as small text under the role combo.</summary>
@@ -107,7 +110,7 @@ public partial class UserSettingsViewModel : BaseViewModel
         {
             var stores = await _storeService.GetAllAsync();
             Stores.Clear();
-            Stores.Add(new Store { Id = string.Empty, Name = "— Central (no store) —" });
+            Stores.Add(new Store { Id = string.Empty, Name = UserScopeLabels.CentralOption });
             foreach (var s in stores) Stores.Add(s);
         }
         catch { /* store list optional */ }

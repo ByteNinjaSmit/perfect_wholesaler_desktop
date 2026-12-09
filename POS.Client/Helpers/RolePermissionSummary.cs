@@ -39,7 +39,7 @@ public static class RolePermissionSummary
     // Area label -> modules that belong to it. Order here is the chip order.
     private static readonly (string Area, string[] Modules)[] Areas =
     {
-        ("Sales & Billing", new[] { AppModules.Sales, AppModules.Returns, AppModules.Parties, AppModules.FranchiseSales }),
+        ("Sales & Billing", new[] { AppModules.Sales, AppModules.Returns, AppModules.Parties, AppModules.FranchiseSales, AppModules.WarehouseSales }),
         ("Purchasing",      new[] { AppModules.Purchases }),
         ("Stock",           new[] { AppModules.Products, AppModules.Inventory, AppModules.Pricing, AppModules.Transfers,
                                     AppModules.DeadStock, AppModules.StockAudit, AppModules.InventoryLoss, AppModules.BranchRequests }),

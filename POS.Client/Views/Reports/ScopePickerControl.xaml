@@ -45,7 +45,7 @@
         <!-- Locked scope (store-scoped user, or only one choice) -->
         <StackPanel Margin="0,0,14,6"
                     Visibility="{Binding ShowScopePicker, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-            <TextBlock Text="Store" Style="{StaticResource LabelStyle}"/>
+            <TextBlock Text="{Binding ScopeBadgeCaption, Mode=OneWay, FallbackValue=Store}" Style="{StaticResource LabelStyle}"/>
             <Border Background="#EEF1F6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                     CornerRadius="3" Height="26" Padding="8,0" MinWidth="150">
                 <TextBlock Text="{Binding LockedStoreName, Mode=OneWay}" VerticalAlignment="Center"

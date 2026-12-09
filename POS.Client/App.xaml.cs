@@ -10,6 +10,7 @@ using POS.Client.Services.Help;
 using POS.Client.Services.Interfaces;
 using POS.Client.Services.Labels;
 using POS.Client.ViewModels;
+using POS.Client.ViewModels.Billing;
 using POS.Client.ViewModels.Help;
 using POS.Client.ViewModels.Reports;
 using POS.Client.Views;
@@ -177,6 +178,7 @@ public partial class App : Application
         services.AddTransient<ICustomerService, CustomerService>();
         services.AddTransient<ISalesService, SalesService>();
         services.AddTransient<IFranchiseSalesService, FranchiseSalesService>();
+        services.AddTransient<IWarehouseSalesService, WarehouseSalesService>();
         services.AddTransient<IPurchaseService, PurchaseService>();
         services.AddTransient<IPurchaseReturnService, PurchaseReturnService>();
         services.AddTransient<IInventoryService, InventoryService>();
@@ -246,7 +248,11 @@ public partial class App : Application
         services.AddSingleton<GlobalSearchViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<DashboardViewModel>();
-        services.AddTransient<SalesViewModel>();
+        // The retail Sale Invoice is the default billing profile; Warehouse Selling builds its own
+        // SalesViewModel through SalesViewFactory (same screen, SaleBillingProfiles.Warehouse).
+        services.AddTransient<SalesViewModel>(sp =>
+            ActivatorUtilities.CreateInstance<SalesViewModel>(sp, SaleBillingProfiles.Retail(sp)));
+        services.AddTransient<SalesViewFactory>();
         services.AddTransient<FranchiseSalesViewModel>();
         services.AddTransient<PurchaseViewModel>();
         services.AddTransient<PurchaseReturnViewModel>();
@@ -286,6 +292,7 @@ public partial class App : Application
         services.AddTransient<SalesReportViewModel>();
         services.AddTransient<PurchaseReportViewModel>();
         services.AddTransient<FranchiseReportViewModel>();
+        services.AddTransient<WarehouseSaleReportViewModel>();
         services.AddTransient<ProfitReportViewModel>();
         services.AddTransient<SalespersonReportViewModel>();
         services.AddTransient<CustomerContactsReportViewModel>();
@@ -347,6 +354,7 @@ public partial class App : Application
         services.AddTransient<SalesReportView>();
         services.AddTransient<PurchaseReportView>();
         services.AddTransient<FranchiseReportView>();
+        services.AddTransient<WarehouseSaleReportView>();
         services.AddTransient<ProfitReportView>();
         services.AddTransient<SalespersonReportView>();
         services.AddTransient<CustomerContactsReportView>();

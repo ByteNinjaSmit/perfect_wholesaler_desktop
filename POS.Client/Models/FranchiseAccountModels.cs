@@ -78,14 +78,19 @@ public class FranchiseAccountReceipt
     [JsonIgnore] public decimal PercentOfReceived { get; set; }
 }
 
-/// <summary>One branch (franchise store) row of the Branch Accounts report.</summary>
-public class FranchiseBranchAccount : IJsonOnDeserialized
+/// <summary>
+/// One row of an accounts report (franchise branch, warehouse customer): sales, money received, outstanding and
+/// which Cash &amp; Bank accounts received it. Shared by the Franchise and Warehouse sale lists so the accounts panel,
+/// the Cash/Bank/UPI split and the export columns exist once.
+/// </summary>
+public abstract class AccountGroupRow : IJsonOnDeserialized
 {
-    [JsonPropertyName("storeId")]
-    [JsonConverter(typeof(FlexibleStringConverter))]
-    public string StoreId { get; set; } = string.Empty;
+    /// <summary>Stable identity of the group (store id / customer mobile or id) — used to keep the selection across reloads.</summary>
+    [JsonIgnore] public abstract string GroupKey { get; }
 
-    [JsonPropertyName("storeName")]   public string  StoreName   { get; set; } = string.Empty;
+    /// <summary>Name shown in the first grid column (branch / customer).</summary>
+    [JsonIgnore] public abstract string DisplayName { get; }
+
     [JsonPropertyName("bills")]       public int     Bills       { get; set; }
     [JsonPropertyName("sales")]       public decimal Sales       { get; set; }
     [JsonPropertyName("received")]    public decimal Received    { get; set; }
@@ -115,13 +120,26 @@ public class FranchiseBranchAccount : IJsonOnDeserialized
 
     void IJsonOnDeserialized.OnDeserialized() => ApplyShares();
 
-    /// <summary>Computes each account's % of the branch's received money (falls back to the sum of the rows).</summary>
+    /// <summary>Computes each account's % of the group's received money (falls back to the sum of the rows).</summary>
     public void ApplyShares()
     {
         var total = Received > 0m ? Received : ByAccount.Sum(a => a.Amount);
         foreach (var account in ByAccount)
             account.PercentOfReceived = FranchiseAccountMath.Percent(account.Amount, total);
     }
+}
+
+/// <summary>One branch (franchise store) row of the Branch Accounts report.</summary>
+public class FranchiseBranchAccount : AccountGroupRow
+{
+    [JsonPropertyName("storeId")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string StoreId { get; set; } = string.Empty;
+
+    [JsonPropertyName("storeName")]   public string  StoreName   { get; set; } = string.Empty;
+
+    [JsonIgnore] public override string GroupKey => StoreId;
+    [JsonIgnore] public override string DisplayName => StoreName;
 }
 
 /// <summary>Response of GET /franchise-sales/accounts.</summary>

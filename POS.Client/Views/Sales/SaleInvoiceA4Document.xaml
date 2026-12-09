@@ -52,7 +52,7 @@
                         <TextBlock Style="{StaticResource A4Txt}" FontSize="7.5" TextAlignment="Center" Margin="0,0,0,3">
                             <Run Text="Ph: "/><Run Text="{Binding FirmPhone}"/><Run Text="   GSTIN: "/><Run Text="{Binding FirmGstin}"/>
                         </TextBlock>
-                        <TextBlock Text="TAX INVOICE" Style="{StaticResource A4Txt}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding DocumentTitle, Mode=OneWay}" Style="{StaticResource A4Txt}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
                     </StackPanel>
                     <Rectangle Grid.Row="0" VerticalAlignment="Bottom" Height="1" Fill="Black"/>
 

@@ -13,6 +13,21 @@
             BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
             Padding="10,8">
         <StackPanel>
+            <!-- Quick date chips (opt-in per report: ShowDatePresets) -->
+            <ItemsControl ItemsSource="{Binding DatePresetChips}" Margin="0,0,0,6"
+                          Visibility="{Binding ShowDatePresets, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Content="{Binding Label, Mode=OneWay}"
+                                Command="{Binding DataContext.SelectDatePresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Style="{StaticResource ReportChipStyle}"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
             <WrapPanel Orientation="Horizontal">
                 <!-- Financial Year -->
                 <StackPanel Margin="0,0,14,6"
@@ -98,7 +113,7 @@
                               DisplayMemberPath="Label"/>
                 </StackPanel>
                 <StackPanel Margin="0,0,14,6"
-                            Visibility="{Binding ShowTypeFilters, Converter={StaticResource BoolToVisibilityConverter}}">
+                            Visibility="{Binding ShowPaymentCombo, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock Text="{Binding PaymentFilterLabel, Mode=OneWay}" Style="{StaticResource LabelStyle}"/>
                     <ComboBox Width="130" Style="{StaticResource ComboBoxStyle}"
                               ItemsSource="{Binding PaymentOptions}"

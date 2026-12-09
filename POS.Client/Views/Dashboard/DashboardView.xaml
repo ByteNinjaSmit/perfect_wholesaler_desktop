@@ -591,6 +591,9 @@
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Franchise Sale"
                             Command="{Binding OpenFranchiseSaleCommand}"
                             Visibility="{Binding CanFranchiseSale, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Button Style="{StaticResource GreenBorderBtn}" Content="Warehouse Selling"
+                            Command="{Binding OpenWarehouseSaleCommand}"
+                            Visibility="{Binding CanWarehouseSale, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <Button Style="{StaticResource GreenBorderBtn}" Content="Transfer Stock"
                             Command="{Binding OpenTransferStockCommand}"
                             Visibility="{Binding CanTransfers, Converter={StaticResource BoolToVisibilityConverter}}"/>

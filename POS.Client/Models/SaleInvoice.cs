@@ -32,6 +32,11 @@ public class SaleInvoice
         || CustomerEnglishName.Trim().Equals("Walk-in Customer", StringComparison.OrdinalIgnoreCase)
             ? string.Empty : CustomerEnglishName.Trim();
 
+    /// <summary>Customer cell of report grids: the name and mobile on one line (either may be missing; walk-in shows only the mobile).</summary>
+    [JsonIgnore]
+    public string CustomerLabel => string.Join("  ·  ",
+        new[] { CustomerNameDisplay, CustomerMobile?.Trim() ?? string.Empty }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
     // Customer info — server nests under "customer": { name, mobile, address, gstin }.
     // Write-only JSON setter fills the flat display props below; props stay settable
     // so WPF (Run.Text binds TwoWay by default) does not throw on a read-only target.
@@ -158,6 +163,17 @@ public class SaleInvoice
     public decimal AmountDue => Math.Max(0, decimal.Round(GrandTotal + ExchangeDueAmount - PaidAmount, 2));
 
     /// <summary>
+    /// Outstanding shown in report grids: <see cref="AmountDue"/> for a counted bill, zero for a cancelled or held
+    /// (draft) one — nothing is owed on a bill that carries no revenue.
+    /// </summary>
+    [JsonIgnore]
+    public decimal BillDue => CountsTowardTotals ? AmountDue : 0m;
+
+    /// <summary>True when <see cref="BillDue"/> is positive (red "Due" cell).</summary>
+    [JsonIgnore]
+    public bool HasDue => BillDue > 0m;
+
+    /// <summary>
     /// True when a confirmed invoice still owes money — drives the red highlight
     /// and the "Pending (Due)" filter in the sales list.
     /// </summary>
@@ -263,11 +279,15 @@ public class CreateSaleRequest
     [JsonPropertyName("billType")]
     public string BillType { get; set; } = "invoice";
 
+    // Null = not sent (Warehouse Selling: the server forces isWholesale/isOnline for /warehouse-sales).
+    // Retail sends an explicit false — the server rejects wholesale store bills.
     [JsonPropertyName("isWholesale")]
-    public bool IsWholesale { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? IsWholesale { get; set; }
 
     [JsonPropertyName("isOnline")]
-    public bool IsOnline { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? IsOnline { get; set; }
 
     // Optional salesman attribution for incentive. Id sent only when resolved
     // (dropped when null); code always sent so the server can re-resolve

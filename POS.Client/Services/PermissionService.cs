@@ -17,6 +17,12 @@ public class PermissionService : IPermissionService
     public bool IsSuperAdmin =>
         string.Equals(_auth.CurrentUser?.Role, AppRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase);
 
+    public bool IsCentralUser =>
+        IsSuperAdmin || string.IsNullOrWhiteSpace(_auth.CurrentUser?.StoreId);
+
+    public bool CanUseWarehouseModule(string module, PermissionAction action) =>
+        IsCentralUser && Can(module, action);
+
     public bool Can(string module, PermissionAction action)
     {
         // Super admin always passes — backend grants full CRUD anyway.

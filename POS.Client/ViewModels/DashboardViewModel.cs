@@ -42,6 +42,7 @@ public partial class DashboardViewModel : BaseViewModel
     public bool CanTransfers      => _permissions.CanCreate(AppModules.Transfers);
     public bool CanReturns        => _permissions.HasModule(AppModules.Returns);        // Sale Return
     public bool CanFranchiseSale  => _permissions.CanCreate(AppModules.FranchiseSales);
+    public bool CanWarehouseSale  => _permissions.CanUseWarehouseModule(AppModules.WarehouseSales, PermissionAction.Create);
     public bool CanPurchaseReturn => _permissions.CanCreate(AppModules.Purchases);
 
     [ObservableProperty] private decimal _todaySales;
@@ -310,6 +311,9 @@ public partial class DashboardViewModel : BaseViewModel
 
     [RelayCommand]
     public void OpenFranchiseSale() => _navigationService.NavigateTo("FranchiseSale");
+
+    [RelayCommand]
+    public void OpenWarehouseSale() => _navigationService.NavigateTo(SaleBillingModes.WarehouseNavKey);
 
     [RelayCommand]
     public void OpenItemList() => _navigationService.NavigateTo("ItemList");

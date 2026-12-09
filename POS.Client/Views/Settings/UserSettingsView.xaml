@@ -95,6 +95,8 @@
                         <TextBlock Text="Store Scope" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
                         <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding Stores}"
                                   SelectedItem="{Binding SelectedStore}" DisplayMemberPath="Name"/>
+                        <TextBlock Text="{Binding StoreScopeHint, Mode=OneWay}" TextWrapping="Wrap"
+                                   FontFamily="Segoe UI" FontSize="12" Foreground="#555" Margin="0,3,0,0"/>
 
                         <CheckBox Style="{StaticResource SetCheck}" Margin="0,12,0,0"
                                   Content="Active" IsChecked="{Binding IsActive}"/>

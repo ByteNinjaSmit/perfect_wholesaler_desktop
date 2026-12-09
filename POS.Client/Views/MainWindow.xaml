@@ -252,6 +252,9 @@
                         <MenuItem Header="🏪  Franchise Sale" FontWeight="Bold"
                                   Command="{Binding NavigateToFranchiseSaleCommand}"
                                   Visibility="{Binding CanFranchise, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🏬  Warehouse Selling" FontWeight="Bold"
+                                  Command="{Binding NavigateToWarehouseSaleCommand}"
+                                  Visibility="{Binding CanWarehouseSale, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <Separator/>
                         <MenuItem Header="📦  Items List" FontWeight="Bold"
                                   Command="{Binding NavigateToItemListCommand}"
@@ -359,6 +362,9 @@
                         <MenuItem Header="🏪  Franchise Sale List" FontWeight="Bold"
                                   Command="{Binding NavigateToFranchiseReportCommand}"
                                   Visibility="{Binding CanFranchiseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🏬  Warehouse Sale List" FontWeight="Bold"
+                                  Command="{Binding NavigateToWarehouseSaleReportCommand}"
+                                  Visibility="{Binding CanWarehouseSaleReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <Separator/>
                         <MenuItem Header="📈  Profit Report" FontWeight="Bold"
                                   Command="{Binding NavigateToProfitReportCommand}"
