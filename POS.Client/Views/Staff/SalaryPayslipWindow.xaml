@@ -1,0 +1,126 @@
+<Window x:Class="POS.Client.Views.Staff.SalaryPayslipWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Salary Slip" Width="640" Height="640" MinWidth="520" MinHeight="440"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="White" FontFamily="Segoe UI">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Staff/PayrollStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+            <DataTemplate x:Key="Line">
+                <DockPanel Margin="0,3">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding AmountText, Mode=OneWay}" Typography.NumeralAlignment="Tabular"/>
+                    <TextBlock Text="{Binding Label, Mode=OneWay}" Foreground="#475569" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                </DockPanel>
+            </DataTemplate>
+            <Style x:Key="Field" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12.5"/>
+                <Setter Property="Margin" Value="0,0,0,6"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Pay.Border}" BorderThickness="0,1,0,0" Padding="20,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Close" Style="{StaticResource Pay.Button}" IsCancel="True" Margin="0,0,8,0"/>
+                <Button Content="Print / Save PDF" Style="{StaticResource Pay.PrimaryButton}" Click="Print_Click"/>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="20,16">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+                        <Border Background="{StaticResource Pay.AccentSoft}" CornerRadius="10" Padding="12,3" HorizontalAlignment="Right">
+                            <TextBlock Text="Salary Slip" FontWeight="Bold" Foreground="{StaticResource Pay.AccentHover}"/>
+                        </Border>
+                        <TextBlock Text="{Binding Slip.PeriodLabel, Mode=OneWay}" Style="{StaticResource Pay.Caption}" HorizontalAlignment="Right" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding SlipRef, Mode=OneWay, StringFormat='Ref {0}'}" Style="{StaticResource Pay.Caption}" HorizontalAlignment="Right"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Slip.FirmName, Mode=OneWay}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Slip.FirmAddress, Mode=OneWay}" Style="{StaticResource Pay.Caption}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Slip.FirmContact, Mode=OneWay}" Style="{StaticResource Pay.Caption}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <Border Style="{StaticResource Pay.Card}" Background="{StaticResource Pay.Subtle}" Padding="14,10,14,4" Margin="0,14,0,0">
+                    <UniformGrid Columns="2">
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="Employee" Style="{StaticResource Pay.Caption}"/>
+                            <TextBlock Text="{Binding Slip.StaffName, Mode=OneWay}" Style="{StaticResource Field}" FontWeight="SemiBold"/>
+                            <TextBlock Text="Designation" Style="{StaticResource Pay.Caption}"/>
+                            <TextBlock Text="{Binding Designation, Mode=OneWay}" Style="{StaticResource Field}"/>
+                            <TextBlock Text="Employee code" Style="{StaticResource Pay.Caption}"/>
+                            <TextBlock Text="{Binding StaffCode, Mode=OneWay}" Style="{StaticResource Field}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="Bank" Style="{StaticResource Pay.Caption}"/>
+                            <TextBlock Text="{Binding BankText, Mode=OneWay}" Style="{StaticResource Field}"/>
+                            <TextBlock Text="Days worked" Style="{StaticResource Pay.Caption}"/>
+                            <TextBlock Text="{Binding DaysText, Mode=OneWay}" Style="{StaticResource Field}"/>
+                            <TextBlock Text="Status" Style="{StaticResource Pay.Caption}"/>
+                            <TextBlock Text="{Binding Slip.StatusLabel, Mode=OneWay}" Style="{StaticResource Field}" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </UniformGrid>
+                </Border>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Pay.Card}" Padding="14,10">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Earnings" FontWeight="Bold" Foreground="{StaticResource Pay.Positive}" Margin="0,0,0,4"/>
+                            <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding TotalEarningsText, Mode=OneWay}" FontWeight="Bold"/>
+                                <TextBlock Text="Total earnings" FontWeight="SemiBold"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Earnings}" ItemTemplate="{StaticResource Line}" VerticalAlignment="Top"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Pay.Card}" Padding="14,10">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Deductions" FontWeight="Bold" Foreground="{StaticResource Pay.Negative}" Margin="0,0,0,4"/>
+                            <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding TotalDeductionsText, Mode=OneWay}" FontWeight="Bold"/>
+                                <TextBlock Text="Total deductions" FontWeight="SemiBold"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Deductions}" ItemTemplate="{StaticResource Line}" VerticalAlignment="Top"/>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+                <TextBlock Text="{Binding EarnedNote, Mode=OneWay}" Style="{StaticResource Pay.Caption}" Margin="2,6,0,0" TextWrapping="Wrap"/>
+                <StackPanel Margin="2,6,0,0" Visibility="{Binding HasSeparateBonuses, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding SeparateBonusTitle, Mode=OneWay}" FontWeight="SemiBold"/>
+                    <ItemsControl ItemsSource="{Binding SeparateBonuses}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Style="{StaticResource Pay.Caption}" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <Border Background="{StaticResource Pay.Dark}" CornerRadius="10" Padding="18,12" Margin="0,12,0,0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding NetText, Mode=OneWay}" FontSize="24" FontWeight="Bold"
+                                   Foreground="White" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                        <StackPanel>
+                            <TextBlock Text="Net Take-Home Payable" Foreground="White" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding PaidText, Mode=OneWay}" Foreground="#94A3B8" FontSize="11.5"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using POS.Client.Constants;
 using POS.Client.Helpers;
@@ -210,7 +210,7 @@ public class SalaryBoardPolicy
     [JsonPropertyName("canLock")] public bool CanLock { get; set; }
 }
 
-public class SalaryBoardRow
+public partial class SalaryBoardRow : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     [JsonPropertyName("rowKey")] public string RowKey { get; set; } = string.Empty;
     [JsonPropertyName("staff")] public SalaryBoardStaff Staff { get; set; } = new();
@@ -222,6 +222,10 @@ public class SalaryBoardRow
     [JsonPropertyName("absentDays")] public int AbsentDays { get; set; }
     [JsonPropertyName("payableDays")] public int PayableDays { get; set; }
     [JsonPropertyName("perDayRate")] public decimal PerDayRate { get; set; }
+    // Money breakdown of the cycle; null when the server does not send it.
+    [JsonPropertyName("earned")] public decimal? Earned { get; set; }
+    [JsonPropertyName("additions")] public decimal? Additions { get; set; }
+    [JsonPropertyName("deductions")] public decimal? Deductions { get; set; }
     [JsonPropertyName("state")] public string State { get; set; } = StaffEnums.StatePending;
     [JsonPropertyName("salaryId")] public string? SalaryId { get; set; }
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
@@ -240,6 +244,53 @@ public class SalaryBoardRow
     [JsonIgnore] public string AmountLabel => IsEstimate ? $"{Amount:N2} est." : $"{Amount:N2}";
     /// <summary>A pending salary with nothing to pay still has an advance / incentive to settle.</summary>
     [JsonIgnore] public string PayLabel => AmountDue > 0 ? "Pay" : "Settle ₹0";
+
+    // ── Dashboard display ───────────────────────────────────────────
+    /// <summary>Real length of this cycle (30, shorter for a final cycle, a calendar month for old records).</summary>
+    [JsonIgnore]
+    public int CycleDays =>
+        POS.Client.Helpers.AttendanceDayCodes.ParseDayKey(PeriodStart) is { } from
+        && POS.Client.Helpers.AttendanceDayCodes.ParseDayKey(PeriodEnd) is { } to
+        && to >= from
+            ? (to - from).Days + 1
+            : SalaryCycle.DefaultDays;
+    [JsonIgnore] public string DaysOfLabel => $"of {CycleDays}";
+    [JsonIgnore]
+    public string RoleStoreLabel => string.Join("  •  ",
+        new[] { StaffEnums.RoleLabel(Staff.Role), string.IsNullOrWhiteSpace(Staff.StoreName) ? "Central" : Staff.StoreName }
+            .Where(s => !string.IsNullOrWhiteSpace(s)));
+    [JsonIgnore]
+    public string CycleLine => string.Join("  ·  ",
+        new[] { PeriodLabel, $"due {DueDateLabel}" });
+    [JsonIgnore]
+    public string BaseLabel => Staff.PayBasis switch
+    {
+        "daily" => $"{Money(Staff.DailyRate > 0 ? Staff.DailyRate : Staff.SalaryAmount)}/day",
+        "weekly" => $"{Money(Staff.SalaryAmount)}/wk",
+        _ => Money(Staff.SalaryAmount),
+    };
+    [JsonIgnore] public string EarnedLabel => Earned is { } e ? $"earned {Money(e)}" : string.Empty;
+    [JsonIgnore] public string AdditionsLabel => Additions is > 0 ? $"+{Money(Additions.Value)}" : "—";
+    [JsonIgnore] public string DeductionsLabel => Deductions is > 0 ? $"-{Money(Deductions.Value)}" : "—";
+    [JsonIgnore] public string NetLabel => Money(Amount);
+    [JsonIgnore]
+    public string NetNote => IsEstimate ? "estimate"
+        : AmountPaid > 0 && AmountDue > 0 ? $"due {Money(AmountDue)}"
+        : string.Empty;
+
+    private static string Money(decimal amount) => POS.Client.Services.Export.ExportFormatting.FormatInr(amount);
+
+    // ── Selection (bulk pay) ───────────────────────────────────────
+    /// <summary>Only a payable salary with money due can join a batch payment.</summary>
+    [JsonIgnore] public bool IsSelectable => ShowPay && AmountDue > 0;
+
+    private bool _isSelected;
+    [JsonIgnore]
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value && IsSelectable);
+    }
 
     // ── Row actions: business policy AND the user's rights ─────────
     [JsonIgnore] public bool ShowGenerate { get; private set; }

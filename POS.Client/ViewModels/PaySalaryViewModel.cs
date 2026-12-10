@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
@@ -99,6 +99,10 @@ public partial class PaySalaryViewModel : BaseViewModel
     {
         if (!IsSettleOnly && (Amount <= 0 || Amount > AmountDue + AmountTolerance))
             return $"Payment must be more than 0 and at most the due amount (₹{AmountDue:N2}).";
+        // Without an account the server can only fall back to a cash drawer; for any other mode it would
+        // mark the salary paid without posting the money.
+        if (!IsSettleOnly && SelectedAccount == null && PayMode?.Value is { } mode && mode != CashEnums.AccountCash)
+            return "Choose the Cash & Bank account this payment is made from.";
         if (PayDate is { } d && d.Date > IstDateTime.Today) return "Payment date cannot be in the future.";
         return null;
     }

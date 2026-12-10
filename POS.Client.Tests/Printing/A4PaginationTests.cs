@@ -100,7 +100,7 @@ public class A4PaginationTests
 
     /// <summary>Sheets shown by the on-screen preview's overlay (0 = the live one-sheet document, no overlay).</summary>
     private static int PreviewSheets(Panel host)
-        => host.Children.OfType<Border>().Select(b => b.Child).OfType<StackPanel>().Sum(p => p.Children.Count);
+        => host.Children.OfType<Border>().Where(b => b.Name.Length == 0).Select(b => b.Child).OfType<StackPanel>().Sum(p => p.Children.Count);
 
     [Fact]
     public void Long_purchase_invoice_paginates_fits_the_page_and_the_pdf_has_all_pages()
@@ -200,6 +200,89 @@ public class A4PaginationTests
             Assert.Equal(pag.PageCount, PreviewSheets(host));
             _out.WriteLine($"Franchise A4 sale, 45 lines: pages={pag.PageCount}");
         });
+    }
+
+    [Fact]
+    public void Planner_reserves_room_for_a_redrawn_table_heading()
+    {
+        var rows = Enumerable.Repeat(30.0, 90).ToList();
+        var repeat = rows.Select((_, i) => i == 0 ? 0.0 : 60.0).ToList();
+        var plan = A4PagePlanner.Plan(1123, 200, 300, 30, rows, repeat);
+        Assert.Equal(90, plan.Sum(p => p.RowCount));
+        Assert.All(plan, p => Assert.True(200 + repeat[p.FirstRow] + p.RowCount * 30.0 + (p.IsLast ? 300 : 30) <= 1123.01));
+    }
+
+    private static SaleReturnPrintData Return(int original, int returned, int exchanged = 0)
+    {
+        static SaleReturnPrintRow Row(string kind, int i) => new() { No = i, ProductName = $"{kind} item {i}", Qty = 1, Rate = 10, Amount = 10 };
+        return new SaleReturnPrintData
+        {
+            ReturnNo = "SR1", OriginalBillNo = "124", StoreName = "Store A",
+            OriginalItems = Enumerable.Range(1, original).Select(i => Row("Original", i)).ToList(),
+            Items = Enumerable.Range(1, returned).Select(i => Row("Returned", i)).ToList(),
+            ExchangeItems = Enumerable.Range(1, exchanged).Select(i => Row("Exchange", i)).ToList(),
+        };
+    }
+
+    [Theory]
+    [InlineData(60, 40, 0)]
+    [InlineData(0, 70, 0)]
+    [InlineData(60, 40, 50)]
+    public void Long_a4_sale_return_flows_every_table_once_and_clips_nothing(int original, int returned, int exchanged)
+    {
+                PrintTemplateSettings.Set(new PrintSettings { SaleReturn = new PrintModuleSetting { Template = PrintTemplates.A4Portrait } });
+        try
+        {
+            WithShownWindow(() => new SaleReturnPrintWindow(Return(original, returned, exchanged), reportPreview: true), window =>
+            {
+                var root = (FrameworkElement)window.FindName("A4Root");
+                var pag = A4BillPaginator.Create(root);
+                _out.WriteLine($"{original}+{returned}+{exchanged}: pages={pag.PageCount}, plan=[{string.Join(", ", pag.Plan.Select(p => $"{p.FirstRow}+{p.RowCount}{(p.IsLast ? "L" : "")}"))}]");
+                Assert.True(pag.PageCount > 1);
+
+                // Every line of every table exactly once, in order; totals on the last sheet only.
+                Assert.Equal(original + returned + exchanged, pag.Plan.Sum(p => p.RowCount));
+                int next = 0;
+                foreach (var p in pag.Plan) { Assert.Equal(next, p.FirstRow); next += p.RowCount; }
+                Assert.True(pag.Plan[^1].IsLast && pag.Plan[^1].RowCount >= 1);
+
+                var page = new Rect(0, 0, PrintLayout.A4WidthDip, PrintLayout.A4HeightDip);
+                for (int i = 0; i < pag.PageCount; i++)
+                    Assert.True(page.Contains(pag.ContentRect(i)), $"page {i + 1} content {pag.ContentRect(i)} exceeds {page}");
+
+                Assert.Equal(pag.PageCount, PreviewSheets((Panel)window.FindName("PreviewHost")));
+            });
+        }
+        finally { PrintTemplateSettings.Set(null); }
+    }
+
+    private static PrintJob JobOf(Window window)
+        => (PrintJob)window.GetType().GetMethod("BuildJob", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .Invoke(window, null)!;
+
+    [Fact]
+    public void Bill_windows_never_use_the_windows_print_dialog_except_for_test_prints()
+    {
+        foreach (var test in new[] { false, true })
+        {
+            WithShownWindow(() => new SalesInvoicePrintWindow(SampleBillFactory.SaleInvoice(), testPrint: test), w => Assert.Equal(!test, JobOf(w).NoDialog));
+            WithShownWindow(() => new SaleReturnPrintWindow(SampleBillFactory.SaleReturn(), testPrint: test), w => Assert.Equal(!test, JobOf(w).NoDialog));
+            WithShownWindow(() => new PurchaseInvoicePrintWindow(SampleBillFactory.Purchase(), testPrint: test), w => Assert.Equal(!test, JobOf(w).NoDialog));
+            WithShownWindow(() => new PurchaseReturnPrintWindow(SampleBillFactory.PurchaseReturn(), testPrint: test), w => Assert.Equal(!test, JobOf(w).NoDialog));
+        }
+    }
+
+    [Fact]
+    public void Earlier_supplier_settlement_line_has_no_date_and_still_adds_up()
+    {
+        var legs = System.Text.Json.JsonSerializer.Deserialize<List<FranchisePaymentLeg>>(
+            """
+            [{"method":"","accountId":null,"accountName":"Earlier supplier settlement","accountType":"","amount":500,"kind":"settlement"},
+                {"date":"2026-12-01T10:00:00Z","method":"cash","accountName":"Main Cash","accountType":"cash","amount":300,"kind":"settlement"}]
+            """)!;
+        Assert.Null(legs[0].Date);
+        var summary = PaymentHistorySummary.Build(800m, 800m, "paid", legs);
+        Assert.Equal("Hybrid: Settlement 500.00 + Cash 300.00", summary.TenderSummary);
     }
 
     [Fact]

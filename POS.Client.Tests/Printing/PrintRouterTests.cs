@@ -69,12 +69,70 @@ public class PrintRouterTests
     [Theory]
     [InlineData(false, true, true, null, "Xprinter XP-80", true, PrintRoute.Printer)]   // counter bill, ready, direct
     [InlineData(false, true, false, null, "Xprinter XP-80", true, PrintRoute.Dialog)]   // direct print switched off
-    [InlineData(false, true, true, null, "Xprinter XP-80", false, PrintRoute.Dialog)]   // billing screen keeps its dialog when printer is down
+    [InlineData(false, true, true, null, "Xprinter XP-80", false, PrintRoute.Dialog)]   // slip / test print keeps its dialog when printer is down
     [InlineData(false, false, true, null, "Xprinter XP-80", true, PrintRoute.Dialog)]   // labels keep the dialog
-    public void Billing_screens_keep_their_existing_behaviour(bool noDialog, bool silent, bool direct, string? configured,
+    public void Jobs_allowed_to_show_the_dialog_keep_their_behaviour(bool noDialog, bool silent, bool direct, string? configured,
         string def, bool ready, PrintRoute expected)
         => Assert.Equal(expected, Decide(noDialog: noDialog, silent: silent, directPrint: direct, configured: configured,
             windowsDefault: def, ready: _ => ready).Route);
+
+    [Theory]
+    [InlineData("Xprinter XP-80", true)]
+    [InlineData("XP-80C", true)]
+    [InlineData("POS-58", true)]
+    [InlineData("POS80 Printer", true)]
+    [InlineData("EPSON TM-T82 Receipt", true)]
+    [InlineData("Generic 80mm Series", true)]
+    [InlineData("TVS RP 3160 Gold", true)]
+    [InlineData("Thermal Printer", true)]
+    [InlineData("HP LaserJet Pro M404", false)]
+    [InlineData("Canon LBP2900 PostScript", false)]
+    [InlineData("EPSON XP-8700 Series", false)]
+    [InlineData("EPSON XP-420 Series", false)]
+    [InlineData("Brother DCP-L2541DW", false)]
+    public void Thermal_printers_are_recognised_by_name(string name, bool thermal)
+        => Assert.Equal(thermal, PrintRouter.IsThermal(name));
+
+    [Fact]
+    public void Narrow_default_paper_marks_an_unknown_printer_as_thermal()
+    {
+        Assert.True(PrintRouter.IsThermal("Counter Printer", 72));
+        Assert.False(PrintRouter.IsThermal("Counter Printer", 210));
+        Assert.False(PrintRouter.IsThermal("Counter Printer"));
+    }
+
+    private static string? A4(string? a4 = "", string? bill = "Xprinter XP-80", string? def = "Xprinter XP-80",
+        string[]? printers = null, Func<string, bool>? ready = null)
+        => PrintRouter.ResolveA4Printer(a4, bill, printers ?? new[] { "Xprinter XP-80", "Canon A4", "HP LaserJet A4" }, def,
+            name => PrintRouter.IsThermal(name), ready ?? (_ => true));
+
+    [Fact]
+    public void Chosen_a4_printer_always_wins() => Assert.Equal("Canon A4", A4(a4: "Canon A4"));
+
+    [Fact]
+    public void Thermal_bill_printer_sends_a4_to_the_windows_default_first()
+        => Assert.Equal("HP LaserJet A4", A4(def: "HP LaserJet A4"));
+
+    [Fact]
+    public void Thermal_default_printer_sends_a4_to_a_connected_sheet_printer()
+    {
+        Assert.Equal("Canon A4", A4(bill: ""));
+        Assert.Equal("HP LaserJet A4", A4(ready: p => p != "Canon A4"));
+    }
+
+    [Fact]
+    public void No_connected_sheet_printer_means_none()
+    {
+        Assert.Null(A4(printers: new[] { "Xprinter XP-80" }));
+        Assert.Null(A4(ready: _ => false));
+    }
+
+    [Fact]
+    public void Non_thermal_bill_printer_is_kept()
+    {
+        Assert.Equal("HP LaserJet A4", A4(bill: "HP LaserJet A4"));
+        Assert.Equal("", A4(bill: "", def: "Canon A4"));
+    }
 
     [Fact]
     public void A_no_dialog_job_never_resolves_to_the_dialog_in_any_state()

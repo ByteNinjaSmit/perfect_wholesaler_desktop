@@ -39,8 +39,8 @@ public sealed class PrintJob
     /// <summary>Bill / slip: prints with no window at all when DirectPrint is on (labels and reports keep the dialog).</summary>
     public bool Silent { get; init; }
     /// <summary>
-    /// Report previews: the user already reviewed the bill and clicked Print, so the Windows print dialog is never shown.
-    /// Prints straight to the configured / default physical printer, or saves a PDF when there is none.
+    /// Bills and report previews: the Windows print dialog is never shown. Prints straight to the configured /
+    /// default physical printer, or saves a PDF (and says where) when that is not possible.
     /// </summary>
     public bool NoDialog { get; init; }
 }
@@ -77,7 +77,10 @@ public static class PrintOutputSettings
     public static string A4PrinterName { get; private set; } = string.Empty;
     public static string PdfFolder { get; private set; } = DefaultFolder();
     public static bool AlwaysSavePdf { get; private set; }
-    /// <summary>Print straight to the printer with no Windows print dialog (POS counter mode). Default on.</summary>
+    /// <summary>
+    /// Salary slips and test prints skip the Windows print dialog when on. Default on.
+    /// Bills never use the dialog whatever this says (<see cref="PrintJob.NoDialog"/>).
+    /// </summary>
     public static bool DirectPrint { get; private set; } = true;
 
     public static void Load(IConfiguration config)
@@ -161,6 +164,7 @@ public static class PrintOutputSettings
 public static class PrintOutput
 {
     private const double Dpi = 96.0;
+    private const double MmPerInch = 25.4;
     private const double RenderDpi = 192.0;            // 2x - crisp text in the PDF
     private const double ExportRenderDpi = 150.0;      // table exports: readable text, smaller files
     private const double PrinterRenderDpi = 203.0;     // native thermal head resolution (8 dots/mm)
@@ -185,11 +189,12 @@ public static class PrintOutput
     {
         var decision = Decide(job);
         if (decision.Route == PrintRoute.Pdf)
-            return SavePdf(job, notify: !job.Silent || job.NoDialog, reason: decision.Reason);
+            return SavePdf(job, notify: !job.Silent || job.NoDialog || decision.Reason == PrintRouter.NoA4Printer,
+                reason: decision.Reason);
 
         var dlg = new PrintDialog();
         if (decision.Route == PrintRoute.Printer) SelectQueue(dlg, decision.PrinterName!);
-        else TryPreselectPrinter(dlg, job);
+        else TryPreselectPrinter(dlg, decision.PrinterName ?? ConfiguredPrinterFor(job.Paper));
         if (decision.Route == PrintRoute.Dialog && dlg.ShowDialog() != true) return new PrintResult(PrintOutcome.NotPrinted);
 
         ApplyTicket(dlg, job);
@@ -214,14 +219,23 @@ public static class PrintOutput
     public static PrintRouteDecision Decide(PrintJob job)
     {
         var physical = GetPhysicalPrinterNames();
+        var windowsDefault = DefaultPrinterName();
+        var target = ConfiguredPrinterFor(job.Paper);
+        // Bills and reports only: label sheets and Help keep their own dialog and printer choice.
+        if (job.Paper == PrintPaper.A4 && (job.Silent || job.NoDialog) && !PrintOutputSettings.AlwaysSavePdf && physical.Count > 0)
+        {
+            var a4 = ResolveA4Printer(PrintOutputSettings.A4PrinterName, PrintOutputSettings.PrinterName, physical, windowsDefault);
+            if (a4 == null) return new PrintRouteDecision(PrintRoute.Pdf, null, PrintRouter.NoA4Printer);
+            target = a4;
+        }
         return PrintRouter.Decide(new PrintRouteInput(
             AlwaysSavePdf: PrintOutputSettings.AlwaysSavePdf,
             NoDialog: job.NoDialog,
             Silent: job.Silent,
             DirectPrint: PrintOutputSettings.DirectPrint,
-            ConfiguredPrinter: ConfiguredPrinterFor(job.Paper),
+            ConfiguredPrinter: target,
             PhysicalPrinters: physical,
-            WindowsDefaultPrinter: DefaultPrinterName(),
+            WindowsDefaultPrinter: windowsDefault,
             IsReady: Services.PrinterStatusMonitor.IsUsable));
     }
 
@@ -230,6 +244,38 @@ public static class PrintOutput
         => paper == PrintPaper.A4 && !string.IsNullOrWhiteSpace(PrintOutputSettings.A4PrinterName)
             ? PrintOutputSettings.A4PrinterName
             : PrintOutputSettings.PrinterName;
+
+    private static string? ResolveA4Printer(string a4Printer, string billPrinter, IReadOnlyList<string> physical, string? windowsDefault)
+        => PrintRouter.ResolveA4Printer(a4Printer, billPrinter, physical, windowsDefault,
+            name => PrintRouter.IsThermal(name) || PrintRouter.IsThermal(name, MediaWidthMm(name)),
+            Services.PrinterStatusMonitor.IsUsable);
+
+    /// <summary>Width of the queue's default paper; null when the driver does not say.</summary>
+    private static double? MediaWidthMm(string printerName)
+    {
+        try
+        {
+            using var server = new LocalPrintServer();
+            using var queue = new PrintQueue(server, printerName);
+            var width = (queue.UserPrintTicket ?? queue.DefaultPrintTicket)?.PageMediaSize?.Width;
+            return width * MmPerInch / Dpi;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Printer Settings line: where A4 bills will go with the given choices (blank = default).</summary>
+    public static string A4TargetText(string a4Printer, string billPrinter, bool alwaysSavePdf)
+    {
+        const string prefix = "A4 bills: ";
+        if (alwaysSavePdf) return prefix + "saved as PDF";
+        var physical = GetPhysicalPrinterNames();
+        var windowsDefault = DefaultPrinterName();
+        var target = ResolveA4Printer(a4Printer, billPrinter, physical, windowsDefault);
+        if (target == string.Empty) target = windowsDefault;
+        return target != null && physical.Contains(target, StringComparer.OrdinalIgnoreCase)
+            ? prefix + "print on " + target
+            : prefix + "no A4 printer found - saved as PDF";
+    }
 
     private static string? DefaultPrinterName()
     {
@@ -335,10 +381,11 @@ public static class PrintOutput
     /// <summary>
     /// Auto-print bill windows: when the job runs with no dialog, lay the window out off-screen
     /// (it must exist to render) so the cashier never sees a preview flash.
+    /// <paramref name="mayShowDialog"/> is false for real bills, which never open the dialog.
     /// </summary>
-    public static void HideWhenAutomatic(Window window, bool autoPrint, PrintPaper paper = PrintPaper.Thermal80)
+    public static void HideWhenAutomatic(Window window, bool autoPrint, bool mayShowDialog = true)
     {
-        if (!autoPrint || !RunsWithoutWindow(paper)) return;
+        if (!autoPrint || (mayShowDialog && !RunsWithoutWindow())) return;
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = OffScreenPosition;
         window.Top = OffScreenPosition;
@@ -393,7 +440,7 @@ public static class PrintOutput
             SavePdfTo(job, path, RenderDpi);
             if (notify)
             {
-                if (reason != null && job.NoDialog)
+                if (reason != null && (job.NoDialog || reason == PrintRouter.NoA4Printer))
                 {
                     if (DialogService.Confirm($"{FallbackHeadline(reason)} - saved as PDF at:\n\n{path}\n\nOpen the folder?", "Saved as PDF"))
                         OpenFolderOf(path);
@@ -472,9 +519,8 @@ public static class PrintOutput
         => !string.IsNullOrEmpty(name) &&
            VirtualPrinterHints.Any(h => name.Contains(h, StringComparison.OrdinalIgnoreCase));
 
-    private static void TryPreselectPrinter(PrintDialog dlg, PrintJob job)
+    private static void TryPreselectPrinter(PrintDialog dlg, string wanted)
     {
-        var wanted = ConfiguredPrinterFor(job.Paper);
         if (string.IsNullOrWhiteSpace(wanted)) return;
         try
         {

@@ -320,6 +320,8 @@ public class StaffSalary
     [JsonPropertyName("cancelReason")] public string? CancelReason { get; set; }
     /// <summary>Only on the single-salary read.</summary>
     [JsonPropertyName("payments")] public List<SalaryPaymentEntry>? Payments { get; set; }
+    /// <summary>Bonuses given on their own during this period. Never part of the salary's amounts.</summary>
+    [JsonPropertyName("separateBonuses")] public List<StaffBonusRecord>? SeparateBonuses { get; set; }
     [JsonPropertyName("paidAt")] public string? PaidAt { get; set; }
     [JsonPropertyName("paymentMode")] public string PaymentMode { get; set; } = string.Empty;
     [JsonPropertyName("locked")] public bool Locked { get; set; }

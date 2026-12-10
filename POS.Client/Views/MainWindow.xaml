@@ -301,6 +301,9 @@
                         <MenuItem Header="🎯  Incentives" FontWeight="Bold"
                                   Command="{Binding NavigateToStaffIncentiveCommand}"
                                   Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="🎁  Staff Bonus" FontWeight="Bold"
+                                  Command="{Binding NavigateToStaffBonusCommand}"
+                                  Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
                 </Menu>
                 <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dead Stock"

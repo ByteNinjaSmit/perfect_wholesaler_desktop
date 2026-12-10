@@ -365,6 +365,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToStaffSalary() => _navigationService.NavigateTo("StaffSalary");
     [RelayCommand] public void NavigateToStaffSettlement() => _navigationService.NavigateTo("StaffSettlement");
     [RelayCommand] public void NavigateToStaffIncentive() => _navigationService.NavigateTo("StaffIncentive");
+    [RelayCommand] public void NavigateToStaffBonus() => _navigationService.NavigateTo("StaffBonus");
 
     // ── Cash Management sub-menu navigation ──────────────────────────────────────
     [RelayCommand] public void NavigateToCashBank() => _navigationService.NavigateTo("CashBank");

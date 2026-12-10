@@ -11,6 +11,7 @@ public partial class SalesInvoicePrintWindow : Window
 {
     private readonly SalesPrintData _data;
     private readonly bool           _autoPrint;
+    private readonly bool _testPrint;
     private readonly FrameworkElement _printRoot;
     private readonly PrintPaper     _paper;
     private readonly bool           _reportPreview;
@@ -18,11 +19,12 @@ public partial class SalesInvoicePrintWindow : Window
 
     /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
     /// <param name="forceA4">Print on A4 whatever the Sale Invoice template says (franchise sale bill: same A4 invoice layout as the purchase copy).</param>
-    public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false, bool reportPreview = false, bool forceA4 = false)
+    public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false, bool reportPreview = false, bool forceA4 = false, bool testPrint = false)
     {
         InitializeComponent();
         // Direct print / PDF mode: no preview flash, the bill just prints.
-        PrintOutput.HideWhenAutomatic(this, autoPrint);
+        PrintOutput.HideWhenAutomatic(this, autoPrint, mayShowDialog: testPrint);
+        _testPrint = testPrint;
         _data      = data;
         _autoPrint = autoPrint;
         _reportPreview = reportPreview;
@@ -66,10 +68,10 @@ public partial class SalesInvoicePrintWindow : Window
                 new Action(() => PrintPreviewChrome.ShowPagedPreview(_pageHost, _printRoot, BuildJob())),
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
-        // Save + Print (F3): open the printer dialog automatically once laid out.
+        // Save + Print (F3): print automatically once laid out.
         if (autoPrint)
             Loaded += (_, _) => Dispatcher.BeginInvoke(
-                new Action(ShowPrintDialog),
+                new Action(PrintBill),
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
@@ -79,7 +81,7 @@ public partial class SalesInvoicePrintWindow : Window
         base.OnPreviewKeyDown(e);
     }
 
-    private void Print_Click(object sender, RoutedEventArgs e) => ShowPrintDialog();
+    private void Print_Click(object sender, RoutedEventArgs e) => PrintBill();
 
     private PrintJob BuildJob() => new()
     {
@@ -87,14 +89,14 @@ public partial class SalesInvoicePrintWindow : Window
         FileStem = $"SaleInvoice-{_data.BillNo}",
         Paper    = _paper,
         Silent   = true,
-        NoDialog = _reportPreview,
+        NoDialog = !_testPrint,   // bills never open the Windows print dialog
         Root     = _printRoot,
     };
 
-    private void ShowPrintDialog()
+    private void PrintBill()
     {
         var result = PrintOutput.Print(BuildJob());
-        // Close once the document left the app; on cancel keep the preview (auto-print flow closes).
+        // Close once the document left the app; on failure keep the preview (auto-print flow closes).
         if (result.Done || _autoPrint) Close();
     }
 

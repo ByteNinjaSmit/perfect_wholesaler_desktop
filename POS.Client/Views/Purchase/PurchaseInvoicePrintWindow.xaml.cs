@@ -11,16 +11,18 @@ public partial class PurchaseInvoicePrintWindow : Window
 {
     private readonly PurchasePrintData _data;
     private readonly bool _autoPrint;
+    private readonly bool _testPrint;
     private readonly FrameworkElement _printRoot;
     private readonly PrintPaper _paper;
     private readonly bool _reportPreview;
 
     /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
-    public PurchaseInvoicePrintWindow(PurchasePrintData data, bool autoPrint = false, bool reportPreview = false)
+    public PurchaseInvoicePrintWindow(PurchasePrintData data, bool autoPrint = false, bool reportPreview = false, bool testPrint = false)
     {
         InitializeComponent();
         // Direct print / PDF mode: no preview flash, the bill just prints.
-        PrintOutput.HideWhenAutomatic(this, autoPrint);
+        PrintOutput.HideWhenAutomatic(this, autoPrint, mayShowDialog: testPrint);
+        _testPrint = testPrint;
         _data      = data;
         _autoPrint = autoPrint;
         _reportPreview = reportPreview;
@@ -72,7 +74,7 @@ public partial class PurchaseInvoicePrintWindow : Window
         FileStem = $"PurchaseInvoice-{_data.BillNo}",
         Paper    = _paper,
         Silent   = true,
-        NoDialog = _reportPreview,
+        NoDialog = !_testPrint,   // bills never open the Windows print dialog
         Root     = _printRoot,
     };
 

@@ -155,9 +155,10 @@ public class FranchiseAccountsReport
 /// <summary>One payment received against a franchise bill (at billing time or a later settlement).</summary>
 public class FranchisePaymentLeg
 {
+    /// <summary>Null for the "Earlier supplier settlement" line, whose date was never recorded.</summary>
     [JsonPropertyName("date")]
-    [JsonConverter(typeof(UtcToLocalDateTimeConverter))]
-    public DateTime Date { get; set; } = DateTime.Now;
+    [JsonConverter(typeof(UtcToLocalNullableDateTimeConverter))]
+    public DateTime? Date { get; set; }
 
     [JsonPropertyName("method")] public string Method { get; set; } = string.Empty;
 

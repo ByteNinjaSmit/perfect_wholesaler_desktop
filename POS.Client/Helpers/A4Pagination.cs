@@ -11,13 +11,15 @@ public sealed record A4Page(int FirstRow, int RowCount, bool IsLast);
 
 /// <summary>
 /// Pure page-break rule for A4 bills (no WPF types, unit-tested): rows never split, every page repeats the
-/// head (header + bill info + table header), only the last page carries the footer / totals, and the last
+/// head (header + bill info), only the last page carries the footer / totals, and the last
 /// page always keeps at least one item row so totals never sit alone on a sheet.
+/// <c>repeatHeights[i]</c> is the table heading to redraw when row i starts a page (0 = none).
 /// </summary>
 public static class A4PagePlanner
 {
     public static IReadOnlyList<A4Page> Plan(double pageHeight, double headHeight, double footHeight,
-                                             double bottomMargin, IReadOnlyList<double> rowHeights)
+                                             double bottomMargin, IReadOnlyList<double> rowHeights,
+                                             IReadOnlyList<double>? repeatHeights = null)
     {
         var pages = new List<A4Page>();
         int n = rowHeights.Count, i = 0;
@@ -25,13 +27,14 @@ public static class A4PagePlanner
         {
             double remaining = 0;
             for (int k = i; k < n; k++) remaining += rowHeights[k];
-            if (i >= n || headHeight + remaining + footHeight <= pageHeight)
+            double repeat = i < n && repeatHeights != null ? repeatHeights[i] : 0;
+            if (i >= n || headHeight + repeat + remaining + footHeight <= pageHeight)
             {
                 pages.Add(new A4Page(i, n - i, true));
                 return pages;
             }
 
-            double avail = pageHeight - headHeight - bottomMargin, used = 0;
+            double avail = pageHeight - headHeight - repeat - bottomMargin, used = 0;
             int take = 0;
             while (i + take < n && used + rowHeights[i + take] <= avail) used += rowHeights[i + take++];
             if (take == 0) take = 1;                        // a single oversized row still advances
@@ -46,12 +49,20 @@ public static class A4PagePlanner
 /// Paginates an A4 bill document (<see cref="PrintLayout"/> 794 x 1123 DIP) whose item table is an
 /// <c>ItemsControl</c> named <see cref="ItemsName"/>. The document is laid out at its natural height
 /// (no fixed page height), then cut at row boundaries: head repeated per page, footer on the last page.
+/// A bill with more tables (sale return: original invoice, returned, exchange) also names them
+/// <see cref="LeadItemsName"/> / <see cref="TailItemsName"/>: they flow one after another, each printed once, and
+/// a page that starts inside a table redraws that table's <c>{name}Header</c>. <see cref="FlowStartName"/> marks
+/// where the once-only content begins (the repeated head ends there).
 /// Every page is scaled to fit the printer's imageable area, so nothing is clipped at the right / bottom.
 /// A bill that fits one sheet still renders as a single page.
 /// </summary>
 public sealed class A4BillPaginator : DocumentPaginator
 {
     public const string ItemsName = "A4Items";
+    public const string LeadItemsName = "A4LeadItems";
+    public const string TailItemsName = "A4TailItems";
+    public const string FlowStartName = "A4FlowStart";
+    private const string HeaderSuffix = "Header";
     public const string PageInfoName = "PageInfoText";
     private const double BottomMargin = 30;
     private const double LabelFontSize = 10;
@@ -61,6 +72,8 @@ public sealed class A4BillPaginator : DocumentPaginator
     private readonly double _rootWidth, _rootHeight;
     private readonly double _headHeight, _rowsStart, _rowsEnd, _bodyLeft, _bodyRight;
     private readonly List<(double Top, double Bottom)> _rows = new();
+    // Per row: the table heading redrawn when that row starts a page (empty = none).
+    private readonly List<(double Top, double Bottom)> _repeat = new();
     private readonly IReadOnlyList<A4Page> _plan;
 
     private A4BillPaginator(FrameworkElement root, Rect printable)
@@ -73,21 +86,32 @@ public sealed class A4BillPaginator : DocumentPaginator
         _rootWidth = root.ActualWidth;
         _rootHeight = root.ActualHeight;
 
-        var items = Find<ItemsControl>(root, ItemsName);
-        if (items != null)
+        var flowStart = Find<FrameworkElement>(root, FlowStartName);
+        foreach (var name in new[] { LeadItemsName, ItemsName, TailItemsName })
         {
+            var items = Find<ItemsControl>(root, name);
+            if (items == null) continue;
+            var body = (items.Parent as FrameworkElement) ?? items;
+            if (name == ItemsName) (_bodyLeft, _bodyRight) = (X(root, body, 0), X(root, body, body.ActualWidth));
+
+            var header = Find<FrameworkElement>(root, name + HeaderSuffix);
+            var repeat = header is { ActualHeight: > 0 } ? (Y(root, header, 0), Y(root, header, header.ActualHeight)) : (0d, 0d);
+            bool firstOfTable = true;
             for (int k = 0; k < items.Items.Count; k++)
             {
                 if (items.ItemContainerGenerator.ContainerFromIndex(k) is not FrameworkElement c || c.ActualHeight <= 0) continue;
                 double top = Y(root, c, 0), bottom = Y(root, c, c.ActualHeight);
+                // A table's first row carries whatever sits above it (title, previous table's total), so no
+                // heading is left alone at the foot of a page and nothing between two tables is lost.
+                if (firstOfTable && _rows.Count > 0) top = _rows[^1].Bottom;
+                else if (firstOfTable && flowStart != null) top = Y(root, flowStart, flowStart.ActualHeight);
                 _rows.Add((top, bottom));
+                _repeat.Add(firstOfTable ? (0d, 0d) : repeat);
+                firstOfTable = false;
             }
-            var body = (items.Parent as FrameworkElement) ?? items;
-            _bodyLeft = X(root, body, 0);
-            _bodyRight = X(root, body, body.ActualWidth);
         }
 
-        if (items == null || _rows.Count == 0 || _rootHeight <= PageSize.Height + 0.5)
+        if (_rows.Count == 0 || _rootHeight <= PageSize.Height + 0.5)
         {
             _plan = new[] { new A4Page(0, _rows.Count, true) };
             Whole = true;
@@ -99,7 +123,8 @@ public sealed class A4BillPaginator : DocumentPaginator
         _headHeight = _rowsStart;
         double footHeight = _rootHeight - _rowsEnd + 1;
         _plan = A4PagePlanner.Plan(PageSize.Height, _headHeight, footHeight, BottomMargin,
-                                   _rows.Select(r => r.Bottom - r.Top).ToList());
+                                   _rows.Select(r => r.Bottom - r.Top).ToList(),
+                                   _repeat.Select(r => r.Bottom - r.Top).ToList());
 
         // The bill's own static "Page 1 of 1" would contradict the per-sheet "Page k of N" drawn below.
         if (_plan.Count > 1 && Find<TextBlock>(root, PageInfoName) is { } info) info.Visibility = Visibility.Hidden;
@@ -133,13 +158,16 @@ public sealed class A4BillPaginator : DocumentPaginator
         if (Whole) height = _rootHeight;
         else
         {
-            height = _headHeight;
+            height = _headHeight + RepeatHeight(page);
             if (page.RowCount > 0) height += _rows[page.FirstRow + page.RowCount - 1].Bottom - _rows[page.FirstRow].Top;
             height += page.IsLast ? _rootHeight - _rowsEnd : 1;
         }
         double fit = Fit;
-        return new Rect(_printable.X, _printable.Y, _rootWidth * fit, Math.Min(height, PageSize.Height) * fit);
+        return new Rect(_printable.X, _printable.Y, _rootWidth * fit, height * fit);
     }
+
+    private double RepeatHeight(A4Page page)
+        => page.RowCount > 0 ? _repeat[page.FirstRow].Bottom - _repeat[page.FirstRow].Top : 0;
 
     public override DocumentPage GetPage(int pageNumber)
     {
@@ -161,6 +189,11 @@ public sealed class A4BillPaginator : DocumentPaginator
                 double rowsTop = _rows[Math.Min(page.FirstRow, _rows.Count - 1)].Top;
                 double rowsBottom = page.RowCount > 0 ? _rows[page.FirstRow + page.RowCount - 1].Bottom : rowsTop;
                 double destY = _headHeight;
+                if (RepeatHeight(page) > 0)
+                {
+                    Slice(dc, _repeat[page.FirstRow].Top, _repeat[page.FirstRow].Bottom, destY);
+                    destY += RepeatHeight(page);
+                }
                 if (page.RowCount > 0)
                 {
                     Slice(dc, rowsTop, rowsBottom, destY);

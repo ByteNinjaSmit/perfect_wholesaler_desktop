@@ -68,7 +68,8 @@ public sealed class PaymentHistorySummary
     private static string BuildTenders(IReadOnlyList<FranchisePaymentLeg> legs, decimal due)
     {
         var parts = legs
-            .GroupBy(l => l.MethodLabel)
+            // A line with no recorded tender (earlier supplier settlement) still needs a name here.
+            .GroupBy(l => l.MethodLabel.Length > 0 ? l.MethodLabel : FranchisePaymentLegKinds.SettlementLabel)
             .Select(g => (Label: g.Key, Amount: g.Sum(l => l.Amount)))
             .ToList();
         if (due > 0m) parts.Add((PaymentHistoryLabels.CreditLabel, due));

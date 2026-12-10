@@ -345,21 +345,23 @@
                                         <TextBlock FontSize="10" FontFamily="Arial" Foreground="Black"><Run Text="Against Bill # "/><Run Text="{Binding OriginalBillNo, Mode=OneWay}"/><Run Text="  dt "/><Run Text="{Binding OriginalBillDate, Mode=OneWay}"/></TextBlock>
                                     </StackPanel>
                                 </Grid>
-                                <Rectangle Height="1" Fill="Black"/>
+                                <Rectangle x:Name="A4FlowStart" Height="1" Fill="Black"/>
 
                                 <!-- ORIGINAL SALE INVOICE -->
                                 <StackPanel Visibility="{Binding HasOriginal, Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <TextBlock Text="ORIGINAL SALE INVOICE" FontFamily="Arial" FontSize="11" FontWeight="Bold" Foreground="Black" Margin="6,4,0,2"/>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/><ColumnDefinition Width="70"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="No." FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="Item Name" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4"/>
-                                        <TextBlock Grid.Column="2" Text="Qty" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
-                                        <TextBlock Grid.Column="3" Text="Rate" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
-                                        <TextBlock Grid.Column="4" Text="Amount" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
-                                    </Grid>
-                                    <Rectangle Height="1" Fill="Black"/>
-                                    <ItemsControl ItemsSource="{Binding OriginalItems}" ItemTemplate="{StaticResource A4Row}"/>
+                                    <StackPanel x:Name="A4LeadItemsHeader" Background="White">
+                                        <TextBlock Text="ORIGINAL SALE INVOICE" FontFamily="Arial" FontSize="11" FontWeight="Bold" Foreground="Black" Margin="6,4,0,2"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/><ColumnDefinition Width="70"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="No." FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="Item Name" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4"/>
+                                            <TextBlock Grid.Column="2" Text="Qty" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="Rate" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
+                                            <TextBlock Grid.Column="4" Text="Amount" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
+                                        </Grid>
+                                        <Rectangle Height="1" Fill="Black"/>
+                                    </StackPanel>
+                                    <ItemsControl x:Name="A4LeadItems" ItemsSource="{Binding OriginalItems}" ItemTemplate="{StaticResource A4Row}"/>
                                     <Rectangle Height="1" Fill="Black"/>
                                     <Grid Margin="0,2,6,2">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -370,21 +372,23 @@
                                 </StackPanel>
 
                                 <!-- ITEMS RETURNED -->
-                                <TextBlock Text="ITEMS RETURNED" FontFamily="Arial" FontSize="11" FontWeight="Bold" Foreground="Black" Margin="6,4,0,2"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/><ColumnDefinition Width="70"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="No." FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Column="1" Text="Item Name" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4"/>
-                                    <TextBlock Grid.Column="2" Text="Qty" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Column="3" Text="Rate" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Column="4" Text="Amount" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
-                                </Grid>
-                                <Rectangle Height="1" Fill="Black"/>
+                                <StackPanel x:Name="A4ItemsHeader" Background="White">
+                                    <TextBlock Text="ITEMS RETURNED" FontFamily="Arial" FontSize="11" FontWeight="Bold" Foreground="Black" Margin="6,4,0,2"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/><ColumnDefinition Width="70"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="No." FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="Item Name" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4"/>
+                                        <TextBlock Grid.Column="2" Text="Qty" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
+                                        <TextBlock Grid.Column="3" Text="Rate" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
+                                        <TextBlock Grid.Column="4" Text="Amount" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
+                                    </Grid>
+                                    <Rectangle Height="1" Fill="Black"/>
+                                </StackPanel>
                                 <ItemsControl x:Name="A4Items" ItemsSource="{Binding Items}" ItemTemplate="{StaticResource A4Row}"/>
 
                                 <StackPanel Visibility="{Binding HasExchange, Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <TextBlock Text="— Exchange items —" FontFamily="Arial" FontSize="9" FontWeight="Bold" Foreground="Black" Margin="6,4,0,2"/>
-                                    <ItemsControl ItemsSource="{Binding ExchangeItems}" ItemTemplate="{StaticResource A4Row}"/>
+                                    <TextBlock x:Name="A4TailItemsHeader" Text="— Exchange items —" FontFamily="Arial" FontSize="9" FontWeight="Bold" Foreground="Black" Margin="6,4,0,2"/>
+                                    <ItemsControl x:Name="A4TailItems" ItemsSource="{Binding ExchangeItems}" ItemTemplate="{StaticResource A4Row}"/>
                                 </StackPanel>
                                 <Rectangle Height="1" Fill="Black"/>
 

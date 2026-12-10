@@ -1,0 +1,87 @@
+<Window x:Class="POS.Client.Views.Staff.GiveBonusWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:common="clr-namespace:POS.Client.Views.Common"
+        Title="Give Bonus" Width="560" SizeToContent="Height" MaxHeight="760"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
+        Background="White" FontFamily="Segoe UI">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Staff/PayrollStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,14,20,16">
+            <TextBlock Text="Give Bonus" FontSize="18" FontWeight="Bold" Margin="0,0,0,10"/>
+
+            <TextBlock Text="Staff member" Style="{StaticResource Pay.Caption}"/>
+            <ComboBox ItemsSource="{Binding StaffOptions}" SelectedItem="{Binding SelectedStaff}"
+                      DisplayMemberPath="Display" Height="30" Margin="0,2,0,8"/>
+
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Date" Style="{StaticResource Pay.Caption}"/>
+                    <DatePicker SelectedDate="{Binding Date}" DisplayDateEnd="{Binding Today, Mode=OneWay}"
+                                Height="30" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Amount (₹)" Style="{StaticResource Pay.Caption}"/>
+                    <TextBox Text="{Binding Amount}" Height="30" Margin="0,2,0,0" TextAlignment="Right"
+                             VerticalContentAlignment="Center" Padding="8,0"/>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Text="Reason" Style="{StaticResource Pay.Caption}"/>
+            <TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" Height="30"
+                     Margin="0,2,0,10" VerticalContentAlignment="Center" Padding="8,0"/>
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <RadioButton Content="Cash &amp; Bank" GroupName="BonusMethod" Margin="0,0,20,0"
+                             IsChecked="{Binding IsCashBank}"/>
+                <RadioButton Content="Exchange (Goods)" GroupName="BonusMethod" IsChecked="{Binding IsGoods}"/>
+            </StackPanel>
+
+            <!-- Money: one or more accounts -->
+            <StackPanel Visibility="{Binding IsCashBank, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                <DockPanel Margin="0,0,0,4" LastChildFill="False">
+                    <TextBlock Text="Pay from" Style="{StaticResource Pay.Caption}" VerticalAlignment="Center"/>
+                    <Button DockPanel.Dock="Right" Content="Add Split" Command="{Binding AddLegCommand}"
+                            Style="{StaticResource Pay.SmallButton}"/>
+                </DockPanel>
+                <common:SettlementLegsEditor/>
+                <TextBlock Text="{Binding AllocationText, Mode=OneWay}" Style="{StaticResource Pay.Caption}"/>
+            </StackPanel>
+
+            <!-- Goods: the sale invoice the staff member took them on -->
+            <StackPanel Visibility="{Binding IsGoods, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                <TextBlock Style="{StaticResource Pay.Caption}" TextWrapping="Wrap"
+                           Text="Bill the goods to the staff member on the Sale Invoice screen on credit (this reduces stock), then enter that invoice number here. Any part of the bill above the bonus stays due from the staff member."/>
+                <DockPanel Margin="0,6,0,4">
+                    <Button DockPanel.Dock="Right" Content="Check invoice" Command="{Binding CheckInvoiceCommand}"
+                            Style="{StaticResource Pay.Button}" Margin="8,0,0,0"/>
+                    <TextBox Text="{Binding InvoiceNo, UpdateSourceTrigger=PropertyChanged}" Height="30"
+                             VerticalContentAlignment="Center" Padding="8,0"/>
+                </DockPanel>
+                <TextBlock Text="{Binding Invoice.Summary, Mode=OneWay}" TextWrapping="Wrap"
+                           Foreground="{StaticResource Pay.Positive}"/>
+            </StackPanel>
+
+            <TextBlock Text="{Binding FormMessage}" Foreground="{StaticResource Pay.Negative}"
+                       TextWrapping="Wrap" Margin="0,8,0,0"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <Button Content="Cancel" IsCancel="True" Style="{StaticResource Pay.Button}" Margin="0,0,8,0"/>
+                <Button Content="Give Bonus" Command="{Binding SaveCommand}" Style="{StaticResource Pay.PrimaryButton}"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

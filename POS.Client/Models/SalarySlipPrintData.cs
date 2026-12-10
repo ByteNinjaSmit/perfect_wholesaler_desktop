@@ -135,8 +135,16 @@ public class SalarySlipPrintData
             PaymentMode = string.IsNullOrWhiteSpace(s.PaymentMode) ? string.Empty : StaffEnums.PayModeLabel(s.PaymentMode),
             PaidOn = FormatDate(s.PaidAt),
 
-            Notes = s.Notes,
+            Notes = NotesWithSeparateBonuses(s),
         };
+    }
+
+    // Shown on the slip for information: these were already handed over and are not in the net pay.
+    private static string NotesWithSeparateBonuses(StaffSalary s)
+    {
+        if (s.SeparateBonuses is not { Count: > 0 } bonuses) return s.Notes;
+        var lines = bonuses.Select(b => $"{StaffBonusConstants.PaidSeparately}: {b.SlipText}");
+        return string.Join(Environment.NewLine, lines.Prepend(s.Notes).Where(l => !string.IsNullOrWhiteSpace(l)));
     }
 
     private static string FormatDate(string? iso) =>

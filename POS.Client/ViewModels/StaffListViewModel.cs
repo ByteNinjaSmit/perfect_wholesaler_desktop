@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -99,11 +99,35 @@ public partial class StaffListViewModel : BaseViewModel, IExportableList
         _filterStatus = StatusFilters.FirstOrDefault();
     }
 
+    // Staff another screen asked this one to open in the form (consumed by the next Init).
+    private static (string Id, string Code)? _requestedEdit;
+
+    /// <summary>Makes the next Staff List screen open <paramref name="staffId"/> in the form.</summary>
+    public static void RequestEdit(string staffId, string staffCode) => _requestedEdit = (staffId, staffCode);
+
     [RelayCommand]
     public async Task InitAsync()
     {
         await LoadStoresAsync();
         await LoadStaffAsync();
+        await OpenRequestedAsync();
+    }
+
+    private async Task OpenRequestedAsync()
+    {
+        if (_requestedEdit is not { } request) return;
+        _requestedEdit = null;
+        if (!CanUpdate) return;
+        try
+        {
+            var staff = Staff.FirstOrDefault(s => s.Id == request.Id)
+                // Not on the first page: look it up by its code.
+                ?? (await _staffService.GetPagedAsync(1, PageSize, search: NullIfBlank(request.Code)))
+                    .Items.FirstOrDefault(s => s.Id == request.Id);
+            if (staff != null) EditStaff(staff);
+            else SetError("That staff member could not be found.");
+        }
+        catch (Exception ex) { SetError(ex.Message); }
     }
 
     private async Task LoadStoresAsync()

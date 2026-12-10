@@ -45,14 +45,17 @@
                         <ComboBox  Grid.Row="0" Grid.Column="1" Style="{StaticResource SetCombo}" AutomationProperties.Name="Printer"
                                    ItemsSource="{Binding PrinterOptions}" SelectedItem="{Binding SelectedPrinter}"/>
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="A4 printer" Style="{StaticResource SetLbl}" Margin="0,8,0,10"
-                                   ToolTip="Printer for A4 invoices and report prints (sale / purchase / franchise bills). Leave on default to use the printer above."/>
+                                   ToolTip="Printer for A4 invoices and report prints (sale / purchase / franchise bills). Leave on default to use the printer above, or an A4 printer found automatically when that is a thermal printer."/>
                         <ComboBox  Grid.Row="1" Grid.Column="1" Style="{StaticResource SetCombo}" AutomationProperties.Name="A4 printer" Margin="0,8,0,10"
                                    ItemsSource="{Binding A4PrinterOptions}" SelectedItem="{Binding SelectedA4Printer}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="3" Grid.ColumnSpan="2" Text="{Binding A4TargetInfo}" AutomationProperties.Name="A4 printer in use"
+                                   FontFamily="Segoe UI" FontSize="12" Foreground="#555" TextWrapping="Wrap" VerticalAlignment="Center"/>
                         <StackPanel Grid.Row="0" Grid.Column="3" Grid.ColumnSpan="2" VerticalAlignment="Center">
                             <CheckBox Content="Always save as PDF (never open the printer dialog)"
                                       FontFamily="Segoe UI" FontSize="13"
                                       IsChecked="{Binding AlwaysSavePdf}"/>
-                            <CheckBox Content="Print bills directly to this printer (no print window)"
+                            <CheckBox Content="Salary slips and test prints: skip the print window"
+                                      ToolTip="Bills always print directly to the printer, or are saved as PDF when it is not available."
                                       FontFamily="Segoe UI" FontSize="13" Margin="0,6,0,0"
                                       IsChecked="{Binding DirectPrint}"/>
                         </StackPanel>

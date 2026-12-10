@@ -21,6 +21,7 @@ public partial class PrinterSettingsViewModel : ObservableObject
     [ObservableProperty] private string _selectedPrinter = DefaultPrinterLabel;
     public IReadOnlyList<string> A4PrinterOptions { get; private set; } = new[] { SameAsBillPrinterLabel };
     [ObservableProperty] private string _selectedA4Printer = SameAsBillPrinterLabel;
+    [ObservableProperty] private string _a4TargetInfo = string.Empty;
     [ObservableProperty] private bool _alwaysSavePdf;
     [ObservableProperty] private bool _directPrint = true;
     [ObservableProperty] private string _pdfFolder = string.Empty;
@@ -29,6 +30,16 @@ public partial class PrinterSettingsViewModel : ObservableObject
     public string DefaultPdfFolder => PrintOutputSettings.DefaultPdfFolder;
 
     public PrinterSettingsViewModel() => Load();
+
+    private string BillPrinterChoice => SelectedPrinter == DefaultPrinterLabel ? string.Empty : SelectedPrinter;
+    private string A4PrinterChoice => SelectedA4Printer == SameAsBillPrinterLabel ? string.Empty : SelectedA4Printer;
+
+    partial void OnSelectedPrinterChanged(string value) => RefreshA4Target();
+    partial void OnSelectedA4PrinterChanged(string value) => RefreshA4Target();
+    partial void OnAlwaysSavePdfChanged(bool value) => RefreshA4Target();
+
+    private void RefreshA4Target()
+        => A4TargetInfo = PrintOutput.A4TargetText(A4PrinterChoice, BillPrinterChoice, AlwaysSavePdf);
 
     /// <summary>Re-reads printers and saved choices (called on open and by Refresh).</summary>
     public void Load()
@@ -47,6 +58,7 @@ public partial class PrinterSettingsViewModel : ObservableObject
         AlwaysSavePdf = PrintOutputSettings.AlwaysSavePdf;
         DirectPrint = PrintOutputSettings.DirectPrint;
         PdfFolder = PrintOutputSettings.PdfFolder;
+        RefreshA4Target();
         PrinterInfo = names.Count == 0
             ? "No physical printer found on this PC - every print is saved as a PDF."
             : $"{names.Count} printer(s) found. Current output: {PrintOutput.StatusText()}.";
@@ -62,10 +74,8 @@ public partial class PrinterSettingsViewModel : ObservableObject
     {
         try
         {
-            var printer = SelectedPrinter == DefaultPrinterLabel ? string.Empty : SelectedPrinter;
             var folder = string.Equals(PdfFolder?.Trim(), DefaultPdfFolder, StringComparison.OrdinalIgnoreCase) ? string.Empty : PdfFolder;
-            var a4Printer = SelectedA4Printer == SameAsBillPrinterLabel ? string.Empty : SelectedA4Printer;
-            PrintOutputSettings.SaveLocal(printer, folder, AlwaysSavePdf, DirectPrint, a4Printer);
+            PrintOutputSettings.SaveLocal(BillPrinterChoice, folder, AlwaysSavePdf, DirectPrint, A4PrinterChoice);
             Services.PrinterStatusMonitor.Instance.Refresh();
             PdfFolder = PrintOutputSettings.PdfFolder;
             PrinterInfo = $"Saved. Current output: {PrintOutput.StatusText()}.";

@@ -15,10 +15,10 @@ public static class TestPrintRunner
     {
         Window? preview = kind switch
         {
-            TestPrintKinds.SaleInvoice    => new Views.Sales.SalesInvoicePrintWindow(SampleBillFactory.SaleInvoice(), autoPrint: true),
-            TestPrintKinds.SaleReturn     => new Views.Sales.SaleReturnPrintWindow(SampleBillFactory.SaleReturn(), autoPrint: true),
-            TestPrintKinds.Purchase       => new Views.Purchase.PurchaseInvoicePrintWindow(SampleBillFactory.Purchase(), autoPrint: true),
-            TestPrintKinds.PurchaseReturn => new Views.Purchase.PurchaseReturnPrintWindow(SampleBillFactory.PurchaseReturn(), autoPrint: true),
+            TestPrintKinds.SaleInvoice    => new Views.Sales.SalesInvoicePrintWindow(SampleBillFactory.SaleInvoice(), autoPrint: true, testPrint: true),
+            TestPrintKinds.SaleReturn     => new Views.Sales.SaleReturnPrintWindow(SampleBillFactory.SaleReturn(), autoPrint: true, testPrint: true),
+            TestPrintKinds.Purchase       => new Views.Purchase.PurchaseInvoicePrintWindow(SampleBillFactory.Purchase(), autoPrint: true, testPrint: true),
+            TestPrintKinds.PurchaseReturn => new Views.Purchase.PurchaseReturnPrintWindow(SampleBillFactory.PurchaseReturn(), autoPrint: true, testPrint: true),
             _ => null,
         };
 

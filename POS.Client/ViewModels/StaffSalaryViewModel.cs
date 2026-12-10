@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -54,7 +54,7 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
 
     // ── Board ───────────────────────────────────────────────────────
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MonthTitle), nameof(DueTabTitle), nameof(IsCurrentMonth))]
+    [NotifyPropertyChangedFor(nameof(MonthTitle), nameof(PayrollHeading), nameof(DueTabTitle), nameof(IsCurrentMonth))]
     [NotifyCanExecuteChangedFor(nameof(NextMonthCommand))]
     private DateTime _selectedMonth;
 
@@ -95,7 +95,7 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         }
     }
 
-    public string GenerateAllText => $"⚙  Generate all due ({Stats.Counts.NotGenerated})";
+    public string GenerateAllText => $"Generate all due ({Stats.Counts.NotGenerated})";
     public bool CanGenerateAll => CanCreate && Stats.Counts.NotGenerated > 0;
 
     // ── History list / filter / pagination ──────────────────────────
@@ -116,8 +116,11 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
 
     public StaffSalaryViewModel(IStaffService staffService, IStoreService storeService,
         IBusinessService businessService, IPermissionService permissions, ITabularExportService exporter,
-        IAuthService authService, ICashBankService cashBank)
+        IAuthService authService, ICashBankService cashBank, INavigationService navigation, IStaffBonusService bonuses)
     {
+        _navigation = navigation;
+        _bonuses = bonuses;
+        _boardStatus = BoardStatusOptions[0];
         _staffService = staffService;
         _storeService = storeService;
         _businessService = businessService;
@@ -262,31 +265,6 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         finally { if (version == _boardVersion) IsBoardLoading = false; }
     }
 
-    // Applies the search box and the user's rights to the loaded board.
-    private void ArrangeRows()
-    {
-        var term = Search.Trim();
-        bool Matches(SalaryBoardStaff s) => term.Length == 0
-            || s.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
-            || s.StaffCode.Contains(term, StringComparison.OrdinalIgnoreCase);
-
-        Rows.Clear();
-        foreach (var row in Board?.Rows.Where(r => Matches(r.Staff)) ?? Enumerable.Empty<SalaryBoardRow>())
-            Rows.Add(row.ApplyRights(CanCreate, CanUpdate));
-
-        Running.Clear();
-        foreach (var row in Board?.Running.Where(r => Matches(r.Staff)) ?? Enumerable.Empty<SalaryRunningRow>())
-            Running.Add(row);
-
-        DueEmptyText = Rows.Count > 0 || Board == null ? string.Empty
-            : term.Length > 0 ? "No match."
-            : IsCurrentMonth ? $"No salary cycle is due in {MonthTitle} yet. See Running cycles."
-            : $"No salary was due in {MonthTitle}.";
-        RunningEmptyText = Running.Count > 0 || Board == null ? string.Empty
-            : term.Length > 0 ? "No match."
-            : "No cycle is running.";
-    }
-
     // ── Row actions ─────────────────────────────────────────────────
     private static string Title(SalaryBoardStaff staff) =>
         string.IsNullOrWhiteSpace(staff.StaffCode) ? staff.Name : $"{staff.Name} ({staff.StaffCode})";
@@ -397,23 +375,27 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
 
     [RelayCommand]
     private Task PrintSlipAsync(StaffSalary? salary) =>
-        salary == null ? Task.CompletedTask : PrintSlipByIdAsync(salary.Id, salary);
+        salary == null ? Task.CompletedTask : OpenPayslipAsync(salary.Id, salary, staff: null);
 
-    private async Task PrintSlipByIdAsync(string salaryId, StaffSalary? fallback)
+    // Re-fetch for the fully-populated staff (bank/PAN/UPI) the list omits.
+    private async Task<(StaffSalary Salary, Models.Business? Business)?> LoadSlipAsync(string salaryId, StaffSalary? fallback)
     {
         SetBusy(true, "Preparing slip…");
         try
         {
-            // Re-fetch for the fully-populated staff (bank/PAN/UPI) the list omits.
             var full = await _staffService.GetSalaryByIdAsync(salaryId) ?? fallback;
-            if (full == null) { SetError("Salary record not found."); return; }
+            if (full == null) { SetError("Salary record not found."); return null; }
             _business ??= await _businessService.GetAsync();
-            var data = Models.SalarySlipPrintData.From(full, _business);
             SetBusy(false, string.Empty);
-            ShowOwned(new SalarySlipPrintWindow(data));
+            return (full, _business);
         }
-        catch (Exception ex) { SetError(ex.Message); }
-        finally { SetBusy(false, StatusMessage); }
+        catch (Exception ex) { SetError(ex.Message); return null; }
+    }
+
+    private async Task PrintSlipByIdAsync(string salaryId, StaffSalary? fallback)
+    {
+        if (await LoadSlipAsync(salaryId, fallback) is not { } slip) return;
+        ShowOwned(new SalarySlipPrintWindow(Models.SalarySlipPrintData.From(slip.Salary, slip.Business)));
     }
 
     [RelayCommand]
@@ -538,6 +520,9 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         .Integer("Present", r => r.PresentDays, ExportTotal.Sum)
         .Integer("Payable Days", r => r.PayableDays, ExportTotal.Sum)
         .Currency("Rate/Day", r => r.PerDayRate)
+        .Currency("Earned", r => r.Earned ?? 0, ExportTotal.Sum)
+        .Currency("Bonus / Allowance", r => r.Additions ?? 0, ExportTotal.Sum)
+        .Currency("Deductions", r => r.Deductions ?? 0, ExportTotal.Sum)
         .Currency("Net / Est.", r => r.Amount, ExportTotal.Sum)
         .Currency("Paid", r => r.AmountPaid, ExportTotal.Sum)
         .Currency("Due", r => r.AmountDue, ExportTotal.Sum)
@@ -584,7 +569,12 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
             if (!string.IsNullOrEmpty(FilterStaff?.Id)) list.Add(("Staff", FilterStaff.Name));
             if (!string.IsNullOrEmpty(FilterStatus?.Value)) list.Add(("Status", FilterStatus.Label));
         }
-        else if (!string.IsNullOrWhiteSpace(Search)) list.Add(("Search", Search.Trim()));
+        else
+        {
+            if (!string.IsNullOrWhiteSpace(Search)) list.Add(("Search", Search.Trim()));
+            if (_roleFilter.Length > 0) list.Add(("Role", StaffEnums.RoleLabel(_roleFilter)));
+            if (!string.IsNullOrEmpty(BoardStatus?.Value)) list.Add(("Status", BoardStatus.Label));
+        }
         return list;
     }
 
