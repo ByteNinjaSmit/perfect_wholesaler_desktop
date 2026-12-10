@@ -1,6 +1,7 @@
 <UserControl x:Class="POS.Client.Views.Purchase.PurchaseInvoiceThermalDocument"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:POS.Client.Views.Common">
     <!-- 80 mm thermal Purchase Invoice (302 units wide). DataContext = PurchasePrintData.
          Used when Settings > Business > Print Templates > Purchase is the thermal template. -->
     <UserControl.Resources>
@@ -87,6 +88,8 @@
                 <TextBlock Grid.Row="6" Text="TOTAL" Style="{StaticResource ThTxt}" FontSize="11" FontWeight="Bold" Margin="0,3,0,0"/>
                 <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding GrandTotal, StringFormat='₹ #,##0.00'}" Style="{StaticResource ThTxt}" FontSize="11" FontWeight="Bold" Margin="0,3,0,0"/>
             </Grid>
+            <common:PrintPaymentsBlock Margin="0,4,0,0" FontSize="8" DataContext="{Binding Payments}"
+                                       Visibility="{Binding DataContext.HasPayments, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource BoolToVisibilityConverter}}"/>
             <Rectangle Height="1" Fill="Black" Margin="0,4,0,3"/>
             <TextBlock Text="{Binding AmountInWords}" Style="{StaticResource ThTxt}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,6"/>
 

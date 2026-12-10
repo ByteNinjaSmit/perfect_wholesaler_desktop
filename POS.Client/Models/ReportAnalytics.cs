@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using POS.Client.Helpers;
 
 namespace POS.Client.Models;
 
@@ -51,4 +52,47 @@ public class FranchiseReportRow
     [JsonPropertyName("outstanding")] public decimal Outstanding { get; set; }
     [JsonPropertyName("profit")] public decimal Profit { get; set; }
     [JsonPropertyName("marginPct")] public decimal MarginPct { get; set; }
+
+    // Additive (Branch Accounts figures of the same franchise; absent on older servers).
+    [JsonPropertyName("purchaseTaxable")] public decimal PurchaseTaxable { get; set; }
+    [JsonPropertyName("received")] public decimal Received { get; set; }
+    [JsonPropertyName("bills")] public int Bills { get; set; }
+
+    [JsonPropertyName("lastBillDate")]
+    [JsonConverter(typeof(UtcToLocalNullableDateTimeConverter))]
+    public DateTime? LastBillDate { get; set; }
+
+    [JsonPropertyName("lastPaymentDate")]
+    [JsonConverter(typeof(UtcToLocalNullableDateTimeConverter))]
+    public DateTime? LastPaymentDate { get; set; }
+
+    [JsonPropertyName("byAccount")] public List<FranchiseAccountReceipt> ByAccount { get; set; } = new();
+}
+
+/// <summary>
+/// One franchise of the Franchise Report as an accounts-panel row. It IS a <see cref="FranchiseBranchAccount"/>
+/// (same store id / name, Sales = billed by the warehouse, Received, Outstanding, Bills, last dates, by-account), so
+/// the statement window, the receive dialog and the payments pane work on it unchanged; retail sales / profit /
+/// margin are the report's own columns.
+/// </summary>
+public class FranchiseAnalyticsRow : FranchiseBranchAccount
+{
+    /// <summary>Retail sales of the franchise store (net of returns).</summary>
+    public decimal RetailSales { get; set; }
+    public decimal Profit { get; set; }
+    public decimal MarginPct { get; set; }
+    public decimal PurchaseTaxable { get; set; }
+
+    public static FranchiseAnalyticsRow From(FranchiseReportRow r)
+    {
+        var row = new FranchiseAnalyticsRow
+        {
+            StoreId = r.StoreId, StoreName = r.Name,
+            Bills = r.Bills, Sales = r.Purchase, Received = r.Received, Outstanding = r.Outstanding,
+            LastBillDate = r.LastBillDate, LastPaymentDate = r.LastPaymentDate, ByAccount = r.ByAccount,
+            RetailSales = r.Sales, Profit = r.Profit, MarginPct = r.MarginPct, PurchaseTaxable = r.PurchaseTaxable,
+        };
+        row.ApplyShares();
+        return row;
+    }
 }

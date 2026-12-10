@@ -35,6 +35,13 @@
                                         ElementStyle="{StaticResource BillOutstandingCellStyle}"/>
                     <DataGridTextColumn Header="Last Bill" Binding="{Binding LastBillDate, StringFormat='dd/MM/yyyy'}" Width="105"/>
                     <DataGridTextColumn Header="Last Payment" Binding="{Binding LastPaymentDate, StringFormat='dd/MM/yyyy'}" Width="115"/>
+                    <!-- Optional profit columns (Franchise Report): shown only when ShowProfit is set. -->
+                    <DataGridTextColumn x:Name="RetailColumn" Header="Retail Sales" Binding="{Binding RetailSales, StringFormat=N2, Mode=OneWay}" Width="115"
+                                        ElementStyle="{StaticResource BillMoneyCellStyle}" Visibility="Collapsed"/>
+                    <DataGridTextColumn x:Name="ProfitColumn" Header="Profit" Binding="{Binding Profit, StringFormat=N2, Mode=OneWay}" Width="110"
+                                        ElementStyle="{StaticResource BillMoneyCellBoldStyle}" Visibility="Collapsed"/>
+                    <DataGridTextColumn x:Name="MarginColumn" Header="Margin %" Binding="{Binding MarginPct, StringFormat=N1, Mode=OneWay}" Width="85"
+                                        ElementStyle="{StaticResource BillMoneyCellStyle}" Visibility="Collapsed"/>
                     <!-- Right-hand actions: Receive per group (only while it has an outstanding balance). -->
                     <DataGridTemplateColumn x:Name="ActionsColumn" Header="Actions" Width="Auto" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>

@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.Net.Http.Json;
 using System.Text;
 using POS.Client.DTOs;
 using POS.Client.Helpers;
@@ -29,6 +30,7 @@ public class ReportAnalyticsService : IReportAnalyticsService
         if (!string.IsNullOrWhiteSpace(q.Scope)) sb.Append($"scope={Uri.EscapeDataString(q.Scope)}&");
         if (!string.IsNullOrWhiteSpace(q.StoreId)) sb.Append($"storeId={Uri.EscapeDataString(q.StoreId)}&");
         if (!string.IsNullOrWhiteSpace(q.Search)) sb.Append($"search={Uri.EscapeDataString(q.Search.Trim())}&");
+        if (!string.IsNullOrWhiteSpace(q.PaymentStatus)) sb.Append($"paymentStatus={Uri.EscapeDataString(q.PaymentStatus)}&");
         return sb.ToString().TrimEnd('&', '?');
     }
 
@@ -48,6 +50,18 @@ public class ReportAnalyticsService : IReportAnalyticsService
     public Task<List<TransferReportRow>> GetTransfersAsync(ReportQuery query)
         => GetListAsync<TransferReportRow>("reports/transfers", query);
 
-    public Task<List<FranchiseReportRow>> GetFranchiseAsync(ReportQuery query)
-        => GetListAsync<FranchiseReportRow>("reports/franchise", query);
+    /// <summary>
+    /// Unlike the other analytics lists, a server / permission error is THROWN here: reading it as "no franchises" is
+    /// exactly how this report once showed an empty grid next to a Franchise Sale List full of bills.
+    /// </summary>
+    public async Task<List<FranchiseReportRow>> GetFranchiseAsync(ReportQuery query)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, BuildUrl("reports/franchise", query));
+        if (!string.IsNullOrWhiteSpace(query.FinancialYearId))
+            req.Headers.TryAddWithoutValidation(ReportHttp.FinancialYearHeader, query.FinancialYearId);
+        using var resp = await _http.SendAsync(req);
+        await CashBankService.EnsureSuccessAsync(resp);
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<List<FranchiseReportRow>>>();
+        return parsed?.Data ?? new List<FranchiseReportRow>();
+    }
 }

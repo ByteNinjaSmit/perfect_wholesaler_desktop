@@ -51,6 +51,23 @@ public sealed partial class PrinterStatusMonitor : ObservableObject
         catch { return true; }
     }
 
+    /// <summary>
+    /// Live (synchronous) check of a named printer: false when it is disconnected / offline / missing / out of paper.
+    /// Used to route report prints; never throws (unknown = usable, so a probe failure cannot block printing).
+    /// </summary>
+    public static bool IsUsable(string printerName)
+    {
+        try
+        {
+            using var server = new LocalPrintServer();
+            using var queue = new PrintQueue(server, printerName);
+            var (state, _, _) = ProbeQueue(queue);
+            return state is not (PrinterState.Disconnected or PrinterState.Offline or PrinterState.NotFound or PrinterState.PaperOut);
+        }
+        catch (PrintQueueException) { return false; }
+        catch { return true; }
+    }
+
     private volatile bool _probed;
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(3);
@@ -133,6 +150,11 @@ public sealed partial class PrinterStatusMonitor : ObservableObject
         }
 
         using (queue)
+            return ProbeQueue(queue);
+    }
+
+    private static (PrinterState State, string Label, string Detail) ProbeQueue(PrintQueue queue)
+    {
         {
             if (PrintOutput.IsVirtualPrinter(queue.Name))
                 return (PrinterState.PdfMode, "PDF printer", queue.Name);

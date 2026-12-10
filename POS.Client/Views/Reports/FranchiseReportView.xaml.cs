@@ -49,9 +49,13 @@ public partial class FranchiseReportView : UserControl
             if (settled) _ = _vm.RefreshAsync();
         };
 
-        // Warehouse Sale copy (Thermal 80mm) — super admin only, gated in the VM.
+        // Branch statement (receivable ledger) — View row action / "View Statement" button of Branch Accounts.
+        _vm.BranchStatementRequested += statement =>
+            new BranchStatementWindow(statement) { Owner = Window.GetWindow(this) }.Show();
+
+        // Warehouse Sale copy (A4 tax invoice, same layout family as the store Purchase copy) — super admin only, gated in the VM.
         _vm.PrintSaleRequested += sale =>
-            new SalesInvoicePrintWindow(sale, autoPrint: false, reportPreview: true)
+            new SalesInvoicePrintWindow(sale, autoPrint: false, reportPreview: true, forceA4: true)
             {
                 Owner = Window.GetWindow(this)
             }.ShowDialog();

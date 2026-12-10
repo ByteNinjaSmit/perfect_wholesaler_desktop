@@ -18,6 +18,7 @@ public partial class PrintPreviewWindow : Window
         InitializeComponent();
         _job = job;
         Title = $"Print Preview - {job.Title}";
+        PrintPreviewChrome.ApplyReportFooter(PrintButton, SavePdfButton, CloseButton);
         try
         {
             PagesHost.ItemsSource = PrintOutput.RenderPreviewPages(job);

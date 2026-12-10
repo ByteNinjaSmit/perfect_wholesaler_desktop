@@ -4,14 +4,18 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:reports="clr-namespace:POS.Client.Views.Reports"
+             xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
              Background="{StaticResource SpeedWindowBgBrush}">
+    <!-- Franchise Report: one row per franchise (retail Sales / Profit + warehouse Purchase / Received / Outstanding).
+         Purchase / Received / Outstanding equal Franchise Sale List > Branch Accounts for the same filters. -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
@@ -26,40 +30,96 @@
 
         <reports:ReportFilterBar Grid.Row="1"/>
 
-        <DataGrid Grid.Row="2" Margin="10,8,10,4"
-                  Style="{StaticResource POSDataGridStyle}"
-                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
-                  ItemsSource="{Binding Rows}" IsReadOnly="True">
-            <DataGrid.Resources>
-                <Style x:Key="NumCell" TargetType="TextBlock">
-                    <Setter Property="HorizontalAlignment" Value="Right"/>
-                    <Setter Property="Padding" Value="0,0,12,0"/>
-                </Style>
-                <Style x:Key="NumCellBold" TargetType="TextBlock" BasedOn="{StaticResource NumCell}">
-                    <Setter Property="FontWeight" Value="SemiBold"/>
-                </Style>
-            </DataGrid.Resources>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Franchise" Binding="{Binding Name}" Width="2*" MinWidth="200"/>
-                <DataGridTextColumn Header="Sales" Binding="{Binding Sales, StringFormat=N2}" Width="140" ElementStyle="{StaticResource NumCell}"/>
-                <DataGridTextColumn Header="Purchase" Binding="{Binding Purchase, StringFormat=N2}" Width="140" ElementStyle="{StaticResource NumCell}"/>
-                <DataGridTextColumn Header="Outstanding" Binding="{Binding Outstanding, StringFormat=N2}" Width="140" ElementStyle="{StaticResource NumCell}"/>
-                <DataGridTextColumn Header="Profit" Binding="{Binding Profit, StringFormat=N2}" Width="140" ElementStyle="{StaticResource NumCellBold}"/>
-                <DataGridTextColumn Header="Margin %" Binding="{Binding MarginPct, StringFormat=N1}" Width="*" MinWidth="100" ElementStyle="{StaticResource NumCell}"/>
-            </DataGrid.Columns>
-        </DataGrid>
-
-        <Border Grid.Row="3" Background="{StaticResource WhiteBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
+        <Border Grid.Row="2" Background="{StaticResource WhiteBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
             <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
-                           FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
-                    <Run Text="Total Franchise Profit: ₹ "/><Run Text="{Binding ResultTotal, StringFormat=N2}"/>
-                </TextBlock>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                    <Button Content="🔄  Refresh" Width="100" Height="28"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Command="{Binding RefreshCommand}"/>
+                    <Button Content="🖨  Print" Width="90" Height="28" Margin="8,0,0,0"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Command="{Binding PrintCommand}"/>
+                </StackPanel>
                 <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
                            FontFamily="{StaticResource AppFont}" FontSize="11" Foreground="#7A8699"
-                           Text="Sales = retail · Purchase = wholesale from warehouse"/>
+                           Text="{Binding Hint}"/>
             </DockPanel>
         </Border>
+
+        <!-- Stats strip - follows the active filters / scope. -->
+        <Border Grid.Row="3" Background="{StaticResource FormPanelBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
+            <WrapPanel Orientation="Horizontal">
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Franchises" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                        <Run Text="{Binding Totals.Franchises, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Sales (retail)" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                        <Run Text="₹ "/><Run Text="{Binding Totals.RetailSales, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Purchase (wholesale)" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                        <Run Text="₹ "/><Run Text="{Binding Totals.Purchase, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Received" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}" Foreground="#1E8E4E">
+                        <Run Text="₹ "/><Run Text="{Binding Totals.Received, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Outstanding" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}" Foreground="#C0392B">
+                        <Run Text="₹ "/><Run Text="{Binding Totals.Outstanding, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Profit" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                        <Run Text="₹ "/><Run Text="{Binding Totals.Profit, StringFormat=N2, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Margin" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                        <Run Text="{Binding Totals.MarginPct, StringFormat=N1, Mode=OneWay}"/><Run Text=" %"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            </WrapPanel>
+        </Border>
+
+        <!-- Franchise grid + payments / by-account pane of the selected franchise.
+             View = branch statement window, Receive = branch receipt dialog (head office only). -->
+        <controls:AccountGroupsPanel Grid.Row="4" DataContext="{Binding Accounts}"
+                                     GroupHeader="Franchise" SalesLabel="Purchase" ReceivedLabel="Received"
+                                     ShowProfit="True"
+                                     ViewText="Statement"
+                                     ViewCommand="{Binding DataContext.ViewBranchStatementCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
+                                     ReceiveCommand="{Binding DataContext.ReceiveBranchCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
+                                     CanReceive="{Binding DataContext.CanReceivePayment, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
+                                     EmptyMessage="No franchise sales found for the selected filters."
+                                     SelectHint="Select a franchise to see its payments."/>
     </Grid>
 </UserControl>

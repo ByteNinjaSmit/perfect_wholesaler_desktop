@@ -46,6 +46,13 @@ public partial class PurchaseInvoicePrintWindow : Window
             _paper = PrintPaper.Thermal80;
         }
 
+        if (reportPreview)
+            PrintPreviewChrome.ApplyReportFooter(PrintButton, SavePdfButton, CloseButton);
+        if (_paper == PrintPaper.A4)
+            Loaded += (_, _) => Dispatcher.BeginInvoke(
+                new Action(() => PrintPreviewChrome.ShowPagedPreview(PreviewHost, _printRoot, BuildJob())),
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
         if (autoPrint)
             Loaded += (_, _) => DoPrint();
     }

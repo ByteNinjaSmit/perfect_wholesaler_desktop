@@ -1,4 +1,4 @@
-﻿<Window x:Class="POS.Client.Views.Sales.SaleReturnPrintWindow"
+<Window x:Class="POS.Client.Views.Sales.SaleReturnPrintWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:common="clr-namespace:POS.Client.Views.Common"
@@ -58,7 +58,7 @@
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Auto"
                       Padding="0,12,0,12">
-            <Grid HorizontalAlignment="Center">
+            <Grid x:Name="PreviewHost" HorizontalAlignment="Center">
 
                 <!-- ══════════════════ THERMAL 80mm (302 units) ══════════════════ -->
                 <Border x:Name="ThermalRoot"
@@ -380,7 +380,7 @@
                                     <TextBlock Grid.Column="4" Text="Amount" FontSize="11" FontWeight="Bold" Foreground="Black" Padding="4" HorizontalAlignment="Center"/>
                                 </Grid>
                                 <Rectangle Height="1" Fill="Black"/>
-                                <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource A4Row}"/>
+                                <ItemsControl x:Name="A4Items" ItemsSource="{Binding Items}" ItemTemplate="{StaticResource A4Row}"/>
 
                                 <StackPanel Visibility="{Binding HasExchange, Converter={StaticResource BoolToVisibilityConverter}}">
                                     <TextBlock Text="— Exchange items —" FontFamily="Arial" FontSize="9" FontWeight="Bold" Foreground="Black" Margin="6,4,0,2"/>
@@ -450,16 +450,16 @@
         <!-- ── Button bar (not printed) ───────────────────────────────── -->
         <Border Grid.Row="1" Background="#F0F0F0" BorderBrush="#BDBDBD" BorderThickness="0,1,0,0">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
-                <Button Content="Print  (F2)" Width="96" Height="30" Margin="0,0,8,0"
+                <Button x:Name="PrintButton" Content="Print  (F2)" Width="96" Height="30" Margin="0,0,8,0"
                         Click="Print_Click"
                         Background="#411A42" Foreground="White"
                         FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold"
                         BorderThickness="0" Cursor="Hand"/>
-                <Button Content="Save PDF" Width="84" Height="30" Margin="0,0,8,0" Click="SavePdf_Click"
+                <Button x:Name="SavePdfButton" Content="Save PDF" Width="84" Height="30" Margin="0,0,8,0" Click="SavePdf_Click"
                         Background="#2E7D32" Foreground="White" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold"
                         BorderThickness="0" Cursor="Hand"
                         ToolTip="Save this document as a PDF (no printer needed)"/>
-                <Button Content="Close" Width="66" Height="30"
+                <Button x:Name="CloseButton" Content="Close" Width="66" Height="30"
                         Click="Close_Click"
                         Background="#E0E0E0" Foreground="#333"
                         FontFamily="Segoe UI" FontSize="12"

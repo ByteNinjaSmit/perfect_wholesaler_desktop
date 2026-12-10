@@ -28,16 +28,16 @@
         <!-- Button bar (not printed) -->
         <Border Grid.Row="1" Background="#F0F0F0" BorderBrush="#BDBDBD" BorderThickness="0,1,0,0">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
-                <Button Content="Print  (F2)" Width="96" Height="30" Margin="0,0,8,0"
+                <Button x:Name="PrintButton" Content="Print  (F2)" Width="96" Height="30" Margin="0,0,8,0"
                         Click="Print_Click"
                         Background="#411A42" Foreground="White"
                         FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold"
                         BorderThickness="0" Cursor="Hand"/>
-                <Button Content="Save PDF" Width="84" Height="30" Margin="0,0,8,0" Click="SavePdf_Click"
+                <Button x:Name="SavePdfButton" Content="Save PDF" Width="84" Height="30" Margin="0,0,8,0" Click="SavePdf_Click"
                         Background="#2E7D32" Foreground="White" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold"
                         BorderThickness="0" Cursor="Hand"
                         ToolTip="Save this document as a PDF (no printer needed)"/>
-                <Button Content="Close" Width="66" Height="30"
+                <Button x:Name="CloseButton" Content="Close" Width="66" Height="30"
                         Click="Close_Click"
                         Background="#E0E0E0" Foreground="#333"
                         FontFamily="Segoe UI" FontSize="12"

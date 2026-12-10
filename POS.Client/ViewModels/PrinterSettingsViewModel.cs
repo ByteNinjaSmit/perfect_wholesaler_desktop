@@ -12,11 +12,15 @@ namespace POS.Client.ViewModels;
 public partial class PrinterSettingsViewModel : ObservableObject
 {
     public const string DefaultPrinterLabel = "(Windows default printer)";
+    /// <summary>A4 printer choice meaning "same printer as the bill printer".</summary>
+    public const string SameAsBillPrinterLabel = "(Same as printer above)";
     private const string ThermalLabel = "Thermal 80 mm";
     private const string A4Label = "A4";
 
     public IReadOnlyList<string> PrinterOptions { get; private set; } = new[] { DefaultPrinterLabel };
     [ObservableProperty] private string _selectedPrinter = DefaultPrinterLabel;
+    public IReadOnlyList<string> A4PrinterOptions { get; private set; } = new[] { SameAsBillPrinterLabel };
+    [ObservableProperty] private string _selectedA4Printer = SameAsBillPrinterLabel;
     [ObservableProperty] private bool _alwaysSavePdf;
     [ObservableProperty] private bool _directPrint = true;
     [ObservableProperty] private string _pdfFolder = string.Empty;
@@ -35,6 +39,11 @@ public partial class PrinterSettingsViewModel : ObservableObject
         SelectedPrinter = !string.IsNullOrWhiteSpace(PrintOutputSettings.PrinterName)
                           && names.Contains(PrintOutputSettings.PrinterName, StringComparer.OrdinalIgnoreCase)
             ? PrintOutputSettings.PrinterName : DefaultPrinterLabel;
+        A4PrinterOptions = new[] { SameAsBillPrinterLabel }.Concat(names).ToList();
+        OnPropertyChanged(nameof(A4PrinterOptions));
+        SelectedA4Printer = !string.IsNullOrWhiteSpace(PrintOutputSettings.A4PrinterName)
+                            && names.Contains(PrintOutputSettings.A4PrinterName, StringComparer.OrdinalIgnoreCase)
+            ? PrintOutputSettings.A4PrinterName : SameAsBillPrinterLabel;
         AlwaysSavePdf = PrintOutputSettings.AlwaysSavePdf;
         DirectPrint = PrintOutputSettings.DirectPrint;
         PdfFolder = PrintOutputSettings.PdfFolder;
@@ -55,7 +64,8 @@ public partial class PrinterSettingsViewModel : ObservableObject
         {
             var printer = SelectedPrinter == DefaultPrinterLabel ? string.Empty : SelectedPrinter;
             var folder = string.Equals(PdfFolder?.Trim(), DefaultPdfFolder, StringComparison.OrdinalIgnoreCase) ? string.Empty : PdfFolder;
-            PrintOutputSettings.SaveLocal(printer, folder, AlwaysSavePdf, DirectPrint);
+            var a4Printer = SelectedA4Printer == SameAsBillPrinterLabel ? string.Empty : SelectedA4Printer;
+            PrintOutputSettings.SaveLocal(printer, folder, AlwaysSavePdf, DirectPrint, a4Printer);
             Services.PrinterStatusMonitor.Instance.Refresh();
             PdfFolder = PrintOutputSettings.PdfFolder;
             PrinterInfo = $"Saved. Current output: {PrintOutput.StatusText()}.";

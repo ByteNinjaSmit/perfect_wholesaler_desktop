@@ -23,7 +23,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Border x:Name="PrintRoot" Width="{x:Static c:PrintLayout.A4WidthDip}" Height="{x:Static c:PrintLayout.A4HeightDip}"
+    <Border x:Name="PrintRoot" Width="{x:Static c:PrintLayout.A4WidthDip}" MinHeight="{x:Static c:PrintLayout.A4HeightDip}"
             Background="White" BorderBrush="#BDBDBD" BorderThickness="0.5">
         <Border.Effect>
             <DropShadowEffect Color="#333" BlurRadius="12" ShadowDepth="4" Opacity="0.35"/>
@@ -106,7 +106,7 @@
                         <Rectangle Grid.Column="2" HorizontalAlignment="Right" Width="1" Fill="Black"/>
                         <Rectangle Grid.Column="3" HorizontalAlignment="Right" Width="1" Fill="Black"/>
                         <Rectangle Grid.Column="4" HorizontalAlignment="Right" Width="1" Fill="Black"/>
-                        <ItemsControl Grid.ColumnSpan="6" ItemsSource="{Binding Items}">
+                        <ItemsControl x:Name="A4Items" Grid.ColumnSpan="6" ItemsSource="{Binding Items}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid>
@@ -160,6 +160,8 @@
                                 </TextBlock.Style>
                                 <Run Text="Balance due: "/><Run Text="{Binding BalanceDue, StringFormat=N2, Mode=OneWay}"/>
                             </TextBlock>
+                            <common:PrintPaymentsBlock Margin="0,5,0,0" FontSize="9" DataContext="{Binding Payments}"
+                                                   Visibility="{Binding DataContext.HasPayments, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         </StackPanel>
                         <Rectangle Grid.Column="0" HorizontalAlignment="Right" Width="1" Fill="Black"/>
                         <Grid Grid.Column="1" Margin="8,4,8,4">

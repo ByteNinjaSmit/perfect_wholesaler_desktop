@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using Microsoft.Win32;
 
 namespace POS.Client.Services;
@@ -15,6 +15,12 @@ public static class DialogService
 {
     private const string FallbackMessage = "An unexpected error occurred. Please try again.";
 
+    /// <summary>
+    /// When set, no real dialog is opened: messages go here, confirmations take the returned answer and
+    /// file pickers act as cancelled. The test project sets it so test runs never pop up on the desktop.
+    /// </summary>
+    public static Func<string, string, bool>? Interceptor { get; set; }
+
     public static void Error(string message, string title = "Error") =>
         Show(message, title, MessageBoxImage.Error);
 
@@ -26,6 +32,8 @@ public static class DialogService
 
     public static bool Confirm(string message, string title = "Confirm")
     {
+        if (Interceptor != null) return Interceptor(message, title);
+
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher == null) return false;
 
@@ -41,7 +49,7 @@ public static class DialogService
     public static string? PickImage(string title = "Select an image")
     {
         var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher == null) return null;
+        if (dispatcher == null || Interceptor != null) return null;
 
         return dispatcher.Invoke(() =>
         {
@@ -60,7 +68,7 @@ public static class DialogService
     public static string? PickOpenFile(string title, string filter)
     {
         var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher == null) return null;
+        if (dispatcher == null || Interceptor != null) return null;
 
         return dispatcher.Invoke(() =>
         {
@@ -73,7 +81,7 @@ public static class DialogService
     public static string? PickSaveFile(string title, string filter, string defaultFileName)
     {
         var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher == null) return null;
+        if (dispatcher == null || Interceptor != null) return null;
 
         return dispatcher.Invoke(() =>
         {
@@ -89,6 +97,7 @@ public static class DialogService
     private static void Show(string message, string title, MessageBoxImage icon)
     {
         if (string.IsNullOrWhiteSpace(message)) message = FallbackMessage;
+        if (Interceptor != null) { Interceptor(message, title); return; }
 
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher == null) return;

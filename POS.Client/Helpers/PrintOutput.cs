@@ -73,6 +73,8 @@ public sealed record PrintResult(PrintOutcome Outcome, string? PdfPath = null)
 public static class PrintOutputSettings
 {
     public static string PrinterName { get; private set; } = string.Empty;
+    /// <summary>Printer for A4 documents (invoices, reports); blank = same printer as <see cref="PrinterName"/>.</summary>
+    public static string A4PrinterName { get; private set; } = string.Empty;
     public static string PdfFolder { get; private set; } = DefaultFolder();
     public static bool AlwaysSavePdf { get; private set; }
     /// <summary>Print straight to the printer with no Windows print dialog (POS counter mode). Default on.</summary>
@@ -81,6 +83,7 @@ public static class PrintOutputSettings
     public static void Load(IConfiguration config)
     {
         PrinterName = config["PrintSettings:PrinterName"]?.Trim() ?? string.Empty;
+        A4PrinterName = config["PrintSettings:A4PrinterName"]?.Trim() ?? string.Empty;
         var folder = config["PrintSettings:PdfFolder"];
         PdfFolder = string.IsNullOrWhiteSpace(folder) ? DefaultFolder() : Environment.ExpandEnvironmentVariables(folder.Trim());
         AlwaysSavePdf = bool.TryParse(config["PrintSettings:AlwaysSavePdf"], out var always) && always;
@@ -98,6 +101,7 @@ public static class PrintOutputSettings
     private sealed class LocalPrintFile
     {
         public string? PrinterName { get; set; }
+        public string? A4PrinterName { get; set; }
         public string? PdfFolder { get; set; }
         public bool AlwaysSavePdf { get; set; }
         public bool? DirectPrint { get; set; }
@@ -115,6 +119,7 @@ public static class PrintOutputSettings
             var f = System.Text.Json.JsonSerializer.Deserialize<LocalPrintFile>(File.ReadAllText(LocalFilePath));
             if (f == null) return;
             PrinterName = f.PrinterName?.Trim() ?? string.Empty;
+            A4PrinterName = f.A4PrinterName?.Trim() ?? string.Empty;
             PdfFolder = string.IsNullOrWhiteSpace(f.PdfFolder)
                 ? DefaultFolder() : Environment.ExpandEnvironmentVariables(f.PdfFolder.Trim());
             AlwaysSavePdf = f.AlwaysSavePdf;
@@ -124,9 +129,10 @@ public static class PrintOutputSettings
     }
 
     /// <summary>Applies and persists the per-PC print choices (blank printer = Windows default, blank folder = default).</summary>
-    public static void SaveLocal(string? printerName, string? pdfFolder, bool alwaysSavePdf, bool? directPrint = null)
+    public static void SaveLocal(string? printerName, string? pdfFolder, bool alwaysSavePdf, bool? directPrint = null, string? a4PrinterName = null)
     {
         PrinterName = printerName?.Trim() ?? string.Empty;
+        A4PrinterName = a4PrinterName?.Trim() ?? string.Empty;
         PdfFolder = string.IsNullOrWhiteSpace(pdfFolder) ? DefaultFolder() : Environment.ExpandEnvironmentVariables(pdfFolder.Trim());
         AlwaysSavePdf = alwaysSavePdf;
         if (directPrint.HasValue) DirectPrint = directPrint.Value;
@@ -134,6 +140,7 @@ public static class PrintOutputSettings
         File.WriteAllText(LocalFilePath, System.Text.Json.JsonSerializer.Serialize(new LocalPrintFile
         {
             PrinterName = PrinterName,
+            A4PrinterName = A4PrinterName,
             PdfFolder = string.IsNullOrWhiteSpace(pdfFolder) ? string.Empty : pdfFolder.Trim(),
             AlwaysSavePdf = alwaysSavePdf,
             DirectPrint = DirectPrint,
@@ -162,30 +169,36 @@ public static class PrintOutput
     private const double ThermalWidthUnits = 302;      // 80 mm @ 96 dpi
     private const double ThermalPrintableUnits = 272;  // 72 mm: printable head width of an 80 mm roll (driver media)
     private const double A4W = 210 / 25.4 * 72, A4H = 297 / 25.4 * 72;
+    private const double A4WidthDip = POS.Client.Constants.PrintLayout.A4WidthDip;
+    private const double A4HeightDip = POS.Client.Constants.PrintLayout.A4HeightDip;
 
     /// <summary>Virtual queues that are not real paper printers.</summary>
     private static readonly string[] VirtualPrinterHints =
         { "pdf", "xps", "onenote", "fax", "document writer", "send to", "snagit", "image writer" };
 
-    /// <summary>Print to a real printer (dialog), or save a PDF when none is available / forced.</summary>
+    /// <summary>
+    /// Sends the job per <see cref="PrintRouter"/>: straight to the configured / default printer, a PDF
+    /// (forced, no printer, or - for <see cref="PrintJob.NoDialog"/> - printer missing / not connected), or the
+    /// Windows dialog (only for jobs allowed to show it).
+    /// </summary>
     public static PrintResult Print(PrintJob job)
     {
-        if (PrintOutputSettings.AlwaysSavePdf || !HasPhysicalPrinter())
-            return SavePdf(job, notify: !job.Silent || job.NoDialog);
+        var decision = Decide(job);
+        if (decision.Route == PrintRoute.Pdf)
+            return SavePdf(job, notify: !job.Silent || job.NoDialog, reason: decision.Reason);
 
         var dlg = new PrintDialog();
-        TryPreselectPrinter(dlg);
-        if (job.NoDialog && !IsNoDialogTargetUsable(dlg)) return SavePdf(job);
-        // Counter bills (job.Silent) skip the dialog only when the target printer is unambiguous;
-        // everything else (labels, A4 reports, a missing/virtual printer) keeps the dialog.
-        bool silent = job.NoDialog || (job.Silent && PrintOutputSettings.DirectPrint && IsSilentTargetReady(dlg));
-        if (!silent && dlg.ShowDialog() != true) return new PrintResult(PrintOutcome.NotPrinted);
+        if (decision.Route == PrintRoute.Printer) SelectQueue(dlg, decision.PrinterName!);
+        else TryPreselectPrinter(dlg, job);
+        if (decision.Route == PrintRoute.Dialog && dlg.ShowDialog() != true) return new PrintResult(PrintOutcome.NotPrinted);
 
         ApplyTicket(dlg, job);
         try
         {
             if (job.Paginator != null)
                 dlg.PrintDocument(job.Paginator, job.Title);
+            else if (job.Root != null && job.Paper == PrintPaper.A4)
+                PrintA4(dlg, job);
             else if (job.Root != null)
                 dlg.PrintVisual(BuildPrintVisual(dlg, job), job.Title);
             return new PrintResult(PrintOutcome.Printed);
@@ -195,6 +208,62 @@ public static class PrintOutput
             DialogService.Error($"Printing failed.\n\n{ex.Message}", "Print");
             return new PrintResult(PrintOutcome.NotPrinted);
         }
+    }
+
+    /// <summary>The routing decision for a job (printer settings + installed printers + live printer state).</summary>
+    public static PrintRouteDecision Decide(PrintJob job)
+    {
+        var physical = GetPhysicalPrinterNames();
+        return PrintRouter.Decide(new PrintRouteInput(
+            AlwaysSavePdf: PrintOutputSettings.AlwaysSavePdf,
+            NoDialog: job.NoDialog,
+            Silent: job.Silent,
+            DirectPrint: PrintOutputSettings.DirectPrint,
+            ConfiguredPrinter: ConfiguredPrinterFor(job.Paper),
+            PhysicalPrinters: physical,
+            WindowsDefaultPrinter: DefaultPrinterName(),
+            IsReady: Services.PrinterStatusMonitor.IsUsable));
+    }
+
+    /// <summary>A4 documents use the A4 printer when one is chosen in Printer Settings, else the bill printer.</summary>
+    private static string ConfiguredPrinterFor(PrintPaper paper)
+        => paper == PrintPaper.A4 && !string.IsNullOrWhiteSpace(PrintOutputSettings.A4PrinterName)
+            ? PrintOutputSettings.A4PrinterName
+            : PrintOutputSettings.PrinterName;
+
+    private static string? DefaultPrinterName()
+    {
+        try
+        {
+            using var q = LocalPrintServer.GetDefaultPrintQueue();
+            return q?.Name;
+        }
+        catch { return null; }
+    }
+
+    private static void SelectQueue(PrintDialog dlg, string name)
+    {
+        try { dlg.PrintQueue = new PrintQueue(new LocalPrintServer(), name); }
+        catch { /* vanished between the check and now - the dialog keeps the default queue */ }
+    }
+
+    /// <summary>
+    /// A4 bill: a bill that fits one sheet prints as one scaled visual; a longer one is paginated
+    /// (head repeated, rows never split, totals on the last sheet) inside the printer's imageable area.
+    /// </summary>
+    private static void PrintA4(PrintDialog dlg, PrintJob job)
+    {
+        // Only the standard 794-DIP bill sheets are cut by A4BillPaginator; other roots keep the single-visual fit.
+        job.Root!.UpdateLayout();
+        if (Math.Abs(job.Root.ActualWidth - A4WidthDip) > 1)
+        {
+            dlg.PrintVisual(BuildPrintVisual(dlg, job), job.Title);
+            return;
+        }
+        var (ox, oy, w, h) = ImageableArea(dlg);
+        var printable = w > 0 && h > 0 ? new Rect(ox, oy, w, h) : new Rect(0, 0, A4WidthDip, A4HeightDip);
+        var pag = A4BillPaginator.Create(job.Root!, printable);
+        dlg.PrintDocument(pag, job.Title);
     }
 
     /// <summary>
@@ -211,8 +280,10 @@ public static class PrintOutput
         if (w <= 0 || h <= 0) throw new InvalidOperationException("Nothing to print (content not laid out).");
 
         // Place content inside the driver's imageable area (some 80 mm drivers keep a left margin).
-        var (ox, oy, area) = ImageableArea(dlg);
+        var (ox, oy, area, areaH) = ImageableArea(dlg);
         double fit = area > 0 && w > area ? area / w : 1.0;
+        // Never run past the bottom of the sheet either (A4 / label media with a fixed height).
+        if (job.Paper != PrintPaper.Thermal80 && areaH > 0 && h * fit > areaH) fit = areaH / h;
         var target = new Rect(ox, oy, w * fit, h * fit);
 
         var dv = new DrawingVisual();
@@ -241,39 +312,33 @@ public static class PrintOutput
         return dv;
     }
 
-    /// <summary>Imageable origin + width of the selected queue/ticket; falls back to the dialog's page width.</summary>
-    private static (double OriginX, double OriginY, double Width) ImageableArea(PrintDialog dlg)
+    /// <summary>Imageable origin + size of the selected queue/ticket; falls back to the dialog's page size.</summary>
+    private static (double OriginX, double OriginY, double Width, double Height) ImageableArea(PrintDialog dlg)
     {
         try
         {
             var area = dlg.PrintQueue?.GetPrintCapabilities(dlg.PrintTicket)?.PageImageableArea;
             if (area != null && area.ExtentWidth > 0)
-                return (area.OriginWidth, area.OriginHeight, area.ExtentWidth);
+                return (area.OriginWidth, area.OriginHeight, area.ExtentWidth, area.ExtentHeight);
         }
-        catch { /* driver without capabilities - use page width */ }
-        return (0, 0, dlg.PrintableAreaWidth);
+        catch { /* driver without capabilities - use page size */ }
+        return (0, 0, dlg.PrintableAreaWidth, dlg.PrintableAreaHeight);
     }
 
     /// <summary>
     /// True when a bill job will leave the app with no window at all: printed straight to the
     /// configured printer (DirectPrint + ready target), or saved as a PDF (forced / no printer).
     /// </summary>
-    public static bool RunsWithoutWindow()
-    {
-        if (PrintOutputSettings.AlwaysSavePdf || !HasPhysicalPrinter()) return true;
-        if (!PrintOutputSettings.DirectPrint) return false;
-        var dlg = new PrintDialog();
-        TryPreselectPrinter(dlg);
-        return IsSilentTargetReady(dlg);
-    }
+    public static bool RunsWithoutWindow(PrintPaper paper = PrintPaper.Thermal80)
+        => Decide(new PrintJob { Title = "-", FileStem = "-", Paper = paper, Silent = true }).Route != PrintRoute.Dialog;
 
     /// <summary>
     /// Auto-print bill windows: when the job runs with no dialog, lay the window out off-screen
     /// (it must exist to render) so the cashier never sees a preview flash.
     /// </summary>
-    public static void HideWhenAutomatic(Window window, bool autoPrint)
+    public static void HideWhenAutomatic(Window window, bool autoPrint, PrintPaper paper = PrintPaper.Thermal80)
     {
-        if (!autoPrint || !RunsWithoutWindow()) return;
+        if (!autoPrint || !RunsWithoutWindow(paper)) return;
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = OffScreenPosition;
         window.Top = OffScreenPosition;
@@ -282,44 +347,6 @@ public static class PrintOutput
     }
 
     private const double OffScreenPosition = -32000;
-
-    /// <summary>
-    /// Silent printing needs an unambiguous physical target: the configured printer must exist,
-    /// or (none configured) the Windows default must be a real printer. Otherwise show the dialog.
-    /// </summary>
-    private static bool IsSilentTargetReady(PrintDialog dlg)
-    {
-        try
-        {
-            var queue = dlg.PrintQueue;
-            if (queue == null || IsVirtual(queue.Name) || IsVirtual(queue.FullName)) return false;
-            var wanted = PrintOutputSettings.PrinterName;
-            bool isTarget = string.IsNullOrWhiteSpace(wanted)
-                || string.Equals(queue.Name, wanted, StringComparison.OrdinalIgnoreCase);
-            // Disconnected / offline / paper-out: show the dialog so the cashier knows it did not print.
-            return isTarget && Services.PrinterStatusMonitor.AllowsSilentPrint();
-        }
-        catch { return false; }
-    }
-
-    /// <summary>
-    /// Dialog-free print target for report previews: the configured printer, else the Windows default,
-    /// as long as it is a real printer. A virtual / missing default (or an offline printer the user
-    /// declines to wait for) falls back to a PDF instead of opening the Windows dialog.
-    /// </summary>
-    private static bool IsNoDialogTargetUsable(PrintDialog dlg)
-    {
-        try
-        {
-            var queue = dlg.PrintQueue;
-            if (queue == null || IsVirtual(queue.Name) || IsVirtual(queue.FullName)) return false;
-            return Services.PrinterStatusMonitor.AllowsSilentPrint()
-                || !DialogService.Confirm(
-                    $"The printer \"{queue.Name}\" looks offline or out of paper.\n\nSave the bill as a PDF instead?",
-                    "Print");
-        }
-        catch { return false; }
-    }
 
     /// <summary>Name + full name of every installed queue; disposes the spooler handles it opens.</summary>
     private static List<(string Name, string FullName)> ListQueues()
@@ -352,8 +379,11 @@ public static class PrintOutput
     }
 
     /// <summary>Always write a PDF (explicit "Save PDF" button, or the no-printer fallback).</summary>
-    /// <remarks><paramref name="notify"/> = false saves quietly (automatic bill flow); the explicit button offers to open the file.</remarks>
-    public static PrintResult SavePdf(PrintJob job, bool notify = true)
+    /// <remarks>
+    /// <paramref name="notify"/> = false saves quietly (automatic bill flow); the explicit button offers to open the file.
+    /// <paramref name="reason"/> set = the job was meant for a printer but fell back: the message says so and offers the folder.
+    /// </remarks>
+    public static PrintResult SavePdf(PrintJob job, bool notify = true, string? reason = null)
     {
         try
         {
@@ -361,8 +391,16 @@ public static class PrintOutput
             var path = Path.Combine(folder, $"{SafeName(job.FileStem)}_{DateTime.Now:HHmmss}.pdf");
             Directory.CreateDirectory(folder);
             SavePdfTo(job, path, RenderDpi);
-            if (notify && DialogService.Confirm($"The document was saved as a PDF:\n\n{path}\n\nOpen it now?", "Saved as PDF"))
-                OpenFile(path);
+            if (notify)
+            {
+                if (reason != null && job.NoDialog)
+                {
+                    if (DialogService.Confirm($"{FallbackHeadline(reason)} - saved as PDF at:\n\n{path}\n\nOpen the folder?", "Saved as PDF"))
+                        OpenFolderOf(path);
+                }
+                else if (DialogService.Confirm($"The document was saved as a PDF:\n\n{path}\n\nOpen it now?", "Saved as PDF"))
+                    OpenFile(path);
+            }
             return new PrintResult(PrintOutcome.SavedPdf, path);
         }
         catch (Exception ex)
@@ -370,6 +408,16 @@ public static class PrintOutput
             DialogService.Error($"Could not save the PDF.\n\n{ex.Message}", "Print");
             return new PrintResult(PrintOutcome.NotPrinted);
         }
+    }
+
+    /// <summary>"Printer not connected" style headline for the PDF-fallback message.</summary>
+    public static string FallbackHeadline(string reason)
+        => reason.Contains("not connected", StringComparison.OrdinalIgnoreCase) ? "Printer not connected" : reason;
+
+    private static void OpenFolderOf(string path)
+    {
+        try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true }); }
+        catch { /* best effort */ }
     }
 
     /// <summary>
@@ -424,9 +472,9 @@ public static class PrintOutput
         => !string.IsNullOrEmpty(name) &&
            VirtualPrinterHints.Any(h => name.Contains(h, StringComparison.OrdinalIgnoreCase));
 
-    private static void TryPreselectPrinter(PrintDialog dlg)
+    private static void TryPreselectPrinter(PrintDialog dlg, PrintJob job)
     {
-        var wanted = PrintOutputSettings.PrinterName;
+        var wanted = ConfiguredPrinterFor(job.Paper);
         if (string.IsNullOrWhiteSpace(wanted)) return;
         try
         {
@@ -464,9 +512,15 @@ public static class PrintOutput
     private static List<PdfPageImage> RenderPages(PrintJob job, double renderDpi = RenderDpi)
     {
         var pages = new List<PdfPageImage>();
-        if (job.Paginator != null)
+        var paginator = job.Paginator;
+        if (paginator == null && job.Paper == PrintPaper.A4 && job.Root != null)
         {
-            var pag = job.Paginator;
+            var a4 = A4BillPaginator.Create(job.Root);
+            if (a4.PageCount > 1) paginator = a4;
+        }
+        if (paginator != null)
+        {
+            var pag = paginator;
             pag.ComputePageCount();
             for (int i = 0; i < pag.PageCount; i++)
             {

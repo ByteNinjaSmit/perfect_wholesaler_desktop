@@ -39,6 +39,13 @@ public partial class SaleReturnPrintWindow : Window
         Title = _isA4 ? "Print Preview — Sale Return (A4)" : "Print Preview — Sale Return Receipt (80mm)";
         if (_isA4) { Width = PrintLayout.A4PreviewWindowWidth; Height = PrintLayout.A4PreviewWindowHeight; }
 
+        if (reportPreview)
+            PrintPreviewChrome.ApplyReportFooter(PrintButton, SavePdfButton, CloseButton);
+        if (_isA4)
+            Loaded += (_, _) => Dispatcher.BeginInvoke(
+                new Action(() => PrintPreviewChrome.ShowPagedPreview(PreviewHost, _printRoot, BuildJob())),
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
         if (autoPrint)
             Loaded += (_, _) => Dispatcher.BeginInvoke(
                 new Action(DoPrint),

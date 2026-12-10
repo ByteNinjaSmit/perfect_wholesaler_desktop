@@ -23,6 +23,11 @@ public partial class AccountGroupsPanel : UserControl
     public static readonly DependencyProperty PersonLabelProperty = DependencyProperty.Register(
         nameof(PersonLabel), typeof(string), typeof(AccountGroupsPanel),
         new PropertyMetadata("Received By", (d, e) => ((AccountGroupsPanel)d).PersonColumn.Header = e.NewValue));
+    /// <summary>Franchise Report: also show the retail Sales / Profit / Margin % columns (rows must expose RetailSales, Profit, MarginPct).</summary>
+    public static readonly DependencyProperty ShowProfitProperty = DependencyProperty.Register(
+        nameof(ShowProfit), typeof(bool), typeof(AccountGroupsPanel), new PropertyMetadata(false, (d, _) => ((AccountGroupsPanel)d).UpdateProfitColumns()));
+    public bool ShowProfit { get => (bool)GetValue(ShowProfitProperty); set => SetValue(ShowProfitProperty, value); }
+
     public static readonly DependencyProperty EmptyMessageProperty = DependencyProperty.Register(
         nameof(EmptyMessage), typeof(string), typeof(AccountGroupsPanel), new PropertyMetadata("No bills found for the selected filters."));
     public static readonly DependencyProperty SelectHintProperty = DependencyProperty.Register(
@@ -69,6 +74,13 @@ public partial class AccountGroupsPanel : UserControl
         ReceivedColumn.Header = ReceivedLabel;
         PersonColumn.Header = PersonLabel;
         UpdateActionsColumn();
+    }
+
+    private void UpdateProfitColumns()
+    {
+        if (RetailColumn == null) return; // property set during InitializeComponent
+        var visibility = ShowProfit ? Visibility.Visible : Visibility.Collapsed;
+        RetailColumn.Visibility = ProfitColumn.Visibility = MarginColumn.Visibility = visibility;
     }
 
     private void UpdateActionsColumn()

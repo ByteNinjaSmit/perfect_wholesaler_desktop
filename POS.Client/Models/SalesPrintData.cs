@@ -58,6 +58,10 @@ public class SalesPrintData
     /// <summary>Still owed on this bill when printed (0 once settled).</summary>
     public decimal BalanceDue { get; set; }
 
+    /// <summary>Franchise bills: dated payment legs + Total / Paid / Due + tender summary; null / no legs hides the printed block.</summary>
+    public PaymentHistorySummary? Payments { get; set; }
+    public bool HasPayments => Payments is { HasLegs: true };
+
     /// <summary>Public URL of the "Authorised Signatory" image (store or business).</summary>
     public decimal TotalQty        => Items.Sum(i => i.Qty);
 

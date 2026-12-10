@@ -14,9 +14,11 @@ public partial class SalesInvoicePrintWindow : Window
     private readonly FrameworkElement _printRoot;
     private readonly PrintPaper     _paper;
     private readonly bool           _reportPreview;
+    private readonly Grid?          _pageHost;
 
     /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
-    public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false, bool reportPreview = false)
+    /// <param name="forceA4">Print on A4 whatever the Sale Invoice template says (franchise sale bill: same A4 invoice layout as the purchase copy).</param>
+    public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false, bool reportPreview = false, bool forceA4 = false)
     {
         InitializeComponent();
         // Direct print / PDF mode: no preview flash, the bill just prints.
@@ -30,13 +32,16 @@ public partial class SalesInvoicePrintWindow : Window
         DataContext = data;
 
         // Layout follows Settings > Business > Print Templates > Sale Invoice.
-        if (PrintTemplateSettings.IsA4(PrintTemplateSettings.SaleInvoice))
+        if (forceA4 || PrintTemplateSettings.IsA4(PrintTemplateSettings.SaleInvoice))
         {
             var doc = new SaleInvoiceA4Document();
             // The A4 page is taller than most screens: let the preview scroll.
+            var pageHost = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
+            pageHost.Children.Add(doc);
+            _pageHost = pageHost;
             AltHost.Child = new ScrollViewer
             {
-                Content = doc,
+                Content = pageHost,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
                 Padding = new Thickness(0, 12, 0, 12),
@@ -53,6 +58,13 @@ public partial class SalesInvoicePrintWindow : Window
             _printRoot = PrintRoot;
             _paper = PrintPaper.Thermal80;   // 80 mm roll: height = actual content
         }
+
+        if (reportPreview)
+            PrintPreviewChrome.ApplyReportFooter(PrintButton, SavePdfButton, CloseButton);
+        if (_pageHost != null)
+            Loaded += (_, _) => Dispatcher.BeginInvoke(
+                new Action(() => PrintPreviewChrome.ShowPagedPreview(_pageHost, _printRoot, BuildJob())),
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
         // Save + Print (F3): open the printer dialog automatically once laid out.
         if (autoPrint)

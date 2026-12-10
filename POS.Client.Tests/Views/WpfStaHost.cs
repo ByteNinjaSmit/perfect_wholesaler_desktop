@@ -44,6 +44,12 @@ internal static class WpfStaHost
         }
     }
 
+    /// <summary>
+    /// Pumps the STA dispatcher until it is idle: Loaded events, layout and data bindings of everything built so far
+    /// run now, as they would in the app (and not in the middle of a later test's synchronous layout pass).
+    /// </summary>
+    public static void Drain() => Start().Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
     /// <summary>Runs <paramref name="action"/> on the STA thread and rethrows its failure on the caller.</summary>
     public static void Run(Action action)
     {

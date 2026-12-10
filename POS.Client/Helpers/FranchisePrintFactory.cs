@@ -77,6 +77,7 @@ public static class FranchisePrintFactory
             CashAmount      = cashPaid,
             BankAmount      = bankPaid,
             Narration       = detail.Narration,
+            Payments        = detail.PaymentHistory,
         };
     }
 
@@ -119,6 +120,7 @@ public static class FranchisePrintFactory
             RoundOff       = s?.RoundOff ?? 0,
             GrandTotal     = s == null ? 0 : (s.GrandTotal > 0 ? s.GrandTotal : s.FinalAmount),
             TotalQty       = items.Sum(i => i.Qty),
+            Payments       = detail.PaymentHistory,
         };
     }
 }

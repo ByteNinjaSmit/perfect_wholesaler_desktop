@@ -33,6 +33,10 @@ public class PurchasePrintData
     public decimal GrandTotal     { get; set; }
     public decimal TotalQty       { get; set; }
 
+    /// <summary>Franchise bills: dated payment legs + Total / Paid / Due + tender summary; null / no legs hides the printed block.</summary>
+    public PaymentHistorySummary? Payments { get; set; }
+    public bool HasPayments => Payments is { HasLegs: true };
+
     /// <summary>Public URL of the "Authorised Signatory" image (store or business).</summary>
     public string  SignatureUrl   { get; set; } = string.Empty;
     public bool    HasSignature => !string.IsNullOrWhiteSpace(SignatureUrl);

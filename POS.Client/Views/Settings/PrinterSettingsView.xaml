@@ -37,13 +37,17 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/><RowDefinition Height="10"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/><RowDefinition Height="10"/>
                             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="Printer" Style="{StaticResource SetLbl}"/>
                         <ComboBox  Grid.Row="0" Grid.Column="1" Style="{StaticResource SetCombo}" AutomationProperties.Name="Printer"
                                    ItemsSource="{Binding PrinterOptions}" SelectedItem="{Binding SelectedPrinter}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="A4 printer" Style="{StaticResource SetLbl}" Margin="0,8,0,10"
+                                   ToolTip="Printer for A4 invoices and report prints (sale / purchase / franchise bills). Leave on default to use the printer above."/>
+                        <ComboBox  Grid.Row="1" Grid.Column="1" Style="{StaticResource SetCombo}" AutomationProperties.Name="A4 printer" Margin="0,8,0,10"
+                                   ItemsSource="{Binding A4PrinterOptions}" SelectedItem="{Binding SelectedA4Printer}"/>
                         <StackPanel Grid.Row="0" Grid.Column="3" Grid.ColumnSpan="2" VerticalAlignment="Center">
                             <CheckBox Content="Always save as PDF (never open the printer dialog)"
                                       FontFamily="Segoe UI" FontSize="13"
