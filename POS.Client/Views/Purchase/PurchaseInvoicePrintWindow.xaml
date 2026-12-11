@@ -49,12 +49,8 @@
                             </Grid.RowDefinitions>
                             
                             <!-- 0 Header -->
-                            <Grid Grid.Row="0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                
-                                <StackPanel Grid.Column="0" Margin="0,5,0,10">
+                            <common:PrintLogoHeader Grid.Row="0">
+                                <StackPanel Margin="0,5,0,10">
                                     <TextBlock Text="{Binding FirmName}" FontSize="20" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" Margin="0,5,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
                                     <!-- ── Firm address ──────────────────────────────── -->
                                     <TextBlock Text="{Binding FirmAddress}"
@@ -69,7 +65,7 @@
                                         <Run Text="   GSTIN: "/><Run Text="{Binding FirmGstin}"/>
                                     </TextBlock>
                                 </StackPanel>
-                            </Grid>
+                            </common:PrintLogoHeader>
 
                             <Rectangle Grid.Row="0" VerticalAlignment="Bottom" Height="1" Fill="Black"/>
 

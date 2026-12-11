@@ -1,6 +1,7 @@
 <Window x:Class="POS.Client.Views.Staff.SalarySlipPrintWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:common="clr-namespace:POS.Client.Views.Common"
         Title="Print Preview — Salary Slip"
         Width="900" Height="900"
         WindowStartupLocation="CenterScreen"
@@ -48,11 +49,15 @@
                     <Border.Effect><DropShadowEffect Color="#333" BlurRadius="12" ShadowDepth="4" Opacity="0.35"/></Border.Effect>
                     <StackPanel>
                         <!-- HEADER -->
-                        <TextBlock Text="{Binding FirmName}" FontFamily="Arial" FontSize="22" FontWeight="Bold"
-                                   Foreground="Black" TextAlignment="Center" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding FirmAddress}" Style="{StaticResource Muted}" Margin="0,2,0,0"
-                                   Visibility="{Binding FirmAddress, Converter={StaticResource BoolToVis}}"/>
-                        <TextBlock Text="{Binding FirmContact}" Style="{StaticResource Muted}" Margin="0,1,0,0"/>
+                        <common:PrintLogoHeader>
+                            <StackPanel>
+                                <TextBlock Text="{Binding FirmName}" FontFamily="Arial" FontSize="22" FontWeight="Bold"
+                                           Foreground="Black" TextAlignment="Center" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding FirmAddress}" Style="{StaticResource Muted}" Margin="0,2,0,0"
+                                           Visibility="{Binding FirmAddress, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Text="{Binding FirmContact}" Style="{StaticResource Muted}" Margin="0,1,0,0"/>
+                            </StackPanel>
+                        </common:PrintLogoHeader>
 
                         <Rectangle Height="2" Fill="Black" Margin="0,8,0,8"/>
 

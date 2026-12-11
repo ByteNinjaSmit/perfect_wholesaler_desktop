@@ -3,12 +3,13 @@ using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 
 namespace POS.Client.Services.Export;
 
 /// <summary>
 /// Draws an <see cref="ExportDocument"/> as an A4 table document (a FlowDocument table cannot repeat
-/// its header row on every page). The letterhead block is on page 1, the column header repeats on
+/// its header row on every page). The letterhead block (company logo at its left) is on page 1, the column header repeats on
 /// every page, the totals row comes last and the footer reads "Page x of y · generated ...".
 /// A4 landscape is used unless the first table has at most <see cref="MaxPortraitColumns"/> columns.
 /// </summary>
@@ -20,6 +21,7 @@ public sealed class PdfTablePaginator : DocumentPaginator
     private const double Margin = 36, FooterHeight = 26, RowHeight = 18, CellPadding = 4;
     private const double BodyFontSize = 9, HeaderFontSize = 9, BusinessFontSize = 15, TitleFontSize = 12, SmallFontSize = 8;
     private const double MinColumnWeight = 6, MaxColumnWeight = 40, BlockGap = 4;
+    private const double LogoGap = 10;
     private const int WeightSampleRows = 200;
     private const string FontName = "Segoe UI";
 
@@ -57,10 +59,13 @@ public sealed class PdfTablePaginator : DocumentPaginator
     private readonly string _generated;
     private readonly string _businessName;
     private readonly double _blockHeight;
+    private readonly ImageSource _logo;
+    private readonly Size _logoSize;
+    private readonly double _letterheadLeft, _letterheadWidth;
     private readonly Typeface _regular = new(FontName);
     private readonly Typeface _bold = new(new FontFamily(FontName), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
-    public PdfTablePaginator(ExportDocument doc, ExportHeader header)
+    public PdfTablePaginator(ExportDocument doc, ExportHeader header, ImageSource? logo = null)
     {
         _doc = doc;
         _header = header;
@@ -70,7 +75,11 @@ public sealed class PdfTablePaginator : DocumentPaginator
         _contentWidth = PageSize.Width - 2 * Margin;
         _generated = ExportFormatting.FormatGenerated(header.GeneratedAt, header.GeneratedBy, ExportLimits.IstSuffix);
         _businessName = string.IsNullOrWhiteSpace(header.BusinessName) ? string.Empty : header.BusinessName;
-        _blockHeight = MeasureLetterhead();
+        _logo = logo ?? PrintBranding.Logo;
+        _logoSize = FitLogo(_logo);
+        _letterheadLeft = Margin + _logoSize.Width + LogoGap;
+        _letterheadWidth = _contentWidth - _logoSize.Width - LogoGap;
+        _blockHeight = Math.Max(MeasureLetterhead(), LogoBlockHeight);
         BuildPages();
     }
 
@@ -187,14 +196,22 @@ public sealed class PdfTablePaginator : DocumentPaginator
         return new DocumentPage(visual, size, new Rect(size), new Rect(size));
     }
 
+    private static Size FitLogo(ImageSource logo)
+    {
+        var scale = Math.Min(PrintLayout.LogoMaxWidth / logo.Width, PrintLayout.LogoMaxHeight / logo.Height);
+        return new Size(logo.Width * scale, logo.Height * scale);
+    }
+
+    private double LogoBlockHeight => _logoSize.Height + 2 * BlockGap;
+
     private double MeasureLetterhead()
     {
         var h = 0d;
-        if (_businessName.Length > 0) h += Format(_businessName, _bold, BusinessFontSize, Ink, _contentWidth).Height + BlockGap;
-        if (!string.IsNullOrWhiteSpace(_header.Gstin)) h += Format($"GSTIN: {_header.Gstin}", _regular, BodyFontSize, Muted, _contentWidth).Height;
-        h += Format(_doc.Title, _bold, TitleFontSize, Ink, _contentWidth).Height + BlockGap;
-        if (_doc.Filters.Count > 0) h += Format(ExportFormatting.FormatFilters(_doc.Filters), _regular, BodyFontSize, Muted, _contentWidth, maxLines: 4).Height;
-        h += Format(_generated, _regular, SmallFontSize, Muted, _contentWidth).Height + 2 * BlockGap;
+        if (_businessName.Length > 0) h += Format(_businessName, _bold, BusinessFontSize, Ink, _letterheadWidth).Height + BlockGap;
+        if (!string.IsNullOrWhiteSpace(_header.Gstin)) h += Format($"GSTIN: {_header.Gstin}", _regular, BodyFontSize, Muted, _letterheadWidth).Height;
+        h += Format(_doc.Title, _bold, TitleFontSize, Ink, _letterheadWidth).Height + BlockGap;
+        if (_doc.Filters.Count > 0) h += Format(ExportFormatting.FormatFilters(_doc.Filters), _regular, BodyFontSize, Muted, _letterheadWidth, maxLines: 4).Height;
+        h += Format(_generated, _regular, SmallFontSize, Muted, _letterheadWidth).Height + 2 * BlockGap;
         return h;
     }
 
@@ -202,17 +219,20 @@ public sealed class PdfTablePaginator : DocumentPaginator
     {
         double Draw(string text, Typeface face, double size, Brush brush, int maxLines = 1, double gap = 0)
         {
-            var ft = Format(text, face, size, brush, _contentWidth, maxLines: maxLines);
-            dc.DrawText(ft, new Point(Margin, y));
+            var ft = Format(text, face, size, brush, _letterheadWidth, maxLines: maxLines);
+            dc.DrawText(ft, new Point(_letterheadLeft, y));
             return ft.Height + gap;
         }
+
+        var top = y;
+        dc.DrawImage(_logo, new Rect(new Point(Margin, top), _logoSize));
 
         if (_businessName.Length > 0) y += Draw(_businessName, _bold, BusinessFontSize, Ink, gap: BlockGap);
         if (!string.IsNullOrWhiteSpace(_header.Gstin)) y += Draw($"GSTIN: {_header.Gstin}", _regular, BodyFontSize, Muted);
         y += Draw(_doc.Title, _bold, TitleFontSize, Ink, gap: BlockGap);
         if (_doc.Filters.Count > 0) y += Draw(ExportFormatting.FormatFilters(_doc.Filters), _regular, BodyFontSize, Muted, maxLines: 4);
         y += Draw(_generated, _regular, SmallFontSize, Muted, gap: 2 * BlockGap);
-        return y;
+        return Math.Max(y, top + LogoBlockHeight);
     }
 
     private void DrawLine(DrawingContext dc, Line line, double y)

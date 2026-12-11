@@ -46,14 +46,16 @@
                     </Grid.RowDefinitions>
 
                     <!-- 0 Header -->
-                    <StackPanel Grid.Row="0" Margin="0,5,0,8">
-                        <TextBlock Text="{Binding FirmName}" FontFamily="Arial" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
-                        <TextBlock Text="{Binding FirmAddress}" Style="{StaticResource A4Txt}" FontSize="7.5" TextAlignment="Center" TextWrapping="Wrap"/>
-                        <TextBlock Style="{StaticResource A4Txt}" FontSize="7.5" TextAlignment="Center" Margin="0,0,0,3">
-                            <Run Text="Ph: "/><Run Text="{Binding FirmPhone}"/><Run Text="   GSTIN: "/><Run Text="{Binding FirmGstin}"/>
-                        </TextBlock>
-                        <TextBlock Text="{Binding DocumentTitle, Mode=OneWay}" Style="{StaticResource A4Txt}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
-                    </StackPanel>
+                    <common:PrintLogoHeader Grid.Row="0">
+                        <StackPanel Margin="0,5,0,8">
+                            <TextBlock Text="{Binding FirmName}" FontFamily="Arial" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                            <TextBlock Text="{Binding FirmAddress}" Style="{StaticResource A4Txt}" FontSize="7.5" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Style="{StaticResource A4Txt}" FontSize="7.5" TextAlignment="Center" Margin="0,0,0,3">
+                                <Run Text="Ph: "/><Run Text="{Binding FirmPhone}"/><Run Text="   GSTIN: "/><Run Text="{Binding FirmGstin}"/>
+                            </TextBlock>
+                            <TextBlock Text="{Binding DocumentTitle, Mode=OneWay}" Style="{StaticResource A4Txt}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </common:PrintLogoHeader>
                     <Rectangle Grid.Row="0" VerticalAlignment="Bottom" Height="1" Fill="Black"/>
 
                     <!-- 1 Bill info -->

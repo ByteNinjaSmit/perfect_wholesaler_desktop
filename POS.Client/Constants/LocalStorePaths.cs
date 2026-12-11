@@ -13,6 +13,7 @@ public static class LocalStorePaths
     public const string DepositAccountsFile    = "deposit-accounts.json";
     public const string FirmSelectionFile      = "firm-selection.json";
     public const string BillingLookupCacheFile = "billing-lookup-cache.json";
+    public const string PrintLogoFile          = "print-logo.png";
 
     /// <summary>%AppData%\PerfectWholesaler</summary>
     public static string AppDataFolder =>

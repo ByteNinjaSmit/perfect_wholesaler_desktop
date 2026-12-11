@@ -19,6 +19,10 @@ public static class PrintLayout
     /// </summary>
     public const double A4ContentScale = 1.2;
 
+    /// <summary>Box the company logo is fitted into at the top-left of an A4 header.</summary>
+    public const double LogoMaxWidth  = 112;
+    public const double LogoMaxHeight = 48;
+
     /// <summary>Preview window size for the A4 layouts (page scrolls inside).</summary>
     public const double A4PreviewWindowWidth  = 880;
     public const double A4PreviewWindowHeight = 900;

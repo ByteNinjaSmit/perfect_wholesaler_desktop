@@ -1,12 +1,15 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Windows.Media.Imaging;
+using POS.Client.Constants;
 using POS.Client.Models;
 
 namespace POS.Client.Helpers;
 
 /// <summary>
-/// Process-wide cache of the "Authorised Signatory" image so every print
-/// window can stamp it without each view-model having to fetch the business /
+/// Process-wide cache of the print letterhead, company logo and the
+/// "Authorised Signatory" image so every print window can stamp it without each view-model having to fetch the business /
 /// store profile. Refreshed after login and whenever the signature is changed
 /// in Settings.
 ///
@@ -16,6 +19,11 @@ namespace POS.Client.Helpers;
 public static class PrintBranding
 {
     private static string _businessSignatureUrl = string.Empty;
+    private static readonly PrintLogoStore _logo =
+        new(Path.Combine(LocalStorePaths.AppDataFolder, LocalStorePaths.PrintLogoFile));
+
+    /// <summary>Company logo for A4 prints: the uploaded business logo, else the bundled one.</summary>
+    public static BitmapSource Logo => _logo.Current;
 
     /// <summary>Business letterhead used as the default firm details on prints (blank until loaded).</summary>
     public static string BusinessName    { get; private set; } = string.Empty;
@@ -38,6 +46,8 @@ public static class PrintBranding
         BusinessPhone   = business?.Phone?.Trim() ?? string.Empty;
         BusinessEmail   = business?.Email?.Trim() ?? string.Empty;
         BusinessGstin   = business?.Gstin?.Trim() ?? string.Empty;
+        // A missing business means the fetch failed: keep the logo already cached.
+        if (business != null) _ = _logo.RefreshAsync(business.Logo);
         _byStoreId.Clear();
         _byStoreName.Clear();
         foreach (var s in stores ?? Enumerable.Empty<Store>())
