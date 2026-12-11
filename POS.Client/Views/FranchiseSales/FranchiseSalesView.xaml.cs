@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
@@ -49,7 +50,7 @@ public partial class FranchiseSalesView : UserControl
             if (ShowOwnedDialog(dialog) != true) return;
 
             if (dialog.PrintSale)     RunSalePrint(sale);
-            if (dialog.PrintPurchase) ShowOwnedPreview(new PurchaseInvoicePrintWindow(purchase, autoPrint: true));
+            if (dialog.PrintPurchase) ShowOwnedPreview(new PurchaseInvoicePrintWindow(purchase, autoPrint: true, template: PrintTemplateSettings.FranchisePurchase));
         });
 
         // Saved bills open in the shared read-only viewer; only held drafts load into the form.
@@ -193,7 +194,7 @@ public partial class FranchiseSalesView : UserControl
     {
         int copies = Math.Max(1, data.PrintCount);
         for (int i = 0; i < copies; i++)
-            ShowOwnedPreview(new SalesInvoicePrintWindow(data, autoPrint: true));
+            ShowOwnedPreview(new SalesInvoicePrintWindow(data, autoPrint: true, template: PrintTemplateSettings.FranchiseSale));
     }
 
     // ── Safe window helpers ──────────────────────────────────────────────

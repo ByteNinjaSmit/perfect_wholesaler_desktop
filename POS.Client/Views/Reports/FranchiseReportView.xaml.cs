@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using POS.Client.Helpers;
 using POS.Client.ViewModels.Reports;
 using POS.Client.Views.FranchiseSales;
 using POS.Client.Views.Purchase;
@@ -53,16 +54,16 @@ public partial class FranchiseReportView : UserControl
         _vm.BranchStatementRequested += statement =>
             new BranchStatementWindow(statement) { Owner = Window.GetWindow(this) }.Show();
 
-        // Warehouse Sale copy (A4 tax invoice, same layout family as the store Purchase copy) — super admin only, gated in the VM.
+        // Warehouse Sale copy (tax invoice) — head office only, gated in the VM.
         _vm.PrintSaleRequested += sale =>
-            new SalesInvoicePrintWindow(sale, autoPrint: false, reportPreview: true, forceA4: true)
+            new SalesInvoicePrintWindow(sale, autoPrint: false, reportPreview: true, template: PrintTemplateSettings.FranchiseSale)
             {
                 Owner = Window.GetWindow(this)
             }.ShowDialog();
 
-        // Store Purchase copy (A4) — available to the scoped store user.
+        // Store Purchase copy — available to the scoped store user.
         _vm.PrintPurchaseRequested += purchase =>
-            new PurchaseInvoicePrintWindow(purchase, autoPrint: false, reportPreview: true)
+            new PurchaseInvoicePrintWindow(purchase, autoPrint: false, reportPreview: true, template: PrintTemplateSettings.FranchisePurchase)
             {
                 Owner = Window.GetWindow(this)
             }.ShowDialog();

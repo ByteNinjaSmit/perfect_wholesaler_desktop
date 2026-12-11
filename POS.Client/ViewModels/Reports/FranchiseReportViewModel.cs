@@ -60,18 +60,18 @@ public partial class FranchiseReportViewModel : ReportListViewModel
     /// <summary>Money-in on franchise credit belongs to head office (the seller), not the buying store.</summary>
     public bool CanReceivePayment => IsSuperAdmin;
 
-    /// <summary>Raised to print the warehouse SALE copy (super admin only).</summary>
+    /// <summary>Raised to print the warehouse SALE copy (head office only).</summary>
     public event Action<SalesPrintData>? PrintSaleRequested;
 
     /// <summary>Raised to print/download the store PURCHASE copy.</summary>
     public event Action<PurchasePrintData>? PrintPurchaseRequested;
 
     /// <summary>
-    /// Only the warehouse/super admin may print the SALE (warehouse) copy. A scoped
+    /// Only head office (warehouse / central / super admin) may print the SALE copy. A scoped
     /// store user is limited to their own PURCHASE copy — they never see the
     /// warehouse's sell-side document.
     /// </summary>
-    public bool CanPrintSaleCopy => IsSuperAdmin;
+    public bool CanPrintSaleCopy => Permissions.IsCentralUser;
 
     public FranchiseReportViewModel(
         IFranchiseSalesService franchise,
@@ -235,7 +235,7 @@ public partial class FranchiseReportViewModel : ReportListViewModel
         ReceivePaymentRequested?.Invoke(settlement);
     }
 
-    /// <summary>Print the warehouse SALE copy of a bill (super admin only; the clicked row, else the selection).</summary>
+    /// <summary>Print the warehouse SALE copy of a bill (head office only; the clicked row, else the selection).</summary>
     [RelayCommand]
     private async Task PrintSaleCopyAsync(FranchiseSaleListItem? row)
     {

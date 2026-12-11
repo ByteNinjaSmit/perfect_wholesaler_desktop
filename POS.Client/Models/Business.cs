@@ -29,6 +29,17 @@ public class PrintSettings
 
     [JsonPropertyName("purchase_return")]
     public PrintModuleSetting? PurchaseReturn { get; set; }
+
+    [JsonPropertyName("warehouse_sale")]
+    public PrintModuleSetting? WarehouseSale { get; set; }
+
+    /// <summary>The warehouse's tax invoice of a franchise sale.</summary>
+    [JsonPropertyName("franchise_sale")]
+    public PrintModuleSetting? FranchiseSale { get; set; }
+
+    /// <summary>The buying store's purchase copy of a franchise sale.</summary>
+    [JsonPropertyName("franchise_purchase")]
+    public PrintModuleSetting? FranchisePurchase { get; set; }
 }
 
 /// <summary>GST filing and calculation settings (server IGstSettings).</summary>

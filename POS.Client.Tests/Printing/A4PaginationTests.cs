@@ -17,6 +17,26 @@ public class A4PaginationTests
     private readonly ITestOutputHelper _out;
     public A4PaginationTests(ITestOutputHelper output) => _out = output;
 
+    [Fact]
+    public void Warehouse_and_franchise_templates_default_to_A4_and_follow_the_saved_choice()
+    {
+        try
+        {
+            PrintTemplateSettings.Set(null);
+            Assert.Equal(PrintTemplates.A4Portrait, PrintTemplateSettings.WarehouseSale);
+            Assert.Equal(PrintTemplates.A4Portrait, PrintTemplateSettings.FranchiseSale);
+            Assert.Equal(PrintTemplates.A4Portrait, PrintTemplateSettings.FranchisePurchase);
+
+            var saved = System.Text.Json.JsonSerializer.Deserialize<PrintSettings>(
+                """{"warehouse_sale":{"template":"thermal_80mm"},"franchise_sale":{"template":"thermal_80mm"},"franchise_purchase":{"template":"thermal_80mm"}}""");
+            PrintTemplateSettings.Set(saved);
+            Assert.Equal(PrintTemplates.Thermal80mm, PrintTemplateSettings.WarehouseSale);
+            Assert.Equal(PrintTemplates.Thermal80mm, PrintTemplateSettings.FranchiseSale);
+            Assert.Equal(PrintTemplates.Thermal80mm, PrintTemplateSettings.FranchisePurchase);
+        }
+        finally { PrintTemplateSettings.Set(null); }
+    }
+
     // ── pure planner ───────────────────────────────────────────────
     [Fact]
     public void Planner_keeps_a_short_bill_on_one_page()
@@ -191,7 +211,7 @@ public class A4PaginationTests
             var purchase = FranchisePrintFactory.BuildPurchasePrint(detail, "Warehouse", "Branch A");
             Assert.True(purchase.HasPayments);
 
-        WithShownWindow(() => new SalesInvoicePrintWindow(data, autoPrint: false, reportPreview: true, forceA4: true), win =>
+        WithShownWindow(() => new SalesInvoicePrintWindow(data, autoPrint: false, reportPreview: true, template: PrintTemplates.A4Portrait), win =>
         {
             Assert.Contains("Sale Invoice (A4)", win.Title);
             var host = (Grid)((ScrollViewer)((Border)win.FindName("AltHost")).Child).Content;

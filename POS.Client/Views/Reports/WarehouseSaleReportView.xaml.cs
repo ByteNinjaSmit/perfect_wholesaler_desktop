@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.ViewModels.Reports;
 using POS.Client.Views.Common;
 using POS.Client.Views.Common.BillDetail;
@@ -41,9 +42,9 @@ public partial class WarehouseSaleReportView : UserControl
             if (settled) await _vm.RefreshAsync();
         };
 
-        // Sale bill copy: the print window picks 80mm thermal / A5 and falls back to a PDF without a printer.
+        // Sale bill copy: paper follows the Warehouse Sale template (A4 by default); PDF without a printer.
         _vm.PrintSaleRequested += printData =>
-            new SalesInvoicePrintWindow(printData, autoPrint: false, reportPreview: true) { Owner = Window.GetWindow(this) }.ShowDialog();
+            new SalesInvoicePrintWindow(printData, autoPrint: false, reportPreview: true, template: PrintTemplateSettings.WarehouseSale) { Owner = Window.GetWindow(this) }.ShowDialog();
 
         Loaded += async (_, _) =>
         {

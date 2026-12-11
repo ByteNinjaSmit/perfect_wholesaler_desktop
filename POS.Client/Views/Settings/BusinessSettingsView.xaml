@@ -142,7 +142,7 @@
                 <!-- Print templates -->
                 <TextBlock Text="Print Templates" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold"
                            Foreground="#1C3A5C" Margin="0,18,0,4"/>
-                <TextBlock Text="Applied on this desktop app to Sale Invoice, Purchase, Sale Return and Purchase Return (thermal 80 mm or A4; the KOT template prints as A4). Sale Estimate has no desktop print. Printer, PDF and test prints: Settings ▸ Printer Settings."
+                <TextBlock Text="Applied on this desktop app. Sale Invoice, Purchase, Sale Return, Purchase Return, Warehouse Sale, Franchise Sale (warehouse tax invoice) and Franchise Purchase (the buying store's purchase copy) each print on thermal 80 mm or A4 (KOT prints as A4). New documents default to A4. Sale Estimate has no desktop print. Printer, PDF and test prints: Settings ▸ Printer Settings."
                            FontFamily="Segoe UI" FontSize="11" Foreground="#B26A00" TextWrapping="Wrap" Margin="0,0,0,8" MaxWidth="560" HorizontalAlignment="Left"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -153,6 +153,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="10"/>
                         <RowDefinition Height="Auto"/><RowDefinition Height="10"/>
                         <RowDefinition Height="Auto"/><RowDefinition Height="10"/>
                         <RowDefinition Height="Auto"/>
@@ -175,6 +176,16 @@
                     <TextBlock Grid.Row="4" Grid.Column="0" Text="Purchase Return" Style="{StaticResource SetLbl}"/>
                     <ComboBox  Grid.Row="4" Grid.Column="1" Style="{StaticResource SetCombo}"
                                ItemsSource="{Binding TemplateOptions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding PurchaseReturnTemplate}"/>
+                    <TextBlock Grid.Row="4" Grid.Column="3" Text="Warehouse Sale" Style="{StaticResource SetLbl}"/>
+                    <ComboBox  Grid.Row="4" Grid.Column="4" Style="{StaticResource SetCombo}"
+                               ItemsSource="{Binding TemplateOptions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding WarehouseSaleTemplate}"/>
+
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="Franchise Sale" Style="{StaticResource SetLbl}"/>
+                    <ComboBox  Grid.Row="6" Grid.Column="1" Style="{StaticResource SetCombo}"
+                               ItemsSource="{Binding TemplateOptions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding FranchiseSaleTemplate}"/>
+                    <TextBlock Grid.Row="6" Grid.Column="3" Text="Franchise Purchase" Style="{StaticResource SetLbl}"/>
+                    <ComboBox  Grid.Row="6" Grid.Column="4" Style="{StaticResource SetCombo}"
+                               ItemsSource="{Binding TemplateOptions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding FranchisePurchaseTemplate}"/>
                 </Grid>
 
                 <!-- Authorised Signatory -->

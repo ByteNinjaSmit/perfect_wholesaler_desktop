@@ -48,6 +48,9 @@ public partial class BusinessSettingsViewModel : BaseViewModel
     [ObservableProperty] private string _purchaseTemplate       = PrintTemplates.A4Portrait;
     [ObservableProperty] private string _saleReturnTemplate     = PrintTemplates.Thermal80mm;
     [ObservableProperty] private string _purchaseReturnTemplate = PrintTemplates.A4Portrait;
+    [ObservableProperty] private string _warehouseSaleTemplate     = PrintTemplates.A4Portrait;
+    [ObservableProperty] private string _franchiseSaleTemplate     = PrintTemplates.A4Portrait;
+    [ObservableProperty] private string _franchisePurchaseTemplate = PrintTemplates.A4Portrait;
 
     public IReadOnlyList<PrintTemplateOption> TemplateOptions => PrintTemplates.Options;
 
@@ -191,6 +194,9 @@ public partial class BusinessSettingsViewModel : BaseViewModel
             PurchaseTemplate       = PrintTemplates.Normalize(ps.Purchase?.Template)       ?? PurchaseTemplate;
             SaleReturnTemplate     = PrintTemplates.Normalize(ps.SaleReturn?.Template)     ?? SaleReturnTemplate;
             PurchaseReturnTemplate = PrintTemplates.Normalize(ps.PurchaseReturn?.Template) ?? PurchaseReturnTemplate;
+            WarehouseSaleTemplate     = PrintTemplates.Normalize(ps.WarehouseSale?.Template)     ?? WarehouseSaleTemplate;
+            FranchiseSaleTemplate     = PrintTemplates.Normalize(ps.FranchiseSale?.Template)     ?? FranchiseSaleTemplate;
+            FranchisePurchaseTemplate = PrintTemplates.Normalize(ps.FranchisePurchase?.Template) ?? FranchisePurchaseTemplate;
         }
     }
 
@@ -222,6 +228,9 @@ public partial class BusinessSettingsViewModel : BaseViewModel
                 Purchase       = new PrintModuleSetting { Template = PurchaseTemplate },
                 SaleReturn     = new PrintModuleSetting { Template = SaleReturnTemplate },
                 PurchaseReturn = new PrintModuleSetting { Template = PurchaseReturnTemplate },
+                WarehouseSale     = new PrintModuleSetting { Template = WarehouseSaleTemplate },
+                FranchiseSale     = new PrintModuleSetting { Template = FranchiseSaleTemplate },
+                FranchisePurchase = new PrintModuleSetting { Template = FranchisePurchaseTemplate },
             },
             Gst = new GstSettings
             {

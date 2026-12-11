@@ -24,6 +24,9 @@ public static class PrintTemplateSettings
     public static string Purchase       => Resolve(_current.Purchase,       PrintTemplates.A4Portrait);
     public static string SaleReturn     => Resolve(_current.SaleReturn,     PrintTemplates.Thermal80mm);
     public static string PurchaseReturn => Resolve(_current.PurchaseReturn, PrintTemplates.A4Portrait);
+    public static string WarehouseSale     => Resolve(_current.WarehouseSale,     PrintTemplates.A4Portrait);
+    public static string FranchiseSale     => Resolve(_current.FranchiseSale,     PrintTemplates.A4Portrait);
+    public static string FranchisePurchase => Resolve(_current.FranchisePurchase, PrintTemplates.A4Portrait);
 
     /// <summary>True when the given template id is one of the A4 paper layouts (incl. legacy "a5_*" ids).</summary>
     public static bool IsA4(string template)

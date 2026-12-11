@@ -17,7 +17,8 @@ public partial class PurchaseInvoicePrintWindow : Window
     private readonly bool _reportPreview;
 
     /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
-    public PurchaseInvoicePrintWindow(PurchasePrintData data, bool autoPrint = false, bool reportPreview = false, bool testPrint = false)
+    /// <param name="template">Paper template of this document (franchise purchase); null = the Purchase template.</param>
+    public PurchaseInvoicePrintWindow(PurchasePrintData data, bool autoPrint = false, bool reportPreview = false, bool testPrint = false, string? template = null)
     {
         InitializeComponent();
         // Direct print / PDF mode: no preview flash, the bill just prints.
@@ -30,8 +31,8 @@ public partial class PurchaseInvoicePrintWindow : Window
             data.SignatureUrl = PrintBranding.ResolveSignature(data.FirmName);
         DataContext = data;
 
-        // Layout follows Settings > Business > Print Templates > Purchase.
-        if (PrintTemplateSettings.IsA4(PrintTemplateSettings.Purchase))
+        // Layout follows Settings > Business > Print Templates.
+        if (PrintTemplateSettings.IsA4(template ?? PrintTemplateSettings.Purchase))
         {
             _printRoot = PrintRoot;
             _paper = PrintPaper.A4;

@@ -18,8 +18,8 @@ public partial class SalesInvoicePrintWindow : Window
     private readonly Grid?          _pageHost;
 
     /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
-    /// <param name="forceA4">Print on A4 whatever the Sale Invoice template says (franchise sale bill: same A4 invoice layout as the purchase copy).</param>
-    public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false, bool reportPreview = false, bool forceA4 = false, bool testPrint = false)
+    /// <param name="template">Paper template of this document (warehouse / franchise sale); null = the Sale Invoice template.</param>
+    public SalesInvoicePrintWindow(SalesPrintData data, bool autoPrint = false, bool reportPreview = false, bool testPrint = false, string? template = null)
     {
         InitializeComponent();
         // Direct print / PDF mode: no preview flash, the bill just prints.
@@ -33,8 +33,8 @@ public partial class SalesInvoicePrintWindow : Window
             data.SignatureUrl = PrintBranding.ResolveSignature(data.FirmName);
         DataContext = data;
 
-        // Layout follows Settings > Business > Print Templates > Sale Invoice.
-        if (forceA4 || PrintTemplateSettings.IsA4(PrintTemplateSettings.SaleInvoice))
+        // Layout follows Settings > Business > Print Templates.
+        if (PrintTemplateSettings.IsA4(template ?? PrintTemplateSettings.SaleInvoice))
         {
             var doc = new SaleInvoiceA4Document();
             // The A4 page is taller than most screens: let the preview scroll.
