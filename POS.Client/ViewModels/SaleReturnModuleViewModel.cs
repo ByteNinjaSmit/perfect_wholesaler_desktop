@@ -1073,6 +1073,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
                 // Saved — the customer the credit / due is held for now names this return (print).
                 ApplyHeldCustomer();
                 SaleReturnPrintData? printData = triggerPrint ? BuildPrintData(savedRef) : null;
+                if (printData != null) printData.DocumentId = result.Data?.Id ?? string.Empty;
                 StatusMessage = _collectDue >= MinExchangeDue
                     ? $"Sale return {savedRef} created. Rs. {_collectDue:N2} due on account — {CustomerName} ({CustomerMobile})."
                     : $"Sale return {savedRef} created.";
@@ -1255,20 +1256,47 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         PriceDifference = PriceDifference,
         SettlementAmount = SettlementAmount,
         TotalQty        = ReturnTotalQty,
+        BillDiscount    = OverallDiscountAmount,
+        MoneyMoved      = MoneyMovedNow(),
         OriginalItems = ReturnLines.Select((l, i) => new SaleReturnPrintRow
         {
-            No = i + 1, ProductName = l.ProductName, Qty = l.SoldQty, Rate = l.PerUnitTotal,
+            No = i + 1, ProductName = l.ProductName, Qty = l.SoldQty, Rate = l.PerUnitTotal, Unit = l.Unit,
             Amount = Math.Round(l.PerUnitTotal * l.SoldQty, 2),
         }).ToList(),
         Items = ReturnLines.Where(l => l.ReturnQty > 0).Select((l, i) => new SaleReturnPrintRow
         {
             No = i + 1, ProductName = l.ProductName, Qty = l.ReturnQty, Rate = l.PerUnitTotal, Amount = l.ReturnAmount,
+            Unit = l.Unit, GstPercent = l.GstPercent, Taxable = TaxableOf(l.ReturnAmount, l.GstPercent),
+            Gst = l.ReturnAmount - TaxableOf(l.ReturnAmount, l.GstPercent),
         }).ToList(),
         ExchangeItems = IsExchangeMode
             ? ExchangeLines.Select((l, i) => new SaleReturnPrintRow
-              { No = i + 1, ProductName = l.ProductName, Qty = l.Qty, Rate = l.Rate, Amount = l.Amount }).ToList()
+              { No = i + 1, ProductName = l.ProductName, Qty = l.Qty, Rate = l.Rate, Amount = l.Amount, Unit = l.Unit }).ToList()
             : new List<SaleReturnPrintRow>(),
     };
+
+    private static decimal TaxableOf(decimal inclusive, decimal gstPercent) =>
+        gstPercent > 0 ? Math.Round(inclusive / (1m + gstPercent / 100m), 2) : inclusive;
+
+    /// <summary>Money refunded or collected with this save (store credit and unpaid dues move nothing).</summary>
+    private decimal MoneyMovedNow()
+    {
+        if (ComputedDirection == "collect_from_customer")
+            return _collectResult != null ? _collectResult.CashAmount + _collectResult.BankAmount : Math.Max(0, SettlementAmount - _collectDue);
+        return _refundResult is { IsCredit: true } ? 0 : SettlementAmount;
+    }
+
+    private static decimal MoneyMovedOf(SaleReturnDetail d)
+    {
+        var s = d.Settlement;
+        if (s.IsCollect)
+            return s.CollectSplits.Count > 0
+                ? s.CollectSplits.Where(x => !IsCreditTender(x.Method)).Sum(x => x.Amount)
+                : Math.Max(0, s.Amount - s.Due);
+        return IsCreditTender(s.Type) || IsCreditTender(s.RefundMode) ? 0 : s.Amount;
+    }
+
+    private static bool IsCreditTender(string value) => value.Contains("credit", StringComparison.OrdinalIgnoreCase);
 
     private string ResolveScopeName()
     {
@@ -1485,8 +1513,14 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         PriceDifference = d.PriceDifference,
         SettlementAmount = d.Settlement.Amount,
         TotalQty        = d.TotalQty,
+        DocumentId      = d.Id,
+        BillDiscount    = d.Summary.OverallDiscountAmount,
+        MoneyMoved      = MoneyMovedOf(d),
         Items = d.Items.Select((it, i) => new SaleReturnPrintRow
-        { No = i + 1, ProductName = $"Item {i + 1}", Qty = it.Qty, Rate = it.Rate, Amount = it.TotalAmount }).ToList(),
+        {
+            No = i + 1, ProductName = $"Item {i + 1}", Qty = it.Qty, Rate = it.Rate, Amount = it.TotalAmount,
+            GstPercent = it.GstPercent, Taxable = it.TaxableAmount > 0 ? it.TaxableAmount : null, Gst = it.GstAmount,
+        }).ToList(),
         ExchangeItems = d.ExchangeItems.Select((it, i) => new SaleReturnPrintRow
         { No = i + 1, ProductName = $"Item {i + 1}", Qty = it.Qty, Rate = it.Rate, Amount = it.TotalAmount }).ToList(),
     };

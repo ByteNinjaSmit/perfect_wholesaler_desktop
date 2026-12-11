@@ -9,6 +9,11 @@ public class PurchaseReturnPrintData
     public string FirmAddress { get; set; } = PrintBranding.BusinessAddress;
     public string FirmPhone   { get; set; } = PrintBranding.BusinessPhone;
     public string FirmGstin   { get; set; } = PrintBranding.BusinessGstin;
+    public string FirmEmail   { get; set; } = PrintBranding.BusinessEmail;
+    /// <summary>Server id of the saved return; empty = no balance lookup.</summary>
+    public string DocumentId  { get; set; } = string.Empty;
+    /// <summary>Bill-level discount taken off the returned value.</summary>
+    public decimal BillDiscount { get; set; }
 
     public string   ReturnNo   { get; set; } = string.Empty;
     public DateTime ReturnDate { get; set; } = DateTime.Now;
@@ -42,6 +47,11 @@ public class PurchaseReturnPrintData
 
 public class PurchaseReturnPrintRow
 {
+    public string Unit { get; set; } = string.Empty;
+    /// <summary>Value before GST and its GST; null when the return carries no GST breakup.</summary>
+    public decimal? Taxable { get; set; }
+    public decimal Gst { get; set; }
+    public decimal GstPercent { get; set; }
     public int     No          { get; set; }
     public string  ProductName { get; set; } = string.Empty;
     public decimal Qty         { get; set; }

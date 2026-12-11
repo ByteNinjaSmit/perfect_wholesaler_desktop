@@ -1,4 +1,5 @@
 using System.Linq;
+using POS.Client.Constants;
 using POS.Client.Models;
 
 namespace POS.Client.Helpers;
@@ -50,6 +51,11 @@ public static class SaleReceiptBuilder
             Narration       = detail.Narration,
             PaymentHistory  = SalePaymentHistory.Build(detail),
             BalanceDue      = detail.AmountDue,
+            DocumentId      = detail.Id,
+            Salesperson     = detail.SalesmanName,
+            PoNumber        = detail.RefBillNo,
+            BillDiscount    = overallDiscount,
+            PaidAtBilling   = PaidAtBilling(detail),
         };
     }
 
@@ -84,6 +90,24 @@ public static class SaleReceiptBuilder
             "upi" or "bank" or "card" or "online" => (0m, detail.PaidAmount),
             _ => (detail.PaidAmount, 0m),
         };
+    }
+
+    /// <summary>
+    /// Money received when the bill was made (never later settlements), so a reprinted A4 bill shows the
+    /// same Paid / Balance as the original.
+    /// </summary>
+    public static decimal PaidAtBilling(SaleDetail detail)
+    {
+        if (string.Equals(detail.BillType, "estimate", StringComparison.OrdinalIgnoreCase)) return 0;
+        if (detail.PaymentLegs.Count > 0)
+            return detail.PaymentLegs.Where(l => l.Kind == FranchisePaymentLegKinds.AtBill).Sum(l => l.Amount);
+        if (detail.PaymentSplits.Count > 0)
+            return detail.PaymentSplits
+                .Where(p => !string.Equals(p.Status, "failed", StringComparison.OrdinalIgnoreCase)
+                            && !string.Equals(p.Kind, "settlement", StringComparison.OrdinalIgnoreCase)
+                            && !string.Equals(p.Method, "credit", StringComparison.OrdinalIgnoreCase))
+                .Sum(p => p.Amount);
+        return string.Equals(detail.PaymentMethod, "credit", StringComparison.OrdinalIgnoreCase) ? 0 : detail.PaidAmount;
     }
 
     public static List<SaleInvoiceItem> BuildItems(SaleDetail detail)

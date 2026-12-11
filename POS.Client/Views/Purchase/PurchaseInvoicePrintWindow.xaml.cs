@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using POS.Client.Helpers;
+using POS.Client.Helpers.Printing;
 using POS.Client.Models;
 
 namespace POS.Client.Views.Purchase;
@@ -15,6 +16,7 @@ public partial class PurchaseInvoicePrintWindow : Window
     private readonly FrameworkElement _printRoot;
     private readonly PrintPaper _paper;
     private readonly bool _reportPreview;
+    private readonly Task _ready = Task.CompletedTask;
 
     /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
     /// <param name="template">Paper template of this document (franchise purchase); null = the Purchase template.</param>
@@ -37,8 +39,10 @@ public partial class PurchaseInvoicePrintWindow : Window
         // Layout follows Settings > Business > Print Templates.
         if (PrintTemplateSettings.IsA4(template ?? PrintTemplateSettings.Purchase))
         {
-            _printRoot = PrintRoot;
+            A4Bill.Show(A4BillMapper.FromPurchase(data));
+            _printRoot = A4Bill.Root;
             _paper = PrintPaper.A4;
+            _ready = A4BillBalance.ApplyAsync(A4Bill, _docKey, data.DocumentId);
         }
         else
         {
@@ -55,12 +59,10 @@ public partial class PurchaseInvoicePrintWindow : Window
         if (reportPreview)
             PrintPreviewChrome.ApplyReportFooter(PrintButton, SavePdfButton, CloseButton);
         if (_paper == PrintPaper.A4)
-            Loaded += (_, _) => Dispatcher.BeginInvoke(
-                new Action(() => PrintPreviewChrome.ShowPagedPreview(PreviewHost, _printRoot, BuildJob())),
-                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            A4BillBalance.AfterLoaded(this, _ready, () => PrintPreviewChrome.ShowPagedPreview(PreviewHost, _printRoot, BuildJob()));
 
         if (autoPrint)
-            Loaded += (_, _) => DoPrint();
+            A4BillBalance.AfterLoaded(this, _ready, DoPrint);
     }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
@@ -83,14 +85,19 @@ public partial class PurchaseInvoicePrintWindow : Window
         Root     = _printRoot,
     };
 
-    private void DoPrint()
+    private async void DoPrint()
     {
+        await _ready;
         var result = PrintOutput.Print(BuildJob());
         // Auto-print may run off-screen: close then, or the hidden window would linger.
         if (result.Done || _autoPrint) Close();
     }
 
-    private void SavePdf_Click(object sender, RoutedEventArgs e) => PrintOutput.SavePdf(BuildJob());
+    private async void SavePdf_Click(object sender, RoutedEventArgs e)
+    {
+        await _ready;
+        PrintOutput.SavePdf(BuildJob());
+    }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }

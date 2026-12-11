@@ -63,7 +63,7 @@ public sealed class A4BillPaginator : DocumentPaginator
     public const string TailItemsName = "A4TailItems";
     public const string FlowStartName = "A4FlowStart";
     private const string HeaderSuffix = "Header";
-    public const string PageInfoName = "PageInfoText";
+    private const string ContinuedText = "Continued…";
     private const double BottomMargin = 30;
     private const double LabelFontSize = 10;
 
@@ -125,9 +125,6 @@ public sealed class A4BillPaginator : DocumentPaginator
         _plan = A4PagePlanner.Plan(PageSize.Height, _headHeight, footHeight, BottomMargin,
                                    _rows.Select(r => r.Bottom - r.Top).ToList(),
                                    _repeat.Select(r => r.Bottom - r.Top).ToList());
-
-        // The bill's own static "Page 1 of 1" would contradict the per-sheet "Page k of N" drawn below.
-        if (_plan.Count > 1 && Find<TextBlock>(root, PageInfoName) is { } info) info.Visibility = Visibility.Hidden;
     }
 
     /// <summary>Paginator for <paramref name="root"/>; <paramref name="printable"/> is the printer's imageable rect (DIP) or the full page.</summary>
@@ -205,21 +202,25 @@ public sealed class A4BillPaginator : DocumentPaginator
                 }
                 else
                 {
-                    // Close the table on a continuation sheet.
+                    // Close the box on a continuation sheet and say it goes on.
                     dc.DrawLine(new Pen(Brushes.Black, 1), new Point(_bodyLeft, destY), new Point(_bodyRight, destY));
+                    var more = Label(ContinuedText);
+                    dc.DrawText(more, new Point(_bodyLeft, destY + 2));
                 }
             }
 
             if (PageCount > 1)
             {
-                var label = new FormattedText($"Page {pageNumber + 1} of {PageCount}", System.Globalization.CultureInfo.CurrentCulture,
-                    FlowDirection.LeftToRight, new Typeface("Arial"), LabelFontSize, Brushes.Black, 1.0);
+                var label = Label($"Page {pageNumber + 1} of {PageCount}");
                 dc.DrawText(label, new Point(PageSize.Width - 28 - label.Width, PageSize.Height - 20));
             }
             dc.Pop();
         }
         return new DocumentPage(dv, PageSize, new Rect(PageSize), new Rect(PageSize));
     }
+
+    private static FormattedText Label(string text) => new(text, System.Globalization.CultureInfo.CurrentCulture,
+        FlowDirection.LeftToRight, new Typeface("Arial"), LabelFontSize, Brushes.Black, 1.0);
 
     /// <summary>Draws source rows [srcY0, srcY1) of the laid-out document at destY of the sheet.</summary>
     private void Slice(DrawingContext dc, double srcY0, double srcY1, double destY)

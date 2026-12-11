@@ -926,6 +926,10 @@ public partial class FranchiseSalesViewModel : BaseViewModel
                 // Build both prints BEFORE the bill is reset (they snapshot the live grid).
                 SalesPrintData?    salePrint     = (triggerPrint && !asDraft) ? BuildPrintData(savedBillNo, paymentResult) : null;
                 PurchasePrintData? purchasePrint = (triggerPrint && !asDraft) ? BuildPurchasePrintData(savedBillNo) : null;
+                var savedId     = result.Data?.Id ?? string.Empty;
+                var paidNow     = paymentResult != null ? paymentResult.CashAmount + paymentResult.BankAmount : (BillType == "Estimate" ? 0 : ReceivedAmount);
+                if (salePrint != null) (salePrint.DocumentId, salePrint.PaidAtBilling) = (savedId, paidNow);
+                if (purchasePrint != null) (purchasePrint.DocumentId, purchasePrint.PaidAtBilling) = (savedId, paidNow);
 
                 SetStatus((isEditingDraft, asDraft) switch
                 {
@@ -988,6 +992,7 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             BankAmount      = paymentResult?.BankAmount ?? 0m,
             Narration       = Narration,
             PrintCount      = paymentResult?.PrintCount ?? 1,
+            PoNumber        = RefBillNo,
         };
     }
 
@@ -1029,6 +1034,8 @@ public partial class FranchiseSalesViewModel : BaseViewModel
             RoundOff       = RoundOff,
             GrandTotal     = GrandTotal,
             TotalQty       = TotalQty,
+            BillDiscount   = LineDiscountAmount,
+            GstAmount      = Cgst + Sgst,
         };
     }
 

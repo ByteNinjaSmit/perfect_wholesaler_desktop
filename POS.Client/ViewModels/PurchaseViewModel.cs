@@ -767,6 +767,12 @@ public partial class PurchaseViewModel : BaseViewModel
 
                 // Snapshot print data before ResetBillAsync clears everything
                 PurchasePrintData? printData = triggerPrint ? BuildPrintData(savedBillNo, DescribeTender(payment)) : null;
+                if (printData != null)
+                {
+                    printData.DocumentId    = result.Data?.Id ?? string.Empty;
+                    printData.PaidAtBilling = payment != null ? payment.CashAmount + payment.BankAmount
+                        : string.Equals(BillType, "Credit", StringComparison.OrdinalIgnoreCase) ? 0 : GrandTotal;
+                }
 
                 SetStatus($"Purchase {savedBillNo} saved.");
                 await ResetBillAsync();
@@ -845,6 +851,7 @@ public partial class PurchaseViewModel : BaseViewModel
         RoundOff        = RoundOff,
         GrandTotal      = GrandTotal,
         TotalQty        = TotalQty,
+        GstAmount       = Cgst + Sgst + Igst,
     };
 
     private CreatePurchaseRequest BuildCreateRequest(PaymentSplitResult? payment = null)
@@ -1287,29 +1294,7 @@ public partial class PurchaseViewModel : BaseViewModel
                 return;
             }
 
-            var printData = new PurchasePrintData
-            {
-                FirmName        = "Perfect Wholesaler",
-                BillNo          = full.BillNo,
-                BillDate        = full.BillDate,
-                BillType        = full.BillType,
-                StateType       = full.StateType,
-                SupplierName    = full.SupplierName,
-                SupplierAddress = full.SupplierAddress,
-                SupplierMobile  = full.SupplierMobile,
-                SupplierGstin   = full.SupplierGstin,
-                RefBillPerson   = full.RefBillPerson,
-                RefBillNo       = full.RefBillNo,
-                Items           = full.Items,
-                TaxableAmount   = full.TaxableAmount,
-                Sgst            = full.Sgst,
-                Igst            = full.Igst,
-                TotalDiscount   = full.TotalDiscount,
-                FreightCharges  = full.FreightCharges,
-                RoundOff        = full.RoundOff,
-                GrandTotal      = full.GrandTotal,
-                TotalQty        = full.Items.Sum(i => i.Qty),
-            };
+            var printData = PurchasePrintFactory.FromInvoice(full);
             PrintRequested?.Invoke(printData, false);
         }
         catch (Exception ex)

@@ -78,6 +78,11 @@ public static class FranchisePrintFactory
             BankAmount      = bankPaid,
             Narration       = detail.Narration,
             Payments        = detail.PaymentHistory,
+            DocumentId      = detail.Id,
+            Salesperson     = detail.SalesmanName,
+            PoNumber        = detail.RefBillNo,
+            BillDiscount    = s?.OverallDiscountAmount ?? 0,
+            PaidAtBilling   = SaleReceiptBuilder.PaidAtBilling(detail),
         };
     }
 
@@ -121,6 +126,10 @@ public static class FranchisePrintFactory
             GrandTotal     = s == null ? 0 : (s.GrandTotal > 0 ? s.GrandTotal : s.FinalAmount),
             TotalQty       = items.Sum(i => i.Qty),
             Payments       = detail.PaymentHistory,
+            DocumentId     = detail.Id,
+            BillDiscount   = s?.OverallDiscountAmount ?? 0,
+            PaidAtBilling  = SaleReceiptBuilder.PaidAtBilling(detail),
+            GstAmount      = (s?.CgstAmount ?? 0) + (s?.SgstAmount ?? 0),
         };
     }
 }

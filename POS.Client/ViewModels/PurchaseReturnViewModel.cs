@@ -456,6 +456,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
             {
                 var savedRef = result.Data?.ReferenceNumber ?? "Saved";
                 PurchaseReturnPrintData? printData = triggerPrint ? BuildPrintData(savedRef) : null;
+                if (printData != null) printData.DocumentId = result.Data?.Id ?? string.Empty;
 
                 SetStatus($"Purchase return {savedRef} created.");
                 ResetForm();
@@ -491,6 +492,7 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
             {
                 var savedRef = ReferenceNumber;
                 PurchaseReturnPrintData? printData = triggerPrint ? BuildPrintData(savedRef) : null;
+                if (printData != null) printData.DocumentId = EditingReturnId;
 
                 SetStatus($"Purchase return {savedRef} updated.");
                 ResetForm();
@@ -532,6 +534,10 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
             Mrp         = i.Mrp,
             Rate        = i.Rate,
             Amount      = i.ReturnAmount,
+            Unit        = i.Unit,
+            GstPercent  = i.GstPercent,
+            Taxable     = TaxableOf(i.ReturnAmount, i.GstPercent),
+            Gst         = i.ReturnAmount - TaxableOf(i.ReturnAmount, i.GstPercent),
         }).ToList(),
     };
 
@@ -758,8 +764,13 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
         finally { SetBusy(false, string.Empty); }
     }
 
+    private static decimal TaxableOf(decimal inclusive, decimal gstPercent) =>
+        gstPercent > 0 ? Math.Round(inclusive / (1m + gstPercent / 100m), 2) : inclusive;
+
     private static PurchaseReturnPrintData BuildPrintDataFromDetail(PurchaseReturnDetail d) => new()
     {
+        DocumentId     = d.Id,
+        BillDiscount   = d.Summary.OverallDiscountAmount,
         FirmName       = "Perfect Wholesaler",
         ReturnNo       = d.ReferenceNumber,
         ReturnDate     = d.ReturnDate,
@@ -785,6 +796,10 @@ public partial class PurchaseReturnViewModel : BaseViewModel, IExportableList
             Mrp         = it.Mrp,
             Rate        = it.RateWithGST,
             Amount      = it.TotalAmount,
+            Unit        = it.Product?.Unit ?? string.Empty,
+            GstPercent  = it.GstPercent,
+            Taxable     = it.TaxableAmount > 0 ? it.TaxableAmount : null,
+            Gst         = it.GstAmount,
         }).ToList(),
     };
 

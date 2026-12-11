@@ -178,6 +178,7 @@ public partial class App : Application
         services.AddTransient<ICustomerService, CustomerService>();
         services.AddTransient<ISalesService, SalesService>();
         services.AddTransient<IFranchiseSalesService, FranchiseSalesService>();
+        services.AddTransient<IBillBalanceService, BillBalanceService>();
         services.AddTransient<IWarehouseSalesService, WarehouseSalesService>();
         services.AddTransient<IPurchaseService, PurchaseService>();
         services.AddTransient<IPurchaseReturnService, PurchaseReturnService>();

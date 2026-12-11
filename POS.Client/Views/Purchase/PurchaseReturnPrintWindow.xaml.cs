@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using POS.Client.Constants;
 using POS.Client.Helpers;
+using POS.Client.Helpers.Printing;
 using POS.Client.Models;
 
 namespace POS.Client.Views.Purchase;
@@ -15,6 +16,7 @@ public partial class PurchaseReturnPrintWindow : Window
     private readonly bool _testPrint;
     private readonly FrameworkElement _printRoot;
     private readonly PrintPaper _paper;
+    private readonly Task _ready = Task.CompletedTask;
 
     public PurchaseReturnPrintWindow(PurchaseReturnPrintData data, bool autoPrint = false, bool testPrint = false)
     {
@@ -31,8 +33,10 @@ public partial class PurchaseReturnPrintWindow : Window
         // Layout follows Settings > Business > Print Templates > Purchase Return.
         if (PrintTemplateSettings.IsA4(PrintTemplateSettings.PurchaseReturn))
         {
-            _printRoot = PrintRoot;
+            A4Bill.Show(A4BillMapper.FromPurchaseReturn(data));
+            _printRoot = A4Bill.Root;
             _paper = PrintPaper.A4;
+            _ready = A4BillBalance.ApplyAsync(A4Bill, PrintDocKeys.PurchaseReturn, data.DocumentId);
         }
         else
         {
@@ -46,8 +50,11 @@ public partial class PurchaseReturnPrintWindow : Window
             _paper = PrintPaper.Thermal80;
         }
 
+        if (_paper == PrintPaper.A4)
+            A4BillBalance.AfterLoaded(this, _ready, () => PrintPreviewChrome.ShowPagedPreview(PreviewHost, _printRoot, BuildJob()));
+
         if (autoPrint)
-            Loaded += (_, _) => DoPrint();
+            A4BillBalance.AfterLoaded(this, _ready, DoPrint);
     }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
@@ -70,14 +77,19 @@ public partial class PurchaseReturnPrintWindow : Window
         DocumentKey = PrintDocKeys.PurchaseReturn,
     };
 
-    private void DoPrint()
+    private async void DoPrint()
     {
+        await _ready;
         var result = PrintOutput.Print(BuildJob());
         // Auto-print may run off-screen: close then, or the hidden window would linger.
         if (result.Done || _autoPrint) Close();
     }
 
-    private void SavePdf_Click(object sender, RoutedEventArgs e) => PrintOutput.SavePdf(BuildJob());
+    private async void SavePdf_Click(object sender, RoutedEventArgs e)
+    {
+        await _ready;
+        PrintOutput.SavePdf(BuildJob());
+    }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }

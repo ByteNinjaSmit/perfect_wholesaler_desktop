@@ -225,29 +225,7 @@ public partial class PurchaseReportViewModel : ReportListViewModel
             var full = await _purchases.GetByIdAsync(SelectedRow.Id);
             if (full == null) { SetError("Purchase not found."); return; }
 
-            var printData = new PurchasePrintData
-            {
-                FirmName        = "Perfect Wholesaler",
-                BillNo          = full.BillNo,
-                BillDate        = full.BillDate,
-                BillType        = full.BillType,
-                StateType       = full.StateType,
-                SupplierName    = full.SupplierName,
-                SupplierAddress = full.SupplierAddress,
-                SupplierMobile  = full.SupplierMobile,
-                SupplierGstin   = full.SupplierGstin,
-                RefBillPerson   = full.RefBillPerson,
-                RefBillNo       = full.RefBillNo,
-                Items           = full.Items,
-                TaxableAmount   = full.TaxableAmount,
-                Sgst            = full.Sgst,
-                Igst            = full.Igst,
-                TotalDiscount   = full.TotalDiscount,
-                FreightCharges  = full.FreightCharges,
-                RoundOff        = full.RoundOff,
-                GrandTotal      = full.GrandTotal,
-                TotalQty        = full.Items.Sum(i => i.Qty),
-            };
+            var printData = PurchasePrintFactory.FromInvoice(full);
             PrintPurchaseRequested?.Invoke(printData);
         }
         catch (Exception ex) { SetError(ex.Message); }

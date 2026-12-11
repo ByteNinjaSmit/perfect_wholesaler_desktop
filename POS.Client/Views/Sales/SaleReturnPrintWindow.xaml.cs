@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using POS.Client.Constants;
 using POS.Client.Helpers;
+using POS.Client.Helpers.Printing;
 using POS.Client.Models;
 
 namespace POS.Client.Views.Sales;
@@ -17,6 +18,7 @@ public partial class SaleReturnPrintWindow : Window
     private readonly FrameworkElement _printRoot;
     private readonly bool _reportPreview;
     private readonly string _docKey;
+    private readonly Task _ready = Task.CompletedTask;
 
     /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
     public SaleReturnPrintWindow(SaleReturnPrintData data, bool autoPrint = false, bool reportPreview = false, bool testPrint = false,
@@ -40,21 +42,22 @@ public partial class SaleReturnPrintWindow : Window
         _isA4 = PrintTemplateSettings.IsA4(PrintTemplateSettings.SaleReturn);
         ThermalRoot.Visibility = _isA4 ? Visibility.Collapsed : Visibility.Visible;
         A4Root.Visibility      = _isA4 ? Visibility.Visible : Visibility.Collapsed;
-        _printRoot = _isA4 ? A4Root : ThermalRoot;
+        _printRoot = _isA4 ? A4Root.Root : ThermalRoot;
+        if (_isA4)
+        {
+            A4Root.Show(A4BillMapper.FromSaleReturn(data));
+            _ready = A4BillBalance.ApplyAsync(A4Root, docKey, data.DocumentId);
+        }
         Title = _isA4 ? "Print Preview — Sale Return (A4)" : "Print Preview — Sale Return Receipt (80mm)";
         if (_isA4) { Width = PrintLayout.A4PreviewWindowWidth; Height = PrintLayout.A4PreviewWindowHeight; }
 
         if (reportPreview)
             PrintPreviewChrome.ApplyReportFooter(PrintButton, SavePdfButton, CloseButton);
         if (_isA4)
-            Loaded += (_, _) => Dispatcher.BeginInvoke(
-                new Action(() => PrintPreviewChrome.ShowPagedPreview(PreviewHost, _printRoot, BuildJob())),
-                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            A4BillBalance.AfterLoaded(this, _ready, () => PrintPreviewChrome.ShowPagedPreview(PreviewHost, _printRoot, BuildJob()));
 
         if (autoPrint)
-            Loaded += (_, _) => Dispatcher.BeginInvoke(
-                new Action(DoPrint),
-                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            A4BillBalance.AfterLoaded(this, _ready, DoPrint);
     }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
@@ -77,13 +80,18 @@ public partial class SaleReturnPrintWindow : Window
         DocumentKey = _docKey,
     };
 
-    private void DoPrint()
+    private async void DoPrint()
     {
+        await _ready;
         var result = PrintOutput.Print(BuildJob());
         if (result.Done || _autoPrint) Close();
     }
 
-    private void SavePdf_Click(object sender, RoutedEventArgs e) => PrintOutput.SavePdf(BuildJob());
+    private async void SavePdf_Click(object sender, RoutedEventArgs e)
+    {
+        await _ready;
+        PrintOutput.SavePdf(BuildJob());
+    }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }

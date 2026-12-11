@@ -61,17 +61,21 @@ public sealed class PrintLogoTests : IDisposable
     });
 
     [Fact]
-    public void Header_puts_the_logo_left_of_the_firm_block_without_overlap() => WpfStaHost.Run(() =>
+    public void Header_puts_the_logo_left_of_the_firm_block_without_overlap()
     {
-        var firm = new TextBlock { Text = "Firm", TextAlignment = TextAlignment.Center };
-        var header = new PrintLogoHeader { Content = firm };
-        header.Measure(new Size(600, double.PositiveInfinity));
-        header.Arrange(new Rect(header.DesiredSize with { Width = 600 }));
-        header.UpdateLayout();
+        WpfStaHost.Drain();   // bindings other view tests left queued must not run inside this layout pass
+        WpfStaHost.Run(() =>
+        {
+            var firm = new TextBlock { Text = "Firm", TextAlignment = TextAlignment.Center };
+            var header = new PrintLogoHeader { Content = firm };
+            header.Measure(new Size(600, double.PositiveInfinity));
+            header.Arrange(new Rect(header.DesiredSize with { Width = 600 }));
+            header.UpdateLayout();
 
-        var left = firm.TransformToAncestor(header).Transform(new Point()).X;
-        Assert.True(left >= PrintLayout.LogoMaxWidth, $"firm block starts at {left}");
-    });
+            var left = firm.TransformToAncestor(header).Transform(new Point()).X;
+            Assert.True(left >= PrintLayout.LogoMaxWidth, $"firm block starts at {left}");
+        });
+    }
 
     [Fact]
     public void Report_paginator_draws_the_logo() => WpfStaHost.Run(() =>

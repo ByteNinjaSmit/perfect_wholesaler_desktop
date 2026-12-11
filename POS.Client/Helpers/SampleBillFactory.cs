@@ -70,7 +70,12 @@ public static class SampleBillFactory
     public static SaleReturnPrintData SaleReturn()
     {
         var (name, _, rate, _) = SampleLines[^1];
-        var rows = new List<SaleReturnPrintRow> { new() { No = 1, ProductName = name, Qty = 1, Rate = rate, Amount = rate } };
+        var taxable = Math.Round(rate * 100m / (100m + GstPercent), 2);
+        var rows = new List<SaleReturnPrintRow>
+        {
+            new() { No = 1, ProductName = name, Unit = SampleUnit, Qty = 1, Rate = rate, Amount = rate,
+                    Taxable = taxable, Gst = rate - taxable, GstPercent = GstPercent },
+        };
 
         return new SaleReturnPrintData
         {
@@ -124,7 +129,8 @@ public static class SampleBillFactory
             Reason = SampleNote,
             SupplierName = SampleSupplier,
             SupplierMobile = SampleMobile,
-            Items = new List<PurchaseReturnPrintRow> { new() { No = 1, ProductName = name, Qty = 1, Mrp = mrp, Rate = cost, Amount = cost } },
+            Items = new List<PurchaseReturnPrintRow> { new() { No = 1, ProductName = name, Unit = SampleUnit, Qty = 1, Mrp = mrp, Rate = cost, Amount = cost,
+                Taxable = taxable, Gst = cost - taxable, GstPercent = GstPercent } },
             TaxableAmount = taxable,
             Sgst = (cost - taxable) / 2,
             Cgst = (cost - taxable) / 2,

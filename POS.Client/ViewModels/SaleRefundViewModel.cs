@@ -543,6 +543,7 @@ public partial class SaleRefundViewModel : BaseViewModel, IExportableList
             Items = rows,
             ReturnTotal = r.TotalAmount,
             SettlementAmount = r.TotalAmount,
+            MoneyMoved = r.Payments.Where(p => !p.Method.Contains("credit", StringComparison.OrdinalIgnoreCase)).Sum(p => p.Amount),
             TotalQty = r.TotalQty,
         };
     }

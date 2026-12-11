@@ -1,0 +1,325 @@
+<UserControl x:Class="POS.Client.Views.Common.Printing.A4BillDocument"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:POS.Client.Constants"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
+             Focusable="False">
+    <!-- The one A4 layout of every bill and note (Documentation/Reference A4 Bill Template).
+         Column widths, 22 | 295 | 77 | 42 | 77 | 42 | 143 (= 698), are repeated in the header, row and total grids.
+         Every section draws its own rules, so a page cut by A4BillPaginator stays boxed.
+         The notice above the sheet is screen-only: the printer gets PrintRoot. -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Show"/>
+        <SolidColorBrush x:Key="Shade" Color="#E0E0E0"/>
+        <SolidColorBrush x:Key="Due" Color="#C00000"/>
+
+        <Style x:Key="T" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Calibri, Segoe UI"/>
+            <Setter Property="FontSize" Value="16.5"/>
+            <Setter Property="Foreground" Value="Black"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+        </Style>
+        <Style x:Key="B" TargetType="TextBlock" BasedOn="{StaticResource T}">
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style x:Key="Num" TargetType="TextBlock" BasedOn="{StaticResource T}">
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,1,1,1"/>
+        </Style>
+        <Style x:Key="Cell" TargetType="TextBlock" BasedOn="{StaticResource T}">
+            <Setter Property="Margin" Value="2,1,1,1"/>
+        </Style>
+        <Style x:Key="Head" TargetType="TextBlock" BasedOn="{StaticResource B}">
+            <Setter Property="FontSize" Value="15.5"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,1"/>
+        </Style>
+        <Style x:Key="Col" TargetType="Border">
+            <Setter Property="BorderBrush" Value="Black"/>
+            <Setter Property="BorderThickness" Value="0,0,1,0"/>
+        </Style>
+        <Style x:Key="FirstCol" TargetType="Border" BasedOn="{StaticResource Col}">
+            <Setter Property="BorderThickness" Value="1,0,1,0"/>
+        </Style>
+        <Style x:Key="HeadCol" TargetType="Border" BasedOn="{StaticResource Col}">
+            <Setter Property="Background" Value="{StaticResource Shade}"/>
+            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+        </Style>
+        <Style x:Key="TotalCol" TargetType="Border" BasedOn="{StaticResource HeadCol}">
+            <Setter Property="BorderThickness" Value="0,1,1,1"/>
+        </Style>
+
+        <ControlTemplate x:Key="ColumnHeader" TargetType="ContentControl">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="22"/><ColumnDefinition Width="295"/><ColumnDefinition Width="77"/>
+                    <ColumnDefinition Width="42"/><ColumnDefinition Width="77"/><ColumnDefinition Width="42"/>
+                    <ColumnDefinition Width="143"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource HeadCol}" BorderThickness="1,0,1,1"><TextBlock Text="#" Style="{StaticResource Head}"/></Border>
+                <Border Grid.Column="1" Style="{StaticResource HeadCol}"><TextBlock Text="Description" Style="{StaticResource Head}"/></Border>
+                <Border Grid.Column="2" Style="{StaticResource HeadCol}"><TextBlock Text="QTY" Style="{StaticResource Head}"/></Border>
+                <Border Grid.Column="3" Style="{StaticResource HeadCol}"><TextBlock Text="PCS" Style="{StaticResource Head}"/></Border>
+                <Border Grid.Column="4" Style="{StaticResource HeadCol}"><TextBlock Text="Rate" Style="{StaticResource Head}"/></Border>
+                <Border Grid.Column="5" Style="{StaticResource HeadCol}"><TextBlock Text="Per" Style="{StaticResource Head}"/></Border>
+                <Border Grid.Column="6" Style="{StaticResource HeadCol}"><TextBlock Text="Amount" Style="{StaticResource Head}"/></Border>
+            </Grid>
+        </ControlTemplate>
+
+        <DataTemplate x:Key="Row">
+            <Grid MinHeight="22.5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="22"/><ColumnDefinition Width="295"/><ColumnDefinition Width="77"/>
+                    <ColumnDefinition Width="42"/><ColumnDefinition Width="77"/><ColumnDefinition Width="42"/>
+                    <ColumnDefinition Width="143"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource FirstCol}"><TextBlock Text="{Binding No}" Style="{StaticResource Cell}" Margin="1,1,0,1"/></Border>
+                <Border Grid.Column="1" Style="{StaticResource Col}"><TextBlock Text="{Binding Description}" Style="{StaticResource Cell}" TextWrapping="Wrap"/></Border>
+                <Border Grid.Column="2" Style="{StaticResource Col}"><TextBlock Text="{Binding QtyText, Mode=OneWay}" Style="{StaticResource Num}"/></Border>
+                <Border Grid.Column="3" Style="{StaticResource Col}"><TextBlock Text="{Binding Unit}" Style="{StaticResource Cell}"/></Border>
+                <Border Grid.Column="4" Style="{StaticResource Col}"><TextBlock Text="{Binding RateText, Mode=OneWay}" Style="{StaticResource Num}"/></Border>
+                <Border Grid.Column="5" Style="{StaticResource Col}"><TextBlock Text="{Binding Unit}" Style="{StaticResource Cell}"/></Border>
+                <Border Grid.Column="6" Style="{StaticResource Col}"><TextBlock Text="{Binding AmountText, Mode=OneWay}" Style="{StaticResource Num}"/></Border>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="Line">
+            <Grid MinHeight="22.5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="22"/><ColumnDefinition Width="533"/><ColumnDefinition Width="143"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource FirstCol}"/>
+                <Border Grid.Column="1" Style="{StaticResource Col}">
+                    <TextBlock Text="{Binding Label}" Style="{StaticResource B}" TextAlignment="Right" Margin="0,1,1,1"/>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Col}">
+                    <Grid>
+                        <TextBlock Text="{Binding AmountText, Mode=OneWay}" Style="{StaticResource Num}" FontWeight="Bold"/>
+                        <Rectangle Height="1" Width="74" Fill="Black" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                   Margin="0,0,0,3" Visibility="{Binding IsRule, Mode=OneWay, Converter={StaticResource Show}}"/>
+                    </Grid>
+                </Border>
+            </Grid>
+        </DataTemplate>
+
+        <Style x:Key="TableTitle" TargetType="Border">
+            <Setter Property="BorderBrush" Value="Black"/>
+            <Setter Property="BorderThickness" Value="1,0,1,1"/>
+            <Setter Property="Padding" Value="0,2"/>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border x:Name="BalanceNotice" Visibility="Collapsed" Background="#FFF4CE" BorderBrush="#E0B400"
+                BorderThickness="1" Padding="10,5" Margin="0,0,0,6">
+            <TextBlock x:Name="BalanceNoticeText" FontSize="12" Foreground="Black" TextWrapping="Wrap"/>
+        </Border>
+
+        <Border x:Name="PrintRoot" Background="White"
+                Width="{x:Static c:PrintLayout.A4WidthDip}" MinHeight="{x:Static c:PrintLayout.A4HeightDip}">
+            <StackPanel x:Name="Sheet" Margin="48,48,48,30" VerticalAlignment="Top">
+
+                <!-- Letterhead + title + party box: repeated on every page -->
+                <StackPanel x:Name="A4FlowStart">
+                    <Grid>
+                        <Image Source="{Binding Logo}" MaxWidth="138" MaxHeight="80" Stretch="Uniform"
+                               HorizontalAlignment="Left" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <StackPanel Margin="142,0">
+                            <TextBlock Text="{Binding FirmName}" Style="{StaticResource B}" FontSize="24" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding FirmAddress}" Style="{StaticResource T}" TextAlignment="Center" TextWrapping="Wrap"
+                                       Visibility="{Binding HasAddress, Mode=OneWay, Converter={StaticResource Show}}"/>
+                            <TextBlock Text="{Binding EmailText, Mode=OneWay}" Style="{StaticResource T}" TextAlignment="Center"
+                                       Visibility="{Binding HasEmail, Mode=OneWay, Converter={StaticResource Show}}"/>
+                            <TextBlock Text="{Binding GstinText, Mode=OneWay}" Style="{StaticResource T}" TextAlignment="Center"
+                                       Visibility="{Binding HasGstin, Mode=OneWay, Converter={StaticResource Show}}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock x:Name="TitleText" Text="{Binding Title}" Style="{StaticResource B}" FontSize="23.5"
+                               TextAlignment="Center" Margin="0,22,0,2"/>
+
+                    <Border BorderBrush="Black" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="349"/><ColumnDefinition Width="174"/><ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" MinHeight="45"/><RowDefinition Height="Auto" MinHeight="23"/>
+                                <RowDefinition Height="Auto" MinHeight="44"/><RowDefinition Height="*" MinHeight="23"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.RowSpan="4" Margin="2,2,4,4">
+                                <TextBlock Text="{Binding PartyHeading}" Style="{StaticResource B}" FontStyle="Italic"/>
+                                <TextBlock Text="{Binding PartyName}" Style="{StaticResource B}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                <ItemsControl ItemsSource="{Binding PartyLines}" Focusable="False" Margin="0,5,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Mode=OneWay}" Style="{StaticResource T}" TextWrapping="Wrap" Margin="0,0,0,2"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding PlaceOfSupplyText, Mode=OneWay}" Style="{StaticResource T}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                           Visibility="{Binding HasPlaceOfSupply, Mode=OneWay, Converter={StaticResource Show}}"/>
+                            </StackPanel>
+
+                            <Border Grid.Row="0" Grid.Column="1" BorderBrush="Black" BorderThickness="1,0,0,1" Padding="2,1">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding InvoiceNoLabel}" Style="{StaticResource T}"/>
+                                    <TextBlock Text="{Binding InvoiceNo}" Style="{StaticResource B}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Row="0" Grid.Column="2" BorderBrush="Black" BorderThickness="1,0,0,1" Padding="2,1">
+                                <StackPanel>
+                                    <TextBlock Text="Dated" Style="{StaticResource T}"/>
+                                    <TextBlock Text="{Binding Dated}" Style="{StaticResource B}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="1" BorderBrush="Black" BorderThickness="1,0,0,1" Padding="2,1">
+                                <TextBlock Text="{Binding PoLabel}" Style="{StaticResource T}"/>
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="2" BorderBrush="Black" BorderThickness="1,0,0,1" Padding="2,1">
+                                <TextBlock Text="{Binding PoNo}" Style="{StaticResource B}" TextWrapping="Wrap"/>
+                            </Border>
+                            <Border Grid.Row="2" Grid.Column="1" BorderBrush="Black" BorderThickness="1,0,0,1" Padding="2,1">
+                                <StackPanel>
+                                    <TextBlock Text="Salesperson" Style="{StaticResource T}"/>
+                                    <TextBlock Text="{Binding Salesperson}" Style="{StaticResource B}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Row="2" Grid.Column="2" BorderBrush="Black" BorderThickness="1,0,0,1" Padding="2,1">
+                                <StackPanel>
+                                    <TextBlock Text="Time Stamp" Style="{StaticResource T}"/>
+                                    <TextBlock Text="{Binding TimeStamp}" Style="{StaticResource B}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" BorderBrush="Black" BorderThickness="1,0,0,0"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- Original invoice (sale return) -->
+                <Border Style="{StaticResource TableTitle}" Visibility="{Binding HasLeadTable, Mode=OneWay, Converter={StaticResource Show}}">
+                    <TextBlock Text="{Binding LeadTable.Title}" Style="{StaticResource Head}"/>
+                </Border>
+                <ContentControl x:Name="A4LeadItemsHeader" Template="{StaticResource ColumnHeader}" Focusable="False"
+                                Visibility="{Binding HasLeadTable, Mode=OneWay, Converter={StaticResource Show}}"/>
+                <ItemsControl x:Name="A4LeadItems" ItemsSource="{Binding LeadTable.Rows}" ItemTemplate="{StaticResource Row}" Focusable="False"/>
+                <Border BorderBrush="Black" BorderThickness="0,1,0,1" Visibility="{Binding HasLeadTable, Mode=OneWay, Converter={StaticResource Show}}">
+                    <ItemsControl ItemsSource="{Binding LeadTable.Footer}" ItemTemplate="{StaticResource Line}" Focusable="False"/>
+                </Border>
+
+                <!-- Items -->
+                <Border Style="{StaticResource TableTitle}" Visibility="{Binding HasItemsTitle, Mode=OneWay, Converter={StaticResource Show}}">
+                    <TextBlock Text="{Binding ItemsTitle}" Style="{StaticResource Head}"/>
+                </Border>
+                <ContentControl x:Name="A4ItemsHeader" Template="{StaticResource ColumnHeader}" Focusable="False"/>
+                <ItemsControl x:Name="A4Items" ItemsSource="{Binding Items}" ItemTemplate="{StaticResource Row}" Focusable="False"/>
+
+                <!-- Breakup -->
+                <Border BorderBrush="Black" BorderThickness="0,1,0,0">
+                    <ItemsControl x:Name="BreakupLines" ItemsSource="{Binding Lines}" ItemTemplate="{StaticResource Line}" Focusable="False"/>
+                </Border>
+
+                <!-- Exchange items (sale return) -->
+                <Border Style="{StaticResource TableTitle}" BorderThickness="1" Visibility="{Binding HasTailTable, Mode=OneWay, Converter={StaticResource Show}}">
+                    <TextBlock Text="{Binding TailTable.Title}" Style="{StaticResource Head}"/>
+                </Border>
+                <ContentControl x:Name="A4TailItemsHeader" Template="{StaticResource ColumnHeader}" Focusable="False"
+                                Visibility="{Binding HasTailTable, Mode=OneWay, Converter={StaticResource Show}}"/>
+                <ItemsControl x:Name="A4TailItems" ItemsSource="{Binding TailTable.Rows}" ItemTemplate="{StaticResource Row}" Focusable="False"/>
+                <Border BorderBrush="Black" BorderThickness="0,1,0,0" Visibility="{Binding HasTailTable, Mode=OneWay, Converter={StaticResource Show}}">
+                    <ItemsControl ItemsSource="{Binding TailTable.Footer}" ItemTemplate="{StaticResource Line}" Focusable="False"/>
+                </Border>
+
+                <!-- Total -->
+                <Grid MinHeight="23">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="22"/><ColumnDefinition Width="295"/><ColumnDefinition Width="77"/>
+                        <ColumnDefinition Width="42"/><ColumnDefinition Width="77"/><ColumnDefinition Width="42"/>
+                        <ColumnDefinition Width="143"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource TotalCol}" BorderThickness="1,1,1,1"/>
+                    <Border Grid.Column="1" Style="{StaticResource TotalCol}"><TextBlock Text="{Binding TotalLabel}" Style="{StaticResource B}" Margin="2,1,0,1"/></Border>
+                    <Border Grid.Column="2" Style="{StaticResource TotalCol}"><TextBlock Text="{Binding TotalQtyText, Mode=OneWay}" Style="{StaticResource Num}" FontWeight="Bold"/></Border>
+                    <Border Grid.Column="3" Style="{StaticResource TotalCol}"/>
+                    <Border Grid.Column="4" Style="{StaticResource TotalCol}"/>
+                    <Border Grid.Column="5" Style="{StaticResource TotalCol}"/>
+                    <Border Grid.Column="6" Style="{StaticResource TotalCol}"><TextBlock x:Name="TotalText" Text="{Binding TotalText, Mode=OneWay}" Style="{StaticResource Num}" FontWeight="Bold"/></Border>
+                </Grid>
+
+                <!-- Paid / balance / previous / outstanding -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="22"/><ColumnDefinition Width="533"/><ColumnDefinition Width="143"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource FirstCol}"/>
+                    <Border Grid.Column="1" Style="{StaticResource Col}">
+                        <StackPanel Margin="0,1,1,1">
+                            <TextBlock Text="{Binding PaidLabel}" Style="{StaticResource B}" TextAlignment="Right" Height="22.5"/>
+                            <TextBlock Text="Balance" Style="{StaticResource B}" TextAlignment="Right" Height="22.5"/>
+                            <StackPanel Visibility="{Binding HasBalanceRows, Mode=OneWay, Converter={StaticResource Show}}">
+                                <TextBlock Text="Previous Balance:" Style="{StaticResource B}" TextAlignment="Right" Height="22.5"/>
+                                <TextBlock Text="Outstanding Amount:" Style="{StaticResource B}" TextAlignment="Right" Height="22.5"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Col}">
+                        <StackPanel Margin="0,1,1,1">
+                            <TextBlock x:Name="PaidText" Text="{Binding PaidText, Mode=OneWay}" Style="{StaticResource B}" TextAlignment="Right" Height="22.5"/>
+                            <TextBlock x:Name="BalanceText" Text="{Binding BalanceText, Mode=OneWay}" Style="{StaticResource B}" Foreground="{StaticResource Due}" TextAlignment="Right" Height="22.5"/>
+                            <StackPanel x:Name="BalanceRows" Visibility="{Binding HasBalanceRows, Mode=OneWay, Converter={StaticResource Show}}">
+                                <TextBlock x:Name="PreviousText" Text="{Binding PreviousBalanceText, Mode=OneWay}" Style="{StaticResource B}" TextAlignment="Right" Height="22.5"/>
+                                <TextBlock x:Name="OutstandingText" Text="{Binding OutstandingText, Mode=OneWay}" Style="{StaticResource B}" TextAlignment="Right" Height="22.5"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Words + signature -->
+                <Border BorderBrush="Black" BorderThickness="1" Padding="0,22,8,5">
+                    <StackPanel>
+                        <TextBlock Text="{Binding AmountInWordsText, Mode=OneWay}" Style="{StaticResource T}" TextWrapping="Wrap"/>
+                        <Image Source="{Binding SignatureUrl, Converter={StaticResource UrlToImageConverter}}" Height="40" MaxWidth="170"
+                               Stretch="Uniform" HorizontalAlignment="Right" Margin="0,4,0,0"
+                               Visibility="{Binding HasSignature, Mode=OneWay, Converter={StaticResource Show}}"/>
+                        <TextBlock Text="{Binding ForFirmText, Mode=OneWay}" Style="{StaticResource T}" TextAlignment="Right" Margin="0,20,0,0"/>
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="This is computer generated invoice" Style="{StaticResource T}" TextAlignment="Center"/>
+
+                <!-- Extras: nothing here prints unless the bill carries it -->
+                <StackPanel Margin="0,10,0,0" Visibility="{Binding HasNotes, Mode=OneWay, Converter={StaticResource Show}}">
+                    <ItemsControl ItemsSource="{Binding Notes}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Mode=OneWay}" Style="{StaticResource T}" FontSize="12.5" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <StackPanel Margin="0,6,0,0" Visibility="{Binding HasPaymentTrail, Mode=OneWay, Converter={StaticResource Show}}">
+                    <ItemsControl ItemsSource="{Binding PaymentTrail}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding DateText, Mode=OneWay}" Style="{StaticResource T}" FontSize="12.5" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding Label, Mode=OneWay}" Style="{StaticResource T}" FontSize="12.5" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding Amount, StringFormat=N2, Mode=OneWay}" Style="{StaticResource T}" FontSize="12.5"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <common:PrintPaymentsBlock DataContext="{Binding Payments}" Margin="0,6,0,0" FontSize="11" Width="360" HorizontalAlignment="Left"
+                                           Visibility="{Binding DataContext.HasPayments, ElementName=Sheet, Mode=OneWay, Converter={StaticResource Show}}"/>
+                <Grid Margin="0,10,0,0" Visibility="{Binding ShowCustomerTerms, Converter={StaticResource Show}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/><ColumnDefinition Width="250"/>
+                    </Grid.ColumnDefinitions>
+                    <common:BillTermsBlock FontSize="11" TitleAlignment="Left" Margin="0,0,12,0"/>
+                    <common:StorePromoBlock Grid.Column="1" FontSize="10" QrSize="62" VerticalAlignment="Top"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

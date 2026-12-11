@@ -1377,6 +1377,7 @@ public partial class SalesViewModel : BaseViewModel
 
                 // Draft = held bill: no print.
                 SalesPrintData? printData = (triggerPrint && !asDraft) ? BuildPrintData(savedBillNo, paymentResult) : null;
+                if (printData != null) printData.DocumentId = result.Data?.Id ?? string.Empty;
 
                 SetStatus((isEditingDraft, asDraft) switch
                 {
@@ -1438,6 +1439,9 @@ public partial class SalesViewModel : BaseViewModel
             BankAmount      = paymentResult?.BankAmount ?? 0m,
             Narration       = Narration,
             PrintCount      = paymentResult?.PrintCount ?? 1,
+            Salesperson     = SalesmanName.StartsWith('⚠') ? string.Empty : SalesmanName,
+            PoNumber        = RefBillNo,
+            PaidAtBilling   = BillType == "Estimate" ? 0 : paidTotal,
         };
     }
 

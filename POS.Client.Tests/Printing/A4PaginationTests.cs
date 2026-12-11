@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Views.Common.Printing;
 using POS.Client.Tests.Views;
 using POS.Client.Views.Purchase;
 using POS.Client.Views.Sales;
@@ -127,7 +128,7 @@ public class A4PaginationTests
     {
         WithShownWindow(() => PurchaseWindow(60), window =>
         {
-            var root = (FrameworkElement)window.FindName("PrintRoot");
+            var root = ((A4BillDocument)window.FindName("A4Bill")).Root;
             var pag = A4BillPaginator.Create(root);
             _out.WriteLine($"60 lines: pages={pag.PageCount}, plan=[{string.Join(", ", pag.Plan.Select(p => $"{p.FirstRow}+{p.RowCount}{(p.IsLast ? "L" : "")}"))}]");
             Assert.True(pag.PageCount > 1);
@@ -175,7 +176,7 @@ public class A4PaginationTests
     public void Short_purchase_invoice_stays_a_single_page()
         => WithShownWindow(() => PurchaseWindow(5), window =>
         {
-            Assert.Equal(1, A4BillPaginator.Create((FrameworkElement)window.FindName("PrintRoot")).PageCount);
+            Assert.Equal(1, A4BillPaginator.Create(((A4BillDocument)window.FindName("A4Bill")).Root).PageCount);
             Assert.Equal(0, PreviewSheets((Panel)window.FindName("PreviewHost")));
         });
 
@@ -215,7 +216,7 @@ public class A4PaginationTests
         {
             Assert.Contains("Sale Invoice (A4)", win.Title);
             var host = (Grid)((ScrollViewer)((Border)win.FindName("AltHost")).Child).Content;
-            var pag = A4BillPaginator.Create(((SaleInvoiceA4Document)host.Children[0]).Root);
+            var pag = A4BillPaginator.Create(((A4BillDocument)host.Children[0]).Root);
             Assert.True(pag.PageCount > 1, $"pages={pag.PageCount}");
             Assert.Equal(pag.PageCount, PreviewSheets(host));
             _out.WriteLine($"Franchise A4 sale, 45 lines: pages={pag.PageCount}");
@@ -255,7 +256,7 @@ public class A4PaginationTests
         {
             WithShownWindow(() => new SaleReturnPrintWindow(Return(original, returned, exchanged), reportPreview: true), window =>
             {
-                var root = (FrameworkElement)window.FindName("A4Root");
+                var root = ((A4BillDocument)window.FindName("A4Root")).Root;
                 var pag = A4BillPaginator.Create(root);
                 _out.WriteLine($"{original}+{returned}+{exchanged}: pages={pag.PageCount}, plan=[{string.Join(", ", pag.Plan.Select(p => $"{p.FirstRow}+{p.RowCount}{(p.IsLast ? "L" : "")}"))}]");
                 Assert.True(pag.PageCount > 1);

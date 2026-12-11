@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using POS.Client.Constants;
 using POS.Client.Helpers;
+using POS.Client.Helpers.Printing;
+using POS.Client.Views.Common.Printing;
 using POS.Client.Models;
 
 namespace POS.Client.Views.Sales;
@@ -16,6 +18,7 @@ public partial class SalesInvoicePrintWindow : Window
     private readonly PrintPaper     _paper;
     private readonly bool           _reportPreview;
     private readonly Grid?          _pageHost;
+    private readonly Task           _ready = Task.CompletedTask;
 
     /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
     /// <param name="template">Paper template of this document (warehouse / franchise sale); null = the Sale Invoice template.</param>
@@ -39,7 +42,8 @@ public partial class SalesInvoicePrintWindow : Window
         // Layout follows Settings > Business > Print Templates.
         if (PrintTemplateSettings.IsA4(template ?? PrintTemplateSettings.SaleInvoice))
         {
-            var doc = new SaleInvoiceA4Document();
+            var doc = new A4BillDocument();
+            doc.Show(A4BillMapper.FromSale(data, _docKey));
             // The A4 page is taller than most screens: let the preview scroll.
             var pageHost = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
             pageHost.Children.Add(doc);
@@ -57,6 +61,7 @@ public partial class SalesInvoicePrintWindow : Window
             Title = "Print Preview — Sale Invoice (A4)";
             _printRoot = doc.Root;
             _paper = PrintPaper.A4;
+            _ready = A4BillBalance.ApplyAsync(doc, _docKey, data.DocumentId);
         }
         else
         {
@@ -67,15 +72,11 @@ public partial class SalesInvoicePrintWindow : Window
         if (reportPreview)
             PrintPreviewChrome.ApplyReportFooter(PrintButton, SavePdfButton, CloseButton);
         if (_pageHost != null)
-            Loaded += (_, _) => Dispatcher.BeginInvoke(
-                new Action(() => PrintPreviewChrome.ShowPagedPreview(_pageHost, _printRoot, BuildJob())),
-                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            A4BillBalance.AfterLoaded(this, _ready, () => PrintPreviewChrome.ShowPagedPreview(_pageHost, _printRoot, BuildJob()));
 
         // Save + Print (F3): print automatically once laid out.
         if (autoPrint)
-            Loaded += (_, _) => Dispatcher.BeginInvoke(
-                new Action(PrintBill),
-                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            A4BillBalance.AfterLoaded(this, _ready, PrintBill);
     }
 
     protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
@@ -97,14 +98,19 @@ public partial class SalesInvoicePrintWindow : Window
         Root     = _printRoot,
     };
 
-    private void PrintBill()
+    private async void PrintBill()
     {
+        await _ready;
         var result = PrintOutput.Print(BuildJob());
         // Close once the document left the app; on failure keep the preview (auto-print flow closes).
         if (result.Done || _autoPrint) Close();
     }
 
-    private void SavePdf_Click(object sender, RoutedEventArgs e) => PrintOutput.SavePdf(BuildJob());
+    private async void SavePdf_Click(object sender, RoutedEventArgs e)
+    {
+        await _ready;
+        PrintOutput.SavePdf(BuildJob());
+    }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
