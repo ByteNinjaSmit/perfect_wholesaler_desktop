@@ -1,0 +1,63 @@
+<UserControl x:Class="POS.Client.Views.Reports.Controls.FranchiseLedgerGrid"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Detailed franchise ledger on screen: the printed columns; the selected sale expands to its breakup and items.
+         DataContext = BranchStatementViewModel. -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style x:Key="RightCell" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <DataGrid ItemsSource="{Binding Vouchers}" IsReadOnly="True" AutoGenerateColumns="False"
+              GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#ECECEC"
+              Background="White" RowBackground="White"
+              BorderBrush="#D5D5D5" BorderThickness="1" HeadersVisibility="Column"
+              CanUserAddRows="False" CanUserSortColumns="False" FontSize="12.5" MinRowHeight="28"
+              RowDetailsVisibilityMode="VisibleWhenSelected">
+        <DataGrid.Columns>
+            <DataGridTextColumn Header="Date" Binding="{Binding DateText, Mode=OneWay}" Width="90"/>
+            <DataGridTextColumn Header="Particulars" Binding="{Binding Particulars, Mode=OneWay}" Width="*" MinWidth="200"/>
+            <DataGridTextColumn Header="Vch No" Binding="{Binding VchNo, Mode=OneWay}" Width="110"/>
+            <DataGridTextColumn Header="Ref No" Binding="{Binding RefNo, Mode=OneWay}" Width="90"/>
+            <DataGridTextColumn Header="Vch Type" Binding="{Binding VchType, Mode=OneWay}" Width="80"/>
+            <DataGridTextColumn Header="Debit" Binding="{Binding Debit, StringFormat='#,0.00;-#,0.00;#', Mode=OneWay}" Width="115" ElementStyle="{StaticResource RightCell}"/>
+            <DataGridTextColumn Header="Credit" Binding="{Binding Credit, StringFormat='#,0.00;-#,0.00;#', Mode=OneWay}" Width="115" ElementStyle="{StaticResource RightCell}"/>
+            <DataGridTextColumn Header="Running Balance" Binding="{Binding Balance, StringFormat=N2, Mode=OneWay}" Width="130" ElementStyle="{StaticResource RightCell}"/>
+        </DataGrid.Columns>
+        <DataGrid.RowDetailsTemplate>
+            <DataTemplate>
+                <StackPanel Margin="90,4,16,10" Visibility="{Binding HasDetails, Converter={StaticResource BoolToVis}, Mode=OneWay}">
+                    <ItemsControl ItemsSource="{Binding Breakup}" Margin="0,0,0,6">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Label, Mode=OneWay}" Width="150"/>
+                                    <TextBlock Text="{Binding Amount, StringFormat=N2, Mode=OneWay}" Width="110" TextAlignment="Right"/>
+                                    <TextBlock Text="{Binding Side, Mode=OneWay}" Margin="6,0,0,0"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <DataGrid ItemsSource="{Binding Items}" IsReadOnly="True" AutoGenerateColumns="False"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#ECECEC"
+                              Background="#FAFAFA" RowBackground="#FAFAFA" CanUserAddRows="False" CanUserSortColumns="False"
+                              FontSize="12">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Item / Service" Binding="{Binding Name, Mode=OneWay}" Width="*" MinWidth="200"/>
+                            <DataGridTextColumn Header="Quantity" Binding="{Binding QuantityText, Mode=OneWay}" Width="120"/>
+                            <DataGridTextColumn Header="Rate" Binding="{Binding Rate, StringFormat=N2, Mode=OneWay}" Width="90" ElementStyle="{StaticResource RightCell}"/>
+                            <DataGridTextColumn Header="Discount" Binding="{Binding DiscountPercent, StringFormat='{}{0:0.##}%', Mode=OneWay}" Width="75" ElementStyle="{StaticResource RightCell}"/>
+                            <DataGridTextColumn Header="Tax" Binding="{Binding TaxPercent, StringFormat='{}{0:0.##}%', Mode=OneWay}" Width="60" ElementStyle="{StaticResource RightCell}"/>
+                            <DataGridTextColumn Header="Tax Amt" Binding="{Binding TaxAmount, StringFormat=N2, Mode=OneWay}" Width="90" ElementStyle="{StaticResource RightCell}"/>
+                            <DataGridTextColumn Header="Value" Binding="{Binding Value, StringFormat=N2, Mode=OneWay}" Width="100" ElementStyle="{StaticResource RightCell}"/>
+                            <DataGridTextColumn Header="Description" Binding="{Binding Description, Mode=OneWay}" Width="120"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </DataTemplate>
+        </DataGrid.RowDetailsTemplate>
+    </DataGrid>
+</UserControl>

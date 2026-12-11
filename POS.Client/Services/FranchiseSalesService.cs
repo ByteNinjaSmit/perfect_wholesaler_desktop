@@ -122,6 +122,50 @@ public class FranchiseSalesService : IFranchiseSalesService
         return resp?.Data ?? throw new InvalidOperationException("The branch statement could not be loaded.");
     }
 
+    private static string BranchPath(string storeId) => $"franchise-sales/branches/{Uri.EscapeDataString(storeId)}";
+
+    private static string LedgerRange(string path, DateTime from, DateTime to) =>
+        $"{path}?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}";
+
+    public async Task<FranchiseLedger> GetLedgerAsync(string storeId, DateTime from, DateTime to)
+    {
+        var resp = await _http.GetAsync(LedgerRange($"{BranchPath(storeId)}/ledger", from, to));
+        await CashBankService.EnsureSuccessAsync(resp);
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<FranchiseLedger>>();
+        return parsed?.Data ?? throw new InvalidOperationException("The ledger could not be loaded.");
+    }
+
+    public async Task<byte[]> DownloadLedgerPdfAsync(string storeId, DateTime from, DateTime to)
+    {
+        var resp = await _http.GetAsync(LedgerRange($"{BranchPath(storeId)}/ledger/pdf", from, to));
+        await CashBankService.EnsureSuccessAsync(resp);
+        var bytes = await resp.Content.ReadAsByteArrayAsync();
+        return bytes.Length > 0 ? bytes : throw new InvalidOperationException("The server returned an empty PDF.");
+    }
+
+    public async Task<PartyStatementWhatsAppResult> SendLedgerWhatsAppAsync(string storeId, DateTime from, DateTime to)
+    {
+        var body = new PartyStatementWhatsAppRequest { From = $"{from:yyyy-MM-dd}", To = $"{to:yyyy-MM-dd}" };
+        var resp = await _http.PostAsJsonAsync($"{BranchPath(storeId)}/ledger/whatsapp", body, WriteOpts);
+        await CashBankService.EnsureSuccessAsync(resp);
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<PartyStatementWhatsAppResult>>();
+        return parsed?.Data ?? new PartyStatementWhatsAppResult();
+    }
+
+    public async Task<FranchiseOpeningBalance> GetOpeningBalanceAsync(string storeId)
+    {
+        var resp = await _http.GetAsync($"{BranchPath(storeId)}/opening-balance");
+        await CashBankService.EnsureSuccessAsync(resp);
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<FranchiseOpeningBalance>>();
+        return parsed?.Data ?? new FranchiseOpeningBalance();
+    }
+
+    public async Task SaveOpeningBalanceAsync(string storeId, FranchiseOpeningBalance balance)
+    {
+        var resp = await _http.PutAsJsonAsync($"{BranchPath(storeId)}/opening-balance", balance, WriteOpts);
+        await CashBankService.EnsureSuccessAsync(resp);
+    }
+
     public async Task<ApiResponse<FranchiseSaleCreateResult>> SettleBranchAsync(string storeId, SettleSaleRequest request, string? financialYearId)
     {
         using var req = new HttpRequestMessage(HttpMethod.Post, $"franchise-sales/branches/{Uri.EscapeDataString(storeId)}/settle")

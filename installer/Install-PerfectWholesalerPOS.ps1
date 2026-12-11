@@ -43,7 +43,7 @@ function Show-Banner {
 # --- Find publish directory ------------------------------------------------
 $scriptDir   = $PSScriptRoot
 $publishDir  = Join-Path $scriptDir "publish"
-$releaseDir  = Join-Path (Split-Path $scriptDir) "POS.Client\bin\Release\net9.0-windows\publish"
+$releaseDir  = Join-Path (Split-Path $scriptDir) "POS.Client\bin\Release\net9.0-windows10.0.19041.0\publish"
 
 if (Test-Path $publishDir) {
     $sourceDir = $publishDir

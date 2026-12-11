@@ -19,6 +19,12 @@ public partial class BranchStatementWindow : Window
         _vm.PrintPreviewRequested += job =>
             new Common.PrintPreviewWindow(job) { Owner = this }.ShowDialog();
 
+        _vm.EditOpeningBalance = current =>
+        {
+            var dialog = new BranchOpeningBalanceDialog(_vm.BranchName, current) { Owner = this };
+            return dialog.ShowDialog() == true ? dialog.Result : null;
+        };
+
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
 
         Loaded += async (_, _) => await _vm.LoadAsync();

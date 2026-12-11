@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -450,18 +449,12 @@ public partial class PartyStatementViewModel : BaseViewModel
             if (bytes.Length == 0) throw new InvalidOperationException("The server returned an empty PDF.");
             await File.WriteAllBytesAsync(path, bytes);
             SetBusy(false);
-            OpenFile(path);
+            StatementDelivery.OpenSavedFile(path);
         }
         catch (Exception ex)
         {
             SetError(ex.Message);
         }
-    }
-
-    private static void OpenFile(string path)
-    {
-        try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
-        catch { DialogService.Info($"The statement was saved:\n\n{path}", "Saved"); }
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -485,37 +478,11 @@ public partial class PartyStatementViewModel : BaseViewModel
         {
             var result = await _statements.SendWhatsAppAsync(_loadedPartyId, _loadedFrom, _loadedTo);
             SetBusy(false);
-            ReportWhatsAppResult(result, party.Name);
+            StatementDelivery.ReportWhatsApp(result, party.Name);
         }
         catch (Exception ex)
         {
             SetError(ex.Message);
-        }
-    }
-
-    // "skipped" arrives as a reason string (e.g. "no-mobile") or a boolean; false means not skipped.
-    private static bool IsSkipped(PartyStatementWhatsAppResult r) =>
-        r.Status == PartyStatementConstants.WhatsAppSkipped
-        || (!string.IsNullOrWhiteSpace(r.Skipped) && !string.Equals(r.Skipped, "false", StringComparison.OrdinalIgnoreCase));
-
-    private static void ReportWhatsAppResult(PartyStatementWhatsAppResult result, string partyName)
-    {
-        if (result.Sent || result.Status == PartyStatementConstants.WhatsAppSent)
-        {
-            DialogService.Info($"Statement sent to {partyName} on WhatsApp.", "WhatsApp");
-        }
-        else if (result.DryRun == true || result.Status == PartyStatementConstants.WhatsAppDryRun)
-        {
-            DialogService.Info("WhatsApp is not enabled on the server (dry run). Nothing was sent.", "WhatsApp");
-        }
-        else if (IsSkipped(result))
-        {
-            DialogService.Warning($"Not sent: {partyName} has no mobile number on file.", "WhatsApp");
-        }
-        else
-        {
-            var detail = string.IsNullOrWhiteSpace(result.Error) ? string.Empty : $"\n\n{result.Error}";
-            DialogService.Error($"The statement could not be sent to {partyName}.{detail}", "WhatsApp");
         }
     }
 }

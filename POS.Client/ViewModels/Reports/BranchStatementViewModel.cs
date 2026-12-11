@@ -27,6 +27,9 @@ public partial class BranchStatementViewModel : BaseViewModel, IExportableList
     public const string RangeTooLongMessage = "The statement period cannot be longer than 366 days.";
     public const string EmptyRowsMessage = "No bills or payments in this period.";
     public const int MaxRangeDays = 366;
+    /// <summary>The detailed ledger runs across financial years, so it allows a much longer period.</summary>
+    public const int MaxLedgerRangeDays = 1827;
+    public const string LedgerRangeTooLongMessage = "The ledger period cannot be longer than 5 years.";
     private const string ApiDateFormat = "yyyy-MM-dd";
 
     private readonly IFranchiseSalesService _franchise;
@@ -94,8 +97,17 @@ public partial class BranchStatementViewModel : BaseViewModel, IExportableList
         SetBusy(true, "Loading statement…");
         try
         {
-            var data = await _franchise.GetBranchStatementAsync(_storeId, DateFrom?.Date, DateTo?.Date, _financialYearId);
-            ApplyStatement(data);
+            // The summary statement is capped at a year; a longer period is ledger-only.
+            if (IsDetailed && ExceedsSummaryRange)
+            {
+                ClearSummary();
+            }
+            else
+            {
+                var data = await _franchise.GetBranchStatementAsync(_storeId, DateFrom?.Date, DateTo?.Date, _financialYearId);
+                ApplyStatement(data);
+            }
+            if (IsDetailed) await LoadLedgerAsync();
             SetBusy(false);
         }
         catch (Exception ex) { SetError(ex.Message); }
@@ -134,8 +146,35 @@ public partial class BranchStatementViewModel : BaseViewModel, IExportableList
         message = string.Empty;
         if (DateFrom is not { } from || DateTo is not { } to) return true;
         if (from.Date > to.Date) { message = RangeOrderMessage; return false; }
-        if ((to.Date - from.Date).TotalDays >= MaxRangeDays) { message = RangeTooLongMessage; return false; }
+        if (IsDetailed)
+        {
+            if ((to.Date - from.Date).TotalDays >= MaxLedgerRangeDays) { message = LedgerRangeTooLongMessage; return false; }
+        }
+        else if (ExceedsSummaryRange) { message = RangeTooLongMessage; return false; }
         return true;
+    }
+
+    private bool ExceedsSummaryRange =>
+        DateFrom is { } from && DateTo is { } to && (to.Date - from.Date).TotalDays >= MaxRangeDays;
+
+    private void ClearSummary()
+    {
+        Rows.Clear();
+        Statement = new FranchiseBranchStatement();
+        HasRows = false;
+        HasStatement = false;
+        PeriodText = $"{FormatDay(DateFrom)} to {FormatDay(DateTo)}";
+        RaiseStatementFigures();
+        ClearLedger();
+    }
+
+    private void RaiseStatementFigures()
+    {
+        OnPropertyChanged(nameof(Opening));
+        OnPropertyChanged(nameof(TotalDebit));
+        OnPropertyChanged(nameof(TotalCredit));
+        OnPropertyChanged(nameof(Closing));
+        OnPropertyChanged(nameof(FinancialYearName));
     }
 
     /// <summary>Show a loaded statement: rows, header figures, and the period the server actually used.</summary>
@@ -151,11 +190,8 @@ public partial class BranchStatementViewModel : BaseViewModel, IExportableList
         if (DateTime.TryParseExact(data.Period.To, ApiDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var to)) DateTo = to;
         PeriodText = $"{FormatDay(DateFrom)} to {FormatDay(DateTo)}";
 
-        OnPropertyChanged(nameof(Opening));
-        OnPropertyChanged(nameof(TotalDebit));
-        OnPropertyChanged(nameof(TotalCredit));
-        OnPropertyChanged(nameof(Closing));
-        OnPropertyChanged(nameof(FinancialYearName));
+        RaiseStatementFigures();
+        ClearLedger();
     }
 
     private static string FormatDay(DateTime? d) => d.HasValue ? ExportFormatting.FormatDate(d.Value) : string.Empty;
@@ -175,8 +211,15 @@ public partial class BranchStatementViewModel : BaseViewModel, IExportableList
         .Currency("Balance", r => r.Balance)
         .Build();
 
+    /// <summary>Prints what is on screen: the detailed ledger, else the summary statement.</summary>
     [RelayCommand]
-    private void Print()
+    private async Task PrintAsync()
+    {
+        if (ShowLedger) await PrintLedgerAsync();
+        else PrintSummary();
+    }
+
+    private void PrintSummary()
     {
         if (!HasStatement) return;
         try
@@ -196,10 +239,15 @@ public partial class BranchStatementViewModel : BaseViewModel, IExportableList
                 Paginator = new PdfTablePaginator(doc, header),
                 DocumentKey = Constants.PrintDocKeys.BranchStatement,
             };
-            if (PrintPreviewRequested != null) PrintPreviewRequested.Invoke(job);
-            else PrintOutput.Print(job);
+            ShowPrintJob(job);
         }
         catch (Exception ex) { SetError(ex.Message); }
+    }
+
+    private void ShowPrintJob(PrintJob job)
+    {
+        if (PrintPreviewRequested != null) PrintPreviewRequested.Invoke(job);
+        else PrintOutput.Print(job);
     }
 
     // ═══ Export (Excel / PDF) ═══════════════════════════════════

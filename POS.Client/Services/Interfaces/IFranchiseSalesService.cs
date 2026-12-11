@@ -30,6 +30,21 @@ public interface IFranchiseSalesService
     /// <summary>One branch's receivable statement (opening, bills/payments with running balance, closing) for a date range (null = the financial year to today).</summary>
     Task<FranchiseBranchStatement> GetBranchStatementAsync(string storeId, DateTime? from, DateTime? to, string? financialYearId);
 
+    /// <summary>The branch's detailed ledger (every voucher with bill breakup and items) over all financial years.</summary>
+    Task<FranchiseLedger> GetLedgerAsync(string storeId, DateTime from, DateTime to);
+
+    /// <summary>The server-built ledger PDF: the one layout used for Save PDF, Print and WhatsApp.</summary>
+    Task<byte[]> DownloadLedgerPdfAsync(string storeId, DateTime from, DateTime to);
+
+    /// <summary>Send the ledger PDF to the branch on WhatsApp (head office only).</summary>
+    Task<PartyStatementWhatsAppResult> SendLedgerWhatsAppAsync(string storeId, DateTime from, DateTime to);
+
+    /// <summary>The branch's entered old balance (positive = the branch owes head office).</summary>
+    Task<FranchiseOpeningBalance> GetOpeningBalanceAsync(string storeId);
+
+    /// <summary>Save the branch's old balance (head office only).</summary>
+    Task SaveOpeningBalanceAsync(string storeId, FranchiseOpeningBalance balance);
+
     /// <summary>
     /// Receive ONE payment from a branch; the server applies it to the branch's oldest due bills first (FIFO) in a
     /// single transaction and posts it to the chosen head-office Cash &amp; Bank accounts.

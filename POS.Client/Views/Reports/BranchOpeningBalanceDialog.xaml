@@ -1,0 +1,34 @@
+<Window x:Class="POS.Client.Views.Reports.BranchOpeningBalanceDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Old Balance" Width="420" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#F5F6F8" FontFamily="Segoe UI">
+    <StackPanel Margin="18">
+        <TextBlock x:Name="BranchText" FontSize="15" FontWeight="Bold"/>
+        <TextBlock TextWrapping="Wrap" Foreground="#555" FontSize="12" Margin="0,4,0,12"
+                   Text="The balance this branch had before billing started here. It is added to the ledger's opening balance."/>
+
+        <TextBlock Text="Amount (₹)" Margin="0,0,0,3"/>
+        <TextBox x:Name="AmountBox" Height="28" Padding="6,3"/>
+
+        <ComboBox x:Name="DirectionBox" Height="28" Margin="0,8,0,0">
+            <ComboBoxItem Content="Branch owes us (debit)"/>
+            <ComboBoxItem Content="Advance paid by branch (credit)"/>
+        </ComboBox>
+
+        <TextBlock Text="As of date" Margin="0,10,0,3"/>
+        <DatePicker x:Name="AsOfPicker" Style="{StaticResource DatePickerStyle}"/>
+
+        <TextBlock Text="Note" Margin="0,10,0,3"/>
+        <TextBox x:Name="NoteBox" Height="28" Padding="6,3"/>
+
+        <TextBlock x:Name="ErrorText" Foreground="#C62828" TextWrapping="Wrap" Margin="0,8,0,0"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" Width="80" Height="28" IsCancel="True" Style="{StaticResource ActionButtonStyle}"/>
+            <Button Content="Save" Width="80" Height="28" Margin="8,0,0,0" IsDefault="True" Click="Save_Click"
+                    Style="{StaticResource PrimaryButtonStyle}"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -22,6 +22,25 @@ internal sealed class FakeStatementFranchiseService : IFranchiseSalesService
         return Task.FromResult(Result);
     }
 
+    public FranchiseLedger Ledger { get; set; } = new();
+    public FranchiseOpeningBalance OldBalance { get; set; } = new();
+    public List<(DateTime From, DateTime To)> LedgerCalls { get; } = new();
+    public List<FranchiseOpeningBalance> SavedBalances { get; } = new();
+
+    public Task<FranchiseLedger> GetLedgerAsync(string storeId, DateTime from, DateTime to)
+    {
+        LedgerCalls.Add((from, to));
+        return Task.FromResult(Ledger);
+    }
+    public Task<byte[]> DownloadLedgerPdfAsync(string storeId, DateTime from, DateTime to) => throw new NotSupportedException();
+    public Task<PartyStatementWhatsAppResult> SendLedgerWhatsAppAsync(string storeId, DateTime from, DateTime to) => throw new NotSupportedException();
+    public Task<FranchiseOpeningBalance> GetOpeningBalanceAsync(string storeId) => Task.FromResult(OldBalance);
+    public Task SaveOpeningBalanceAsync(string storeId, FranchiseOpeningBalance balance)
+    {
+        SavedBalances.Add(balance);
+        return Task.CompletedTask;
+    }
+
     public Task<Warehouse?> GetWarehouseAsync() => throw new NotSupportedException();
     public Task<ApiResponse<FranchiseSaleCreateResult>> CreateWithPayloadAsync(CreateFranchiseSaleRequest request) => throw new NotSupportedException();
     public Task<ApiResponse<FranchiseSaleCreateResult>> UpdateWithPayloadAsync(string id, CreateFranchiseSaleRequest request) => throw new NotSupportedException();
@@ -156,6 +175,7 @@ public class BranchStatementTests
     public void Range_validation_rejects_reversed_and_over_a_year()
     {
         var (vm, _, _) = Build();
+        vm.IsDetailed = false; // the 366-day cap belongs to the summary statement
         vm.DateFrom = new DateTime(2026, 5, 2); vm.DateTo = new DateTime(2026, 5, 1);
         Assert.False(vm.ValidateRange(out var m1));
         Assert.Equal(BranchStatementViewModel.RangeOrderMessage, m1);
@@ -169,6 +189,18 @@ public class BranchStatementTests
 
         vm.DateFrom = null; vm.DateTo = null;
         Assert.True(vm.ValidateRange(out _));
+    }
+
+    [Fact]
+    public void Detailed_ledger_allows_a_period_longer_than_a_year_up_to_five_years()
+    {
+        var (vm, _, _) = Build();
+        vm.DateFrom = new DateTime(2026, 11, 1); vm.DateTo = new DateTime(2027, 12, 11);
+        Assert.True(vm.ValidateRange(out _));
+
+        vm.DateFrom = new DateTime(2020, 1, 1); vm.DateTo = new DateTime(2027, 1, 1);
+        Assert.False(vm.ValidateRange(out var message));
+        Assert.Equal(BranchStatementViewModel.LedgerRangeTooLongMessage, message);
     }
 
     [Fact]

@@ -43,6 +43,11 @@ internal sealed class FakeBranchAccountsService : IFranchiseSalesService
     }
 
     public Task<FranchiseBranchStatement> GetBranchStatementAsync(string storeId, DateTime? from, DateTime? to, string? financialYearId) => throw new NotSupportedException();
+    public Task<FranchiseLedger> GetLedgerAsync(string storeId, DateTime from, DateTime to) => throw new NotSupportedException();
+    public Task<byte[]> DownloadLedgerPdfAsync(string storeId, DateTime from, DateTime to) => throw new NotSupportedException();
+    public Task<PartyStatementWhatsAppResult> SendLedgerWhatsAppAsync(string storeId, DateTime from, DateTime to) => throw new NotSupportedException();
+    public Task<FranchiseOpeningBalance> GetOpeningBalanceAsync(string storeId) => throw new NotSupportedException();
+    public Task SaveOpeningBalanceAsync(string storeId, FranchiseOpeningBalance balance) => throw new NotSupportedException();
     public Task<Warehouse?> GetWarehouseAsync() => throw new NotSupportedException();
     public Task<ApiResponse<FranchiseSaleCreateResult>> CreateWithPayloadAsync(CreateFranchiseSaleRequest request) => throw new NotSupportedException();
     public Task<ApiResponse<FranchiseSaleCreateResult>> UpdateWithPayloadAsync(string id, CreateFranchiseSaleRequest request) => throw new NotSupportedException();
