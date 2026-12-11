@@ -54,8 +54,13 @@ public sealed class PdfPagesPaginator : DocumentPaginator
     public override Size PageSize { get; set; } = new(PrintLayout.A4WidthDip, PrintLayout.A4HeightDip);
     public override IDocumentPaginatorSource? Source => null;
 
+    /// <summary>Pages are already counted. The base method asks for page int.MaxValue to force pagination.</summary>
+    public override void ComputePageCount() { }
+
     public override DocumentPage GetPage(int pageNumber)
     {
+        if (pageNumber < 0 || pageNumber >= _pages.Count) return DocumentPage.Missing;
+
         var image = new BitmapImage();
         using (var stream = new MemoryStream(_pages[pageNumber]))
         {

@@ -309,10 +309,12 @@ public static class BarcodeLabelPrinter
         public override Size PageSize { get => _pageSize; set => _pageSize = value; }
         public override IDocumentPaginatorSource Source => null!;
 
+        // Pages are already counted. The base method asks for page int.MaxValue to force pagination.
+        public override void ComputePageCount() { }
+
         public override DocumentPage GetPage(int pageNumber)
         {
-            if (pageNumber < 0 || pageNumber >= _elements.Count)
-                throw new ArgumentOutOfRangeException(nameof(pageNumber));
+            if (pageNumber < 0 || pageNumber >= _elements.Count) return DocumentPage.Missing;
 
             var el = _elements[pageNumber];
             el.Measure(_pageSize);

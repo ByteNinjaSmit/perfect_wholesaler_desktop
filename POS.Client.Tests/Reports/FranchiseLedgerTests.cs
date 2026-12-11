@@ -175,6 +175,29 @@ public class FranchiseLedgerTests
         Assert.Null(failure);
     }
 
+    [Fact]
+    public async Task Server_pdf_builds_a_print_preview()
+    {
+        var paginator = await PdfPagesPaginator.CreateAsync(BlankA4Pdf(2));
+        var job = new PrintJob { Title = "Ledger", FileStem = "Ledger", Paper = PrintPaper.A4, Paginator = paginator };
+
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                Assert.Equal(2, PrintOutput.RenderPreviewPages(job).Count);
+                Assert.Same(System.Windows.Documents.DocumentPage.Missing, paginator.GetPage(int.MaxValue));
+                Assert.Same(System.Windows.Documents.DocumentPage.Missing, paginator.GetPage(-1));
+            }
+            catch (Exception ex) { failure = ex; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+    }
+
     /// <summary>A minimal valid PDF with the given number of empty A4 pages.</summary>
     private static byte[] BlankA4Pdf(int pages)
     {
