@@ -18,11 +18,14 @@ public partial class PurchaseInvoicePrintWindow : Window
 
     /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
     /// <param name="template">Paper template of this document (franchise purchase); null = the Purchase template.</param>
-    public PurchaseInvoicePrintWindow(PurchasePrintData data, bool autoPrint = false, bool reportPreview = false, bool testPrint = false, string? template = null)
+    private readonly string _docKey;
+
+    public PurchaseInvoicePrintWindow(PurchasePrintData data, bool autoPrint = false, bool reportPreview = false, bool testPrint = false, string? template = null, string? docKey = null)
     {
         InitializeComponent();
         // Direct print / PDF mode: no preview flash, the bill just prints.
-        PrintOutput.HideWhenAutomatic(this, autoPrint, mayShowDialog: testPrint);
+        _docKey = docKey ?? POS.Client.Constants.PrintDocKeys.Purchase;
+        PrintOutput.HideWhenAutomatic(this, autoPrint, mayShowDialog: testPrint, documentKey: _docKey);
         _testPrint = testPrint;
         _data      = data;
         _autoPrint = autoPrint;
@@ -71,6 +74,7 @@ public partial class PurchaseInvoicePrintWindow : Window
 
     private PrintJob BuildJob() => new()
     {
+        DocumentKey = _docKey,
         Title    = $"Purchase Invoice - {_data.BillNo}",
         FileStem = $"PurchaseInvoice-{_data.BillNo}",
         Paper    = _paper,

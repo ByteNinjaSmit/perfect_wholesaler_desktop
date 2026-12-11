@@ -44,7 +44,7 @@ public partial class WarehouseSaleReportView : UserControl
 
         // Sale bill copy: paper follows the Warehouse Sale template (A4 by default); PDF without a printer.
         _vm.PrintSaleRequested += printData =>
-            new SalesInvoicePrintWindow(printData, autoPrint: false, reportPreview: true, template: PrintTemplateSettings.WarehouseSale) { Owner = Window.GetWindow(this) }.ShowDialog();
+            new SalesInvoicePrintWindow(printData, autoPrint: false, reportPreview: true, template: PrintTemplateSettings.WarehouseSale, docKey: POS.Client.Constants.PrintDocKeys.WarehouseSale) { Owner = Window.GetWindow(this) }.ShowDialog();
 
         Loaded += async (_, _) =>
         {

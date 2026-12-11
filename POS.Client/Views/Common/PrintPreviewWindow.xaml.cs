@@ -47,6 +47,7 @@ public partial class PrintPreviewWindow : Window
             Root = _job.Root,
             Paginator = _job.Paginator,
             CustomPageSizePx = _job.CustomPageSizePx,
+            DocumentKey = _job.DocumentKey,
             Silent = true,
             NoDialog = true,
         });

@@ -43,6 +43,11 @@ public sealed class PrintJob
     /// default physical printer, or saves a PDF (and says where) when that is not possible.
     /// </summary>
     public bool NoDialog { get; init; }
+    /// <summary>
+    /// Which Printer Settings row applies (<see cref="POS.Client.Constants.PrintDocKeys"/>);
+    /// null or unknown = the Default row.
+    /// </summary>
+    public string? DocumentKey { get; init; }
 }
 
 public enum PrintOutcome
@@ -96,19 +101,25 @@ public static class PrintOutputSettings
 
         var envDir = Environment.GetEnvironmentVariable("PW_PRINT_PDF_DIR");
         if (!string.IsNullOrWhiteSpace(envDir)) PdfFolder = envDir.Trim();
-        if (Environment.GetEnvironmentVariable("PW_PRINT_FORCE_PDF") == "1") AlwaysSavePdf = true;
+        _forcePdf = Environment.GetEnvironmentVariable("PW_PRINT_FORCE_PDF") == "1";
+        if (_forcePdf) AlwaysSavePdf = true;
     }
 
     // ── Per-PC settings chosen in Settings ▸ Printer Settings ─────────
     // Stored beside the other local files; they override appsettings.json.
-    private sealed class LocalPrintFile
-    {
-        public string? PrinterName { get; set; }
-        public string? A4PrinterName { get; set; }
-        public string? PdfFolder { get; set; }
-        public bool AlwaysSavePdf { get; set; }
-        public bool? DirectPrint { get; set; }
-    }
+    private static Dictionary<string, DocPrintProfile> _documents = new();
+    /// <summary>PW_PRINT_FORCE_PDF: wins over every row.</summary>
+    private static bool _forcePdf;
+
+    /// <summary>Saved per-document rows, by <see cref="POS.Client.Constants.PrintDocKeys"/>.</summary>
+    public static IReadOnlyDictionary<string, DocPrintProfile> Documents => _documents;
+
+    /// <summary>Settings for one job: the document's row over the Default row.</summary>
+    public static EffectivePrintProfile For(string? documentKey, PrintPaper paper, IReadOnlyCollection<string>? installed = null)
+        => PrintProfileResolver.Resolve(
+            new PrintDefaults(PrinterName, A4PrinterName, AlwaysSavePdf, DirectPrint),
+            documentKey != null && _documents.TryGetValue(documentKey, out var doc) ? doc : null,
+            paper, _forcePdf, installed);
 
     private static string LocalFilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -116,38 +127,42 @@ public static class PrintOutputSettings
 
     private static void ApplyLocalOverrides()
     {
-        try
-        {
-            if (!File.Exists(LocalFilePath)) return;
-            var f = System.Text.Json.JsonSerializer.Deserialize<LocalPrintFile>(File.ReadAllText(LocalFilePath));
-            if (f == null) return;
-            PrinterName = f.PrinterName?.Trim() ?? string.Empty;
-            A4PrinterName = f.A4PrinterName?.Trim() ?? string.Empty;
-            PdfFolder = string.IsNullOrWhiteSpace(f.PdfFolder)
-                ? DefaultFolder() : Environment.ExpandEnvironmentVariables(f.PdfFolder.Trim());
-            AlwaysSavePdf = f.AlwaysSavePdf;
-            if (f.DirectPrint.HasValue) DirectPrint = f.DirectPrint.Value;
-        }
-        catch { /* unreadable file -> keep appsettings values */ }
+        _documents = new();
+        var f = PrintSettingsFile.Read(LocalFilePath);
+        if (f == null) return;   // missing / unreadable file -> keep appsettings values
+        PrinterName = f.PrinterName?.Trim() ?? string.Empty;
+        A4PrinterName = f.A4PrinterName?.Trim() ?? string.Empty;
+        PdfFolder = string.IsNullOrWhiteSpace(f.PdfFolder)
+            ? DefaultFolder() : Environment.ExpandEnvironmentVariables(f.PdfFolder.Trim());
+        AlwaysSavePdf = f.AlwaysSavePdf;
+        if (f.DirectPrint.HasValue) DirectPrint = f.DirectPrint.Value;
+        if (f.Documents != null) _documents = new(f.Documents);
     }
 
-    /// <summary>Applies and persists the per-PC print choices (blank printer = Windows default, blank folder = default).</summary>
-    public static void SaveLocal(string? printerName, string? pdfFolder, bool alwaysSavePdf, bool? directPrint = null, string? a4PrinterName = null)
+    /// <summary>
+    /// Applies and persists the per-PC print choices (blank printer = Windows default, blank folder = default).
+    /// <paramref name="documents"/> null keeps the saved per-document rows.
+    /// </summary>
+    public static void SaveLocal(string? printerName, string? pdfFolder, bool alwaysSavePdf, bool? directPrint = null,
+        string? a4PrinterName = null, IReadOnlyDictionary<string, DocPrintProfile>? documents = null)
     {
         PrinterName = printerName?.Trim() ?? string.Empty;
         A4PrinterName = a4PrinterName?.Trim() ?? string.Empty;
         PdfFolder = string.IsNullOrWhiteSpace(pdfFolder) ? DefaultFolder() : Environment.ExpandEnvironmentVariables(pdfFolder.Trim());
         AlwaysSavePdf = alwaysSavePdf;
         if (directPrint.HasValue) DirectPrint = directPrint.Value;
-        Directory.CreateDirectory(Path.GetDirectoryName(LocalFilePath)!);
-        File.WriteAllText(LocalFilePath, System.Text.Json.JsonSerializer.Serialize(new LocalPrintFile
+        if (documents != null)
+            _documents = documents.Where(d => !d.Value.IsEmpty()).ToDictionary(d => d.Key, d => d.Value);
+        new PrintSettingsFile
         {
+            Version = PrintSettingsFile.CurrentVersion,
             PrinterName = PrinterName,
             A4PrinterName = A4PrinterName,
             PdfFolder = string.IsNullOrWhiteSpace(pdfFolder) ? string.Empty : pdfFolder.Trim(),
             AlwaysSavePdf = alwaysSavePdf,
             DirectPrint = DirectPrint,
-        }));
+            Documents = _documents,
+        }.Write(LocalFilePath);
     }
 
     public static string DefaultPdfFolder => DefaultFolder();
@@ -194,7 +209,7 @@ public static class PrintOutput
 
         var dlg = new PrintDialog();
         if (decision.Route == PrintRoute.Printer) SelectQueue(dlg, decision.PrinterName!);
-        else TryPreselectPrinter(dlg, decision.PrinterName ?? ConfiguredPrinterFor(job.Paper));
+        else TryPreselectPrinter(dlg, decision.PrinterName ?? PrintOutputSettings.For(job.DocumentKey, job.Paper).PrinterName);
         if (decision.Route == PrintRoute.Dialog && dlg.ShowDialog() != true) return new PrintResult(PrintOutcome.NotPrinted);
 
         ApplyTicket(dlg, job);
@@ -220,30 +235,26 @@ public static class PrintOutput
     {
         var physical = GetPhysicalPrinterNames();
         var windowsDefault = DefaultPrinterName();
-        var target = ConfiguredPrinterFor(job.Paper);
+        var profile = PrintOutputSettings.For(job.DocumentKey, job.Paper, physical);
+        var silent = job.Silent || profile.ForceDirect;
+        var target = profile.PrinterName;
         // Bills and reports only: label sheets and Help keep their own dialog and printer choice.
-        if (job.Paper == PrintPaper.A4 && (job.Silent || job.NoDialog) && !PrintOutputSettings.AlwaysSavePdf && physical.Count > 0)
+        if (job.Paper == PrintPaper.A4 && (silent || job.NoDialog) && !profile.SaveAsPdf && physical.Count > 0)
         {
-            var a4 = ResolveA4Printer(PrintOutputSettings.A4PrinterName, PrintOutputSettings.PrinterName, physical, windowsDefault);
+            var a4 = ResolveA4Printer(profile.A4PrinterName, PrintOutputSettings.PrinterName, physical, windowsDefault);
             if (a4 == null) return new PrintRouteDecision(PrintRoute.Pdf, null, PrintRouter.NoA4Printer);
             target = a4;
         }
         return PrintRouter.Decide(new PrintRouteInput(
-            AlwaysSavePdf: PrintOutputSettings.AlwaysSavePdf,
+            AlwaysSavePdf: profile.SaveAsPdf,
             NoDialog: job.NoDialog,
-            Silent: job.Silent,
-            DirectPrint: PrintOutputSettings.DirectPrint,
+            Silent: silent,
+            DirectPrint: profile.DirectPrint,
             ConfiguredPrinter: target,
             PhysicalPrinters: physical,
             WindowsDefaultPrinter: windowsDefault,
             IsReady: Services.PrinterStatusMonitor.IsUsable));
     }
-
-    /// <summary>A4 documents use the A4 printer when one is chosen in Printer Settings, else the bill printer.</summary>
-    private static string ConfiguredPrinterFor(PrintPaper paper)
-        => paper == PrintPaper.A4 && !string.IsNullOrWhiteSpace(PrintOutputSettings.A4PrinterName)
-            ? PrintOutputSettings.A4PrinterName
-            : PrintOutputSettings.PrinterName;
 
     private static string? ResolveA4Printer(string a4Printer, string billPrinter, IReadOnlyList<string> physical, string? windowsDefault)
         => PrintRouter.ResolveA4Printer(a4Printer, billPrinter, physical, windowsDefault,
@@ -375,17 +386,18 @@ public static class PrintOutput
     /// True when a bill job will leave the app with no window at all: printed straight to the
     /// configured printer (DirectPrint + ready target), or saved as a PDF (forced / no printer).
     /// </summary>
-    public static bool RunsWithoutWindow(PrintPaper paper = PrintPaper.Thermal80)
-        => Decide(new PrintJob { Title = "-", FileStem = "-", Paper = paper, Silent = true }).Route != PrintRoute.Dialog;
+    public static bool RunsWithoutWindow(PrintPaper paper = PrintPaper.Thermal80, string? documentKey = null)
+        => Decide(new PrintJob { Title = "-", FileStem = "-", Paper = paper, Silent = true, DocumentKey = documentKey })
+            .Route != PrintRoute.Dialog;
 
     /// <summary>
     /// Auto-print bill windows: when the job runs with no dialog, lay the window out off-screen
     /// (it must exist to render) so the cashier never sees a preview flash.
     /// <paramref name="mayShowDialog"/> is false for real bills, which never open the dialog.
     /// </summary>
-    public static void HideWhenAutomatic(Window window, bool autoPrint, bool mayShowDialog = true)
+    public static void HideWhenAutomatic(Window window, bool autoPrint, bool mayShowDialog = true, string? documentKey = null)
     {
-        if (!autoPrint || (mayShowDialog && !RunsWithoutWindow())) return;
+        if (!autoPrint || (mayShowDialog && !RunsWithoutWindow(documentKey: documentKey))) return;
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = OffScreenPosition;
         window.Top = OffScreenPosition;

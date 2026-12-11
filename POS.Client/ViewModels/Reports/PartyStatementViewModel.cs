@@ -381,6 +381,7 @@ public partial class PartyStatementViewModel : BaseViewModel
 
             var job = new PrintJob
             {
+                DocumentKey = POS.Client.Constants.PrintDocKeys.PartyStatement,
                 Title = $"{PrintTitle} - {Statement.Party.Name}",
                 FileStem = doc.FileSlug,
                 Paper = PrintPaper.A4,

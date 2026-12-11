@@ -194,6 +194,7 @@ public partial class BranchStatementViewModel : BaseViewModel, IExportableList
                 Paper = PrintPaper.A4,
                 NoDialog = true,
                 Paginator = new PdfTablePaginator(doc, header),
+                DocumentKey = Constants.PrintDocKeys.BranchStatement,
             };
             if (PrintPreviewRequested != null) PrintPreviewRequested.Invoke(job);
             else PrintOutput.Print(job);

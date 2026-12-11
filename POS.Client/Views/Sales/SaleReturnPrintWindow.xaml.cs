@@ -16,13 +16,16 @@ public partial class SaleReturnPrintWindow : Window
     private readonly bool _isA4;
     private readonly FrameworkElement _printRoot;
     private readonly bool _reportPreview;
+    private readonly string _docKey;
 
     /// <param name="reportPreview">Opened from a report: review first, the Print button never shows the Windows dialog.</param>
-    public SaleReturnPrintWindow(SaleReturnPrintData data, bool autoPrint = false, bool reportPreview = false, bool testPrint = false)
+    public SaleReturnPrintWindow(SaleReturnPrintData data, bool autoPrint = false, bool reportPreview = false, bool testPrint = false,
+        string docKey = PrintDocKeys.SaleReturn)
     {
         InitializeComponent();
         // Direct print / PDF mode: no preview flash, the bill just prints.
-        PrintOutput.HideWhenAutomatic(this, autoPrint, mayShowDialog: testPrint);
+        PrintOutput.HideWhenAutomatic(this, autoPrint, mayShowDialog: testPrint, documentKey: docKey);
+        _docKey = docKey;
         _testPrint = testPrint;
         _data      = data;
         _autoPrint = autoPrint;
@@ -71,6 +74,7 @@ public partial class SaleReturnPrintWindow : Window
         Silent   = true,
         NoDialog = !_testPrint,   // bills never open the Windows print dialog
         Root     = _printRoot,
+        DocumentKey = _docKey,
     };
 
     private void DoPrint()

@@ -2,6 +2,7 @@ using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
 
@@ -19,7 +20,7 @@ public partial class PurchaseReturnPrintWindow : Window
     {
         InitializeComponent();
         // Direct print / PDF mode: no preview flash, the bill just prints.
-        PrintOutput.HideWhenAutomatic(this, autoPrint, mayShowDialog: testPrint);
+        PrintOutput.HideWhenAutomatic(this, autoPrint, mayShowDialog: testPrint, documentKey: PrintDocKeys.PurchaseReturn);
         _testPrint = testPrint;
         _data       = data;
         _autoPrint  = autoPrint;
@@ -66,6 +67,7 @@ public partial class PurchaseReturnPrintWindow : Window
         Silent   = true,
         NoDialog = !_testPrint,   // bills never open the Windows print dialog
         Root     = _printRoot,
+        DocumentKey = PrintDocKeys.PurchaseReturn,
     };
 
     private void DoPrint()

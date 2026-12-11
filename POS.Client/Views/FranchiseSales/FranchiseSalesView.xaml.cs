@@ -50,7 +50,7 @@ public partial class FranchiseSalesView : UserControl
             if (ShowOwnedDialog(dialog) != true) return;
 
             if (dialog.PrintSale)     RunSalePrint(sale);
-            if (dialog.PrintPurchase) ShowOwnedPreview(new PurchaseInvoicePrintWindow(purchase, autoPrint: true, template: PrintTemplateSettings.FranchisePurchase));
+            if (dialog.PrintPurchase) ShowOwnedPreview(new PurchaseInvoicePrintWindow(purchase, autoPrint: true, template: PrintTemplateSettings.FranchisePurchase, docKey: POS.Client.Constants.PrintDocKeys.FranchisePurchase));
         });
 
         // Saved bills open in the shared read-only viewer; only held drafts load into the form.
@@ -194,7 +194,7 @@ public partial class FranchiseSalesView : UserControl
     {
         int copies = Math.Max(1, data.PrintCount);
         for (int i = 0; i < copies; i++)
-            ShowOwnedPreview(new SalesInvoicePrintWindow(data, autoPrint: true, template: PrintTemplateSettings.FranchiseSale));
+            ShowOwnedPreview(new SalesInvoicePrintWindow(data, autoPrint: true, template: PrintTemplateSettings.FranchiseSale, docKey: POS.Client.Constants.PrintDocKeys.FranchiseSale));
     }
 
     // ── Safe window helpers ──────────────────────────────────────────────

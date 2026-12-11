@@ -41,7 +41,8 @@ public partial class SalesView : UserControl
             int copies = Math.Max(1, data.PrintCount);
             for (int i = 0; i < copies; i++)
                 new SalesInvoicePrintWindow(data, autoPrint: true,
-                    template: viewModel.IsWarehouseMode ? POS.Client.Helpers.PrintTemplateSettings.WarehouseSale : null).Show();
+                    template: viewModel.IsWarehouseMode ? POS.Client.Helpers.PrintTemplateSettings.WarehouseSale : null,
+                    docKey: viewModel.IsWarehouseMode ? POS.Client.Constants.PrintDocKeys.WarehouseSale : null).Show();
         });
 
         // Saved bills open in the shared read-only viewer; the editor stays untouched.

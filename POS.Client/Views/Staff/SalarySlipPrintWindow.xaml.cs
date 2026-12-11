@@ -2,6 +2,7 @@ using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
 
@@ -16,7 +17,7 @@ public partial class SalarySlipPrintWindow : Window
     {
         InitializeComponent();
         // Direct print / PDF mode: no preview flash, the bill just prints.
-        PrintOutput.HideWhenAutomatic(this, autoPrint);
+        PrintOutput.HideWhenAutomatic(this, autoPrint, documentKey: PrintDocKeys.SalarySlip);
         _data = data;
         _autoPrint = autoPrint;
         DataContext = data;
@@ -40,6 +41,7 @@ public partial class SalarySlipPrintWindow : Window
         Paper    = PrintPaper.A4,
         Silent   = true,
         Root     = PrintRoot,
+        DocumentKey = PrintDocKeys.SalarySlip,
     };
 
     private void DoPrint()

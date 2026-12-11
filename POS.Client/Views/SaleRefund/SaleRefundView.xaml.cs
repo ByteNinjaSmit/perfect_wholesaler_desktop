@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
@@ -37,7 +38,7 @@ public partial class SaleRefundView : UserControl
 
         viewModel.PrintRequested += (data, auto) => Dispatcher.BeginInvoke(() =>
         {
-            var win = new SaleReturnPrintWindow(data, auto) { Owner = Application.Current.MainWindow };
+            var win = new SaleReturnPrintWindow(data, auto, docKey: PrintDocKeys.SaleRefund) { Owner = Application.Current.MainWindow };
             win.Show();
         });
 

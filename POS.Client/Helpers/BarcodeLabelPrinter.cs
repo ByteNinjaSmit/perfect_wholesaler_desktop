@@ -220,6 +220,7 @@ public static class BarcodeLabelPrinter
             var paginator = new LabelListPaginator(pages, new Size(layout.PageWidthPx, layout.PageHeightPx));
             var printResult = PrintOutput.Print(new PrintJob
             {
+                DocumentKey = POS.Client.Constants.PrintDocKeys.BarcodeLabels,
                 Title = "Print Barcode Labels",
                 FileStem = "BarcodeLabels",
                 Paper = PrintPaper.Roll,
@@ -283,6 +284,7 @@ public static class BarcodeLabelPrinter
 
         var result = PrintOutput.Print(new PrintJob
         {
+            DocumentKey = POS.Client.Constants.PrintDocKeys.BarcodeLabels,
             Title = "Print Barcode Labels",
             FileStem = "BarcodeLabels",
             Paper = PrintPaper.A4,

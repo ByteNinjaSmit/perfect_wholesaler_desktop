@@ -56,14 +56,14 @@ public partial class FranchiseReportView : UserControl
 
         // Warehouse Sale copy (tax invoice) — head office only, gated in the VM.
         _vm.PrintSaleRequested += sale =>
-            new SalesInvoicePrintWindow(sale, autoPrint: false, reportPreview: true, template: PrintTemplateSettings.FranchiseSale)
+            new SalesInvoicePrintWindow(sale, autoPrint: false, reportPreview: true, template: PrintTemplateSettings.FranchiseSale, docKey: POS.Client.Constants.PrintDocKeys.FranchiseSale)
             {
                 Owner = Window.GetWindow(this)
             }.ShowDialog();
 
         // Store Purchase copy — available to the scoped store user.
         _vm.PrintPurchaseRequested += purchase =>
-            new PurchaseInvoicePrintWindow(purchase, autoPrint: false, reportPreview: true, template: PrintTemplateSettings.FranchisePurchase)
+            new PurchaseInvoicePrintWindow(purchase, autoPrint: false, reportPreview: true, template: PrintTemplateSettings.FranchisePurchase, docKey: POS.Client.Constants.PrintDocKeys.FranchisePurchase)
             {
                 Owner = Window.GetWindow(this)
             }.ShowDialog();

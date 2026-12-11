@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using POS.Client.Constants;
 using POS.Client.Helpers;
 
 namespace POS.Client.ViewModels;
@@ -26,7 +27,8 @@ public partial class PrinterSettingsViewModel : ObservableObject
     [ObservableProperty] private bool _directPrint = true;
     [ObservableProperty] private string _pdfFolder = string.Empty;
     [ObservableProperty] private string _printerInfo = string.Empty;
-    [ObservableProperty] private string _templateSummary = string.Empty;
+    /// <summary>Per-document rows (Bills / Labels / Reports) below the Default settings.</summary>
+    public IReadOnlyList<PrintDocGroupViewModel> DocumentGroups { get; private set; } = Array.Empty<PrintDocGroupViewModel>();
     public string DefaultPdfFolder => PrintOutputSettings.DefaultPdfFolder;
 
     public PrinterSettingsViewModel() => Load();
@@ -62,10 +64,19 @@ public partial class PrinterSettingsViewModel : ObservableObject
         PrinterInfo = names.Count == 0
             ? "No physical printer found on this PC - every print is saved as a PDF."
             : $"{names.Count} printer(s) found. Current output: {PrintOutput.StatusText()}.";
-        TemplateSummary =
-            $"Sale Invoice: {Layout(PrintTemplateSettings.SaleInvoice)}   ·   Sale Return: {Layout(PrintTemplateSettings.SaleReturn)}   ·   " +
-            $"Purchase: {Layout(PrintTemplateSettings.Purchase)}   ·   Purchase Return: {Layout(PrintTemplateSettings.PurchaseReturn)}";
+        DocumentGroups = BuildDocumentGroups(names);
+        OnPropertyChanged(nameof(DocumentGroups));
     }
+
+    private static IReadOnlyList<PrintDocGroupViewModel> BuildDocumentGroups(IReadOnlyList<string> printers)
+        => PrintDocCatalog.All
+            .GroupBy(e => e.Group)
+            .Select(g => new PrintDocGroupViewModel(g.Key.ToString(), g.Select(e => new PrintDocRowViewModel(
+                e,
+                PrintOutputSettings.Documents.GetValueOrDefault(e.Key),
+                printers,
+                e.Template == null ? e.FixedPaper : Layout(e.Template()))).ToList()))
+            .ToList();
 
     private static string Layout(string template) => PrintTemplateSettings.IsA4(template) ? A4Label : ThermalLabel;
 
@@ -75,7 +86,8 @@ public partial class PrinterSettingsViewModel : ObservableObject
         try
         {
             var folder = string.Equals(PdfFolder?.Trim(), DefaultPdfFolder, StringComparison.OrdinalIgnoreCase) ? string.Empty : PdfFolder;
-            PrintOutputSettings.SaveLocal(BillPrinterChoice, folder, AlwaysSavePdf, DirectPrint, A4PrinterChoice);
+            var documents = DocumentGroups.SelectMany(g => g.Rows).ToDictionary(r => r.Key, r => r.ToProfile());
+            PrintOutputSettings.SaveLocal(BillPrinterChoice, folder, AlwaysSavePdf, DirectPrint, A4PrinterChoice, documents);
             Services.PrinterStatusMonitor.Instance.Refresh();
             PdfFolder = PrintOutputSettings.PdfFolder;
             PrinterInfo = $"Saved. Current output: {PrintOutput.StatusText()}.";

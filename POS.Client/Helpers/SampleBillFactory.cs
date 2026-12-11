@@ -11,6 +11,7 @@ namespace POS.Client.Helpers;
 public static class SampleBillFactory
 {
     private const string SampleBillNo = "TEST-PRINT";
+    private const string SampleBarcode = "TEST0001";
     private const string SampleCustomer = "TEST PRINT - SAMPLE BILL";
     private const string SampleMobile = "9999999999";
     private const string SampleNote = "Sample bill for printer testing only. Not a valid invoice.";
@@ -53,6 +54,16 @@ public static class SampleBillFactory
             ReceivedAmount = total,
             CashAmount = total,
             Narration = SampleNote,
+        };
+    }
+
+    public static BarcodeLabelItem BarcodeLabel()
+    {
+        var (name, _, rate, mrp) = SampleLines[0];
+        return new BarcodeLabelItem
+        {
+            Name = name, Barcode = SampleBarcode, PriceText = LabelPricePolicy.PriceText(rate),
+            Quantity = 1, Mrp = mrp, RetailRate = rate, Unit = SampleUnit,
         };
     }
 

@@ -152,6 +152,7 @@ public partial class FranchiseAnalyticsReportViewModel : ReportListViewModel
             var by = string.IsNullOrWhiteSpace(user?.FullName) ? user?.Username : user.FullName;
             var job = new PrintJob
             {
+                DocumentKey = POS.Client.Constants.PrintDocKeys.FranchiseReport,
                 Title = PrintTitle,
                 FileStem = doc.FileSlug,
                 Paper = PrintPaper.A4,

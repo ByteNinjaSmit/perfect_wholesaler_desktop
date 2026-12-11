@@ -68,29 +68,74 @@
                             <Button Content="Refresh printers" Style="{StaticResource SetGenBtn}" Command="{Binding RefreshPrintersCommand}" Margin="0,0,12,0"/>
                             <TextBlock Text="{Binding PrinterInfo}" FontFamily="Segoe UI" FontSize="12" Foreground="#555" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <!-- Test each bill on its saved template (thermal / A4) with this PC's printer settings. -->
                         <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="5" Orientation="Horizontal" Margin="0,10,0,0">
-                            <TextBlock Text="Test print:" Style="{StaticResource SetLbl}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                            <Button Content="Sale Invoice" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}"
-                                    CommandParameter="{x:Static const:TestPrintKinds.SaleInvoice}" Margin="0,0,8,0"/>
-                            <Button Content="Sale Return" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}"
-                                    CommandParameter="{x:Static const:TestPrintKinds.SaleReturn}" Margin="0,0,8,0"/>
-                            <Button Content="Purchase" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}"
-                                    CommandParameter="{x:Static const:TestPrintKinds.Purchase}" Margin="0,0,8,0"/>
-                            <Button Content="Purchase Return" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}"
-                                    CommandParameter="{x:Static const:TestPrintKinds.PurchaseReturn}" Margin="0,0,8,0"/>
-                            <Button Content="Printer page" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}"
-                                    CommandParameter="{x:Static const:TestPrintKinds.PrinterPage}" Margin="0,0,8,0"/>
+                            <Button Content="Test printer page" Style="{StaticResource SetGenBtn}" Command="{Binding TestPrintCommand}"
+                                    CommandParameter="{x:Static const:TestPrintKinds.PrinterPage}"/>
                         </StackPanel>
                     </Grid>
-    
-                <!-- Bill layouts in use (chosen business-wide in Business Settings) -->
-                <TextBlock Text="Bill templates in use" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold"
+
+                <!-- One row per document; "Default" follows the settings above. -->
+                <TextBlock Text="Per bill and report" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold"
                            Foreground="#1C3A5C" Margin="0,22,0,4"/>
-                <TextBlock Text="{Binding TemplateSummary}" FontFamily="Segoe UI" FontSize="13" Foreground="#333"
-                           TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"/>
-                <TextBlock Text="Change thermal / A4 per bill in Settings ▸ Business Settings ▸ Print Templates (applies to every PC)."
-                           FontFamily="Segoe UI" FontSize="11" Foreground="#777" Margin="0,4,0,0"/>
+                <TextBlock Text="Choose a printer and output for each document. 'Default' uses the settings above. Press Save after changing. Thermal / A4 is set in Settings ▸ Business Settings ▸ Print Templates. List report exports save to the file you pick, so they need no printer."
+                           FontFamily="Segoe UI" FontSize="11" Foreground="#777" TextWrapping="Wrap" Margin="0,0,0,8" MaxWidth="700" HorizontalAlignment="Left"/>
+                <ItemsControl ItemsSource="{Binding DocumentGroups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,0,10">
+                                <Grid Margin="0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="160"/><ColumnDefinition Width="100"/>
+                                        <ColumnDefinition Width="260"/><ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="110"/><ColumnDefinition Width="80"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Title, Mode=OneWay}" Style="{StaticResource SetLbl}" Foreground="#1C3A5C"/>
+                                    <TextBlock Grid.Column="1" Text="Paper" Style="{StaticResource SetLbl}" FontSize="12"/>
+                                    <TextBlock Grid.Column="2" Text="Printer" Style="{StaticResource SetLbl}" FontSize="12"/>
+                                    <TextBlock Grid.Column="3" Text="Output" Style="{StaticResource SetLbl}" FontSize="12"/>
+                                    <TextBlock Grid.Column="4" Text="Direct print" Style="{StaticResource SetLbl}" FontSize="12"/>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="160"/><ColumnDefinition Width="100"/>
+                                                    <ColumnDefinition Width="260"/><ColumnDefinition Width="120"/>
+                                                    <ColumnDefinition Width="110"/><ColumnDefinition Width="80"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding Label, Mode=OneWay}" FontFamily="Segoe UI" FontSize="13" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Paper, Mode=OneWay}" FontFamily="Segoe UI" FontSize="12" Foreground="#555" VerticalAlignment="Center"/>
+                                                <ComboBox Grid.Column="2" Style="{StaticResource SetCombo}" Margin="0,0,8,0"
+                                                          AutomationProperties.Name="{Binding Label, Mode=OneWay, StringFormat='{}{0} printer'}"
+                                                          ItemsSource="{Binding PrinterOptions}" SelectedItem="{Binding SelectedPrinter}"/>
+                                                <ComboBox Grid.Column="3" Style="{StaticResource SetCombo}" Margin="0,0,8,0"
+                                                          AutomationProperties.Name="{Binding Label, Mode=OneWay, StringFormat='{}{0} output'}"
+                                                          ItemsSource="{Binding OutputOptions}" SelectedItem="{Binding SelectedOutput}"/>
+                                                <ComboBox Grid.Column="4" Style="{StaticResource SetCombo}" Margin="0,0,8,0"
+                                                          AutomationProperties.Name="{Binding Label, Mode=OneWay, StringFormat='{}{0} direct print'}"
+                                                          IsEnabled="{Binding CanChooseDirect, Mode=OneWay}"
+                                                          ItemsSource="{Binding DirectOptions}" SelectedItem="{Binding SelectedDirect}"/>
+                                                <Button Grid.Column="5" Content="Test" Style="{StaticResource SetGenBtn}"
+                                                        AutomationProperties.Name="{Binding Label, Mode=OneWay, StringFormat='{}Test {0}'}"
+                                                        Command="{Binding DataContext.TestPrintCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding TestKind, Mode=OneWay}">
+                                                    <Button.Visibility>
+                                                        <Binding Path="HasTest" Mode="OneWay">
+                                                            <Binding.Converter>
+                                                                <BooleanToVisibilityConverter/>
+                                                            </Binding.Converter>
+                                                        </Binding>
+                                                    </Button.Visibility>
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </ScrollViewer>
     </Grid>
