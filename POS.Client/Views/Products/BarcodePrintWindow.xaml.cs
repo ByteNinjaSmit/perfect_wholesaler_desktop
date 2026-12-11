@@ -45,6 +45,11 @@ public partial class BarcodePrintWindow : Window
             ?? (App.ServiceProvider?.GetService(typeof(IProductService)) as IProductService);
         _isSuperAdmin = string.Equals(user?.Role, AppRoles.SuperAdmin, StringComparison.OrdinalIgnoreCase);
 
+        if (LabelPricePolicy.CanHidePrice(_permissions))
+            ChkHidePrice.Visibility = Visibility.Visible;
+        else
+            BtnEditTemplates.Visibility = Visibility.Collapsed;
+
         SetupPrintName();
         LoadTemplates();
         LoadProductDetails();
@@ -55,7 +60,7 @@ public partial class BarcodePrintWindow : Window
 
     private void LoadTemplates()
     {
-        var templates = _templateStore.GetAll();
+        var templates = LabelPricePolicy.AllowedTemplates(_templateStore.GetAll(), _permissions);
         CmbLabelSize.ItemsSource = templates;
 
         var lastId = _templateStore.GetLastUsedTemplateId(LabelDesignerConstants.ScreenSinglePrint);
@@ -117,12 +122,17 @@ public partial class BarcodePrintWindow : Window
         }
     }
 
-    private decimal DisplayPrice => _product.RetailRate > 0 ? _product.RetailRate : _product.Mrp;
+    private BarcodeLabelItem BuildLabel() => BarcodeLabelItem.FromProduct(
+        _product, _qty, LabelPricePolicy.EffectiveHide(ChkHidePrice.IsChecked == true, _permissions));
 
     private void LoadProductDetails()
     {
         TxtProductName.Text = _product.Name;
         TxtBarcode.Text = string.IsNullOrEmpty(_product.Barcode) ? "N/A" : _product.Barcode;
+        TxtRetailMissing.Text = LabelPricePolicy.RetailMissingHint;
+        TxtRetailMissing.Visibility = LabelPricePolicy.RetailOnly(_product.RetailRate) == null
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         UpdatePreview();
     }
 
@@ -135,13 +145,15 @@ public partial class BarcodePrintWindow : Window
     {
         if (CmbLabelSize?.SelectedItem is LabelTemplate template && PreviewContainer != null)
         {
-            var item = BarcodeLabelItem.FromProduct(_product, _qty, DisplayPrice);
-            PreviewContainer.Content = LabelRenderer.Build(template, item, _resolvedPrintName);
+            PreviewContainer.Content = LabelRenderer.Build(template, BuildLabel(), _resolvedPrintName);
         }
     }
 
+    private void ChkHidePrice_Changed(object sender, RoutedEventArgs e) => UpdatePreview();
+
     private void BtnEditTemplates_Click(object sender, RoutedEventArgs e)
     {
+        if (!LabelPricePolicy.CanHidePrice(_permissions)) return;
         var permissions = _permissions ?? (App.ServiceProvider?.GetService(typeof(IPermissionService)) as IPermissionService);
         if (permissions == null) return;
 
@@ -195,9 +207,7 @@ public partial class BarcodePrintWindow : Window
 
         _templateStore.SetLastUsedTemplateId(LabelDesignerConstants.ScreenSinglePrint, template.Id);
 
-        var label = BarcodeLabelItem.FromProduct(_product, _qty, DisplayPrice);
-
-        if (BarcodeLabelPrinter.Print(new[] { label }, template, _resolvedPrintName))
+        if (BarcodeLabelPrinter.Print(new[] { BuildLabel() }, template, _resolvedPrintName))
             Close();
     }
 }

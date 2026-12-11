@@ -112,6 +112,11 @@ public static class LabelTemplateValidator
                     warnings.Add($"Element '{el.Kind}' extends beyond label boundary.");
                 }
 
+                if (el.Kind == LabelElementKind.WholesaleRate)
+                {
+                    warnings.Add("Wholesale Rate is never printed on labels; remove this field.");
+                }
+
                 if (el.Kind == LabelElementKind.Barcode)
                 {
                     if (el.WidthMm < 20.0)

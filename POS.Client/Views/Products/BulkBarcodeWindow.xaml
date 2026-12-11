@@ -61,6 +61,10 @@
                           DisplayMemberPath="Name"
                           SelectionChanged="CmbLocation_SelectionChanged"/>
 
+                <CheckBox Grid.Column="2" x:Name="ChkHidePrice" Content="Hide price on labels"
+                          VerticalAlignment="Center" HorizontalAlignment="Left" Margin="14,0,0,0"
+                          FontSize="13" Visibility="Collapsed"/>
+
                 <TextBlock Grid.Column="3" x:Name="LblPrintName" Text="Print Name:"
                            VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#555" FontSize="13"/>
                 <ComboBox Grid.Column="4" x:Name="CmbPrintName" Width="230" Height="30"
@@ -93,7 +97,7 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Name"      Binding="{Binding Name}"      Width="*"   IsReadOnly="True"/>
                 <DataGridTextColumn Header="Barcode"   Binding="{Binding Barcode}"   Width="150" IsReadOnly="True"/>
-                <DataGridTextColumn Header="Rate"      Binding="{Binding PriceText}" Width="90"  IsReadOnly="True"/>
+                <DataGridTextColumn Header="Retail Rate" Binding="{Binding RateDisplay}" Width="140" IsReadOnly="True"/>
                 <DataGridTextColumn Header="Stock"     Binding="{Binding Stock}"     Width="70"  IsReadOnly="True"/>
                 <DataGridTextColumn Header="Print Qty"
                                     Binding="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}"

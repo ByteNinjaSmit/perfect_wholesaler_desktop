@@ -42,28 +42,30 @@ public sealed class BarcodeLabelItem
     public string PriceText { get; init; } = string.Empty;
     public int Quantity { get; init; }
 
+    /// <summary>Blanks every price on the label. Set only through <see cref="LabelPricePolicy.EffectiveHide"/>.</summary>
+    public bool HidePrice { get; init; }
+
     // Optional richer fields for configurable label elements (cost fields strictly excluded)
     public decimal? Mrp { get; init; }
     public decimal? RetailRate { get; init; }
-    public decimal? WholesaleRate { get; init; }
     public string? Unit { get; init; }
     public string? HsnCode { get; init; }
     public decimal? GstPercent { get; init; }
     public string? Sku { get; init; }
     public DateTime? PackedDate { get; init; }
 
-    public static BarcodeLabelItem FromProduct(Models.Product product, int quantity = 1, decimal? displayRate = null)
+    public static BarcodeLabelItem FromProduct(Models.Product product, int quantity = 1, bool hidePrice = false)
     {
-        decimal price = displayRate ?? (product.RetailRate > 0 ? product.RetailRate : product.Mrp);
+        var retail = LabelPricePolicy.RetailOnly(product.RetailRate);
         return new BarcodeLabelItem
         {
             Name = product.Name,
             Barcode = product.Barcode,
-            PriceText = price > 0 ? $"₹{price:0.00}" : string.Empty,
+            PriceText = LabelPricePolicy.PriceText(retail),
+            HidePrice = hidePrice,
             Quantity = quantity,
             Mrp = product.Mrp > 0 ? product.Mrp : null,
-            RetailRate = product.RetailRate > 0 ? product.RetailRate : null,
-            WholesaleRate = product.WholesaleRate > 0 ? product.WholesaleRate : null,
+            RetailRate = retail,
             Unit = product.Unit,
             HsnCode = product.HsnCode,
             GstPercent = product.GstPercent > 0 ? product.GstPercent : null,
@@ -401,7 +403,7 @@ public static class BarcodeLabelPrinter
 
         var priceText = new TextBlock
         {
-            Text = item.PriceText,
+            Text = item.HidePrice ? string.Empty : item.PriceText,
             FontWeight = FontWeights.Bold,
             FontSize = 20 * scale,
             VerticalAlignment = VerticalAlignment.Center,

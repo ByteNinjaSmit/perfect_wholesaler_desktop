@@ -56,6 +56,11 @@ public partial class BulkBarcodeWindow : Window
         _permissions = permissions
             ?? (App.ServiceProvider?.GetService(typeof(IPermissionService)) as IPermissionService);
 
+        if (LabelPricePolicy.CanHidePrice(_permissions))
+            ChkHidePrice.Visibility = Visibility.Visible;
+        else
+            BtnEditTemplates.Visibility = Visibility.Collapsed;
+
         LoadTemplates();
         SetupPrintName();
 
@@ -68,7 +73,7 @@ public partial class BulkBarcodeWindow : Window
 
     private void LoadTemplates()
     {
-        var templates = _templateStore.GetAll();
+        var templates = LabelPricePolicy.AllowedTemplates(_templateStore.GetAll(), _permissions);
         CmbLabelSize.ItemsSource = templates;
 
         var lastId = _templateStore.GetLastUsedTemplateId(LabelDesignerConstants.ScreenBulkPrint);
@@ -81,6 +86,7 @@ public partial class BulkBarcodeWindow : Window
 
     private void BtnEditTemplates_Click(object sender, RoutedEventArgs e)
     {
+        if (!LabelPricePolicy.CanHidePrice(_permissions)) return;
         var permissions = _permissions ?? (App.ServiceProvider?.GetService(typeof(IPermissionService)) as IPermissionService);
         if (permissions == null) return;
         var productService = App.ServiceProvider?.GetService(typeof(IProductService)) as IProductService;
@@ -310,7 +316,8 @@ public partial class BulkBarcodeWindow : Window
 
         _templateStore.SetLastUsedTemplateId(LabelDesignerConstants.ScreenBulkPrint, template.Id);
 
-        var labels = toPrint.Select(r => r.ToLabelItem());
+        var hidePrice = LabelPricePolicy.EffectiveHide(ChkHidePrice.IsChecked == true, _permissions);
+        var labels = toPrint.Select(r => r.ToLabelItem(hidePrice));
         if (BarcodeLabelPrinter.Print(labels, template, _resolvedPrintName))
             Close();
     }

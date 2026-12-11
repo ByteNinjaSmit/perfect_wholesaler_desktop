@@ -166,7 +166,6 @@ public sealed class LabelRendererTests
                 Name = "Basic Item",
                 Barcode = "123456",
                 PriceText = "₹10.00",
-                WholesaleRate = null,
                 HsnCode = null
             };
 

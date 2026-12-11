@@ -21,7 +21,8 @@ public sealed partial class LabelDesignerViewModel : ObservableObject
     private readonly IProductService? _productService;
 
     // ── RBAC Permissions ─────────────────────────────────────────────────
-    public bool CanManage => _permissions.IsSuperAdmin || _permissions.CanUpdate(AppModules.Products);
+    public bool CanManage => _permissions.IsCentralUser
+        && (_permissions.IsSuperAdmin || _permissions.CanUpdate(AppModules.Products));
 
     // ── Template List ────────────────────────────────────────────────────
     public ObservableCollection<LabelTemplate> Templates { get; } = new();
@@ -65,7 +66,6 @@ public sealed partial class LabelDesignerViewModel : ObservableObject
         PriceText = "₹450.00",
         Mrp = 499.00m,
         RetailRate = 450.00m,
-        WholesaleRate = 420.00m,
         Unit = "Bag",
         HsnCode = "10063020",
         GstPercent = 5.0m,
@@ -608,7 +608,6 @@ public sealed partial class LabelDesignerViewModel : ObservableObject
             PriceText = SampleItem.PriceText,
             Mrp = SampleItem.Mrp,
             RetailRate = SampleItem.RetailRate,
-            WholesaleRate = SampleItem.WholesaleRate,
             Unit = SampleItem.Unit,
             HsnCode = SampleItem.HsnCode,
             GstPercent = SampleItem.GstPercent,

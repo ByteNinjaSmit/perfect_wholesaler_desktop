@@ -17,7 +17,8 @@ public partial class BarcodeRowItem : ObservableObject
     public string   Barcode  { get; }
     public int      Stock    { get; }
     public decimal  Price    { get; }
-    public string   PriceText => Price > 0 ? $"₹{Price:0.00}" : "";
+    public string   PriceText => LabelPricePolicy.PriceText(Price);
+    public string   RateDisplay => Price > 0 ? PriceText : LabelPricePolicy.RetailMissingHint;
 
     public BarcodeRowItem(Product product)
     {
@@ -25,7 +26,7 @@ public partial class BarcodeRowItem : ObservableObject
         Name    = product.Name;
         Barcode = product.Barcode;
         Stock   = product.Stock;
-        Price   = product.RetailRate > 0 ? product.RetailRate : product.Mrp;
+        Price   = LabelPricePolicy.RetailOnly(product.RetailRate) ?? 0;
     }
 
     public BarcodeRowItem(InventoryItem item)
@@ -33,18 +34,18 @@ public partial class BarcodeRowItem : ObservableObject
         Name    = item.ProductName;
         Barcode = item.Barcode;
         Stock   = (int)item.AvailableQty;
-        Price   = item.RetailRate > 0 ? item.RetailRate : item.Mrp;
+        Price   = LabelPricePolicy.RetailOnly(item.RetailRate) ?? 0;
     }
 
-    public BarcodeLabelItem ToLabelItem() => new()
+    public BarcodeLabelItem ToLabelItem(bool hidePrice = false) => new()
     {
+        HidePrice     = hidePrice,
         Name          = Name,
         Barcode       = Barcode,
         PriceText     = PriceText,
         Quantity      = Quantity,
-        RetailRate    = Price > 0 ? Price : null,
+        RetailRate    = LabelPricePolicy.RetailOnly(Price),
         Mrp           = Product?.Mrp > 0 ? Product.Mrp : null,
-        WholesaleRate = Product?.WholesaleRate > 0 ? Product.WholesaleRate : null,
         Unit          = Product?.Unit,
         HsnCode       = Product?.HsnCode,
         GstPercent    = Product?.GstPercent > 0 ? Product.GstPercent : null,

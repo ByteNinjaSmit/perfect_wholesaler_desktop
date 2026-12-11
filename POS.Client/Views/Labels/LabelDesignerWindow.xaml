@@ -323,7 +323,6 @@
                                     <MenuItem Header="Store Name" Click="AddStoreName_Click"/>
                                     <MenuItem Header="Retail Rate" Click="AddRetailRate_Click"/>
                                     <MenuItem Header="MRP" Click="AddMrp_Click"/>
-                                    <MenuItem Header="Wholesale Rate" Click="AddWholesaleRate_Click"/>
                                     <MenuItem Header="Unit" Click="AddUnit_Click"/>
                                     <MenuItem Header="HSN Code" Click="AddHsn_Click"/>
                                     <MenuItem Header="GST %" Click="AddGst_Click"/>

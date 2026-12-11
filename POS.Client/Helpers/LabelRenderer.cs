@@ -255,6 +255,9 @@ public static class LabelRenderer
         return tb;
     }
 
+    private static string FormatPrice(decimal? rate, bool hidden) =>
+        !hidden && rate is > 0 ? ExportFormatting.FormatInr(rate.Value) : string.Empty;
+
     private static string? ResolveElementText(
         LabelElementKind kind,
         BarcodeLabelItem item,
@@ -268,15 +271,10 @@ public static class LabelRenderer
             LabelElementKind.StoreName => storeName,
             LabelElementKind.ProductName => item.Name,
             LabelElementKind.BarcodeText => item.Barcode,
-            LabelElementKind.Mrp => item.Mrp.HasValue && item.Mrp.Value > 0
-                ? ExportFormatting.FormatInr(item.Mrp.Value)
-                : string.Empty,
-            LabelElementKind.RetailRate => item.RetailRate.HasValue && item.RetailRate.Value > 0
-                ? ExportFormatting.FormatInr(item.RetailRate.Value)
-                : (!string.IsNullOrWhiteSpace(item.PriceText) ? item.PriceText : string.Empty),
-            LabelElementKind.WholesaleRate => item.WholesaleRate.HasValue && item.WholesaleRate.Value > 0
-                ? ExportFormatting.FormatInr(item.WholesaleRate.Value)
-                : string.Empty,
+            LabelElementKind.Mrp => FormatPrice(item.Mrp, item.HidePrice),
+            LabelElementKind.RetailRate => FormatPrice(item.RetailRate, item.HidePrice),
+            // Never printed. The kind stays so saved templates still load.
+            LabelElementKind.WholesaleRate => string.Empty,
             LabelElementKind.Unit => item.Unit ?? string.Empty,
             LabelElementKind.HsnCode => item.HsnCode ?? string.Empty,
             LabelElementKind.GstPercent => item.GstPercent.HasValue && item.GstPercent.Value > 0

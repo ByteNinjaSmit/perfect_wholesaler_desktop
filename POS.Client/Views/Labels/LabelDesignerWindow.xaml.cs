@@ -128,7 +128,6 @@ public partial class LabelDesignerWindow : Window
     private void AddStoreName_Click(object sender, RoutedEventArgs e) => _vm.AddElementCommand.Execute(LabelElementKind.StoreName);
     private void AddRetailRate_Click(object sender, RoutedEventArgs e) => _vm.AddElementCommand.Execute(LabelElementKind.RetailRate);
     private void AddMrp_Click(object sender, RoutedEventArgs e) => _vm.AddElementCommand.Execute(LabelElementKind.Mrp);
-    private void AddWholesaleRate_Click(object sender, RoutedEventArgs e) => _vm.AddElementCommand.Execute(LabelElementKind.WholesaleRate);
     private void AddUnit_Click(object sender, RoutedEventArgs e) => _vm.AddElementCommand.Execute(LabelElementKind.Unit);
     private void AddHsn_Click(object sender, RoutedEventArgs e) => _vm.AddElementCommand.Execute(LabelElementKind.HsnCode);
     private void AddGst_Click(object sender, RoutedEventArgs e) => _vm.AddElementCommand.Execute(LabelElementKind.GstPercent);
