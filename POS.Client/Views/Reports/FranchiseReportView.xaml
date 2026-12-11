@@ -60,6 +60,7 @@
             <DataGrid Grid.Row="0" Margin="10,8,10,4"
                       Style="{StaticResource POSDataGridStyle}"
                       ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                      CellStyle="{StaticResource BillReportCellStyle}"
                       ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
                       IsReadOnly="True">
                 <DataGrid.InputBindings>
@@ -67,9 +68,9 @@
                     <KeyBinding Key="Enter" Command="{Binding ViewSelectedCommand}"/>
                 </DataGrid.InputBindings>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Bill No" Binding="{Binding BillNo}" Width="120"/>
+                    <DataGridTextColumn Header="Bill No" Binding="{Binding BillNo}" Width="90"/>
                     <DataGridTextColumn Header="Date" Binding="{Binding BillDate, StringFormat='dd/MM/yyyy hh:mm tt'}" Width="150"/>
-                    <DataGridTextColumn Header="Franchise / Store (Buyer)" Binding="{Binding FranchiseName}" Width="*" MinWidth="180"/>
+                    <DataGridTextColumn Header="Franchise / Store (Buyer)" Binding="{Binding FranchiseName}" Width="*" MinWidth="140"/>
                     <DataGridTextColumn Header="Type" Binding="{Binding BillType}" Width="90"/>
                     <DataGridTextColumn Header="Payment" Binding="{Binding PaymentMethod}" Width="90"/>
                     <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90"/>
@@ -80,7 +81,7 @@
                     <DataGridTextColumn Header="Due" Binding="{Binding Due, StringFormat=N2, Mode=OneWay}" Width="110"
                                         ElementStyle="{StaticResource BillDueCellStyle}"/>
                     <!-- Right-hand row actions (shared control): each button acts on ITS row. -->
-                    <DataGridTemplateColumn Header="Actions" Width="Auto" IsReadOnly="True">
+                    <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="300" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <controls:ReportRowActions

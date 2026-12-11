@@ -33,6 +33,27 @@
         <Setter Property="MinWidth" Value="110"/>
     </Style>
 
+    <!-- Cell of the report grids: padded, vertically centred, and white text on the highlighted row. -->
+    <Style x:Key="BillReportCellStyle" TargetType="DataGridCell">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" Padding="6,0" SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Right-aligned money cells; the "due" / "outstanding" variants turn red when the row's HasDue / HasOutstanding is true. -->
     <Style x:Key="BillMoneyCellStyle" TargetType="TextBlock">
         <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -46,6 +67,10 @@
                 <Setter Property="Foreground" Value="#C0392B"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
             </DataTrigger>
+            <!-- After the red trigger so it wins: red on the blue selection is unreadable. -->
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+            </DataTrigger>
         </Style.Triggers>
     </Style>
     <Style x:Key="BillOutstandingCellStyle" TargetType="TextBlock" BasedOn="{StaticResource BillMoneyCellStyle}">
@@ -53,6 +78,10 @@
             <DataTrigger Binding="{Binding HasOutstanding}" Value="True">
                 <Setter Property="Foreground" Value="#C0392B"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
+            </DataTrigger>
+            <!-- After the red trigger so it wins: red on the blue selection is unreadable. -->
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
             </DataTrigger>
         </Style.Triggers>
     </Style>

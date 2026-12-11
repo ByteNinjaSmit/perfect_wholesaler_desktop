@@ -7,6 +7,16 @@
              xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
              Background="{StaticResource SpeedWindowBgBrush}">
+    <UserControl.Resources>
+        <!-- Profit / margin figures turn red on a loss. -->
+        <Style x:Key="ProfitValueStyle" TargetType="TextBlock" BasedOn="{StaticResource BillStatValueStyle}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Totals.IsLoss}" Value="True">
+                    <Setter Property="Foreground" Value="#C0392B"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <!-- Franchise Report: one row per franchise (retail Sales / Profit + warehouse Purchase / Received / Outstanding).
          Purchase / Received / Outstanding equal Franchise Sale List > Branch Accounts for the same filters. -->
     <Grid>
@@ -61,6 +71,14 @@
             </Border>
             <Border Style="{StaticResource BillStatCardStyle}">
                 <StackPanel>
+                    <TextBlock Text="Bills" Style="{StaticResource BillStatLabelStyle}"/>
+                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                        <Run Text="{Binding Totals.Bills, Mode=OneWay}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BillStatCardStyle}">
+                <StackPanel>
                     <TextBlock Text="Sales (retail)" Style="{StaticResource BillStatLabelStyle}"/>
                     <TextBlock Style="{StaticResource BillStatValueStyle}">
                         <Run Text="₹ "/><Run Text="{Binding Totals.RetailSales, StringFormat=N2, Mode=OneWay}"/>
@@ -94,7 +112,7 @@
             <Border Style="{StaticResource BillStatCardStyle}">
                 <StackPanel>
                     <TextBlock Text="Profit" Style="{StaticResource BillStatLabelStyle}"/>
-                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                    <TextBlock Style="{StaticResource ProfitValueStyle}">
                         <Run Text="₹ "/><Run Text="{Binding Totals.Profit, StringFormat=N2, Mode=OneWay}"/>
                     </TextBlock>
                 </StackPanel>
@@ -102,7 +120,7 @@
             <Border Style="{StaticResource BillStatCardStyle}">
                 <StackPanel>
                     <TextBlock Text="Margin" Style="{StaticResource BillStatLabelStyle}"/>
-                    <TextBlock Style="{StaticResource BillStatValueStyle}">
+                    <TextBlock Style="{StaticResource ProfitValueStyle}">
                         <Run Text="{Binding Totals.MarginPct, StringFormat=N1, Mode=OneWay}"/><Run Text=" %"/>
                     </TextBlock>
                 </StackPanel>

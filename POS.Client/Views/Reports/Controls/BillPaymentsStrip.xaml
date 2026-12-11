@@ -10,6 +10,7 @@
             <TextBlock Text="{Binding Message, Mode=OneWay}" Style="{StaticResource BillHintTextStyle}"/>
             <DataGrid Style="{StaticResource POSDataGridStyle}"
                       ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                      CellStyle="{StaticResource BillReportCellStyle}"
                       ItemsSource="{Binding Legs}" IsReadOnly="True"
                       MaxHeight="130" Margin="0,4,0,0"
                       Visibility="{Binding Legs.Count, Converter={StaticResource ZeroToVisibilityConverter}}">

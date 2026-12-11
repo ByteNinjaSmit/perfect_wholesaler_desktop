@@ -43,7 +43,7 @@
                 <!-- View / Receive live in the Actions column at the right of each row (Ctrl+R still receives the selection). -->
                 <Button x:Name="SaleBillButton" Content="🖨  Sale Bill  ▾" Width="130" Height="28" Margin="0,0,8,0"
                         Style="{StaticResource ActionButtonStyle}"
-                        ToolTip="Print the Sale invoice: customer copy, office copy or both (80mm thermal / A5 / PDF)"
+                        ToolTip="Print the Sale invoice: customer copy, office copy or both (paper follows Settings ▸ Business ▸ Print Templates ▸ Warehouse Sale)"
                         Visibility="{Binding ShowBills, Converter={StaticResource BoolToVisibilityConverter}}"
                         Click="SaleBillButton_Click">
                     <Button.ContextMenu>
@@ -90,6 +90,7 @@
             <DataGrid Grid.Row="0" Margin="10,8,10,4"
                       Style="{StaticResource POSDataGridStyle}"
                       ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                      CellStyle="{StaticResource BillReportCellStyle}"
                       ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
                       IsReadOnly="True">
                 <DataGrid.InputBindings>
@@ -110,7 +111,7 @@
                     <DataGridTextColumn Header="Due" Binding="{Binding BillDue, StringFormat=N2, Mode=OneWay}" Width="110"
                                         ElementStyle="{StaticResource BillDueCellStyle}"/>
                     <!-- Right-hand row actions (shared control): View + Receive act on ITS row. -->
-                    <DataGridTemplateColumn Header="Actions" Width="Auto" IsReadOnly="True">
+                    <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="150" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <controls:ReportRowActions

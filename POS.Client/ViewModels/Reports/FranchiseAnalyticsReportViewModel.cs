@@ -191,6 +191,7 @@ public class FranchiseReportTotals
 
     /// <summary>Profit / retail sales (0 when nothing was sold).</summary>
     public decimal MarginPct => RetailSales > 0m ? decimal.Round(Profit / RetailSales * 100m, 2) : 0m;
+    public bool IsLoss => Profit < 0m;
 
     public static FranchiseReportTotals From(IReadOnlyCollection<FranchiseAnalyticsRow> rows) => new()
     {

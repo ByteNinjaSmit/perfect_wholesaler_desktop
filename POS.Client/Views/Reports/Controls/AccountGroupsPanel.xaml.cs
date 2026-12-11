@@ -81,6 +81,8 @@ public partial class AccountGroupsPanel : UserControl
         if (RetailColumn == null) return; // property set during InitializeComponent
         var visibility = ShowProfit ? Visibility.Visible : Visibility.Collapsed;
         RetailColumn.Visibility = ProfitColumn.Visibility = MarginColumn.Visibility = visibility;
+        // The profit report already shows these totals in its stats strip.
+        if (TotalsBar != null) TotalsBar.Visibility = ShowProfit ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void UpdateActionsColumn()
