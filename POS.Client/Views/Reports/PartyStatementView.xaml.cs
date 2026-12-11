@@ -34,4 +34,9 @@ public partial class PartyStatementView : UserControl
                 await _vm.InitCommand.ExecuteAsync(null);
         };
     }
+
+    private void OnOpenPaymentReminders(object sender, RoutedEventArgs e)
+    {
+        if (_vm.CanSendReminders) Parties.PaymentReminderWindow.ShowFor(this);
+    }
 }

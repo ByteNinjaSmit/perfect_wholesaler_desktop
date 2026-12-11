@@ -34,8 +34,8 @@ public partial class DashboardViewModel : BaseViewModel
     public bool CanSales          => _permissions.HasModule(AppModules.Sales);
     public bool CanProducts       => _permissions.HasModule(AppModules.Products);
     public bool CanInventory      => _permissions.HasModule(AppModules.Inventory);
-    public bool CanPurchase       => _permissions.CanCreate(AppModules.Purchases);
-    public bool CanParties        => _permissions.HasModule(AppModules.Parties);
+    public bool CanPurchase       => _permissions.CanSeeSuppliers && _permissions.CanCreate(AppModules.Purchases);
+    public bool CanParties        => _permissions.CanSeeSuppliers && _permissions.HasModule(AppModules.Parties);
     public bool CanReports        => _permissions.HasModule(AppModules.Sales);
     public bool CanDayBook        => _permissions.HasModule(AppModules.Sales);
     public bool CanWhatsAppUsage  => _permissions.HasModule(AppModules.Sales);
@@ -43,7 +43,7 @@ public partial class DashboardViewModel : BaseViewModel
     public bool CanReturns        => _permissions.HasModule(AppModules.Returns);        // Sale Return
     public bool CanFranchiseSale  => _permissions.CanCreate(AppModules.FranchiseSales);
     public bool CanWarehouseSale  => _permissions.CanUseWarehouseModule(AppModules.WarehouseSales, PermissionAction.Create);
-    public bool CanPurchaseReturn => _permissions.CanCreate(AppModules.Purchases);
+    public bool CanPurchaseReturn => CanPurchase;
 
     [ObservableProperty] private decimal _todaySales;
     [ObservableProperty] private decimal _todayPurchase;

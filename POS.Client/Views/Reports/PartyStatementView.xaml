@@ -100,6 +100,10 @@
                             ToolTip="Settle with goods instead of money"
                             Command="{Binding ExchangeGoodsCommand}"
                             Visibility="{Binding CanExchange, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Button Content="💬  Payment Reminders" Height="28" Padding="10,0" Margin="8,0,0,0"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Click="OnOpenPaymentReminders"
+                            Visibility="{Binding CanSendReminders, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 </StackPanel>
             </WrapPanel>
         </Border>

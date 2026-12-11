@@ -509,8 +509,8 @@
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0">
                     <Button Content="Sale Bill=>Alt+1" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToSalesCommand}"/>
-                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
-                    <Button Content="Purchase Bill=>Alt+2" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToPurchaseCommand}"/>
+                    <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}" Visibility="{Binding CanPurchase, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Button Content="Purchase Bill=>Alt+2" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToPurchaseCommand}" Visibility="{Binding CanPurchase, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}"/>
                     <Button x:Name="SalesListStatusBtn" Content="Dues &amp; Receipts=>Alt+3" Style="{StaticResource SpeedStatusBtnStyle}" Command="{Binding NavigateToSalesReportCommand}"/>
                     <TextBlock Text=" | " VerticalAlignment="Center" Foreground="{StaticResource SpeedStatusTextBrush}" Visibility="{Binding CanAuditLog, Converter={StaticResource BoolToVisibilityConverter}}"/>

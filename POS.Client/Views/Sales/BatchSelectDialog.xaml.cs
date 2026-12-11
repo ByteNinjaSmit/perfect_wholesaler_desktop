@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using POS.Client.Models;
+using POS.Client.Services.Interfaces;
 
 namespace POS.Client.Views.Sales;
 
@@ -39,6 +40,10 @@ public partial class BatchSelectDialog : Window
 
         if (showWholesaleRate)
             WholesaleRateCol.Visibility = Visibility.Visible;
+
+        // Supplier names are head-office only.
+        if (App.ServiceProvider?.GetService(typeof(IPermissionService)) is IPermissionService { CanSeeSuppliers: false })
+            SupplierCol.Visibility = Visibility.Collapsed;
 
         // Highlight the "active" selling-rate column header
         RetailRateCol.HeaderStyle = MakeActiveHeaderStyle();

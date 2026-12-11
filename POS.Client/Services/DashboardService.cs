@@ -21,6 +21,7 @@ public class DashboardService : IDashboardService
     private readonly IInventoryService _inventory;
     private readonly IProductService _products;
     private readonly HttpClient _http;
+    private readonly IPermissionService _permissions;
 
     private const int LowStockPreviewCount = 12;
     private const int RecentSalesCount = 8;
@@ -30,8 +31,10 @@ public class DashboardService : IDashboardService
         IPurchaseService purchases,
         IInventoryService inventory,
         IProductService products,
-        IHttpClientFactory factory)
+        IHttpClientFactory factory,
+        IPermissionService permissions)
     {
+        _permissions = permissions;
         _sales = sales;
         _purchases = purchases;
         _inventory = inventory;
@@ -46,7 +49,10 @@ public class DashboardService : IDashboardService
         // Run every section in parallel; each returns its own partial result and
         // swallows its own errors so a single 404/timeout can't sink the rest.
         var salesTask = SafeAsync(() => LoadSalesAsync(today));
-        var purchaseTask = SafeAsync(() => LoadPurchaseTotalAsync(today));
+        // Purchases are head-office only; the server refuses store users.
+        var purchaseTask = _permissions.CanSeeSuppliers
+            ? SafeAsync(() => LoadPurchaseTotalAsync(today))
+            : Task.FromResult(0m);
         var lowStockTask = SafeAsync(LoadLowStockAsync);
         var productCountTask = SafeAsync(LoadProductCountAsync);
         var balancesTask = SafeAsync(LoadBalancesAsync);
@@ -64,7 +70,7 @@ public class DashboardService : IDashboardService
             TotalProducts   = productCountTask.Result,
             LowStockCount   = lowStockCount,
             TotalReceivable = receivable,
-            TotalPayable    = payable,
+            TotalPayable    = _permissions.CanSeeSuppliers ? payable : 0m,
             LowStockItems   = lowStockItems ?? new List<StockItem>(),
             RecentSales     = recentSales ?? new List<RecentSale>(),
         };

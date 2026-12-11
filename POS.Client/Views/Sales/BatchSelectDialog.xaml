@@ -197,7 +197,7 @@
                 </DataGridTextColumn>
 
                 <!-- Supplier -->
-                <DataGridTextColumn Header="Supplier" Width="150"
+                <DataGridTextColumn x:Name="SupplierCol" Header="Supplier" Width="150"
                                     Binding="{Binding SupplierName}">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">

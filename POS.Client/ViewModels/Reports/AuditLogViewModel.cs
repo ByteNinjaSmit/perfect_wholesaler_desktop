@@ -329,7 +329,7 @@ public partial class AuditLogViewModel : ReportListViewModel
                     new SaleViewWindow(detail) { Owner = Application.Current.MainWindow }.ShowDialog();
                 }
             }
-            else if (entityType == "purchase" && Permissions.HasModule(AppModules.Purchases))
+            else if (entityType == "purchase" && Permissions.CanSeeSuppliers && Permissions.HasModule(AppModules.Purchases))
             {
                 var invoice = await _purchaseService.GetByIdAsync(entityId);
                 if (invoice != null)

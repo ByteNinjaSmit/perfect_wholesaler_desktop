@@ -618,7 +618,7 @@ public partial class GstReportViewModel : ReportListViewModel
                 var detail = await _salesService.GetDetailAsync(warning.DocId);
                 if (detail != null) new SaleViewWindow(detail) { Owner = Application.Current.MainWindow }.ShowDialog();
             }
-            else if (docType == "purchase" && Permissions.HasModule(AppModules.Purchases))
+            else if (docType == "purchase" && Permissions.CanSeeSuppliers && Permissions.HasModule(AppModules.Purchases))
             {
                 var inv = await _purchaseService.GetByIdAsync(warning.DocId);
                 if (inv != null) new PurchaseViewWindow(inv) { Owner = Application.Current.MainWindow }.ShowDialog();

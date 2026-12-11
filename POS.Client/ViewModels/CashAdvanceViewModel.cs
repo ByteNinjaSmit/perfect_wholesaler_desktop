@@ -68,7 +68,10 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     /// <summary>Cash &amp; Bank accounts matching the chosen payment mode (and the staff's store).</summary>
     public ObservableCollection<Account> PayAccounts { get; } = new();
     public ObservableCollection<Account> RepayAccounts { get; } = new();
-    public IReadOnlyList<StaffEnums.Option> CounterpartyTypeOptions => StaffEnums.CounterpartyTypeOptions;
+    // "party" counterparties are suppliers, so store users only get staff.
+    public IReadOnlyList<StaffEnums.Option> CounterpartyTypeOptions => _permissions.CanSeeSuppliers
+        ? StaffEnums.CounterpartyTypeOptions
+        : StaffEnums.CounterpartyTypeOptions.Where(o => o.Value != "party").ToList();
     public ObservableCollection<StaffEnums.Option> StatusFilters { get; } = new();
     public ObservableCollection<StaffEnums.Option> TypeFilters { get; } = new();
 
@@ -87,14 +90,14 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
         _permissions = permissions;
         _exporter = exporter;
 
-        _counterpartyType = StaffEnums.CounterpartyTypeOptions.FirstOrDefault();
+        _counterpartyType = CounterpartyTypeOptions.FirstOrDefault();
 
         StatusFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Status" });
         foreach (var s in StaffEnums.AdvanceStatusOptions) StatusFilters.Add(s);
         _filterStatus = StatusFilters.FirstOrDefault();
 
         TypeFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Types" });
-        foreach (var t in StaffEnums.CounterpartyTypeOptions) TypeFilters.Add(t);
+        foreach (var t in CounterpartyTypeOptions) TypeFilters.Add(t);
         _filterType = TypeFilters.FirstOrDefault();
     }
 

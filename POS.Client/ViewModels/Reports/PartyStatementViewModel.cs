@@ -127,6 +127,9 @@ public partial class PartyStatementViewModel : BaseViewModel
     /// <summary>Sending a statement to a party is an UPDATE on Parties (super admin bypasses in the service).</summary>
     public bool CanSendWhatsApp => _permissions.CanUpdate(AppModules.Parties);
 
+    /// <summary>Customer payment reminders (also on the head-office-only Parties screen).</summary>
+    public bool CanSendReminders => _permissions.CanRead(AppModules.Parties);
+
     public PartyStatementViewModel(
         IPartyStatementService statements,
         IPartyService partyService,
@@ -143,6 +146,9 @@ public partial class PartyStatementViewModel : BaseViewModel
         _reminderService = reminderService;
         _permissions = permissions;
         _auth = auth;
+        if (!permissions.CanSeeSuppliers)
+            foreach (var supplierKind in KindOptions.Where(k => k.Value == PartyStatementConstants.KindSupplier).ToList())
+                KindOptions.Remove(supplierKind);
         _selectedKind = KindOptions[0];
 
         // IsBusy lives on BaseViewModel, so the empty-state flag follows it via PropertyChanged.
@@ -198,7 +204,7 @@ public partial class PartyStatementViewModel : BaseViewModel
     /// </summary>
     public void PreselectSupplier(string supplierId, string name, string mobile, DateTime? from = null, DateTime? to = null)
     {
-        if (string.IsNullOrWhiteSpace(supplierId)) return;
+        if (string.IsNullOrWhiteSpace(supplierId) || !_permissions.CanSeeSuppliers) return;
         _preselect = new StatementPartyOption
         {
             PartyId = supplierId, Name = name, Mobile = mobile, Kind = PartyStatementConstants.KindSupplier,

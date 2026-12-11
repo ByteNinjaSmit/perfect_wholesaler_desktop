@@ -43,12 +43,12 @@ public partial class MainViewModel : BaseViewModel
     [ObservableProperty] private string _netLatencyText = string.Empty;
 
     // ── Top-menu module access (bound to button Visibility) ─────────────────────
-    public bool CanParties  => _permissions.HasModule(AppModules.Parties);
+    public bool CanParties  => _permissions.CanSeeSuppliers && _permissions.HasModule(AppModules.Parties);
     public bool CanBarcode   => _permissions.HasModule(AppModules.Products);
     public bool CanReports  => _permissions.HasModule(AppModules.Sales);
     // ── Reports dropdown sub-item access ─────────────────────────────────────────
     public bool CanSalesReport     => _permissions.HasModule(AppModules.Sales);
-    public bool CanPurchaseReport  => _permissions.HasModule(AppModules.Purchases);
+    public bool CanPurchaseReport  => _permissions.CanSeeSuppliers && _permissions.HasModule(AppModules.Purchases);
     public bool CanFranchiseReport => _permissions.HasModule(AppModules.FranchiseSales);
     // Profit report — same gate as sales; store-scoped users see only their own store (enforced server-side).
     public bool CanProfitReport    => _permissions.HasModule(AppModules.Sales);
@@ -61,7 +61,7 @@ public partial class MainViewModel : BaseViewModel
     public bool CanCreditReport          => _permissions.HasModule(AppModules.Sales);
     // Customer Contacts — same gate as the sales report; store-scoped users are locked to their own store.
     public bool CanCustomerContactsReport => _permissions.HasModule(AppModules.Sales);
-    public bool CanProductPurchaseReport => _permissions.HasModule(AppModules.Purchases);
+    public bool CanProductPurchaseReport => _permissions.CanSeeSuppliers && _permissions.HasModule(AppModules.Purchases);
     public bool CanTransferReport        => _permissions.HasModule(AppModules.Transfers);
     public bool CanFranchiseAnalytics    => _permissions.HasModule(AppModules.FranchiseSales);
     public bool CanInventoryReport       => _permissions.HasModule(AppModules.Inventory);
@@ -74,8 +74,8 @@ public partial class MainViewModel : BaseViewModel
     // Audit Log / GST Returns — their own RBAC modules (granted to managers in Roles & Permissions).
     public bool CanAuditLog              => _permissions.HasModule(AppModules.AuditLogs);
     public bool CanGstReports            => _permissions.HasModule(AppModules.GstReports);
-    // GST Reconciliation — same module gate as GST Returns.
-    public bool CanGstReconciliation     => _permissions.HasModule(AppModules.GstReports);
+    // GST Reconciliation — same module gate as GST Returns; head-office only (purchase-side data).
+    public bool CanGstReconciliation     => _permissions.CanSeeSuppliers && _permissions.HasModule(AppModules.GstReports);
     // The "Reports" button shows if any report is accessible.
     public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanWarehouseSaleReport || CanProfitReport
                                   || CanProductSalesReport || CanSalespersonReport || CanSaleReturnReport || CanSaleRefundReport || CanCreditReport || CanCustomerContactsReport || CanProductPurchaseReport || CanTransferReport
@@ -98,9 +98,9 @@ public partial class MainViewModel : BaseViewModel
     // Transaction-creating screens are gated on CREATE (not just read): a role may
     // read a module's reports without being allowed to raise its documents.
     public bool CanSale           => _permissions.HasModule(AppModules.Sales);
-    public bool CanPurchase       => _permissions.CanCreate(AppModules.Purchases);
+    public bool CanPurchase       => _permissions.CanSeeSuppliers && _permissions.CanCreate(AppModules.Purchases);
     public bool CanReturns        => _permissions.HasModule(AppModules.Returns);   // Sale Return
-    public bool CanPurchaseReturn => _permissions.CanCreate(AppModules.Purchases); // purchase returns live under PURCHASES
+    public bool CanPurchaseReturn => CanPurchase; // purchase returns live under PURCHASES
     public bool CanFranchise      => _permissions.CanCreate(AppModules.FranchiseSales);
     // Warehouse Selling — head-office (central) users only; the central-user check is inside the permission helper.
     public bool CanWarehouseSale  => _permissions.CanUseWarehouseModule(AppModules.WarehouseSales, PermissionAction.Create);

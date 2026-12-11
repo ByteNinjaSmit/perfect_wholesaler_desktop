@@ -198,6 +198,7 @@ public partial class MainWindow : Window
     private bool IsNavigationAllowed(string viewName)
     {
         if (SuperAdminOnlyViews.Contains(viewName)) return _permissions.IsSuperAdmin;
+        if (SupplierScreens.IsBlocked(viewName, _permissions)) return false;
         if (!ViewModuleMap.TryGetValue(viewName, out var module)) return true;
         if (CentralOnlyViews.Contains(viewName))
             return _permissions.CanUseWarehouseModule(module,

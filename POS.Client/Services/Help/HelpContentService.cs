@@ -71,7 +71,11 @@ public sealed class HelpContentService : IHelpContentService
     /// <summary>Section visibility by RBAC: super admin sees all; otherwise any listed module grants it.</summary>
     private static bool IsVisible(HelpSection section, IPermissionService permissions)
     {
-        if (permissions.IsSuperAdmin || string.IsNullOrWhiteSpace(section.Module)) return true;
+        if (permissions.IsSuperAdmin) return true;
+        // A section that only documents supplier screens is head-office only.
+        if (!permissions.CanSeeSuppliers && section.Screens.Count > 0 && section.Screens.All(SupplierScreens.Contains))
+            return false;
+        if (string.IsNullOrWhiteSpace(section.Module)) return true;
         return section.Module
             .Split(HelpContentKeys.ModuleSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Any(m => m != AppRoles.SuperAdmin && permissions.HasModule(m));

@@ -20,6 +20,12 @@ public interface IPermissionService
     bool IsCentralUser { get; }
 
     /// <summary>
+    /// Suppliers and their data (parties, purchases, purchase returns, supplier ledgers and reports)
+    /// are head-office only. The server rejects store users on the same endpoints.
+    /// </summary>
+    bool CanSeeSuppliers => IsCentralUser;
+
+    /// <summary>
     /// <see cref="Can"/> restricted to central users. Single gate for warehouse-only modules
     /// (Warehouse Selling): a store-scoped user is denied even when the role grants the module.
     /// </summary>
