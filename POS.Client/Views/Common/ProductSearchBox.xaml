@@ -1,0 +1,29 @@
+<UserControl x:Class="POS.Client.Views.Common.ProductSearchBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Reusable "scan or search a product" box. Host sets ProductService and handles ProductPicked. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchBox" Style="{StaticResource OpsInp}" Height="32"
+                     ToolTip="Scan a barcode or type a product name, then press Enter"
+                     KeyDown="SearchBox_KeyDown"/>
+            <Button Grid.Column="1" Content="Search" Style="{StaticResource OpsBtnLight}" Margin="6,0,0,0"
+                    Click="Search_Click"/>
+        </Grid>
+
+        <Border Grid.Row="1" x:Name="ResultsPanel" Visibility="Collapsed" BorderBrush="#B5B5B5" BorderThickness="1"
+                Background="White" MaxHeight="150" Margin="0,2,0,0">
+            <ListBox x:Name="ResultsList" BorderThickness="0" DisplayMemberPath="Display"
+                     MouseDoubleClick="ResultsList_DoubleClick" KeyDown="ResultsList_KeyDown"/>
+        </Border>
+    </Grid>
+</UserControl>

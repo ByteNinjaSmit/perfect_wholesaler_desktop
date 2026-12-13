@@ -40,6 +40,7 @@ public static class AppModules
     public const string BranchRequests  = "branch_requests";
     public const string AuditLogs       = "audit_logs";
     public const string GstReports      = "gst_reports";
+    public const string OpeningStock    = "opening_stock";
 }
 
 /// <summary>CRUD actions checked against a module permission.</summary>
@@ -67,6 +68,18 @@ public static class ExportableModules
     };
 
     public static bool IsSupported(string moduleKey) => Keys.Contains(moduleKey);
+}
+
+/// <summary>
+/// Head-office-only modules: a store-scoped user is denied even when the role grants them.
+/// The server rejects the same users on every endpoint of these modules.
+/// </summary>
+public static class CentralOnlyModules
+{
+    public static readonly IReadOnlySet<string> Keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        AppModules.OpeningStock,
+    };
 }
 
 /// <summary>Well-known role name(s) that bypass module permission checks.</summary>

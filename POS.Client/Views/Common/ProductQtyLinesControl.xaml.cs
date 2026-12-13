@@ -2,10 +2,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using POS.Client.Models;
-using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 
 namespace POS.Client.Views.Common;
@@ -21,13 +19,6 @@ public partial class ProductLine : ObservableObject
     [ObservableProperty] private decimal _qty = 1;
 }
 
-/// <summary>Search-result row shown in the picker list.</summary>
-internal sealed record ProductChoice(Product Product)
-{
-    public string Display => string.IsNullOrWhiteSpace(Product.Barcode)
-        ? Product.Name : $"{Product.Name}   ·   {Product.Barcode}";
-}
-
 public partial class ProductQtyLinesControl : UserControl
 {
     public static readonly DependencyProperty LinesProperty = DependencyProperty.Register(
@@ -41,71 +32,17 @@ public partial class ProductQtyLinesControl : UserControl
     }
 
     /// <summary>Set by the hosting window before the control is used.</summary>
-    public IProductService? ProductService { get; set; }
+    public IProductService? ProductService
+    {
+        get => Search.ProductService;
+        set => Search.ProductService = value;
+    }
 
     public ProductQtyLinesControl()
     {
         Lines = new ObservableCollection<ProductLine>();
         InitializeComponent();
-        // USB reader chars always land in the scan / search box (Branch Request, Inventory Loss).
-        POS.Client.Helpers.BarcodeScanCapture.Attach(this, SearchBox);
-        Loaded += (_, _) => SearchBox.Focus();
-    }
-
-    private async void SearchBox_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter) return;
-        e.Handled = true;
-        await RunSearchAsync();
-    }
-
-    private async void Search_Click(object sender, RoutedEventArgs e) => await RunSearchAsync();
-
-    private async Task RunSearchAsync()
-    {
-        var query = SearchBox.Text.Trim();
-        if (query.Length == 0 || ProductService == null) return;
-
-        try
-        {
-            var results = await ProductService.SearchAsync(query);
-            if (results.Count == 0)
-            {
-                ResultsPanel.Visibility = Visibility.Collapsed;
-                DialogService.Info($"No product found for \"{query}\".", "Search");
-                return;
-            }
-
-            // Exact barcode hit (scanner) or a single match → add straight away.
-            var pick = POS.Client.Helpers.ProductScanResolver.PickExactOrSingle(results, query, p => p.Barcode);
-            if (pick != null)
-            {
-                AddProduct(pick);
-                return;
-            }
-
-            ResultsList.ItemsSource = results.Select(p => new ProductChoice(p)).ToList();
-            ResultsList.SelectedIndex = 0;
-            ResultsPanel.Visibility = Visibility.Visible;
-            ResultsList.Focus();
-        }
-        catch (Exception ex)
-        {
-            DialogService.Error(ex.Message, "Product search");
-        }
-    }
-
-    private void ResultsList_DoubleClick(object sender, MouseButtonEventArgs e) => PickSelected();
-
-    private void ResultsList_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter) { e.Handled = true; PickSelected(); }
-        else if (e.Key == Key.Escape) { ResultsPanel.Visibility = Visibility.Collapsed; SearchBox.Focus(); }
-    }
-
-    private void PickSelected()
-    {
-        if (ResultsList.SelectedItem is ProductChoice choice) AddProduct(choice.Product);
+        Search.ProductPicked += AddProduct;
     }
 
     /// <summary>Adds the product, or bumps the quantity when it is already on the sheet.</summary>
@@ -114,10 +51,6 @@ public partial class ProductQtyLinesControl : UserControl
         var existing = Lines.FirstOrDefault(l => l.ProductId == p.Id);
         if (existing != null) existing.Qty += 1;
         else Lines.Add(new ProductLine { ProductId = p.Id, Name = p.Name, Barcode = p.Barcode, Unit = p.Unit });
-
-        ResultsPanel.Visibility = Visibility.Collapsed;
-        SearchBox.Clear();
-        SearchBox.Focus();
     }
 
     private void Remove_Click(object sender, RoutedEventArgs e)

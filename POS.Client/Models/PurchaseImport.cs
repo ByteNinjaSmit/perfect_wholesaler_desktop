@@ -16,21 +16,13 @@ public sealed class PurchaseImportRow
     public decimal? WholesaleRate   { get; init; }
 }
 
-/// <summary>A row that was skipped, with the Excel row number and why.</summary>
-public sealed record PurchaseImportIssue(int RowNumber, string Reason);
-
 /// <summary>A row matched to an existing product, ready to append to the purchase grid.</summary>
 public sealed record PurchaseImportLine(PurchaseImportRow Row, Product Product);
 
 /// <summary>Outcome of reading + resolving a workbook. No UI types.</summary>
-public sealed class PurchaseImportResult
+public sealed class PurchaseImportResult : ImportResult
 {
-    public List<PurchaseImportLine>  Lines  { get; } = new();
-    public List<PurchaseImportIssue> Issues { get; } = new();
-
-    /// <summary>Non-blank data rows found in the sheet.</summary>
-    public int TotalRows { get; set; }
+    public List<PurchaseImportLine> Lines { get; } = new();
 
     public int ImportedCount => Lines.Count;
-    public int SkippedCount  => Issues.Count;
 }

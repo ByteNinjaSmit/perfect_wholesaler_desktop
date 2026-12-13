@@ -1,0 +1,101 @@
+<Window x:Class="POS.Client.Views.OpeningStock.OpeningStockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:common="clr-namespace:POS.Client.Views.Common"
+        Title="Opening Stock" Height="680" Width="1080" MinHeight="520" MinWidth="860"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#F5F6F8" FontFamily="Segoe UI">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#1C3A5C" Padding="16,12">
+            <TextBlock Text="📦  Opening Stock" Foreground="White" FontSize="16" FontWeight="Bold"/>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="16,4,16,8"
+              IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220"/><ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="160"/><ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Location *" Style="{StaticResource OpsFormLbl}"/>
+                    <ComboBox Style="{StaticResource OpsCmb}" ItemsSource="{Binding Locations}"
+                              SelectedItem="{Binding SelectedLocation}" DisplayMemberPath="Display"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="As-of Date *" Style="{StaticResource OpsFormLbl}"/>
+                    <DatePicker Height="30" FontSize="13" SelectedDate="{Binding AsOfDate}"
+                                DisplayDateStart="{Binding MinDate, Mode=OneWay}"
+                                DisplayDateEnd="{Binding MaxDate, Mode=OneWay}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="Reason *" Style="{StaticResource OpsFormLbl}"/>
+                    <TextBox Style="{StaticResource OpsInp}" MaxLength="300"
+                             Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+            </Grid>
+
+            <StackPanel Grid.Row="1">
+                <TextBlock Text="Items *  (scan a barcode or search, then set quantity and rates)" Style="{StaticResource OpsFormLbl}"/>
+                <common:ProductSearchBox x:Name="Search"/>
+            </StackPanel>
+
+            <DataGrid Grid.Row="2" x:Name="LinesGrid" Style="{StaticResource OpsGrid}" IsReadOnly="False"
+                      Margin="0,8,0,0" ItemsSource="{Binding Lines}" CanUserDeleteRows="False" SelectionUnit="FullRow">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Product" Binding="{Binding Name, Mode=OneWay}" IsReadOnly="True" Width="*" ElementStyle="{StaticResource OpsCell}"/>
+                    <DataGridTextColumn Header="Barcode" Binding="{Binding Barcode, Mode=OneWay}" IsReadOnly="True" Width="120" ElementStyle="{StaticResource OpsCell}"/>
+                    <DataGridTextColumn Header="Unit" Binding="{Binding Unit, Mode=OneWay}" IsReadOnly="True" Width="55" ElementStyle="{StaticResource OpsCell}"/>
+                    <DataGridTextColumn Header="Qty" Binding="{Binding Qty, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.###}}" Width="75" ElementStyle="{StaticResource OpsRightCell}"/>
+                    <DataGridTextColumn Header="Cost Rate" Binding="{Binding PurchaseRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
+                    <DataGridTextColumn Header="MRP" Binding="{Binding Mrp, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="85" ElementStyle="{StaticResource OpsRightCell}"/>
+                    <DataGridTextColumn Header="Retail" Binding="{Binding RetailRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="85" ElementStyle="{StaticResource OpsRightCell}"/>
+                    <DataGridTextColumn Header="Wholesale" Binding="{Binding WholesaleRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
+                    <DataGridTextColumn Header="Value" Binding="{Binding Value, Mode=OneWay, StringFormat={}{0:N2}}" IsReadOnly="True" Width="105" ElementStyle="{StaticResource OpsRightCell}"/>
+                    <DataGridTemplateColumn Width="40">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="✕" Foreground="#C62828" Background="Transparent" BorderThickness="0"
+                                        FontWeight="Bold" Cursor="Hand" ToolTip="Remove line"
+                                        Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <Border Grid.Row="2" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" Padding="16,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Close" Style="{StaticResource OpsBtnGrey}" Height="34" Margin="0,0,10,0" Click="Close_Click"/>
+                    <Button Content="Save" Style="{StaticResource OpsBtnGreen}" Height="34" Click="Save_Click"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Download Template" Style="{StaticResource OpsBtnLight}" Margin="0,0,8,0"
+                            Command="{Binding DownloadTemplateCommand}"/>
+                    <Button Content="Import Excel" Style="{StaticResource OpsBtnLight}" Margin="0,0,16,0"
+                            Command="{Binding ImportExcelCommand}"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}"/>
+                    <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center">
+                        <Run Text="Lines: "/><Run Text="{Binding LineCount, Mode=OneWay}"/>
+                        <Run Text="   Qty: "/><Run Text="{Binding TotalQty, Mode=OneWay, StringFormat={}{0:0.###}}"/>
+                        <Run Text="   Value: ₹ "/><Run Text="{Binding TotalValue, Mode=OneWay, StringFormat={}{0:N2}}"/>
+                    </TextBlock>
+                    <TextBlock Text="{Binding StatusMessage}" Foreground="#1C3A5C" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

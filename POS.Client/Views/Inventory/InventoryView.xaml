@@ -146,6 +146,12 @@
                 <Button Content="↻ Refresh" Style="{StaticResource InvBtnLight}"
                         Command="{Binding RefreshCommand}"/>
                 <common:ExportMenuButton Margin="6,0,0,0"/>
+                <Button Content="+ Opening Stock" Style="{StaticResource InvBtn}" Margin="6,0,0,0"
+                        Command="{Binding NewOpeningStockCommand}"
+                        Visibility="{Binding CanCreateOpeningStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <Button Content="Opening Entries" Style="{StaticResource InvBtnLight}" Margin="6,0,0,0"
+                        Command="{Binding ViewOpeningEntriesCommand}"
+                        Visibility="{Binding CanViewOpeningStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
             </WrapPanel>
         </Border>
 

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels.Export;
@@ -19,6 +20,7 @@ public partial class InventoryViewModel : BaseViewModel, IExportableList
     private readonly IAuthService _authService;
     private readonly IPermissionService _permissions;
     private readonly ITabularExportService _exporter;
+    private readonly IOpeningStockDialogService _openingStock;
 
     private const int PageSize = 30;
     private bool _initialized;
@@ -68,13 +70,15 @@ public partial class InventoryViewModel : BaseViewModel, IExportableList
         IStoreService storeService,
         IAuthService authService,
         IPermissionService permissions,
-        ITabularExportService exporter)
+        ITabularExportService exporter,
+        IOpeningStockDialogService openingStock)
     {
         _inventoryService = inventoryService;
         _storeService = storeService;
         _authService = authService;
         _permissions = permissions;
         _exporter = exporter;
+        _openingStock = openingStock;
         _selectedStockFilter = StockFilters[0];
     }
 
@@ -235,6 +239,24 @@ public partial class InventoryViewModel : BaseViewModel, IExportableList
         {
             SetBusy(false, string.Empty);
         }
+    }
+
+    // ── Opening stock (head office only; PermissionService enforces that) ──
+    public bool CanCreateOpeningStock => _permissions.CanCreate(AppModules.OpeningStock);
+    public bool CanViewOpeningStock => _permissions.CanRead(AppModules.OpeningStock);
+
+    [RelayCommand]
+    private async Task NewOpeningStockAsync()
+    {
+        if (!CanCreateOpeningStock) return;
+        if (_openingStock.ShowEntry(SelectedLocation?.StoreId)) await LoadInventoryAsync();
+    }
+
+    [RelayCommand]
+    private async Task ViewOpeningEntriesAsync()
+    {
+        if (!CanViewOpeningStock) return;
+        if (_openingStock.ShowEntries()) await LoadInventoryAsync();
     }
 
     // ── Export (Excel / PDF) ───────────────────────────────────────────

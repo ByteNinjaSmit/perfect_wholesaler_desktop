@@ -28,6 +28,8 @@ public class PermissionService : IPermissionService
         // Super admin always passes — backend grants full CRUD anyway.
         if (IsSuperAdmin) return true;
 
+        if (!IsCentralUser && CentralOnlyModules.Keys.Contains(module)) return false;
+
         ModulePermission? perm = _auth.CurrentUser?.Permissions
             .FirstOrDefault(p => string.Equals(p.Module, module, StringComparison.OrdinalIgnoreCase));
 
