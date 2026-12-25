@@ -212,6 +212,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="38"/>
                                 <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Background="#F3E5F5" CornerRadius="3,0,0,3">
                                 <TextBlock Text="🔒" FontSize="16" HorizontalAlignment="Center"
@@ -221,6 +222,57 @@
                                          Style="{StaticResource LoginPasswordStyle}"
                                          PasswordChanged="PasswordBox_PasswordChanged"
                                          LostFocus="PasswordBox_LostFocus"/>
+                            <TextBox Grid.Column="1" x:Name="PasswordPlainBox"
+                                     Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource LoginInputStyle}"
+                                     Visibility="Collapsed"
+                                     LostFocus="PasswordPlainBox_LostFocus"/>
+
+                            <!-- Eye: show / hide the typed password -->
+                            <ToggleButton Grid.Column="2" x:Name="ShowPasswordToggle"
+                                          IsChecked="{Binding IsPasswordVisible}"
+                                          IsEnabled="{Binding CanShowPassword}"
+                                          Focusable="False"
+                                          AutomationProperties.AutomationId="ShowPasswordToggle"
+                                          AutomationProperties.Name="Show password"
+                                          ToolTipService.ShowOnDisabled="True">
+                                <ToggleButton.Style>
+                                    <Style TargetType="ToggleButton">
+                                        <Setter Property="Width" Value="34"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="Foreground" Value="#4A235A"/>
+                                        <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+                                        <Setter Property="FontSize" Value="16"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Content" Value="&#xE7B3;"/>
+                                        <Setter Property="ToolTip" Value="Show password"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ToggleButton">
+                                                    <Border Background="{TemplateBinding Background}" CornerRadius="0,3,3,0">
+                                                        <ContentPresenter HorizontalAlignment="Center"
+                                                                          VerticalAlignment="Center"/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="#F3E5F5"/>
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter Property="Content" Value="&#xED1A;"/>
+                                                <Setter Property="ToolTip" Value="Hide password"/>
+                                            </Trigger>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter Property="Opacity" Value="0.35"/>
+                                                <Setter Property="ToolTip"
+                                                        Value="A saved password cannot be shown. Clear the box and type it to see it."/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ToggleButton.Style>
+                            </ToggleButton>
                         </Grid>
                     </Border>
 

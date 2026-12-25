@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using POS.Client.Models;
 using POS.Client.ViewModels;
@@ -21,6 +23,7 @@ public partial class LoginWindow : Window
         {
             if (e.PropertyName == nameof(LoginViewModel.Password) && PasswordBox.Password != viewModel.Password)
                 PasswordBox.Password = viewModel.Password;
+            if (e.PropertyName == nameof(LoginViewModel.IsPasswordVisible)) SwapPasswordBoxes();
         };
         Loaded += (_, _) =>
         {
@@ -29,6 +32,22 @@ public partial class LoginWindow : Window
             if (string.IsNullOrEmpty(viewModel.Password)) UsernameBox.Focus();
             else PasswordBox.Focus();
         };
+    }
+
+    // The eye shows one of two boxes holding the same password; typing carries on at the end of it.
+    private void SwapPasswordBoxes()
+    {
+        var show = _viewModel.IsPasswordVisible;
+        var hadFocus = PasswordBox.IsKeyboardFocused || PasswordPlainBox.IsKeyboardFocused;
+
+        PasswordPlainBox.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        PasswordBox.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        if (!hadFocus) return;
+
+        UpdateLayout();
+        Control active = show ? PasswordPlainBox : PasswordBox;
+        active.Focus();
+        EditingCommands.MoveToLineEnd.Execute(null, active);
     }
 
     private void SavedItem_Click(object sender, RoutedEventArgs e)
@@ -55,6 +74,9 @@ public partial class LoginWindow : Window
         if (trimmed != PasswordBox.Password)
             PasswordBox.Password = trimmed;
     }
+
+    private void PasswordPlainBox_LostFocus(object sender, RoutedEventArgs e) =>
+        _viewModel.Password = _viewModel.Password.Trim();
 
     private void Border_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {

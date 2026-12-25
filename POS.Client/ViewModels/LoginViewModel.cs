@@ -21,6 +21,14 @@ public partial class LoginViewModel : BaseViewModel
     [ObservableProperty] private bool _rememberMe;
     [ObservableProperty] private bool _hasSavedLogins;
 
+    /// <summary>The eye button: the password is shown as plain text.</summary>
+    [ObservableProperty] private bool _isPasswordVisible;
+
+    /// <summary>
+    /// False while the box holds a remembered password: on a shared PC the eye would otherwise show it to anyone.
+    /// </summary>
+    [ObservableProperty] private bool _canShowPassword = true;
+
     public ObservableCollection<string> SavedUsernames { get; } = new();
 
     public event EventHandler<UserInfo>? LoginSuccess;
@@ -33,12 +41,23 @@ public partial class LoginViewModel : BaseViewModel
 
         // Prefill most recently used login to speed up sign-in.
         var last = SavedLoginStore.LoadAll().FirstOrDefault();
-        if (last != null)
-        {
-            Username = last.Username;
-            Password = last.Password;
-            RememberMe = true;
-        }
+        if (last != null) FillSavedLogin(last.Username, last.Password);
+    }
+
+    /// <summary>Fills in a remembered login; its password stays hidden until the box is cleared.</summary>
+    public void FillSavedLogin(string username, string password)
+    {
+        IsPasswordVisible = false;
+        CanShowPassword = false;
+        Username = username;
+        Password = password;
+        RememberMe = true;
+    }
+
+    // One character means the remembered password was selected and typed over.
+    partial void OnPasswordChanged(string value)
+    {
+        if (value.Length <= 1) CanShowPassword = true;
     }
 
     private void RefreshSavedLogins()
@@ -54,9 +73,7 @@ public partial class LoginViewModel : BaseViewModel
     {
         var saved = string.IsNullOrWhiteSpace(username) ? null : SavedLoginStore.Find(username);
         if (saved == null) return;
-        Username = saved.Username;
-        Password = saved.Password;
-        RememberMe = true;
+        FillSavedLogin(saved.Username, saved.Password);
         ClearError();
     }
 
