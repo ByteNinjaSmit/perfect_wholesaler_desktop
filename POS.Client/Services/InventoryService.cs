@@ -89,4 +89,21 @@ public class InventoryService : IInventoryService
         var resp = await _http.GetFromJsonAsync<ApiResponse<InventoryValuation>>(url);
         return resp?.Data ?? new InventoryValuation();
     }
+
+    public async Task<PagedResponse<ProductHistoryEntry>> GetProductHistoryAsync(
+        string productId, string? storeId, bool warehouse, int page, int limit, CancellationToken ct = default)
+    {
+        var url = $"inventory/product-history?productId={Uri.EscapeDataString(productId)}&page={page}&limit={limit}";
+        if (warehouse) url += "&warehouse=true";
+        else if (!string.IsNullOrWhiteSpace(storeId)) url += $"&storeId={Uri.EscapeDataString(storeId)}";
+
+        var resp = await _http.GetFromJsonAsync<PaginatedApiResponse<ProductHistoryEntry>>(url, ct);
+        return new PagedResponse<ProductHistoryEntry>
+        {
+            Items      = resp?.Data ?? new List<ProductHistoryEntry>(),
+            TotalCount = resp?.Pagination.Total ?? 0,
+            Page       = resp?.Pagination.Page ?? page,
+            PageSize   = resp?.Pagination.Limit ?? limit,
+        };
+    }
 }

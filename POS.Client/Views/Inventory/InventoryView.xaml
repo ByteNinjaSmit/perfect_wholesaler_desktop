@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:common="clr-namespace:POS.Client.Views.Common"
+             xmlns:local="clr-namespace:POS.Client.Views.Inventory"
              mc:Ignorable="d"
              Background="#F5F6F8">
 
@@ -237,14 +238,14 @@
                         </Style>
                     </DataGrid.ColumnHeaderStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Product"   Binding="{Binding ProductName}" Width="*"/>
-                        <DataGridTextColumn Header="Barcode"   Binding="{Binding Barcode}"     Width="120"/>
-                        <DataGridTextColumn Header="Unit"      Binding="{Binding Unit}"        Width="70"/>
-                        <DataGridTextColumn Header="MRP"       Binding="{Binding Mrp, StringFormat='{}{0:0.##}'}"           Width="80"/>
-                        <DataGridTextColumn Header="Retail"    Binding="{Binding RetailRate, StringFormat='{}{0:0.##}'}"    Width="80"/>
+                        <DataGridTextColumn Header="Product"   Binding="{Binding ProductName}" Width="*" MinWidth="120"/>
+                        <DataGridTextColumn Header="Barcode"   Binding="{Binding Barcode}"     Width="110"/>
+                        <DataGridTextColumn Header="Unit"      Binding="{Binding Unit}"        Width="55"/>
+                        <DataGridTextColumn Header="MRP"       Binding="{Binding Mrp, StringFormat='{}{0:0.##}'}"           Width="70"/>
+                        <DataGridTextColumn Header="Retail"    Binding="{Binding RetailRate, StringFormat='{}{0:0.##}'}"    Width="70"/>
                         <DataGridTextColumn x:Name="ColWholesale" Header="Wholesale" Binding="{Binding WholesaleRate, StringFormat='{}{0:0.##}'}" Width="90"/>
                         <DataGridTextColumn Header="Qty"       Binding="{Binding Quantity, StringFormat='{}{0:0.##}'}"      Width="80"/>
-                        <DataGridTextColumn Header="Reserved"  Binding="{Binding ReservedQty, StringFormat='{}{0:0.##}'}"   Width="90"/>
+                        <DataGridTextColumn Header="Reserved"  Binding="{Binding ReservedQty, StringFormat='{}{0:0.##}'}"   Width="80"/>
 
                         <!-- Available — color coded by stock level -->
                         <DataGridTemplateColumn Header="Available" Width="100">
@@ -272,7 +273,7 @@
                         </DataGridTemplateColumn>
 
                         <!-- Stock valuation on the available (unreserved) qty -->
-                        <DataGridTextColumn Header="Purchase Value" Binding="{Binding PurchaseValue, StringFormat='{}{0:N2}'}" Width="120">
+                        <DataGridTextColumn Header="Purchase Value" Binding="{Binding PurchaseValue, StringFormat='{}{0:N2}'}" Width="112">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -280,7 +281,7 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="Sale Value" Binding="{Binding SaleValue, StringFormat='{}{0:N2}'}" Width="120">
+                        <DataGridTextColumn Header="Sale Value" Binding="{Binding SaleValue, StringFormat='{}{0:N2}'}" Width="110">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -289,6 +290,19 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
+
+                        <!-- Opens the item's history in the right sidebar -->
+                        <DataGridTemplateColumn Header="History" Width="66" CanUserResize="False">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="👁" FontSize="15" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center" Padding="8,0"
+                                            ToolTip="View stock and price history" AutomationProperties.Name="View history"
+                                            Command="{Binding DataContext.ViewHistoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
 
@@ -334,5 +348,8 @@
                 </StackPanel>
             </Grid>
         </Border>
+
+        <!-- ═══════════════ ITEM HISTORY SIDEBAR ═══════════════ -->
+        <local:ProductHistoryPanel Grid.RowSpan="5" DataContext="{Binding History}"/>
     </Grid>
 </UserControl>

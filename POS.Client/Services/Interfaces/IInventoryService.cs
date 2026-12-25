@@ -29,4 +29,9 @@ public interface IInventoryService
         bool warehouse = false,
         string? search = null,
         string? stockFilter = null);
+
+    // One product's timeline (stock in / out, price changes) at a location, newest first.
+    // Same scope rules as GetInventoryAsync.
+    Task<PagedResponse<ProductHistoryEntry>> GetProductHistoryAsync(
+        string productId, string? storeId, bool warehouse, int page, int limit, CancellationToken ct = default);
 }

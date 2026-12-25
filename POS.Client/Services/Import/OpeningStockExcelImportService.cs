@@ -66,9 +66,9 @@ public sealed class OpeningStockExcelImportService : IOpeningStockExcelImportSer
 
         if (qty is <= 0) problems.Add("Quantity must be greater than 0");
         if (rate is <= 0) problems.Add("PurchaseRate must be greater than 0");
-        if (mrp is < 0) problems.Add("MRP cannot be negative");
-        if (retail is < 0) problems.Add("RetailRate cannot be negative");
-        if (wholesale is < 0) problems.Add("WholesaleRate cannot be negative");
+        if (mrp is <= 0) problems.Add("MRP must be greater than 0");
+        if (retail is <= 0) problems.Add("RetailRate must be greater than 0");
+        if (wholesale is <= 0) problems.Add("WholesaleRate must be greater than 0");
 
         if (problems.Count > 0)
         {

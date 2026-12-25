@@ -5,6 +5,34 @@
         Title="Opening Stock" Height="680" Width="1080" MinHeight="520" MinWidth="860"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="#F5F6F8" FontFamily="Segoe UI">
+    <Window.Resources>
+        <!-- A required cell still at 0 is tinted red until it is filled -->
+        <Style x:Key="QtyCell" TargetType="DataGridCell">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Qty}" Value="0"><Setter Property="Background" Value="#FFD6D6"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PurchaseRateCell" TargetType="DataGridCell">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding PurchaseRate}" Value="0"><Setter Property="Background" Value="#FFD6D6"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MrpCell" TargetType="DataGridCell">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Mrp}" Value="0"><Setter Property="Background" Value="#FFD6D6"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RetailRateCell" TargetType="DataGridCell">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding RetailRate}" Value="0"><Setter Property="Background" Value="#FFD6D6"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="WholesaleRateCell" TargetType="DataGridCell">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding WholesaleRate}" Value="0"><Setter Property="Background" Value="#FFD6D6"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
@@ -45,7 +73,7 @@
             </Grid>
 
             <StackPanel Grid.Row="1">
-                <TextBlock Text="Items *  (scan a barcode or search, then set quantity and rates)" Style="{StaticResource OpsFormLbl}"/>
+                <TextBlock Text="Items *  (scan a barcode or search, then fill every column marked *)" Style="{StaticResource OpsFormLbl}"/>
                 <common:ProductSearchBox x:Name="Search"/>
             </StackPanel>
 
@@ -55,11 +83,11 @@
                     <DataGridTextColumn Header="Product" Binding="{Binding Name, Mode=OneWay}" IsReadOnly="True" Width="*" ElementStyle="{StaticResource OpsCell}"/>
                     <DataGridTextColumn Header="Barcode" Binding="{Binding Barcode, Mode=OneWay}" IsReadOnly="True" Width="120" ElementStyle="{StaticResource OpsCell}"/>
                     <DataGridTextColumn Header="Unit" Binding="{Binding Unit, Mode=OneWay}" IsReadOnly="True" Width="55" ElementStyle="{StaticResource OpsCell}"/>
-                    <DataGridTextColumn Header="Qty" Binding="{Binding Qty, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.###}}" Width="75" ElementStyle="{StaticResource OpsRightCell}"/>
-                    <DataGridTextColumn Header="Cost Rate" Binding="{Binding PurchaseRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
-                    <DataGridTextColumn Header="MRP" Binding="{Binding Mrp, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="85" ElementStyle="{StaticResource OpsRightCell}"/>
-                    <DataGridTextColumn Header="Retail" Binding="{Binding RetailRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="85" ElementStyle="{StaticResource OpsRightCell}"/>
-                    <DataGridTextColumn Header="Wholesale" Binding="{Binding WholesaleRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
+                    <DataGridTextColumn Header="Qty *" CellStyle="{StaticResource QtyCell}" Binding="{Binding Qty, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.###}}" Width="75" ElementStyle="{StaticResource OpsRightCell}"/>
+                    <DataGridTextColumn Header="Cost Rate *" CellStyle="{StaticResource PurchaseRateCell}" Binding="{Binding PurchaseRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
+                    <DataGridTextColumn Header="MRP *" CellStyle="{StaticResource MrpCell}" Binding="{Binding Mrp, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="85" ElementStyle="{StaticResource OpsRightCell}"/>
+                    <DataGridTextColumn Header="Retail *" CellStyle="{StaticResource RetailRateCell}" Binding="{Binding RetailRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="85" ElementStyle="{StaticResource OpsRightCell}"/>
+                    <DataGridTextColumn Header="Wholesale *" CellStyle="{StaticResource WholesaleRateCell}" Binding="{Binding WholesaleRate, UpdateSourceTrigger=LostFocus, StringFormat={}{0:0.##}}" Width="98" ElementStyle="{StaticResource OpsRightCell}"/>
                     <DataGridTextColumn Header="Value" Binding="{Binding Value, Mode=OneWay, StringFormat={}{0:N2}}" IsReadOnly="True" Width="105" ElementStyle="{StaticResource OpsRightCell}"/>
                     <DataGridTemplateColumn Width="40">
                         <DataGridTemplateColumn.CellTemplate>

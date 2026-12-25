@@ -39,6 +39,14 @@ public class OpeningStockEntry
     [JsonPropertyName("cancelledAt")] public DateTime? CancelledAt { get; set; }
     [JsonPropertyName("cancelReason")] public string? CancelReason { get; set; }
 
+    /// <summary>Detail reply only: false once any of the entry's stock has moved (the server refuses the cancel too).</summary>
+    [JsonPropertyName("canCancel")] public bool? CanCancel { get; set; }
+
+    [JsonIgnore] public bool IsCancellable => !IsCancelled && CanCancel != false;
+
+    /// <summary>Not cancelled, but its stock moved: corrections go through Stock Reduction.</summary>
+    [JsonIgnore] public bool IsLockedByMovement => !IsCancelled && CanCancel == false;
+
     /// <summary>Filled by the list screen when the API sends a bare location id.</summary>
     [JsonIgnore] public string? ResolvedLocationName { get; set; }
 
@@ -73,6 +81,7 @@ public class OpeningStockEntry
             var text = $"Ref {RefNo} · {LocationName} · as of {AsOfDisplay} · {StatusLabel}\nReason: {Reason}";
             if (!string.IsNullOrWhiteSpace(CreatedBy?.Display)) text += $"\nEntered by {CreatedBy.Display}";
             if (!string.IsNullOrWhiteSpace(CancelReason)) text += $"\nCancel reason: {CancelReason}";
+            if (IsLockedByMovement) text += "\nStock of this entry has already moved, so it cannot be cancelled. Use Stock Reduction to correct it.";
             return text;
         }
     }

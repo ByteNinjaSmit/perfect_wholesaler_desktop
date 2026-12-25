@@ -168,5 +168,8 @@ public sealed class PrintIntegrationTests : IDisposable
         public Task<InventoryValuation> GetInventorySummaryAsync(
             string? storeId = null, bool warehouse = false, string? search = null, string? stockFilter = null)
             => Task.FromResult(new InventoryValuation());
+        public Task<PagedResponse<ProductHistoryEntry>> GetProductHistoryAsync(
+            string productId, string? storeId, bool warehouse, int page, int limit, CancellationToken ct = default)
+            => throw new NotSupportedException();
     }
 }

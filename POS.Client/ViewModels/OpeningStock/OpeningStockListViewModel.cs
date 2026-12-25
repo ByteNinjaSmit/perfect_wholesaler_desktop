@@ -52,7 +52,7 @@ public partial class OpeningStockListViewModel : ScopedPagedListViewModel<Openin
 
     public bool CanCancel => Permissions.CanDelete(AppModules.OpeningStock);
 
-    public bool CanCancelDetail => CanCancel && Detail is { IsCancelled: false };
+    public bool CanCancelDetail => CanCancel && Detail is { IsCancellable: true };
 
     /// <summary>True once an entry was cancelled, so the caller refreshes its stock grid.</summary>
     public bool DataChanged { get; private set; }

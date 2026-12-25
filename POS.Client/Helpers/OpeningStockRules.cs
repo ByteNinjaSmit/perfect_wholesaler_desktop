@@ -36,14 +36,21 @@ public static class OpeningStockRules
 
         foreach (var line in lines)
         {
-            if (line.Qty <= 0) return $"\"{line.Name}\": quantity must be greater than 0.";
-            if (line.PurchaseRate <= 0) return $"\"{line.Name}\": cost rate must be greater than 0.";
-            if (line.Mrp < 0 || line.RetailRate < 0 || line.WholesaleRate < 0) return $"\"{line.Name}\": rates cannot be negative.";
+            var missing = MissingFields(line);
+            if (missing.Count > 0) return $"\"{line.Name}\": enter {string.Join(", ", missing)}. Every field marked * must be greater than 0.";
             if (line.RetailRate > line.Mrp) return $"\"{line.Name}\": retail rate cannot be above MRP.";
             if (line.WholesaleRate > line.Mrp) return $"\"{line.Name}\": wholesale rate cannot be above MRP.";
         }
         return null;
     }
+
+    /// <summary>Required fields of a line still blank, 0 or negative: any of them makes the stock value or a bill wrong.</summary>
+    public static IReadOnlyList<string> MissingFields(OpeningStockLine line) =>
+        new (string Label, decimal Value)[]
+        {
+            ("Qty", line.Qty), ("Cost Rate", line.PurchaseRate), ("MRP", line.Mrp),
+            ("Retail", line.RetailRate), ("Wholesale", line.WholesaleRate),
+        }.Where(f => f.Value <= 0).Select(f => f.Label).ToList();
 
     public static string ConfirmationText(string locationName, IReadOnlyList<OpeningStockLine> lines,
                                           IReadOnlyList<OpeningStockWarning> warnings)

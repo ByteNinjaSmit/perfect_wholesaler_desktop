@@ -62,8 +62,7 @@
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Cancel Entry" Style="{StaticResource OpsBtnRed}"
                             VerticalAlignment="Center" Command="{Binding CancelEntryCommand}"
-                            IsEnabled="{Binding CanCancelDetail, Mode=OneWay}"
-                            Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            Visibility="{Binding CanCancelDetail, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <TextBlock Text="{Binding Detail.Description, Mode=OneWay, TargetNullValue=Select an entry to see its lines.,
                                               FallbackValue=Select an entry to see its lines.}"
                                FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>

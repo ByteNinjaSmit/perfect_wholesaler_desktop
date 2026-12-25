@@ -1,0 +1,98 @@
+<UserControl x:Class="POS.Client.Views.Inventory.ProductHistoryPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI"
+             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibilityConverter}}">
+    <UserControl.Resources>
+        <!-- An empty text takes no room. -->
+        <Style x:Key="HistoryLine" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Foreground" Value="#333333"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,3,0,0"/>
+            <Style.Triggers>
+                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="HistoryHeaderBtn" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/><Setter Property="FontSize" Value="16"/>
+            <Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- Click outside closes the panel -->
+        <Border Background="#40000000" MouseLeftButtonDown="Scrim_MouseLeftButtonDown"/>
+
+        <Border HorizontalAlignment="Right" Width="420" Background="#F5F6F8" BorderBrush="#1C3A5C" BorderThickness="1,0,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Background="#1C3A5C" Padding="14,10,8,10">
+                    <DockPanel>
+                        <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="✕" ToolTip="Close (Esc)" VerticalAlignment="Top"
+                                AutomationProperties.Name="Close history" Style="{StaticResource HistoryHeaderBtn}" Command="{Binding CloseCommand}"/>
+                        <Button DockPanel.Dock="Right" Content="↻" ToolTip="Refresh" VerticalAlignment="Top"
+                                AutomationProperties.Name="Refresh history" Style="{StaticResource HistoryHeaderBtn}" Command="{Binding ReloadCommand}"/>
+                        <StackPanel>
+                            <TextBlock Text="STOCK HISTORY" FontSize="11" FontWeight="SemiBold" Foreground="#CFE3F5"/>
+                            <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="#CFE3F5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="14,12,14,14">
+                        <ItemsControl ItemsSource="{Binding Entries}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="22"/><ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <!-- Timeline rail -->
+                                        <Rectangle Width="2" Fill="#CBD5E0" HorizontalAlignment="Left" Margin="5,0,0,0"/>
+                                        <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,13,0,0"
+                                                 Fill="{Binding Color, Converter={StaticResource StringToBrushConverter}}"
+                                                 Stroke="White" StrokeThickness="2"/>
+                                        <Border Grid.Column="1" Background="White" BorderBrush="#E0E0E0" BorderThickness="1"
+                                                CornerRadius="4" Padding="12,9" Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding QtyText, Mode=OneWay}" FontSize="15" FontWeight="Bold"
+                                                               Foreground="{Binding Color, Converter={StaticResource StringToBrushConverter}}" Margin="8,0,0,0"/>
+                                                    <TextBlock Text="{Binding Title, Mode=OneWay}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                               Foreground="{Binding Color, Converter={StaticResource StringToBrushConverter}}" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding StockText, Mode=OneWay}" Style="{StaticResource HistoryLine}" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding ChangesText, Mode=OneWay}" Style="{StaticResource HistoryLine}" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding RatesText, Mode=OneWay}" Style="{StaticResource HistoryLine}"/>
+                                                <TextBlock Text="{Binding NoteText, Mode=OneWay}" Style="{StaticResource HistoryLine}" Foreground="#555555"/>
+                                                <TextBlock Text="{Binding Footer, Mode=OneWay}" Style="{StaticResource HistoryLine}" FontSize="11.5" Foreground="#777777"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="No history for this item yet." FontSize="13" Foreground="#777777" HorizontalAlignment="Center" Margin="0,24,0,0"
+                                   Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <TextBlock Text="{Binding Error}" Style="{StaticResource HistoryLine}" Foreground="#C62828"/>
+                        <TextBlock Text="Loading…" FontSize="13" Foreground="#1C3A5C" HorizontalAlignment="Center" Margin="0,10,0,0"
+                                   Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Button Content="Show older" Style="{StaticResource OpsPageBtn}" HorizontalAlignment="Center" Margin="0,8,0,0"
+                                Command="{Binding LoadMoreCommand}"
+                                IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBooleanConverter}}"
+                                Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

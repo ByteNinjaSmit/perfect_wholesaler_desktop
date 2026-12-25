@@ -82,6 +82,7 @@ public partial class InventoryViewModel : BaseViewModel, IExportableList
         _exporter = exporter;
         _openingStock = openingStock;
         _stockReduction = stockReduction;
+        History = new ProductHistoryViewModel(inventoryService);
         _selectedStockFilter = StockFilters[0];
     }
 
@@ -242,6 +243,18 @@ public partial class InventoryViewModel : BaseViewModel, IExportableList
         {
             SetBusy(false, string.Empty);
         }
+    }
+
+    // ── Item history (right sidebar) ──
+    public ProductHistoryViewModel History { get; }
+
+    [RelayCommand]
+    private Task ViewHistoryAsync(InventoryItem? item)
+    {
+        if (item?.Product == null) return Task.CompletedTask;
+        return IsSuperAdmin
+            ? History.OpenAsync(item, SelectedLocation?.StoreId, SelectedLocation?.IsWarehouse ?? false, SelectedLocation?.Name ?? string.Empty)
+            : History.OpenAsync(item, null, false, ScopeLabel);
     }
 
     // ── Opening stock (head office only; PermissionService enforces that) ──
