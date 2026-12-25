@@ -123,7 +123,9 @@ public partial class DayBookReportViewModel : ReportListViewModel
         HasData = summary.Stats.TotalBills > 0
                   || summary.Sales.TotalSales != 0
                   || summary.CashBank.CashReceived != 0
-                  || summary.CashBank.BankReceived != 0;
+                  || summary.CashBank.BankReceived != 0
+                  || summary.CashBank.CashPaid != 0
+                  || summary.CashBank.BankPaid != 0;
 
         // Summary report — no pagination.
         TotalCount = summary.Stats.TotalBills;
@@ -167,7 +169,8 @@ public partial class DayBookReportViewModel : ReportListViewModel
             Positive("Cash Sales", s.Sales.CashSales),
             Positive("Bank / UPI / Card Sales", s.Sales.BankSales),
             Money("Credit Sales", s.Sales.CreditSales),
-            Negative("Sales Return", s.Sales.SalesReturn)));
+            Negative("Sales Return", s.Sales.SalesReturn),
+            Money("Net Sales", s.Sales.NetSales, highlight: true)));
 
         list.Add(Section("Profit", "#1B8A4B",
             Positive("Sales Profit (Gross)", s.Profit.GrossProfit),
@@ -183,15 +186,19 @@ public partial class DayBookReportViewModel : ReportListViewModel
             Money("Closing Cash", s.CashBank.ClosingCash, highlight: true),
             Positive("Bank Received", s.CashBank.BankReceived),
             Negative("Bank Paid", s.CashBank.BankPaid),
-            Money("Closing Bank", s.CashBank.ClosingBank)));
+            Money("Closing Bank", s.CashBank.ClosingBank),
+            Money("Own Account Transfers (included above)", s.CashBank.Transfers)));
 
         list.Add(Section("Collections", "#6A4A9C",
             Positive("Customer Collections", s.Collections.CustomerCollections),
-            Positive("Customer Advance Received", s.Collections.CustomerAdvance)));
+            Positive("Branch Collections", s.Collections.FranchiseCollections),
+            Positive("Customer Advance Received", s.Collections.CustomerAdvance),
+            Positive("Cash Advance Returned", s.CashAdvances.Returned)));
 
         list.Add(Section("Payments", "#B45309",
             Negative("Supplier Payments", s.Payments.SupplierPayments),
-            Negative("Supplier Advance Paid", s.Payments.SupplierAdvance)));
+            Negative("Supplier Advance Paid", s.Payments.SupplierAdvance),
+            Negative("Cash Advance Given", s.CashAdvances.Given)));
 
         list.Add(Section("Expenses", "#9A2C2C",
             Negative("Total Expenses", s.Expenses.TotalExpenses, highlight: true),

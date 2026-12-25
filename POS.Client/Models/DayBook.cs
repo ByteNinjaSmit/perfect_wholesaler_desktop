@@ -16,12 +16,13 @@ public class DayBookSummary
     [JsonPropertyName("profit")] public DayBookProfit Profit { get; set; } = new();
     [JsonPropertyName("cashBank")] public DayBookCashBank CashBank { get; set; } = new();
     [JsonPropertyName("collections")] public DayBookCollections Collections { get; set; } = new();
+    [JsonPropertyName("cashAdvances")] public DayBookCashAdvances CashAdvances { get; set; } = new();
     [JsonPropertyName("payments")] public DayBookPayments Payments { get; set; } = new();
     [JsonPropertyName("expenses")] public DayBookExpenses Expenses { get; set; } = new();
     [JsonPropertyName("stats")] public DayBookStats Stats { get; set; } = new();
 }
 
-/// <summary>Sales split by settle method.</summary>
+/// <summary>Sales split by how each bill was paid when it was made (later receipts are collections).</summary>
 public class DayBookSales
 {
     [JsonPropertyName("totalSales")] public decimal TotalSales { get; set; }
@@ -29,6 +30,8 @@ public class DayBookSales
     [JsonPropertyName("bankSales")] public decimal BankSales { get; set; }
     [JsonPropertyName("creditSales")] public decimal CreditSales { get; set; }
     [JsonPropertyName("salesReturn")] public decimal SalesReturn { get; set; }
+    /// <summary>Total sales minus sales return.</summary>
+    [JsonPropertyName("netSales")] public decimal NetSales { get; set; }
 }
 
 /// <summary>Gross → net earnings ladder for the day.</summary>
@@ -52,13 +55,24 @@ public class DayBookCashBank
     [JsonPropertyName("bankReceived")] public decimal BankReceived { get; set; }
     [JsonPropertyName("bankPaid")] public decimal BankPaid { get; set; }
     [JsonPropertyName("closingBank")] public decimal ClosingBank { get; set; }
+    /// <summary>Moved between own accounts; already inside the received and paid figures.</summary>
+    [JsonPropertyName("transfers")] public decimal Transfers { get; set; }
 }
 
 /// <summary>Customer inflows (credit recovery + advance).</summary>
 public class DayBookCollections
 {
     [JsonPropertyName("customerCollections")] public decimal CustomerCollections { get; set; }
+    /// <summary>Dues received from franchise branches.</summary>
+    [JsonPropertyName("franchiseCollections")] public decimal FranchiseCollections { get; set; }
     [JsonPropertyName("customerAdvance")] public decimal CustomerAdvance { get; set; }
+}
+
+/// <summary>Cash advances lent to staff / customers and money returned against them.</summary>
+public class DayBookCashAdvances
+{
+    [JsonPropertyName("given")] public decimal Given { get; set; }
+    [JsonPropertyName("returned")] public decimal Returned { get; set; }
 }
 
 /// <summary>Supplier outflows (dues + advance).</summary>

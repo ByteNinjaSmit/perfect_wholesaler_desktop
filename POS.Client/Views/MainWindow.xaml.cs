@@ -310,8 +310,6 @@ public partial class MainWindow : Window
         return view;
     }
 
-    private void ClosePOS_Click(object sender, RoutedEventArgs e) => Close();
-
     private void SetupKeyBindings()
     {
         PreviewKeyDown += (_, e) =>

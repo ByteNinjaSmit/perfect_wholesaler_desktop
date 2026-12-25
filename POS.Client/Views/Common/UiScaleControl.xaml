@@ -1,0 +1,66 @@
+<UserControl x:Class="POS.Client.Views.Common.UiScaleControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:POS.Client.Services"
+             DataContext="{x:Static services:UiScaleService.Instance}">
+
+    <UserControl.Resources>
+        <!-- Never focusable: the cashier's cursor stays in the barcode box. -->
+        <Style x:Key="UiScaleButtonStyle" TargetType="Button">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="3">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background"
+                                        Value="{StaticResource SpeedMenuHoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="UiScaleStepButtonStyle" TargetType="Button" BasedOn="{StaticResource UiScaleButtonStyle}">
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.35"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Same pill as the connectivity indicator next to it. -->
+    <Border Background="#F8FAFC" CornerRadius="4" Padding="2,1"
+            BorderBrush="#E2E8F0" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+            <Button Style="{StaticResource UiScaleStepButtonStyle}" Content="&#x2212;"
+                    Command="{Binding ZoomOutCommand}"
+                    AutomationProperties.AutomationId="UiScaleOutBtn"
+                    AutomationProperties.Name="UiScaleOutBtn"
+                    ToolTip="Make screen smaller (Ctrl and &#x2212;)"/>
+            <Button Style="{StaticResource UiScaleButtonStyle}" Content="{Binding PercentText, Mode=OneWay}"
+                    Width="42" FontSize="11.5" FontWeight="SemiBold"
+                    Command="{Binding ResetCommand}"
+                    AutomationProperties.AutomationId="UiScaleResetBtn"
+                    AutomationProperties.Name="UiScaleResetBtn"
+                    ToolTip="Reset to 100% (Ctrl+0)"/>
+            <Button Style="{StaticResource UiScaleStepButtonStyle}" Content="+"
+                    Command="{Binding ZoomInCommand}"
+                    AutomationProperties.AutomationId="UiScaleInBtn"
+                    AutomationProperties.Name="UiScaleInBtn"
+                    ToolTip="Make screen bigger (Ctrl and +)"/>
+        </StackPanel>
+    </Border>
+</UserControl>

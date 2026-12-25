@@ -49,6 +49,7 @@ public partial class App : Application
         base.OnStartup(e);
 
         AutomationCaptureHelper.Start();
+        WindowScaler.Attach();   // screen size setting: before the first window shows
 
         // Prevent WPF auto-shutdown when LoginWindow closes (no open windows momentarily)
         ShutdownMode = ShutdownMode.OnExplicitShutdown;

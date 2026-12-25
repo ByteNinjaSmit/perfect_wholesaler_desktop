@@ -165,7 +165,8 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="30"/>
+            <!-- Grows when the menu wraps onto a second line. -->
+            <RowDefinition Height="Auto" MinHeight="30"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="22"/>
         </Grid.RowDefinitions>
@@ -175,18 +176,27 @@
                 Background="{StaticResource SpeedMenuBgBrush}"
                 BorderBrush="{StaticResource SpeedMenuBorderBrush}"
                 BorderThickness="0,0,0,1">
-            <DockPanel LastChildFill="False">
+            <DockPanel>
+
+                <!-- Right: docked first so it always gets its space and can never be cut off. -->
+                <Button DockPanel.Dock="Right" Style="{StaticResource SpeedMenuItemStyle}" Content="Logout"
+                        Command="{Binding LogoutCommand}"/>
+
+                <!-- Right: screen size -->
+                <common:UiScaleControl DockPanel.Dock="Right" VerticalAlignment="Center" Margin="6,0"/>
 
                 <!-- Right: User name -->
                 <TextBlock DockPanel.Dock="Right"
                            Text="{Binding CurrentUser}"
+                           ToolTip="{Binding CurrentUser}"
+                           MaxWidth="160" TextTrimming="CharacterEllipsis"
                            FontSize="13" FontFamily="Segoe UI" FontWeight="SemiBold"
                            Foreground="{StaticResource SpeedMenuTextBrush}"
-                           VerticalAlignment="Center" Margin="16,0"/>
+                           VerticalAlignment="Center" Margin="10,0"/>
 
                 <!-- Right: Network / server connectivity indicator -->
                 <Border DockPanel.Dock="Right" VerticalAlignment="Center"
-                        Background="#F8FAFC" CornerRadius="4" Padding="10,4" Margin="6,3"
+                        Background="#F8FAFC" CornerRadius="4" Padding="10,4" Margin="6,1"
                         BorderBrush="#E2E8F0" BorderThickness="1"
                         ToolTip="{Binding NetDetail}" Cursor="Hand">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -226,275 +236,274 @@
                                         DataContext="{Binding Search}"
                                         VerticalAlignment="Center" Margin="6,0"/>
 
-                <!-- Menu items -->
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dashboard"
-                        Command="{Binding NavigateToDashboardCommand}"/>
-                <Menu Style="{StaticResource SpeedNavMenuStyle}"
-                      Visibility="{Binding CanMenu, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <MenuItem Header="Menu" Style="{StaticResource SpeedTopMenuItemStyle}">
-                        <MenuItem Header="🧾  Sale" FontWeight="Bold"
-                                  Command="{Binding NavigateToSalesCommand}"
-                                  Visibility="{Binding CanSale, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="📥  Purchase" FontWeight="Bold"
-                                  Command="{Binding NavigateToPurchaseCommand}"
-                                  Visibility="{Binding CanPurchase, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="↩  Sale Return" FontWeight="Bold"
-                                  Command="{Binding NavigateToSaleReturnCommand}"
-                                  Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="💸  Sale Refund (No Bill)" FontWeight="Bold"
-                                  Command="{Binding NavigateToSaleRefundCommand}"
-                                  Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="↪  Purchase Return" FontWeight="Bold"
-                                  Command="{Binding NavigateToPurchaseReturnCommand}"
-                                  Visibility="{Binding CanPurchaseReturn, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="🏪  Franchise Sale" FontWeight="Bold"
-                                  Command="{Binding NavigateToFranchiseSaleCommand}"
-                                  Visibility="{Binding CanFranchise, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🏬  Warehouse Selling" FontWeight="Bold"
-                                  Command="{Binding NavigateToWarehouseSaleCommand}"
-                                  Visibility="{Binding CanWarehouseSale, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="📦  Items List" FontWeight="Bold"
-                                  Command="{Binding NavigateToItemListCommand}"
-                                  Visibility="{Binding CanItems, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🗃  Stock" FontWeight="Bold"
-                                  Command="{Binding NavigateToInventoryCommand}"
-                                  Visibility="{Binding CanStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="🏷  Barcode Print" FontWeight="Bold"
-                                  Command="{Binding OpenBarcodePrintCommand}"
-                                  Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="📋  Bulk Barcode" FontWeight="Bold"
-                                  Command="{Binding OpenBulkBarcodeCommand}"
-                                  Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🎨  Label Designer" FontWeight="Bold"
-                                  Command="{Binding OpenLabelDesignerCommand}"
-                                  Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="🤝  Parties" FontWeight="Bold"
-                                  Visibility="{Binding CanParties, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <MenuItem Header="📋  Party List" FontWeight="Bold"
-                                      Command="{Binding NavigateToPartiesCommand}"/>
-                            <MenuItem Header="➕  New Party" FontWeight="Bold"
-                                      Command="{Binding NavigateToNewPartyCommand}"/>
+                <!-- Menu items: fill what is left and wrap to another line rather than being clipped. -->
+                <WrapPanel ItemHeight="29">
+                    <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dashboard"
+                            Command="{Binding NavigateToDashboardCommand}"/>
+                    <Menu Style="{StaticResource SpeedNavMenuStyle}"
+                          Visibility="{Binding CanMenu, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <MenuItem Header="Menu" Style="{StaticResource SpeedTopMenuItemStyle}">
+                            <MenuItem Header="🧾  Sale" FontWeight="Bold"
+                                      Command="{Binding NavigateToSalesCommand}"
+                                      Visibility="{Binding CanSale, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="📥  Purchase" FontWeight="Bold"
+                                      Command="{Binding NavigateToPurchaseCommand}"
+                                      Visibility="{Binding CanPurchase, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="↩  Sale Return" FontWeight="Bold"
+                                      Command="{Binding NavigateToSaleReturnCommand}"
+                                      Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="💸  Sale Refund (No Bill)" FontWeight="Bold"
+                                      Command="{Binding NavigateToSaleRefundCommand}"
+                                      Visibility="{Binding CanReturns, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="↪  Purchase Return" FontWeight="Bold"
+                                      Command="{Binding NavigateToPurchaseReturnCommand}"
+                                      Visibility="{Binding CanPurchaseReturn, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="🏪  Franchise Sale" FontWeight="Bold"
+                                      Command="{Binding NavigateToFranchiseSaleCommand}"
+                                      Visibility="{Binding CanFranchise, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🏬  Warehouse Selling" FontWeight="Bold"
+                                      Command="{Binding NavigateToWarehouseSaleCommand}"
+                                      Visibility="{Binding CanWarehouseSale, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="📦  Items List" FontWeight="Bold"
+                                      Command="{Binding NavigateToItemListCommand}"
+                                      Visibility="{Binding CanItems, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🗃  Stock" FontWeight="Bold"
+                                      Command="{Binding NavigateToInventoryCommand}"
+                                      Visibility="{Binding CanStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="🏷  Barcode Print" FontWeight="Bold"
+                                      Command="{Binding OpenBarcodePrintCommand}"
+                                      Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="📋  Bulk Barcode" FontWeight="Bold"
+                                      Command="{Binding OpenBulkBarcodeCommand}"
+                                      Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🎨  Label Designer" FontWeight="Bold"
+                                      Command="{Binding OpenLabelDesignerCommand}"
+                                      Visibility="{Binding CanBarcode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="🤝  Parties" FontWeight="Bold"
+                                      Visibility="{Binding CanParties, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <MenuItem Header="📋  Party List" FontWeight="Bold"
+                                          Command="{Binding NavigateToPartiesCommand}"/>
+                                <MenuItem Header="➕  New Party" FontWeight="Bold"
+                                          Command="{Binding NavigateToNewPartyCommand}"/>
+                            </MenuItem>
                         </MenuItem>
-                    </MenuItem>
-                </Menu>
-                <Menu Style="{StaticResource SpeedNavMenuStyle}"
-                      Visibility="{Binding CanStaffManagement, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <MenuItem Header="Staff Management" Style="{StaticResource SpeedTopMenuItemStyle}">
-                        <MenuItem Header="👥  Staff List" FontWeight="Bold"
-                                  Command="{Binding NavigateToStaffListCommand}"
-                                  Visibility="{Binding CanStaffList, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🕒  Attendance" FontWeight="Bold"
-                                  Command="{Binding NavigateToStaffAttendanceCommand}"
-                                  Visibility="{Binding CanStaffAttendance, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="💵  Salary &amp; Payroll" FontWeight="Bold"
-                                  Command="{Binding NavigateToStaffSalaryCommand}"
-                                  Visibility="{Binding CanStaffSalary, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🤝  Staff Settlement" FontWeight="Bold"
-                                  Command="{Binding NavigateToStaffSettlementCommand}"
-                                  Visibility="{Binding CanStaffSettlement, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🎯  Incentives" FontWeight="Bold"
-                                  Command="{Binding NavigateToStaffIncentiveCommand}"
-                                  Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🎁  Staff Bonus" FontWeight="Bold"
-                                  Command="{Binding NavigateToStaffBonusCommand}"
-                                  Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    </MenuItem>
-                </Menu>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dead Stock"
-                        Command="{Binding NavigateToDeadStockCommand}"
-                        Visibility="{Binding CanDeadStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Expenses"
-                        Command="{Binding NavigateToExpensesCommand}"
-                        Visibility="{Binding CanExpenses, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                <Menu Style="{StaticResource SpeedNavMenuStyle}"
-                      Visibility="{Binding CanCashManagement, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <MenuItem Header="Cash Management" Style="{StaticResource SpeedTopMenuItemStyle}">
-                        <MenuItem Header="🏦  Cash &amp; Bank" FontWeight="Bold"
-                                  Command="{Binding NavigateToCashBankCommand}"
-                                  Visibility="{Binding CanCashBank, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🧮  Cash Tally" FontWeight="Bold"
-                                  Command="{Binding NavigateToCashTallyCommand}"
-                                  Visibility="{Binding CanCashTally, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="🔁  Cash ↔ Online" FontWeight="Bold"
-                                  Command="{Binding NavigateToCashExchangesCommand}"
-                                  Visibility="{Binding CanCashExchanges, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="💸  Cash Advances" FontWeight="Bold"
-                                  Command="{Binding NavigateToCashAdvancesCommand}"
-                                  Visibility="{Binding CanCashAdvances, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    </MenuItem>
-                </Menu>
-                <Menu Style="{StaticResource SpeedNavMenuStyle}"
-                      Visibility="{Binding CanBusinessOps, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <MenuItem Header="Business Ops" Style="{StaticResource SpeedTopMenuItemStyle}">
-                        <MenuItem Header="📨  Branch Requests" FontWeight="Bold"
-                                  Command="{Binding NavigateToBranchRequestsCommand}"
-                                  Visibility="{Binding CanBranchRequests, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🧾  Stock Audit" FontWeight="Bold"
-                                  Command="{Binding NavigateToStockAuditCommand}"
-                                  Visibility="{Binding CanStockAudit, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="📉  Inventory Loss" FontWeight="Bold"
-                                  Command="{Binding NavigateToInventoryLossCommand}"
-                                  Visibility="{Binding CanInventoryLoss, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="💰  Other Income" FontWeight="Bold"
-                                  Command="{Binding NavigateToOtherIncomeCommand}"
-                                  Visibility="{Binding CanOtherIncome, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    </MenuItem>
-                </Menu>
-                <Menu Style="{StaticResource SpeedNavMenuStyle}"
-                      Visibility="{Binding CanReportsMenu, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <MenuItem Header="Reports" Style="{StaticResource SpeedTopMenuItemStyle}">
-                        <MenuItem Header="📓  Day Book" FontWeight="Bold"
-                                  Command="{Binding NavigateToDayBookCommand}"
-                                  Visibility="{Binding CanDayBook, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="🧾  Sales List (All)" FontWeight="Bold"
-                                  Command="{Binding NavigateToSalesReportCommand}"
-                                  Visibility="{Binding CanSalesReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="📥  Purchase List" FontWeight="Bold"
-                                  Command="{Binding NavigateToPurchaseReportCommand}"
-                                  Visibility="{Binding CanPurchaseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="🏪  Franchise Sale List" FontWeight="Bold"
-                                  Command="{Binding NavigateToFranchiseReportCommand}"
-                                  Visibility="{Binding CanFranchiseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🏬  Warehouse Sale List" FontWeight="Bold"
-                                  Command="{Binding NavigateToWarehouseSaleReportCommand}"
-                                  Visibility="{Binding CanWarehouseSaleReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="📈  Profit Report" FontWeight="Bold"
-                                  Command="{Binding NavigateToProfitReportCommand}"
-                                  Visibility="{Binding CanProfitReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="📦  Product-wise Sales" FontWeight="Bold"
-                                  Command="{Binding NavigateToProductSalesReportCommand}"
-                                  Visibility="{Binding CanProductSalesReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="👤  Salesperson Report" FontWeight="Bold"
-                                  Command="{Binding NavigateToSalespersonReportCommand}"
-                                  Visibility="{Binding CanSalespersonReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="↩  Sale Return Report" FontWeight="Bold"
-                                  Command="{Binding NavigateToSaleReturnReportCommand}"
-                                  Visibility="{Binding CanSaleReturnReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="💸  Sale Refund Report" FontWeight="Bold"
-                                  Command="{Binding NavigateToSaleRefundReportCommand}"
-                                  Visibility="{Binding CanSaleRefundReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="💳  Credit — Sale / Return" FontWeight="Bold"
-                                  Command="{Binding NavigateToCreditReportCommand}"
-                                  Visibility="{Binding CanCreditReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="📞  Customer Contacts" FontWeight="Bold"
-                                  Command="{Binding NavigateToCustomerContactsReportCommand}"
-                                  Visibility="{Binding CanCustomerContactsReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🧮  Product-wise Purchase" FontWeight="Bold"
-                                  Command="{Binding NavigateToProductPurchaseReportCommand}"
-                                  Visibility="{Binding CanProductPurchaseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="🔁  Transfer Report" FontWeight="Bold"
-                                  Command="{Binding NavigateToTransferReportCommand}"
-                                  Visibility="{Binding CanTransferReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🏬  Franchise Report" FontWeight="Bold"
-                                  Command="{Binding NavigateToFranchiseAnalyticsCommand}"
-                                  Visibility="{Binding CanFranchiseAnalytics, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="📊  Inventory / Stock Report" FontWeight="Bold"
-                                  Command="{Binding NavigateToInventoryReportCommand}"
-                                  Visibility="{Binding CanInventoryReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="⚠  Reorder Alerts" FontWeight="Bold"
-                                  Command="{Binding NavigateToReorderAlertsCommand}"
-                                  Visibility="{Binding CanReorderAlerts, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="📒  Party Statement" FontWeight="Bold"
-                                  Command="{Binding NavigateToPartyStatementCommand}"
-                                  Visibility="{Binding CanPartyStatement, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem x:Name="AuditLogMenuItem" Header="🛡  Audit Log" FontWeight="Bold"
-                                  Command="{Binding NavigateToAuditLogCommand}"
-                                  Visibility="{Binding CanAuditLog, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem x:Name="GstReportsMenuItem" Header="🧾  GST Returns" FontWeight="Bold"
-                                  Command="{Binding NavigateToGstReportsCommand}"
-                                  Visibility="{Binding CanGstReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem x:Name="GstReconciliationMenuItem" Header="⚖  GST Reconciliation" FontWeight="Bold"
-                                  Command="{Binding NavigateToGstReconciliationCommand}"
-                                  Visibility="{Binding CanGstReconciliation, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    </MenuItem>
-                </Menu>
-                <Menu Style="{StaticResource SpeedNavMenuStyle}"
-                      Visibility="{Binding CanSettings, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <MenuItem Header="Settings" Style="{StaticResource SpeedTopMenuItemStyle}">
-                        <MenuItem Header="🏢  Business Settings" FontWeight="Bold"
-                                  Command="{Binding NavigateToBusinessSettingsCommand}"
-                                  Visibility="{Binding CanBusiness, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🖨  Printer Settings" FontWeight="Bold"
-                                  Command="{Binding NavigateToPrinterSettingsCommand}"/>
-                        <MenuItem Header="🏬  Warehouse" FontWeight="Bold"
-                                  Command="{Binding NavigateToWarehouseCommand}"
-                                  Visibility="{Binding CanWarehouse, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🏪  Stores" FontWeight="Bold"
-                                  Command="{Binding NavigateToStoresCommand}"
-                                  Visibility="{Binding CanStores, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="👤  Users" FontWeight="Bold"
-                                  Command="{Binding NavigateToUserManagementCommand}"
-                                  Visibility="{Binding CanUsers, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <MenuItem Header="🛡  Roles &amp; Permissions" FontWeight="Bold"
-                                  Command="{Binding NavigateToRolesCommand}"
-                                  Visibility="{Binding CanRoles, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        <Separator/>
-                        <MenuItem Header="📅  Financial Years" FontWeight="Bold"
-                                  Command="{Binding NavigateToFinancialYearsCommand}"
-                                  Visibility="{Binding CanFinancialYears, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    </MenuItem>
-                </Menu>
-                <Menu Style="{StaticResource SpeedNavMenuStyle}">
-                    <MenuItem Header="Help" Style="{StaticResource SpeedTopMenuItemStyle}">
-                        <MenuItem x:Name="HelpShortcutsMenuItem" Header="⌨  Keyboard Shortcuts (F1)" FontWeight="Bold"
-                                  AutomationProperties.AutomationId="HelpShortcutsMenuItem"
-                                  AutomationProperties.Name="HelpShortcutsMenuItem"
-                                  Command="{Binding OpenHelpCommand}"/>
-                        <MenuItem Header="📘  How-to Guide" FontWeight="Bold"
-                                  Command="{Binding OpenHelpCommand}"
-                                  CommandParameter="{x:Static const:HelpTargets.HowTo}"/>
-                        <Separator/>
-                        <MenuItem Header="🖨  Printer Settings" FontWeight="Bold"
-                                  Command="{Binding NavigateToPrinterSettingsCommand}"/>
-                        <MenuItem Header="🖨  Test Print" FontWeight="Bold">
-                            <MenuItem Header="Sample Sale Invoice"
-                                      Command="{Binding TestPrintCommand}"
-                                      CommandParameter="{x:Static const:TestPrintKinds.SaleInvoice}"/>
-                            <MenuItem Header="Sample Sale Return"
-                                      Command="{Binding TestPrintCommand}"
-                                      CommandParameter="{x:Static const:TestPrintKinds.SaleReturn}"/>
-                            <MenuItem Header="Sample Purchase"
-                                      Command="{Binding TestPrintCommand}"
-                                      CommandParameter="{x:Static const:TestPrintKinds.Purchase}"/>
-                            <MenuItem Header="Sample Purchase Return"
-                                      Command="{Binding TestPrintCommand}"
-                                      CommandParameter="{x:Static const:TestPrintKinds.PurchaseReturn}"/>
-                            <MenuItem Header="Printer Test Page"
-                                      Command="{Binding TestPrintCommand}"
-                                      CommandParameter="{x:Static const:TestPrintKinds.PrinterPage}"/>
+                    </Menu>
+                    <Menu Style="{StaticResource SpeedNavMenuStyle}"
+                          Visibility="{Binding CanStaffManagement, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <MenuItem Header="Staff Management" Style="{StaticResource SpeedTopMenuItemStyle}">
+                            <MenuItem Header="👥  Staff List" FontWeight="Bold"
+                                      Command="{Binding NavigateToStaffListCommand}"
+                                      Visibility="{Binding CanStaffList, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🕒  Attendance" FontWeight="Bold"
+                                      Command="{Binding NavigateToStaffAttendanceCommand}"
+                                      Visibility="{Binding CanStaffAttendance, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="💵  Salary &amp; Payroll" FontWeight="Bold"
+                                      Command="{Binding NavigateToStaffSalaryCommand}"
+                                      Visibility="{Binding CanStaffSalary, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🤝  Staff Settlement" FontWeight="Bold"
+                                      Command="{Binding NavigateToStaffSettlementCommand}"
+                                      Visibility="{Binding CanStaffSettlement, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🎯  Incentives" FontWeight="Bold"
+                                      Command="{Binding NavigateToStaffIncentiveCommand}"
+                                      Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🎁  Staff Bonus" FontWeight="Bold"
+                                      Command="{Binding NavigateToStaffBonusCommand}"
+                                      Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         </MenuItem>
-                        <Separator/>
-                        <MenuItem Header="🔄  Check for Update" FontWeight="Bold"
-                                  Command="{Binding CheckForUpdateCommand}"/>
-                        <Separator/>
-                        <MenuItem Header="ℹ  About" FontWeight="Bold"
-                                  Command="{Binding OpenAboutCommand}"/>
-                    </MenuItem>
-                </Menu>
-                <Button x:Name="CalculatorMenuBtn" Style="{StaticResource SpeedMenuItemStyle}" Content="Calculator (Alt+C)"
-                        AutomationProperties.AutomationId="CalculatorMenuBtn"
-                        AutomationProperties.Name="CalculatorMenuBtn"
-                        Command="{Binding OpenCalculatorCommand}"/>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Logout"
-                        Command="{Binding LogoutCommand}"/>
-                <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Close POS"
-                        Click="ClosePOS_Click"/>
+                    </Menu>
+                    <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dead Stock"
+                            Command="{Binding NavigateToDeadStockCommand}"
+                            Visibility="{Binding CanDeadStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Expenses"
+                            Command="{Binding NavigateToExpensesCommand}"
+                            Visibility="{Binding CanExpenses, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Menu Style="{StaticResource SpeedNavMenuStyle}"
+                          Visibility="{Binding CanCashManagement, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <MenuItem Header="Cash Management" Style="{StaticResource SpeedTopMenuItemStyle}">
+                            <MenuItem Header="🏦  Cash &amp; Bank" FontWeight="Bold"
+                                      Command="{Binding NavigateToCashBankCommand}"
+                                      Visibility="{Binding CanCashBank, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🧮  Cash Tally" FontWeight="Bold"
+                                      Command="{Binding NavigateToCashTallyCommand}"
+                                      Visibility="{Binding CanCashTally, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="🔁  Cash ↔ Online" FontWeight="Bold"
+                                      Command="{Binding NavigateToCashExchangesCommand}"
+                                      Visibility="{Binding CanCashExchanges, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="💸  Cash Advances" FontWeight="Bold"
+                                      Command="{Binding NavigateToCashAdvancesCommand}"
+                                      Visibility="{Binding CanCashAdvances, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        </MenuItem>
+                    </Menu>
+                    <Menu Style="{StaticResource SpeedNavMenuStyle}"
+                          Visibility="{Binding CanBusinessOps, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <MenuItem Header="Business Ops" Style="{StaticResource SpeedTopMenuItemStyle}">
+                            <MenuItem Header="📨  Branch Requests" FontWeight="Bold"
+                                      Command="{Binding NavigateToBranchRequestsCommand}"
+                                      Visibility="{Binding CanBranchRequests, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🧾  Stock Audit" FontWeight="Bold"
+                                      Command="{Binding NavigateToStockAuditCommand}"
+                                      Visibility="{Binding CanStockAudit, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="📉  Inventory Loss" FontWeight="Bold"
+                                      Command="{Binding NavigateToInventoryLossCommand}"
+                                      Visibility="{Binding CanInventoryLoss, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="💰  Other Income" FontWeight="Bold"
+                                      Command="{Binding NavigateToOtherIncomeCommand}"
+                                      Visibility="{Binding CanOtherIncome, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        </MenuItem>
+                    </Menu>
+                    <Menu Style="{StaticResource SpeedNavMenuStyle}"
+                          Visibility="{Binding CanReportsMenu, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <MenuItem Header="Reports" Style="{StaticResource SpeedTopMenuItemStyle}">
+                            <MenuItem Header="📓  Day Book" FontWeight="Bold"
+                                      Command="{Binding NavigateToDayBookCommand}"
+                                      Visibility="{Binding CanDayBook, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="🧾  Sales List (All)" FontWeight="Bold"
+                                      Command="{Binding NavigateToSalesReportCommand}"
+                                      Visibility="{Binding CanSalesReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="📥  Purchase List" FontWeight="Bold"
+                                      Command="{Binding NavigateToPurchaseReportCommand}"
+                                      Visibility="{Binding CanPurchaseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="🏪  Franchise Sale List" FontWeight="Bold"
+                                      Command="{Binding NavigateToFranchiseReportCommand}"
+                                      Visibility="{Binding CanFranchiseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🏬  Warehouse Sale List" FontWeight="Bold"
+                                      Command="{Binding NavigateToWarehouseSaleReportCommand}"
+                                      Visibility="{Binding CanWarehouseSaleReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="📈  Profit Report" FontWeight="Bold"
+                                      Command="{Binding NavigateToProfitReportCommand}"
+                                      Visibility="{Binding CanProfitReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="📦  Product-wise Sales" FontWeight="Bold"
+                                      Command="{Binding NavigateToProductSalesReportCommand}"
+                                      Visibility="{Binding CanProductSalesReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="👤  Salesperson Report" FontWeight="Bold"
+                                      Command="{Binding NavigateToSalespersonReportCommand}"
+                                      Visibility="{Binding CanSalespersonReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="↩  Sale Return Report" FontWeight="Bold"
+                                      Command="{Binding NavigateToSaleReturnReportCommand}"
+                                      Visibility="{Binding CanSaleReturnReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="💸  Sale Refund Report" FontWeight="Bold"
+                                      Command="{Binding NavigateToSaleRefundReportCommand}"
+                                      Visibility="{Binding CanSaleRefundReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="💳  Credit — Sale / Return" FontWeight="Bold"
+                                      Command="{Binding NavigateToCreditReportCommand}"
+                                      Visibility="{Binding CanCreditReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="📞  Customer Contacts" FontWeight="Bold"
+                                      Command="{Binding NavigateToCustomerContactsReportCommand}"
+                                      Visibility="{Binding CanCustomerContactsReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🧮  Product-wise Purchase" FontWeight="Bold"
+                                      Command="{Binding NavigateToProductPurchaseReportCommand}"
+                                      Visibility="{Binding CanProductPurchaseReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="🔁  Transfer Report" FontWeight="Bold"
+                                      Command="{Binding NavigateToTransferReportCommand}"
+                                      Visibility="{Binding CanTransferReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🏬  Franchise Report" FontWeight="Bold"
+                                      Command="{Binding NavigateToFranchiseAnalyticsCommand}"
+                                      Visibility="{Binding CanFranchiseAnalytics, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="📊  Inventory / Stock Report" FontWeight="Bold"
+                                      Command="{Binding NavigateToInventoryReportCommand}"
+                                      Visibility="{Binding CanInventoryReport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="⚠  Reorder Alerts" FontWeight="Bold"
+                                      Command="{Binding NavigateToReorderAlertsCommand}"
+                                      Visibility="{Binding CanReorderAlerts, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="📒  Party Statement" FontWeight="Bold"
+                                      Command="{Binding NavigateToPartyStatementCommand}"
+                                      Visibility="{Binding CanPartyStatement, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem x:Name="AuditLogMenuItem" Header="🛡  Audit Log" FontWeight="Bold"
+                                      Command="{Binding NavigateToAuditLogCommand}"
+                                      Visibility="{Binding CanAuditLog, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem x:Name="GstReportsMenuItem" Header="🧾  GST Returns" FontWeight="Bold"
+                                      Command="{Binding NavigateToGstReportsCommand}"
+                                      Visibility="{Binding CanGstReports, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem x:Name="GstReconciliationMenuItem" Header="⚖  GST Reconciliation" FontWeight="Bold"
+                                      Command="{Binding NavigateToGstReconciliationCommand}"
+                                      Visibility="{Binding CanGstReconciliation, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        </MenuItem>
+                    </Menu>
+                    <Menu Style="{StaticResource SpeedNavMenuStyle}"
+                          Visibility="{Binding CanSettings, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <MenuItem Header="Settings" Style="{StaticResource SpeedTopMenuItemStyle}">
+                            <MenuItem Header="🏢  Business Settings" FontWeight="Bold"
+                                      Command="{Binding NavigateToBusinessSettingsCommand}"
+                                      Visibility="{Binding CanBusiness, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🖨  Printer Settings" FontWeight="Bold"
+                                      Command="{Binding NavigateToPrinterSettingsCommand}"/>
+                            <MenuItem Header="🏬  Warehouse" FontWeight="Bold"
+                                      Command="{Binding NavigateToWarehouseCommand}"
+                                      Visibility="{Binding CanWarehouse, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🏪  Stores" FontWeight="Bold"
+                                      Command="{Binding NavigateToStoresCommand}"
+                                      Visibility="{Binding CanStores, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="👤  Users" FontWeight="Bold"
+                                      Command="{Binding NavigateToUserManagementCommand}"
+                                      Visibility="{Binding CanUsers, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🛡  Roles &amp; Permissions" FontWeight="Bold"
+                                      Command="{Binding NavigateToRolesCommand}"
+                                      Visibility="{Binding CanRoles, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <Separator/>
+                            <MenuItem Header="📅  Financial Years" FontWeight="Bold"
+                                      Command="{Binding NavigateToFinancialYearsCommand}"
+                                      Visibility="{Binding CanFinancialYears, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        </MenuItem>
+                    </Menu>
+                    <Menu Style="{StaticResource SpeedNavMenuStyle}">
+                        <MenuItem Header="Help" Style="{StaticResource SpeedTopMenuItemStyle}">
+                            <MenuItem x:Name="HelpShortcutsMenuItem" Header="⌨  Keyboard Shortcuts (F1)" FontWeight="Bold"
+                                      AutomationProperties.AutomationId="HelpShortcutsMenuItem"
+                                      AutomationProperties.Name="HelpShortcutsMenuItem"
+                                      Command="{Binding OpenHelpCommand}"/>
+                            <MenuItem Header="📘  How-to Guide" FontWeight="Bold"
+                                      Command="{Binding OpenHelpCommand}"
+                                      CommandParameter="{x:Static const:HelpTargets.HowTo}"/>
+                            <Separator/>
+                            <MenuItem x:Name="CalculatorMenuItem" Header="🧮  Calculator (Alt+C)" FontWeight="Bold"
+                                      AutomationProperties.AutomationId="CalculatorMenuItem"
+                                      AutomationProperties.Name="CalculatorMenuItem"
+                                      Command="{Binding OpenCalculatorCommand}"/>
+                            <Separator/>
+                            <MenuItem Header="🖨  Printer Settings" FontWeight="Bold"
+                                      Command="{Binding NavigateToPrinterSettingsCommand}"/>
+                            <MenuItem Header="🖨  Test Print" FontWeight="Bold">
+                                <MenuItem Header="Sample Sale Invoice"
+                                          Command="{Binding TestPrintCommand}"
+                                          CommandParameter="{x:Static const:TestPrintKinds.SaleInvoice}"/>
+                                <MenuItem Header="Sample Sale Return"
+                                          Command="{Binding TestPrintCommand}"
+                                          CommandParameter="{x:Static const:TestPrintKinds.SaleReturn}"/>
+                                <MenuItem Header="Sample Purchase"
+                                          Command="{Binding TestPrintCommand}"
+                                          CommandParameter="{x:Static const:TestPrintKinds.Purchase}"/>
+                                <MenuItem Header="Sample Purchase Return"
+                                          Command="{Binding TestPrintCommand}"
+                                          CommandParameter="{x:Static const:TestPrintKinds.PurchaseReturn}"/>
+                                <MenuItem Header="Printer Test Page"
+                                          Command="{Binding TestPrintCommand}"
+                                          CommandParameter="{x:Static const:TestPrintKinds.PrinterPage}"/>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem Header="🔄  Check for Update" FontWeight="Bold"
+                                      Command="{Binding CheckForUpdateCommand}"/>
+                            <Separator/>
+                            <MenuItem Header="ℹ  About" FontWeight="Bold"
+                                      Command="{Binding OpenAboutCommand}"/>
+                        </MenuItem>
+                    </Menu>
+                </WrapPanel>
             </DockPanel>
         </Border>
 
