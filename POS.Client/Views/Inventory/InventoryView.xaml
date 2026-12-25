@@ -291,8 +291,8 @@
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
 
-                        <!-- Opens the item's history in the right sidebar -->
-                        <DataGridTemplateColumn Header="History" Width="66" CanUserResize="False">
+                        <!-- Opens the item's history in the right sidebar (super admin only) -->
+                        <DataGridTemplateColumn x:Name="ColHistory" Header="History" Width="66" CanUserResize="False">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Content="👁" FontSize="15" Background="Transparent" BorderThickness="0" Cursor="Hand"

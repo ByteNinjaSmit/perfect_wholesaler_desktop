@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using POS.Client.Models;
+using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels;
 using POS.Client.ViewModels.OpeningStock;
 using POS.Client.Views.Inventory;
@@ -36,6 +37,7 @@ public class StockViewsLoadTests
     [Fact]
     public void HistoryPanel_ShowsOnlyWhileOpen()
     {
+        WpfStaHost.Drain();   // leftover binding work of earlier views must not swallow this one's
         WpfStaHost.Run(() =>
         {
             Application.Current.Resources = ReportViewsLoadTests.LoadAppResources();
@@ -56,13 +58,43 @@ public class StockViewsLoadTests
                 Rates = new ProductHistoryRates { PurchaseRate = 500, WholesaleRate = 600, RetailRate = 600, Mrp = 700 },
             });
             var panel = new ProductHistoryPanel { DataContext = vm };
-            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.DataBind);
+            panel.Measure(new Size(900, 600));   // attaches the bindings of a view that is in no window
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
             Assert.Equal(Visibility.Collapsed, panel.Visibility);
 
             vm.IsOpen = true;
-            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.DataBind);
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
             Assert.Equal(Visibility.Visible, panel.Visibility);
             RenderIfAsked(panel, vm, 900, 600, "history");
+        });
+    }
+
+    public class FakePermissions : System.Reflection.DispatchProxy
+    {
+        public bool SuperAdmin { get; set; }
+        protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args) =>
+            method!.Name == "get_" + nameof(IPermissionService.IsSuperAdmin) ? SuperAdmin
+            : method.ReturnType == typeof(bool) ? true : null;
+    }
+
+    [Theory]
+    [InlineData(true, Visibility.Visible)]
+    [InlineData(false, Visibility.Collapsed)]
+    public void HistoryEye_IsForTheSuperAdminOnly(bool superAdmin, Visibility expected)
+    {
+        WpfStaHost.Run(() =>
+        {
+            Application.Current.Resources = ReportViewsLoadTests.LoadAppResources();
+            var permissions = System.Reflection.DispatchProxy.Create<IPermissionService, FakePermissions>();
+            ((FakePermissions)(object)permissions).SuperAdmin = superAdmin;
+            var vm = new InventoryViewModel(null!, null!, null!, permissions, null!, null!, null!);
+            var view = new InventoryView(vm, permissions);
+
+            Assert.Equal(expected, ((DataGridColumn)view.FindName("ColHistory")).Visibility);
+
+            if (superAdmin) return;
+            vm.ViewHistoryCommand.Execute(new InventoryItem { Product = new InventoryProduct { Id = "p1" } });
+            Assert.False(vm.History.IsOpen);
         });
     }
 

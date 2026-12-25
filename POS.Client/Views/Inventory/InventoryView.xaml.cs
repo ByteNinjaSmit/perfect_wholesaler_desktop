@@ -20,7 +20,10 @@ public partial class InventoryView : UserControl
 
 
         if (!permissions.IsSuperAdmin)
+        {
             ColWholesale.Visibility = Visibility.Collapsed;
+            ColHistory.Visibility = Visibility.Collapsed;
+        }
 
         Loaded += async (_, _) => await _viewModel.InitCommand.ExecuteAsync(null);
     }

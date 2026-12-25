@@ -245,13 +245,13 @@ public partial class InventoryViewModel : BaseViewModel, IExportableList
         }
     }
 
-    // ── Item history (right sidebar) ──
+    // ── Item history (right sidebar): shows cost prices, so super admin only (the server refuses others too) ──
     public ProductHistoryViewModel History { get; }
 
     [RelayCommand]
     private Task ViewHistoryAsync(InventoryItem? item)
     {
-        if (item?.Product == null) return Task.CompletedTask;
+        if (item?.Product == null || !_permissions.IsSuperAdmin) return Task.CompletedTask;
         return IsSuperAdmin
             ? History.OpenAsync(item, SelectedLocation?.StoreId, SelectedLocation?.IsWarehouse ?? false, SelectedLocation?.Name ?? string.Empty)
             : History.OpenAsync(item, null, false, ScopeLabel);

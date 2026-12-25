@@ -68,7 +68,7 @@ public class ProductHistoryEntry
     [JsonIgnore] public string NoteText => string.IsNullOrWhiteSpace(Note) ? string.Empty : Note.Trim();
 }
 
-/// <summary>Rates of received stock; the server leaves out those the user may not see.</summary>
+/// <summary>Rates of received stock.</summary>
 public class ProductHistoryRates
 {
     [JsonPropertyName("purchaseRate")] public decimal? PurchaseRate { get; set; }
