@@ -11,6 +11,7 @@
 
         <TextBlock Text="Amount (₹)" Margin="0,0,0,3"/>
         <TextBox x:Name="AmountBox" Height="28" Padding="6,3"/>
+        <TextBlock x:Name="ReceivedText" Foreground="#1E8E4E" FontSize="12" Margin="0,3,0,0" Visibility="Collapsed"/>
 
         <ComboBox x:Name="DirectionBox" Height="28" Margin="0,8,0,0">
             <ComboBoxItem Content="Branch owes us (debit)"/>

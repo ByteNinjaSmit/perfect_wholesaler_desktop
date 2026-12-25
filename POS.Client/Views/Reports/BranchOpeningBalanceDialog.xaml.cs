@@ -20,9 +20,18 @@ public partial class BranchOpeningBalanceDialog : Window
         NoteBox.MaxLength = FranchiseOpeningBalance.NoteMaxLength;
         AmountBox.Text = Math.Abs(current.Amount).ToString("0.00", CultureInfo.InvariantCulture);
         DirectionBox.SelectedIndex = current.Amount < 0 ? AdvanceIndex : OwesIndex;
-        AsOfPicker.SelectedDate = current.AsOfDate;
+        AsOfPicker.SelectedDate = current.AsOfDate ?? IstDateTime.Today;
+        ReceivedText.Text = current.ReceivedText;
+        ReceivedText.Visibility = current.ReceivedText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         NoteBox.Text = current.Note ?? string.Empty;
         Loaded += (_, _) => { AmountBox.Focus(); AmountBox.SelectAll(); };
+    }
+
+    /// <summary>Show the dialog over <paramref name="owner"/>; null when it was cancelled.</summary>
+    public static FranchiseOpeningBalance? Prompt(Window? owner, string branchName, FranchiseOpeningBalance current)
+    {
+        var dialog = new BranchOpeningBalanceDialog(branchName, current) { Owner = owner };
+        return dialog.ShowDialog() == true ? dialog.Result : null;
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)

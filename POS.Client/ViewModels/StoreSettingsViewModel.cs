@@ -16,6 +16,9 @@ public partial class StoreSettingsViewModel : BaseViewModel
     private readonly IUserService _userService;
     private readonly IUploadService _uploadService;
     private readonly IPermissionService _permissions;
+    private readonly IFranchiseSalesService _franchise;
+    // False until the user list was read once; the details window then leaves "Users" out.
+    private bool _usersLoaded;
 
     private const int PageSize = 30;
 
@@ -53,17 +56,45 @@ public partial class StoreSettingsViewModel : BaseViewModel
 
     public bool CanCreate => _permissions.CanCreate(AppModules.Stores);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.Stores);
+    private bool CanViewCredit => _permissions.IsCentralUser && _permissions.CanRead(AppModules.FranchiseSales);
+
+    /// <summary>Raised so the view can show the read-only details window.</summary>
+    public event Action<RecordDetails>? DetailsRequested;
 
     public StoreSettingsViewModel(
         IStoreService storeService,
         IUserService userService,
         IUploadService uploadService,
-        IPermissionService permissions)
+        IPermissionService permissions,
+        IFranchiseSalesService franchise)
     {
         _storeService = storeService;
         _userService = userService;
         _uploadService = uploadService;
         _permissions = permissions;
+        _franchise = franchise;
+    }
+
+    /// <summary>Read-only details of a store (double-click / Enter on its row). Never touches the form.</summary>
+    [RelayCommand]
+    public async Task ViewStoreAsync(Store? store)
+    {
+        if (store == null) return;
+        var users = _usersLoaded ? Managers.Where(u => u.Store?.Id == store.Id).ToList() : null;
+        var credit = store.IsFranchise && CanViewCredit ? await LoadStoreCreditAsync(store.Id) : null;
+        DetailsRequested?.Invoke(RecordDetailsBuilder.ForStore(store, users, credit));
+    }
+
+    /// <summary>A failed call leaves its part null ("Could not load"): the details window still opens.</summary>
+    private async Task<StoreCreditDetails> LoadStoreCreditAsync(string storeId)
+    {
+        FranchiseOpeningBalance? opening = null;
+        FranchiseBranchTotals? totals = null;
+        try { opening = await _franchise.GetOpeningBalanceAsync(storeId); }
+        catch (Exception) { /* shown as "Could not load" */ }
+        try { totals = (await _franchise.GetBranchAccountAsync(storeId, null)).Totals; }
+        catch (Exception) { /* shown as "Could not load" */ }
+        return new StoreCreditDetails(opening, totals);
     }
 
     [RelayCommand]
@@ -142,12 +173,15 @@ public partial class StoreSettingsViewModel : BaseViewModel
             Managers.Clear();
             Managers.Add(new AppUser { Id = string.Empty, Name = "— None —" });
             foreach (var u in paged.Items) Managers.Add(u);
+            _usersLoaded = true;
         }
         catch { /* manager dropdown optional */ }
     }
 
     [RelayCommand]
-    public async Task SaveAsync()
+    public Task SaveAsync() => RunExclusiveAsync(SaveStoreAsync);
+
+    private async Task SaveStoreAsync()
     {
         if (IsEditing ? !CanUpdate : !CanCreate)
         {
@@ -165,35 +199,62 @@ public partial class StoreSettingsViewModel : BaseViewModel
             return;
         }
 
-        SetBusy(true, IsEditing ? "Updating store…" : "Creating store…");
+        // The opening credit is checked before the store is saved, so a typing slip saves nothing.
+        if (!TryBuildOpeningCredit(out var credit, out var creditError))
+        {
+            SetError(creditError);
+            return;
+        }
+
+        var editing = IsEditing && !string.IsNullOrEmpty(EditingId);
+        var editingId = EditingId;
+        var formVersion = _formVersion;
+
+        SetBusy(true, editing ? "Updating store…" : "Creating store…");
         try
         {
             var request = BuildRequest();
-            var result = IsEditing && !string.IsNullOrEmpty(EditingId)
-                ? await _storeService.UpdateAsync(EditingId, request)
+            var result = editing
+                ? await _storeService.UpdateAsync(editingId, request)
                 : await _storeService.CreateAsync(request);
 
-            if (result.Success)
-            {
-                if (IsEditing && !string.IsNullOrEmpty(EditingId))
-                    PrintBranding.SetStoreSignature(EditingId, Name.Trim(), SignatureUrl);
-                SetBusy(false, IsEditing ? "Store updated." : "Store created.");
-                ClearForm();
-                await LoadStoresAsync();
-            }
-            else
+            if (!result.Success)
             {
                 SetError(result.Message.Length > 0 ? result.Message : "Save failed.");
+                return;
             }
+
+            var storeId = editing ? editingId : result.Data?.Id ?? string.Empty;
+            if (editing) PrintBranding.SetStoreSignature(storeId, request.Name, request.Signature ?? string.Empty);
+            var creditFailure = credit == null ? null : await SaveOpeningCreditAsync(storeId, credit);
+            var sameForm = formVersion == _formVersion; // false: another store was opened meanwhile
+
+            if (creditFailure == null)
+            {
+                SetBusy(false, editing ? "Store updated." : "Store created.");
+                if (sameForm) ClearForm();
+                await LoadStoresAsync();
+                return;
+            }
+
+            // A created store stays open in edit mode: Save again retries the credit, not a second store.
+            if (sameForm && !editing && storeId.Length > 0)
+            {
+                EditingId = storeId;
+                IsEditing = true;
+            }
+            await LoadStoresAsync();
+            SetError(CreditNotSavedPrefix + creditFailure);
         }
         catch (Exception ex) { SetError(ex.Message); }
-        finally { SetBusy(false, StatusMessage); }
+        finally { IsBusy = false; } // not SetBusy(false): that would hide the error banner
     }
 
     [RelayCommand]
     public void EditStore(Store? store)
     {
         if (store == null) return;
+        ResetOpeningCredit();
         EditingId   = store.Id;
         IsEditing   = true;
         Name        = store.Name;
@@ -211,11 +272,13 @@ public partial class StoreSettingsViewModel : BaseViewModel
             ? Managers.FirstOrDefault(m => m.Id == store.Manager.Id)
             : Managers.FirstOrDefault(m => m.Id == string.Empty);
         SetBusy(false, $"Editing: {store.Name}");
+        BeginEditOpeningCredit();
     }
 
     [RelayCommand]
     public void ClearForm()
     {
+        ResetOpeningCredit();
         EditingId       = string.Empty;
         IsEditing       = false;
         Name            = string.Empty;

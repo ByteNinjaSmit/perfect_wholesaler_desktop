@@ -49,6 +49,9 @@ public partial class UserSettingsViewModel : BaseViewModel
     public ObservableCollection<Role> Roles { get; } = new();
     public ObservableCollection<Store> Stores { get; } = new();
 
+    /// <summary>Raised so the view can show the read-only details window.</summary>
+    public event Action<RecordDetails>? DetailsRequested;
+
     public bool CanCreate => _permissions.CanCreate(AppModules.Users);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.Users);
     public bool CanDelete => _permissions.CanDelete(AppModules.Users);
@@ -240,6 +243,15 @@ public partial class UserSettingsViewModel : BaseViewModel
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, StatusMessage); }
+    }
+
+    /// <summary>Read-only details of a user (double-click / Enter on its row). Never touches the form.</summary>
+    [RelayCommand]
+    public void ViewUser(AppUser? user)
+    {
+        if (user == null) return;
+        var roleDescription = Roles.FirstOrDefault(r => r.Id == user.Role?.Id)?.Description;
+        DetailsRequested?.Invoke(RecordDetailsBuilder.ForUser(user, roleDescription));
     }
 
     [RelayCommand]

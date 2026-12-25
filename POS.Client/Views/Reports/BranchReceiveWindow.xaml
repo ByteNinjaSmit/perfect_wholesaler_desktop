@@ -61,6 +61,10 @@
                 <Border Grid.Row="0" Background="White" BorderBrush="#B7CFE6" BorderThickness="1" CornerRadius="4" Padding="14,8">
                     <UniformGrid Rows="1">
                         <StackPanel>
+                            <TextBlock Text="Old Balance" Style="{StaticResource Lbl}"/>
+                            <TextBlock Style="{StaticResource TileValue}" Foreground="#0E3A57"><Run Text="Rs. "/><Run Text="{Binding Totals.OldBalance, StringFormat=N2, Mode=OneWay}"/></TextBlock>
+                        </StackPanel>
+                        <StackPanel>
                             <TextBlock Text="Total Sales" Style="{StaticResource Lbl}"/>
                             <TextBlock Style="{StaticResource TileValue}" Foreground="#0E3A57"><Run Text="Rs. "/><Run Text="{Binding Totals.Sales, StringFormat=N2, Mode=OneWay}"/></TextBlock>
                         </StackPanel>
@@ -80,7 +84,7 @@
                 </Border>
 
                 <TextBlock Grid.Row="1" Margin="2,10,0,4" Style="{StaticResource SectionTitle}"
-                           Text="Outstanding bills (oldest first — a receipt is applied in this order)"/>
+                           Text="Outstanding (oldest first — a receipt is applied in this order)"/>
                 <DataGrid Grid.Row="2" Style="{StaticResource POSDataGridStyle}"
                           ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                           ItemsSource="{Binding OutstandingBills}" IsReadOnly="True">
@@ -106,7 +110,7 @@
                         </DataGrid.Visibility>
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat='dd/MM/yyyy hh:mm tt', Mode=OneWay}" Width="140"/>
-                            <DataGridTextColumn Header="Bill" Binding="{Binding BillNo, Mode=OneWay}" Width="70"/>
+                            <DataGridTextColumn Header="Bill" Binding="{Binding BillNo, Mode=OneWay}" Width="85"/>
                             <DataGridTextColumn Header="Method" Binding="{Binding MethodLabel, Mode=OneWay}" Width="70"/>
                             <DataGridTextColumn Header="Account" Binding="{Binding AccountName, Mode=OneWay}" Width="*" MinWidth="110"/>
                             <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2, Mode=OneWay}" Width="100"
@@ -126,7 +130,7 @@
             <!-- Right: shared receive form -->
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Text="The amount you receive is applied to the branch's oldest unpaid bills first, in one step."
+                    <TextBlock Text="The amount you receive is applied to the branch's oldest dues first, in one step."
                                TextWrapping="Wrap" Style="{StaticResource Lbl}" Margin="2,0,0,8"/>
                     <common:SettlementPanel DataContext="{Binding Settlement}"/>
                 </StackPanel>

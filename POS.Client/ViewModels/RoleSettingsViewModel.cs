@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -30,6 +31,9 @@ public partial class RoleSettingsViewModel : BaseViewModel
 
     public ObservableCollection<PermissionRow> PermissionRows { get; } = new();
     public ObservableCollection<Role> Roles { get; } = new();
+
+    /// <summary>Raised so the view can show the read-only details window.</summary>
+    public event Action<RecordDetails>? DetailsRequested;
 
     public bool CanCreate => _permissions.CanCreate(AppModules.Roles);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.Roles);
@@ -145,6 +149,14 @@ public partial class RoleSettingsViewModel : BaseViewModel
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, StatusMessage); }
+    }
+
+    /// <summary>Read-only details of a role (double-click / Enter on its row). Never touches the editor.</summary>
+    [RelayCommand]
+    public void ViewRole(Role? role)
+    {
+        if (role == null) return;
+        DetailsRequested?.Invoke(RecordDetailsBuilder.ForRole(role));
     }
 
     [RelayCommand]

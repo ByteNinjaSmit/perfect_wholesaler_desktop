@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
+             xmlns:vm="clr-namespace:POS.Client.ViewModels"
              mc:Ignorable="d"
              Background="{DynamicResource SetPanelBg}">
 
@@ -118,6 +120,32 @@
                             <TextBlock Text="Store GSTIN" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
                             <TextBox Style="{StaticResource SetInput}" CharacterCasing="Upper" MaxLength="15"
                                      Text="{Binding Gstin, UpdateSourceTrigger=PropertyChanged}"/>
+
+                            <!-- Same value as the Branch Accounts old balance (head office only). -->
+                            <StackPanel Visibility="{Binding ShowOpeningCredit, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
+                                <Grid IsEnabled="{Binding IsOpeningCreditEnabled}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Opening Credit (₹)" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
+                                        <TextBox Style="{StaticResource SetInput}"
+                                                 Text="{Binding OpeningCreditText, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="As of date" Style="{StaticResource SetLbl}" Margin="0,0,0,3"/>
+                                        <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding OpeningCreditDate}"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="{x:Static vm:StoreSettingsViewModel.OpeningCreditHint}"
+                                           FontFamily="Segoe UI" FontSize="12" Foreground="#555" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                <TextBlock Text="{Binding OpeningCreditReceivedText}"
+                                           FontFamily="Segoe UI" FontSize="12" Foreground="#2E7D32"/>
+                                <TextBlock Text="{Binding OpeningCreditNotice}"
+                                           FontFamily="Segoe UI" FontSize="12" Foreground="#C62828" TextWrapping="Wrap"/>
+                            </StackPanel>
                         </StackPanel>
 
                         <TextBlock Text="Full Address" Style="{StaticResource SetLbl}" Margin="0,8,0,3"/>
@@ -222,6 +250,7 @@
             </Border>
 
             <DataGrid Grid.Row="1" ItemsSource="{Binding Stores}" AutoGenerateColumns="False" IsReadOnly="True"
+                      helpers:DataGridRowActivation.Command="{Binding ViewStoreCommand}"
                       SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#D0D8D0"
                       Background="White" RowBackground="White" AlternatingRowBackground="#F5F8F5"
                       BorderThickness="0" ColumnHeaderHeight="34" RowHeight="32"

@@ -7,7 +7,7 @@ namespace POS.Client.ViewModels.Reports;
 
 /// <summary>
 /// "Receive from branch" dialog of Reports ▸ Franchise Sale List ▸ Branch Accounts: the branch's totals, its
-/// outstanding bills (oldest first — the order the server applies a receipt in), its payment history and the shared
+/// outstanding dues, old balance included (oldest first — the order the server applies a receipt in), its payment history and the shared
 /// receive form (Cash / UPI-Bank legs with account pickers, <see cref="SaleSettlementViewModel"/>).
 /// One receipt is posted to <c>POST /franchise-sales/branches/:storeId/settle</c>; the server allocates it FIFO across
 /// the bills in a single transaction, so nothing is allocated client-side.
@@ -15,7 +15,7 @@ namespace POS.Client.ViewModels.Reports;
 public partial class BranchReceiveViewModel : BaseViewModel
 {
     public const string OutstandingCaptionText = "Outstanding from this branch";
-    public const string TotalCaptionText = "Total sales: Rs. ";
+    public const string TotalCaptionText = "Old balance + sales: Rs. ";
     public const string PaidCaptionText = "Already received: Rs. ";
     public const string WindowTitlePrefix = "Receive from Branch — ";
 

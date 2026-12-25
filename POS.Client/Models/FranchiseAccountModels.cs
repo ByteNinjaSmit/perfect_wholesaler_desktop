@@ -53,6 +53,8 @@ public static class FranchiseAccountMath
 public class FranchiseAccountTotals
 {
     [JsonPropertyName("bills")]          public int     Bills          { get; set; }
+    /// <summary>Dues from before this software (franchise branches only; 0 on every other report).</summary>
+    [JsonPropertyName("oldBalance")]     public decimal OldBalance     { get; set; }
     [JsonPropertyName("sales")]          public decimal Sales          { get; set; }
     [JsonPropertyName("received")]       public decimal Received       { get; set; }
     [JsonPropertyName("outstanding")]    public decimal Outstanding    { get; set; }
@@ -95,6 +97,8 @@ public abstract class AccountGroupRow : IJsonOnDeserialized
     [JsonIgnore] public abstract string DisplayName { get; }
 
     [JsonPropertyName("bills")]       public int     Bills       { get; set; }
+    /// <summary>Dues from before this software (franchise branches only; 0 on every other report).</summary>
+    [JsonPropertyName("oldBalance")]  public decimal OldBalance  { get; set; }
     [JsonPropertyName("sales")]       public decimal Sales       { get; set; }
     [JsonPropertyName("received")]    public decimal Received    { get; set; }
     [JsonPropertyName("outstanding")] public decimal Outstanding { get; set; }
@@ -111,6 +115,8 @@ public abstract class AccountGroupRow : IJsonOnDeserialized
     public List<FranchiseAccountReceipt> ByAccount { get; set; } = new();
 
     [JsonIgnore] public virtual bool HasOutstanding => Outstanding > 0m;
+    /// <summary>True when the row offers "Receive": by default only while something is outstanding.</summary>
+    [JsonIgnore] public virtual bool CanReceiveRow => HasOutstanding;
     [JsonIgnore] public bool HasReceipts => ByAccount.Count > 0;
 
     [JsonIgnore] public decimal CashReceived => ReceivedBy(FranchiseAccountTypes.Cash);
@@ -143,6 +149,8 @@ public class FranchiseBranchAccount : AccountGroupRow
 
     [JsonIgnore] public override string GroupKey => StoreId;
     [JsonIgnore] public override string DisplayName => StoreName;
+    /// <summary>A branch with nothing outstanding can still have dues to enter (its old balance), so Receive always shows.</summary>
+    [JsonIgnore] public override bool CanReceiveRow => true;
 }
 
 /// <summary>Response of GET /franchise-sales/accounts.</summary>
@@ -203,6 +211,7 @@ public class FranchisePaymentLeg
 public class FranchiseBranchTotals
 {
     [JsonPropertyName("bills")]       public int     Bills       { get; set; }
+    [JsonPropertyName("oldBalance")]  public decimal OldBalance  { get; set; }
     [JsonPropertyName("sales")]       public decimal Sales       { get; set; }
     [JsonPropertyName("received")]    public decimal Received    { get; set; }
     [JsonPropertyName("outstanding")] public decimal Outstanding { get; set; }

@@ -33,6 +33,9 @@ public partial class BranchStatementViewModel
     /// <summary>Set by the window: shows the old-balance dialog; null result = cancelled.</summary>
     public Func<FranchiseOpeningBalance, FranchiseOpeningBalance?>? EditOpeningBalance { get; set; }
 
+    /// <summary>Raised after the old balance was saved, so the report behind the window can refresh.</summary>
+    public event Action? OldBalanceSaved;
+
     public bool ShowLedger => IsDetailed && Ledger != null;
     public bool ShowSummary => !ShowLedger;
     public bool CanPrint => HasStatement || ShowLedger;
@@ -166,6 +169,7 @@ public partial class BranchStatementViewModel
             var edited = EditOpeningBalance(await _franchise.GetOpeningBalanceAsync(_storeId));
             if (edited == null) return;
             await _franchise.SaveOpeningBalanceAsync(_storeId, edited);
+            OldBalanceSaved?.Invoke();
             await LoadAsync();
         }
         catch (Exception ex) { SetError(ex.Message); }

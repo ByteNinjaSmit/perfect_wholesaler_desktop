@@ -50,6 +50,10 @@ public partial class FranchiseReportView : UserControl
             if (settled) _ = _vm.RefreshAsync();
         };
 
+        // Old balance of a branch (Branch Accounts row button, or Receive on a branch with no dues).
+        _vm.EditOpeningBalance = (branchName, current) =>
+            BranchOpeningBalanceDialog.Prompt(Window.GetWindow(this), branchName, current);
+
         // Branch statement (receivable ledger) — View row action / "View Statement" button of Branch Accounts.
         _vm.BranchStatementRequested += statement =>
             new BranchStatementWindow(statement) { Owner = Window.GetWindow(this) }.Show();

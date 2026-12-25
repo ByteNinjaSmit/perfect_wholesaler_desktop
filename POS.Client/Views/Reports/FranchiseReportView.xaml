@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:reports="clr-namespace:POS.Client.Views.Reports"
              xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
+             xmlns:vm="clr-namespace:POS.Client.ViewModels.Reports"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
              Background="{StaticResource SpeedWindowBgBrush}">
     <Grid>
@@ -38,11 +39,14 @@
                 <Button Content="🔄  Refresh" Width="100" Height="28"
                         Style="{StaticResource ActionButtonStyle}"
                         Command="{Binding RefreshCommand}"/>
+                <TextBlock Text="{x:Static vm:FranchiseReportViewModel.OldBalanceNote}" Margin="14,0,0,0" VerticalAlignment="Center"
+                           Style="{StaticResource BillHintTextStyle}"
+                           Visibility="{Binding ShowOldBalanceNote, Converter={StaticResource BoolToVisibilityConverter}}"/>
             </StackPanel>
         </Border>
 
         <!-- Stats strip — follows the active filters + scope (spans whole result set) -->
-        <controls:BillStatsStrip Grid.Row="3" Summary="{Binding Summary}" Totals="{Binding Accounts.Totals}"/>
+        <controls:BillStatsStrip Grid.Row="3" Summary="{Binding HeaderSummary}" Totals="{Binding Accounts.Totals}"/>
 
         <!-- View switch: Bills | Branch Accounts -->
         <controls:ReportTabStrip Grid.Row="4" FirstHeader="Bills" SecondHeader="Branch Accounts"
@@ -107,10 +111,14 @@
         <!-- ═════════ BRANCH ACCOUNTS tab ═════════ -->
         <controls:AccountGroupsPanel Grid.Row="5" DataContext="{Binding Accounts}"
                                      GroupHeader="Branch"
+                                     ShowOldBalance="True"
+                                     ExtraText="Old Balance"
+                                     ExtraCommand="{Binding DataContext.EditBranchOldBalanceCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
+                                     CanExtra="{Binding DataContext.CanEditOldBalance, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
                                      ViewCommand="{Binding DataContext.ViewBranchStatementCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
                                      ReceiveCommand="{Binding DataContext.ReceiveBranchCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
                                      CanReceive="{Binding DataContext.CanReceivePayment, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"
-                                     EmptyMessage="No franchise sales found for the selected filters."
+                                     EmptyMessage="No franchises found for the selected filters."
                                      SelectHint="Select a branch to see which accounts received its payments."
                                      Visibility="{Binding DataContext.ShowBranchAccounts, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}, Converter={StaticResource BoolToVisibilityConverter}}"/>
 

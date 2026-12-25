@@ -28,6 +28,11 @@ public partial class AccountGroupsPanel : UserControl
         nameof(ShowProfit), typeof(bool), typeof(AccountGroupsPanel), new PropertyMetadata(false, (d, _) => ((AccountGroupsPanel)d).UpdateProfitColumns()));
     public bool ShowProfit { get => (bool)GetValue(ShowProfitProperty); set => SetValue(ShowProfitProperty, value); }
 
+    /// <summary>Franchise Branch Accounts: also show the Old Balance column, total and selected-row figure.</summary>
+    public static readonly DependencyProperty ShowOldBalanceProperty = DependencyProperty.Register(
+        nameof(ShowOldBalance), typeof(bool), typeof(AccountGroupsPanel), new PropertyMetadata(false, (d, _) => ((AccountGroupsPanel)d).UpdateOldBalance()));
+    public bool ShowOldBalance { get => (bool)GetValue(ShowOldBalanceProperty); set => SetValue(ShowOldBalanceProperty, value); }
+
     public static readonly DependencyProperty EmptyMessageProperty = DependencyProperty.Register(
         nameof(EmptyMessage), typeof(string), typeof(AccountGroupsPanel), new PropertyMetadata("No bills found for the selected filters."));
     public static readonly DependencyProperty SelectHintProperty = DependencyProperty.Register(
@@ -49,6 +54,20 @@ public partial class AccountGroupsPanel : UserControl
         nameof(ViewText), typeof(string), typeof(AccountGroupsPanel), new PropertyMetadata(ReportRowActions.ViewLabel));
     public static readonly DependencyProperty ReceiveTextProperty = DependencyProperty.Register(
         nameof(ReceiveText), typeof(string), typeof(AccountGroupsPanel), new PropertyMetadata(ReportRowActions.ReceiveLabel));
+
+    /// <summary>One more row action (optional; hidden when unset or not permitted).</summary>
+    public static readonly DependencyProperty ExtraCommandProperty = DependencyProperty.Register(
+        nameof(ExtraCommand), typeof(ICommand), typeof(AccountGroupsPanel),
+        new PropertyMetadata(null, (d, _) => ((AccountGroupsPanel)d).UpdateActionsColumn()));
+    public static readonly DependencyProperty ExtraTextProperty = DependencyProperty.Register(
+        nameof(ExtraText), typeof(string), typeof(AccountGroupsPanel), new PropertyMetadata(string.Empty));
+    public static readonly DependencyProperty CanExtraProperty = DependencyProperty.Register(
+        nameof(CanExtra), typeof(bool), typeof(AccountGroupsPanel),
+        new PropertyMetadata(true, (d, _) => ((AccountGroupsPanel)d).UpdateActionsColumn()));
+
+    public ICommand? ExtraCommand { get => (ICommand?)GetValue(ExtraCommandProperty); set => SetValue(ExtraCommandProperty, value); }
+    public string ExtraText { get => (string)GetValue(ExtraTextProperty); set => SetValue(ExtraTextProperty, value); }
+    public bool CanExtra { get => (bool)GetValue(CanExtraProperty); set => SetValue(CanExtraProperty, value); }
 
     public ICommand? ViewCommand { get => (ICommand?)GetValue(ViewCommandProperty); set => SetValue(ViewCommandProperty, value); }
     public string ViewText { get => (string)GetValue(ViewTextProperty); set => SetValue(ViewTextProperty, value); }
@@ -85,10 +104,23 @@ public partial class AccountGroupsPanel : UserControl
         if (TotalsBar != null) TotalsBar.Visibility = ShowProfit ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    private void UpdateOldBalance()
+    {
+        if (OldBalanceColumn == null || TotalsOldBalanceText == null || SelectedOldBalanceText == null) return; // property set during InitializeComponent
+        var visibility = ShowOldBalance ? Visibility.Visible : Visibility.Collapsed;
+        OldBalanceColumn.Visibility = TotalsOldBalanceText.Visibility = SelectedOldBalanceText.Visibility = visibility;
+    }
+
+    // Room for View + Receive, and for the optional third action beside them.
+    private const double ActionsWidth = 190;
+    private const double ActionsWidthWithExtra = 260;
+
     private void UpdateActionsColumn()
     {
         if (ActionsColumn == null || StatementButton == null) return; // property set during InitializeComponent
-        ActionsColumn.Visibility = ViewCommand != null || (ReceiveCommand != null && CanReceive) ? Visibility.Visible : Visibility.Collapsed;
+        ActionsColumn.Visibility = ViewCommand != null || (ReceiveCommand != null && CanReceive) || (ExtraCommand != null && CanExtra)
+            ? Visibility.Visible : Visibility.Collapsed;
+        ActionsColumn.MinWidth = ExtraCommand != null && CanExtra ? ActionsWidthWithExtra : ActionsWidth;
         StatementButton.Visibility = ViewCommand != null ? Visibility.Visible : Visibility.Collapsed;
     }
 }

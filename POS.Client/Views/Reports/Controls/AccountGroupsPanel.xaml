@@ -27,6 +27,9 @@
                 <DataGrid.Columns>
                     <DataGridTextColumn x:Name="GroupColumn" Header="Group"
                                         Binding="{Binding DisplayName, Mode=OneWay}" Width="1.3*" MinWidth="140"/>
+                    <!-- Optional (franchise Branch Accounts): shown only when ShowOldBalance is set. -->
+                    <DataGridTextColumn x:Name="OldBalanceColumn" Header="Old Balance" Binding="{Binding OldBalance, StringFormat=N2, Mode=OneWay}" Width="*" MinWidth="105"
+                                        ElementStyle="{StaticResource BillMoneyCellStyle}" Visibility="Collapsed"/>
                     <DataGridTextColumn Header="Bills" Binding="{Binding Bills}" Width="60"/>
                     <DataGridTextColumn x:Name="SalesColumn" Header="Sales" Binding="{Binding Sales, StringFormat=N2}" Width="*" MinWidth="105"
                                         ElementStyle="{StaticResource BillMoneyCellBoldStyle}"/>
@@ -43,7 +46,7 @@
                                         ElementStyle="{StaticResource BillMoneyCellStyle}" Visibility="Collapsed"/>
                     <DataGridTextColumn Header="Last Bill" Binding="{Binding LastBillDate, StringFormat='dd/MM/yyyy'}" Width="105"/>
                     <DataGridTextColumn Header="Last Payment" Binding="{Binding LastPaymentDate, StringFormat='dd/MM/yyyy'}" Width="115"/>
-                    <!-- Right-hand actions: Receive per group (only while it has an outstanding balance). -->
+                    <!-- Right-hand actions per group: Receive (when the row allows it) and an optional extra action. -->
                     <DataGridTemplateColumn x:Name="ActionsColumn" Header="Actions" Width="Auto" MinWidth="190" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
@@ -52,7 +55,10 @@
                                     ViewText="{Binding ViewText, RelativeSource={RelativeSource AncestorType=local:AccountGroupsPanel}}"
                                     ReceiveCommand="{Binding ReceiveCommand, RelativeSource={RelativeSource AncestorType=local:AccountGroupsPanel}}"
                                     ReceiveText="{Binding ReceiveText, RelativeSource={RelativeSource AncestorType=local:AccountGroupsPanel}}"
-                                    ReceiveEligible="{Binding HasOutstanding, Mode=OneWay}"/>
+                                    ReceiveEligible="{Binding CanReceiveRow, Mode=OneWay}"
+                                    PrintCommand="{Binding ExtraCommand, RelativeSource={RelativeSource AncestorType=local:AccountGroupsPanel}}"
+                                    PrintText="{Binding ExtraText, RelativeSource={RelativeSource AncestorType=local:AccountGroupsPanel}}"
+                                    CanPrint="{Binding CanExtra, RelativeSource={RelativeSource AncestorType=local:AccountGroupsPanel}}"/>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
@@ -74,6 +80,9 @@
                 <TextBlock Text="Totals" FontWeight="Bold" Margin="0,0,16,0" FontFamily="{StaticResource AppFont}"/>
                 <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}">
                     <Run Text="Bills: "/><Run Text="{Binding Totals.Bills, Mode=OneWay}" FontWeight="SemiBold"/>
+                </TextBlock>
+                <TextBlock x:Name="TotalsOldBalanceText" Margin="0,0,16,0" FontFamily="{StaticResource AppFont}" Visibility="Collapsed">
+                    <Run Text="Old Balance: ₹ "/><Run Text="{Binding Totals.OldBalance, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
                 </TextBlock>
                 <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}">
                     <Run Text="{Binding SalesLabel, ElementName=Root, Mode=OneWay}"/><Run Text=": ₹ "/><Run Text="{Binding Totals.Sales, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
@@ -110,6 +119,9 @@
                         <Button x:Name="StatementButton" Content="📒 View Statement" Height="22" Padding="8,0" Margin="0,0,16,0"
                                 Style="{StaticResource ActionButtonStyle}" Visibility="Collapsed"
                                 Command="{Binding ViewCommand, ElementName=Root}" CommandParameter="{Binding Selected}"/>
+                        <TextBlock x:Name="SelectedOldBalanceText" Margin="0,0,16,0" FontFamily="{StaticResource AppFont}" Visibility="Collapsed">
+                            <Run Text="Old Balance: ₹ "/><Run Text="{Binding Selected.OldBalance, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                        </TextBlock>
                         <TextBlock Margin="0,0,16,0" FontFamily="{StaticResource AppFont}">
                             <Run Text="{Binding SalesLabel, ElementName=Root, Mode=OneWay}"/><Run Text=": ₹ "/><Run Text="{Binding Selected.Sales, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
                         </TextBlock>

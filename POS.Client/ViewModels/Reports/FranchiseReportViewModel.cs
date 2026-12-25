@@ -31,17 +31,37 @@ public partial class FranchiseReportViewModel : ReportListViewModel
     [ObservableProperty] private FranchiseSaleListItem? _selectedRow;
 
     /// <summary>Header stats — recomputed on every load so they track the active filters + scope.</summary>
-    [ObservableProperty] private SalesReportSummary _summary = new();
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeaderSummary))]
+    private SalesReportSummary _summary = new();
 
     // ── Branch Accounts tab ─────────────────────────────────────
     private const string BranchAccountsExportTitle = "Franchise Branch Accounts";
+    private const string ReceiveTitle = "Receive Payment";
+    public const string EnterOldBalancePrompt = "No dues are entered for this branch. Enter its old balance now?";
 
     /// <summary>False = "Bills" grid, true = "Branch Accounts" grid.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowBills), nameof(ExportTitle), nameof(ExportColumns))]
+    [NotifyPropertyChangedFor(nameof(ShowBills), nameof(ExportTitle), nameof(ExportColumns), nameof(HeaderSummary), nameof(ShowOldBalanceNote))]
     private bool _showBranchAccounts;
 
     public bool ShowBills => !ShowBranchAccounts;
+
+    public const string OldBalanceNote = "Cash / Bank / UPI received also include old balance receipts.";
+
+    /// <summary>The stats strip of the active tab: Branch Accounts shows its own totals, which include old balances.</summary>
+    public SalesReportSummary HeaderSummary => ShowBranchAccounts && !Accounts.HasError
+        ? new SalesReportSummary
+        {
+            TotalBills = Accounts.Totals.Bills,
+            TotalRevenue = Accounts.Totals.Sales,
+            TotalPaid = Accounts.Totals.Received,
+            TotalUnpaid = Accounts.Totals.Outstanding,
+        }
+        : Summary;
+
+    /// <summary>Bills tab: "Received" counts bills only, while the cash / bank / UPI figures also hold old-balance money.</summary>
+    public bool ShowOldBalanceNote => ShowBills && Accounts.Totals.OldBalance != 0m;
 
     /// <summary>Branch accounts: rows, grand totals (cash / bank / UPI received feed the stats strip), selection, inline error.</summary>
     public BillAccountsState<FranchiseBranchAccount> Accounts { get; } = new();
@@ -59,6 +79,12 @@ public partial class FranchiseReportViewModel : ReportListViewModel
 
     /// <summary>Money-in on franchise credit belongs to head office (the seller), not the buying store.</summary>
     public bool CanReceivePayment => IsSuperAdmin;
+
+    /// <summary>A branch's old balance is entered by head office only.</summary>
+    public bool CanEditOldBalance => Permissions.IsCentralUser && Permissions.CanUpdate(AppModules.FranchiseSales);
+
+    /// <summary>Set by the view: shows the old-balance dialog for a branch (name, current value); null result = cancelled.</summary>
+    public Func<string, FranchiseOpeningBalance, FranchiseOpeningBalance?>? EditOpeningBalance { get; set; }
 
     /// <summary>Raised to print the warehouse SALE copy (head office only).</summary>
     public event Action<SalesPrintData>? PrintSaleRequested;
@@ -113,6 +139,7 @@ public partial class FranchiseReportViewModel : ReportListViewModel
 
     private static readonly IReadOnlyList<ExportColumn> BranchAccountColumns = ExportColumnBuilder.For<FranchiseBranchAccount>()
         .Text("Branch", r => r.StoreName)
+        .Currency("Old Balance", r => r.OldBalance, ExportTotal.Sum)
         .Integer("Bills", r => r.Bills, ExportTotal.Sum)
         .Currency("Sales", r => r.Sales, ExportTotal.Sum)
         .Currency("Received", r => r.Received, ExportTotal.Sum)
@@ -181,6 +208,8 @@ public partial class FranchiseReportViewModel : ReportListViewModel
         {
             Accounts.Fail($"Branch accounts could not be loaded: {ex.Message}");
         }
+        OnPropertyChanged(nameof(HeaderSummary));
+        OnPropertyChanged(nameof(ShowOldBalanceNote));
     }
 
     [RelayCommand]
@@ -286,19 +315,62 @@ public partial class FranchiseReportViewModel : ReportListViewModel
 
     /// <summary>
     /// Receive ONE payment from a branch (row button on the Branch Accounts tab). The dialog lists the branch's
-    /// outstanding bills + payment history; the server applies the amount to the oldest due bills first.
+    /// outstanding dues + payment history; the server applies the amount to the oldest dues first. A branch with
+    /// nothing outstanding is offered the old-balance entry first.
     /// </summary>
     [RelayCommand]
-    private void ReceiveBranch(FranchiseBranchAccount? branch)
+    private async Task ReceiveBranchAsync(FranchiseBranchAccount? branch)
     {
         branch ??= Accounts.Selected;
         if (!CanReceivePayment || branch == null) return;
-        if (!branch.HasOutstanding)
+        await RunExclusiveAsync(async () =>
         {
-            DialogService.Info("This branch has no outstanding balance.", "Receive Payment");
-            return;
+            if (!branch.HasOutstanding)
+            {
+                if (!CanEditOldBalance)
+                {
+                    DialogService.Info("This branch has no outstanding balance.", ReceiveTitle);
+                    return;
+                }
+                if (!DialogService.Confirm(EnterOldBalancePrompt, ReceiveTitle)) return;
+                if (!await EnterOldBalanceAsync(branch)) return;
+            }
+            ReceiveBranchRequested?.Invoke(new BranchReceiveViewModel(_franchise, _cashBank, branch, SelectedFinancialYear?.Id));
+        });
+    }
+
+    // ── Branch Accounts: old balance ────────────────────────────
+
+    /// <summary>Enter or edit the old balance of a branch (the clicked row, else the selected branch).</summary>
+    [RelayCommand]
+    private async Task EditBranchOldBalanceAsync(FranchiseBranchAccount? branch)
+    {
+        branch ??= Accounts.Selected;
+        if (!CanEditOldBalance || branch == null) return;
+        await RunExclusiveAsync(() => EnterOldBalanceAsync(branch));
+    }
+
+    /// <summary>
+    /// Old-balance dialog, save, then refresh the report. True when the saved balance still has money to collect
+    /// (false when cancelled, failed, fully received or an advance).
+    /// </summary>
+    private async Task<bool> EnterOldBalanceAsync(FranchiseBranchAccount branch)
+    {
+        if (EditOpeningBalance == null) return false;
+        try
+        {
+            var current = await _franchise.GetOpeningBalanceAsync(branch.StoreId);
+            var edited = EditOpeningBalance(branch.StoreName, current);
+            if (edited == null) return false;
+            await _franchise.SaveOpeningBalanceAsync(branch.StoreId, edited);
+            await RefreshAsync();
+            return edited.Amount > current.Received;
         }
-        ReceiveBranchRequested?.Invoke(new BranchReceiveViewModel(_franchise, _cashBank, branch, SelectedFinancialYear?.Id));
+        catch (Exception ex)
+        {
+            SetError(ex.Message);
+            return false;
+        }
     }
 
     // ── Branch Accounts: statement (ledger) ─────────────────────
@@ -312,7 +384,9 @@ public partial class FranchiseReportViewModel : ReportListViewModel
     {
         branch ??= Accounts.Selected;
         if (branch == null) return;
-        BranchStatementRequested?.Invoke(new BranchStatementViewModel(
-            _franchise, _statementExporter, Permissions, _statementAuth, branch, SelectedFinancialYear?.Id));
+        var statement = new BranchStatementViewModel(
+            _franchise, _statementExporter, Permissions, _statementAuth, branch, SelectedFinancialYear?.Id);
+        statement.OldBalanceSaved += () => _ = RefreshAsync();
+        BranchStatementRequested?.Invoke(statement);
     }
 }

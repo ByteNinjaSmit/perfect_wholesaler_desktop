@@ -83,6 +83,9 @@ public class FranchiseAnalyticsRow : FranchiseBranchAccount
     public decimal MarginPct { get; set; }
     public decimal PurchaseTaxable { get; set; }
 
+    /// <summary>The analytics report is bills only: Receive shows only while something is outstanding.</summary>
+    public override bool CanReceiveRow => HasOutstanding;
+
     public static FranchiseAnalyticsRow From(FranchiseReportRow r)
     {
         var row = new FranchiseAnalyticsRow

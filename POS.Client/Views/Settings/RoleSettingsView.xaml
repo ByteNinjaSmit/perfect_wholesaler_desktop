@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
              mc:Ignorable="d"
              Background="{DynamicResource SetPanelBg}">
 
@@ -176,6 +177,7 @@
             </Border>
 
             <DataGrid Grid.Row="1" ItemsSource="{Binding Roles}" AutoGenerateColumns="False" IsReadOnly="True"
+                      helpers:DataGridRowActivation.Command="{Binding ViewRoleCommand}"
                       SelectionMode="Single" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#D0D8D0"
                       Background="White" RowBackground="White" AlternatingRowBackground="#F5F8F5"
                       BorderThickness="0" ColumnHeaderHeight="34" RowHeight="32"

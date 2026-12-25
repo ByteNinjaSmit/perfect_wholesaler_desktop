@@ -101,12 +101,22 @@ public class FranchiseOpeningBalance
     public const string AmountMessage = "Enter the amount as a number (0 or more, at most 2 decimals).";
     public const string DateMessage = "Choose the as-of date.";
     public const string FutureDateMessage = "The as-of date cannot be in the future.";
+    public const string ReceivedCaption = "Already received: ₹ ";
 
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
     [JsonPropertyName("asOf")]   public string? AsOf { get; set; }
     [JsonPropertyName("note")]   public string? Note { get; set; }
 
     [JsonIgnore] public DateTime? AsOfDate => LedgerDates.Parse(AsOf);
+
+    /// <summary>Money already received against this old balance. Server-computed: read only, never sent back.</summary>
+    [JsonIgnore] public decimal Received { get; set; }
+
+    /// <summary>Read side of <see cref="Received"/>: a set-only property is deserialised but never serialised.</summary>
+    [JsonPropertyName("received")] public decimal ReceivedFromServer { set => Received = value; }
+
+    /// <summary>"Already received: ₹ x" for the entry dialog; empty while nothing was received.</summary>
+    [JsonIgnore] public string ReceivedText => Received > 0m ? $"{ReceivedCaption}{Received:N2}" : string.Empty;
 
     /// <summary>Validates the dialog input; the sign comes from the "who owes whom" choice, never from typing a minus.</summary>
     public static bool TryCreate(string? amountText, bool isAdvance, DateTime? asOf, string? note, DateTime today,

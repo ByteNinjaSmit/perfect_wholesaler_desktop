@@ -13,16 +13,20 @@ public static class BranchStatementRowTypes
     public const string Sale = "sale";
     public const string Payment = "payment";
     public const string Adjustment = "adjustment";
+    /// <summary>The branch's dues from before this software (debit; credit when it is an advance).</summary>
+    public const string OldBalance = "old-balance";
 
     public const string SaleLabel = "Sale Bill";
     public const string PaymentLabel = "Payment Received";
     public const string AdjustmentLabel = "Adjustment";
+    public const string OldBalanceLabel = "Old Balance";
 
     public static string Label(string? type) => type?.ToLowerInvariant() switch
     {
         Sale => SaleLabel,
         Payment => PaymentLabel,
         Adjustment => AdjustmentLabel,
+        OldBalance => OldBalanceLabel,
         _ => type ?? string.Empty,
     };
 }
