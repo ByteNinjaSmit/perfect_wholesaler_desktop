@@ -21,6 +21,7 @@ public partial class InventoryViewModel : BaseViewModel, IExportableList
     private readonly IPermissionService _permissions;
     private readonly ITabularExportService _exporter;
     private readonly IOpeningStockDialogService _openingStock;
+    private readonly IStockReductionDialogService _stockReduction;
 
     private const int PageSize = 30;
     private bool _initialized;
@@ -71,7 +72,8 @@ public partial class InventoryViewModel : BaseViewModel, IExportableList
         IAuthService authService,
         IPermissionService permissions,
         ITabularExportService exporter,
-        IOpeningStockDialogService openingStock)
+        IOpeningStockDialogService openingStock,
+        IStockReductionDialogService stockReduction)
     {
         _inventoryService = inventoryService;
         _storeService = storeService;
@@ -79,6 +81,7 @@ public partial class InventoryViewModel : BaseViewModel, IExportableList
         _permissions = permissions;
         _exporter = exporter;
         _openingStock = openingStock;
+        _stockReduction = stockReduction;
         _selectedStockFilter = StockFilters[0];
     }
 
@@ -257,6 +260,24 @@ public partial class InventoryViewModel : BaseViewModel, IExportableList
     {
         if (!CanViewOpeningStock) return;
         if (_openingStock.ShowEntries()) await LoadInventoryAsync();
+    }
+
+    // ── Stock reduction (head office only, like opening stock) ──
+    public bool CanCreateStockReduction => _permissions.CanCreate(AppModules.StockReduction);
+    public bool CanViewStockReductions => _permissions.CanRead(AppModules.StockReduction);
+
+    [RelayCommand]
+    private async Task NewStockReductionAsync()
+    {
+        if (!CanCreateStockReduction) return;
+        if (_stockReduction.ShowEntry(SelectedLocation?.StoreId)) await LoadInventoryAsync();
+    }
+
+    [RelayCommand]
+    private async Task ViewStockReductionsAsync()
+    {
+        if (!CanViewStockReductions) return;
+        if (_stockReduction.ShowEntries()) await LoadInventoryAsync();
     }
 
     // ── Export (Excel / PDF) ───────────────────────────────────────────

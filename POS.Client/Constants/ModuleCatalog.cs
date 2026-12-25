@@ -20,6 +20,7 @@ public static class ModuleCatalog
         new(AppModules.Products,        "Products"),
         new(AppModules.Inventory,       "Inventory"),
         new(AppModules.OpeningStock,    "Opening Stock"),
+        new(AppModules.StockReduction,  "Stock Reduction"),
         new(AppModules.Pricing,         "Pricing"),
         new(AppModules.Parties,         "Parties"),
         new(AppModules.Purchases,       "Purchases"),

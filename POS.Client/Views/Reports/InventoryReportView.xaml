@@ -177,6 +177,8 @@
                                     ElementStyle="{StaticResource NumCellBold}"/>
                 <DataGridTextColumn Header="Opening" Binding="{Binding OpeningStockQty, StringFormat=N0}" Width="90"
                                     ElementStyle="{StaticResource NumCell}"/>
+                <DataGridTextColumn Header="Reduced" Binding="{Binding StockReductionQty, StringFormat=N0}" Width="90"
+                                    ElementStyle="{StaticResource NumCell}"/>
                 <DataGridTextColumn Header="Purchased" Binding="{Binding PurchasedQty, StringFormat=N0}" Width="90"
                                     ElementStyle="{StaticResource NumCell}"/>
                 <DataGridTextColumn Header="Sold" Binding="{Binding SoldQty, StringFormat=N0}" Width="80"

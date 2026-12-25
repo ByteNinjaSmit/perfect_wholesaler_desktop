@@ -41,6 +41,7 @@ public static class AppModules
     public const string AuditLogs       = "audit_logs";
     public const string GstReports      = "gst_reports";
     public const string OpeningStock    = "opening_stock";
+    public const string StockReduction  = "stock_reduction";
 }
 
 /// <summary>CRUD actions checked against a module permission.</summary>
@@ -79,6 +80,7 @@ public static class CentralOnlyModules
     public static readonly IReadOnlySet<string> Keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         AppModules.OpeningStock,
+        AppModules.StockReduction,
     };
 }
 

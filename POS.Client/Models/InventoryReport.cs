@@ -14,6 +14,7 @@ public class InventoryQtyStats
     [JsonPropertyName("totalVariants")] public decimal TotalVariants { get; set; }
     [JsonPropertyName("currentStockQty")] public decimal CurrentStockQty { get; set; }
     [JsonPropertyName("openingStockQty")] public decimal OpeningStockQty { get; set; }
+    [JsonPropertyName("stockReductionQty")] public decimal StockReductionQty { get; set; }
     [JsonPropertyName("purchasedQty")] public decimal PurchasedQty { get; set; }
     [JsonPropertyName("soldQty")] public decimal SoldQty { get; set; }
     [JsonPropertyName("transferInQty")] public decimal TransferInQty { get; set; }
@@ -30,6 +31,7 @@ public class InventoryValueStats
 {
     [JsonPropertyName("currentInventoryValue")] public decimal CurrentInventoryValue { get; set; }
     [JsonPropertyName("openingStockValue")] public decimal OpeningStockValue { get; set; }
+    [JsonPropertyName("stockReductionValue")] public decimal StockReductionValue { get; set; }
     [JsonPropertyName("purchaseValue")] public decimal PurchaseValue { get; set; }
     [JsonPropertyName("salesValue")] public decimal SalesValue { get; set; }
     [JsonPropertyName("transferInValue")] public decimal TransferInValue { get; set; }
@@ -80,6 +82,7 @@ public class InventoryProductRow
     [JsonPropertyName("inventoryCost")] public decimal InventoryCost { get; set; }
     [JsonPropertyName("currentValue")] public decimal CurrentValue { get; set; }
     [JsonPropertyName("openingStockQty")] public decimal OpeningStockQty { get; set; }
+    [JsonPropertyName("stockReductionQty")] public decimal StockReductionQty { get; set; }
     [JsonPropertyName("purchasedQty")] public decimal PurchasedQty { get; set; }
     [JsonPropertyName("soldQty")] public decimal SoldQty { get; set; }
     [JsonPropertyName("salesReturnQty")] public decimal SalesReturnQty { get; set; }

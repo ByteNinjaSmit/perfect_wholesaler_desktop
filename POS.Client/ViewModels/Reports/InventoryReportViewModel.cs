@@ -129,6 +129,7 @@ public partial class InventoryReportViewModel : ReportListViewModel
             Qty("Current Stock", q.CurrentStockQty, primary: true),
             Qty("Available", q.AvailableQty, primary: true),
             Qty("Opening Stock", q.OpeningStockQty),
+            Qty("Stock Reduction", q.StockReductionQty),
             Qty("Purchased", q.PurchasedQty),
             Qty("Sold", q.SoldQty),
             Qty("Transfer In", q.TransferInQty),
@@ -144,6 +145,7 @@ public partial class InventoryReportViewModel : ReportListViewModel
         {
             Val("Current Inventory Value", v.CurrentInventoryValue, primary: true),
             Val("Opening Stock Value", v.OpeningStockValue),
+            Val("Stock Reduction Value", v.StockReductionValue),
             Val("Purchase Value", v.PurchaseValue),
             Val("Sales Value", v.SalesValue),
             Val("Transfer In Value", v.TransferInValue),
@@ -167,6 +169,7 @@ public partial class InventoryReportViewModel : ReportListViewModel
         .Currency("Cost", r => r.InventoryCost)
         .Currency("Value", r => r.CurrentValue, ExportTotal.Sum)
         .Decimal("Opening Stock", r => r.OpeningStockQty, ExportTotal.Sum)
+        .Decimal("Stock Reduction", r => r.StockReductionQty, ExportTotal.Sum)
         .Decimal("Purchased", r => r.PurchasedQty, ExportTotal.Sum)
         .Decimal("Sold", r => r.SoldQty, ExportTotal.Sum)
         .Decimal("Sales Return", r => r.SalesReturnQty, ExportTotal.Sum)

@@ -41,7 +41,7 @@ public static class RolePermissionSummary
     {
         ("Sales & Billing", new[] { AppModules.Sales, AppModules.Returns, AppModules.Parties, AppModules.FranchiseSales, AppModules.WarehouseSales }),
         ("Purchasing",      new[] { AppModules.Purchases }),
-        ("Stock",           new[] { AppModules.Products, AppModules.Inventory, AppModules.OpeningStock, AppModules.Pricing, AppModules.Transfers,
+        ("Stock",           new[] { AppModules.Products, AppModules.Inventory, AppModules.OpeningStock, AppModules.StockReduction, AppModules.Pricing, AppModules.Transfers,
                                     AppModules.DeadStock, AppModules.StockAudit, AppModules.InventoryLoss, AppModules.BranchRequests }),
         ("Cash & Money",    new[] { AppModules.CashSessions, AppModules.CashBank, AppModules.CashExchanges, AppModules.CashAdvances,
                                     AppModules.Payments, AppModules.Expenses, AppModules.OtherIncome }),

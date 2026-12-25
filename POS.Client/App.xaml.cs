@@ -201,6 +201,9 @@ public partial class App : Application
         services.AddTransient<IOpeningStockService, OpeningStockService>();
         services.AddTransient<IOpeningStockExcelImportService, POS.Client.Services.Import.OpeningStockExcelImportService>();
         services.AddTransient<IOpeningStockDialogService, OpeningStockDialogService>();
+        services.AddTransient<IStockReductionService, StockReductionService>();
+        services.AddTransient<IStockReductionExcelImportService, POS.Client.Services.Import.StockReductionExcelImportService>();
+        services.AddTransient<IStockReductionDialogService, StockReductionDialogService>();
         services.AddTransient<ITransferService, TransferService>();
         services.AddTransient<IBusinessService, BusinessService>();
         services.AddTransient<IWarehouseService, WarehouseService>();

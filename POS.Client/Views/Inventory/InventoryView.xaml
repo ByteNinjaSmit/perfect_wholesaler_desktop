@@ -146,12 +146,18 @@
                 <Button Content="↻ Refresh" Style="{StaticResource InvBtnLight}"
                         Command="{Binding RefreshCommand}"/>
                 <common:ExportMenuButton Margin="6,0,0,0"/>
-                <Button Content="+ Opening Stock" Style="{StaticResource InvBtn}" Margin="6,0,0,0"
+                <Button Content="+ Opening Stock" Style="{StaticResource InvBtn}" Margin="6,3,0,3"
                         Command="{Binding NewOpeningStockCommand}"
                         Visibility="{Binding CanCreateOpeningStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                <Button Content="Opening Entries" Style="{StaticResource InvBtnLight}" Margin="6,0,0,0"
+                <Button Content="Opening Entries" Style="{StaticResource InvBtnLight}" Margin="6,3,0,3"
                         Command="{Binding ViewOpeningEntriesCommand}"
                         Visibility="{Binding CanViewOpeningStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <Button Content="− Reduce Stock" Style="{StaticResource InvBtn}" Margin="6,3,0,3"
+                        Command="{Binding NewStockReductionCommand}"
+                        Visibility="{Binding CanCreateStockReduction, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <Button Content="Reduction Entries" Style="{StaticResource InvBtnLight}" Margin="6,3,0,3"
+                        Command="{Binding ViewStockReductionsCommand}"
+                        Visibility="{Binding CanViewStockReductions, Converter={StaticResource BoolToVisibilityConverter}}"/>
             </WrapPanel>
         </Border>
 
