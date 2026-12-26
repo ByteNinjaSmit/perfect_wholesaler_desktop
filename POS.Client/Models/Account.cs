@@ -46,6 +46,13 @@ public class Account
     [JsonPropertyName("currentBalance")]
     public decimal CurrentBalance { get; set; }
 
+    /// <summary>Balance and date entered when the account was created; null when the server did not send them.</summary>
+    [JsonPropertyName("openingBalance")]
+    public decimal? OpeningBalance { get; set; }
+
+    [JsonPropertyName("openingDate")]
+    public DateTime? OpeningDate { get; set; }
+
     [JsonPropertyName("isSystem")]
     public bool IsSystem { get; set; }
 

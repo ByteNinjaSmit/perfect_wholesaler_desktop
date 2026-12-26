@@ -11,7 +11,7 @@ namespace POS.Client.Helpers;
 /// </summary>
 public sealed record StoreCreditDetails(FranchiseOpeningBalance? OpeningBalance, FranchiseBranchTotals? Totals);
 
-/// <summary>Turns a settings list row into the content of the details window. Pure: no UI, no I/O.</summary>
+/// <summary>Turns a list row (store, user, role, account) into the content of the details window. Pure: no UI, no I/O.</summary>
 public static class RecordDetailsBuilder
 {
     public const string Empty = "-";
@@ -79,6 +79,38 @@ public static class RecordDetailsBuilder
                 Line("Last login", user.LastLoginAt?.ToString(LastLoginFormat, CultureInfo.InvariantCulture) ?? NeverLoggedIn),
             }),
         });
+
+    /// <summary>A Cash &amp; Bank account. Bank and UPI lines appear only for the account type that has them.</summary>
+    public static RecordDetails ForAccount(Account account)
+    {
+        var lines = new List<DetailLine>
+        {
+            Line("Account name", account.Name),
+            Line("Type", account.TypeLabel),
+            Line("Store", account.StoreName),
+        };
+        if (!account.IsCash)
+        {
+            lines.Add(Line("Account holder", account.AccountHolderName));
+            lines.Add(Line("Bank name", account.BankName));
+            lines.Add(Line("Branch", account.BranchName));
+            lines.Add(Line("Account number", account.AccountNumber));
+            lines.Add(Line("IFSC", account.Ifsc));
+            lines.Add(Line("UPI ID", account.UpiId));
+        }
+        lines.Add(Line("Notes", account.Notes));
+
+        return new RecordDetails(Text(account.Name), Status(account.IsActive), new[]
+        {
+            new DetailSection("Account", lines),
+            new DetailSection("Balance", new[]
+            {
+                Line("Current balance", ExportFormatting.FormatInr(account.CurrentBalance)),
+                Line("Opening balance", account.OpeningBalance is { } opening ? ExportFormatting.FormatInr(opening) : null),
+                Line("Opening date", account.OpeningDate is { } date ? ExportFormatting.FormatDate(date.ToLocalTime()) : null),
+            }),
+        });
+    }
 
     public static RecordDetails ForRole(Role role)
     {

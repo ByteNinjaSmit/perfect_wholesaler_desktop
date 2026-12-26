@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Export;
@@ -35,6 +36,9 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
 
     public ObservableCollection<Store> Stores { get; } = new();
     public ObservableCollection<Account> Accounts { get; } = new();
+
+    /// <summary>Raised so the view can show the read-only details window.</summary>
+    public event Action<RecordDetails>? DetailsRequested;
 
     public bool CanCreate => _permissions.CanCreate(AppModules.CashBank);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.CashBank);
@@ -163,6 +167,13 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
             Owner = System.Windows.Application.Current.MainWindow
         };
         if (dlg.ShowDialog() == true) await LoadAsync();
+    }
+
+    /// <summary>Read-only details of an account (double-click / Enter on its row).</summary>
+    [RelayCommand]
+    private void ViewAccount(Account? account)
+    {
+        if (account != null) DetailsRequested?.Invoke(RecordDetailsBuilder.ForAccount(account));
     }
 
     [RelayCommand]

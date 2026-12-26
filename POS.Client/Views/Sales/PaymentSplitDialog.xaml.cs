@@ -25,6 +25,14 @@ public partial class PaymentSplitDialog : Window
     // Balances from the offline cache are last-known only: never block Save on them.
     private bool _balancesStale;
 
+    // Credit bill and supplier payment: the unpaid rest belongs on Credit. Every other bill keeps the
+    // rest between Cash and UPI, and Credit holds only what the user enters there.
+    private bool _creditTakesRemainder;
+    private readonly PaymentTender _mainPaidTender;
+    private TenderPrefill _split;
+    private TenderPrefill _splitBeforeEdit;
+    private PaymentTender? _editedTender;
+
     public PaymentSplitResult? Result { get; private set; }
 
     // ERP sales settle in two tenders only: Cash and UPI.
@@ -55,6 +63,11 @@ public partial class PaymentSplitDialog : Window
         // UPI → bank, Credit → unpaid on the customer account). A caller that knows more (Warehouse
         // Selling: typed deposit, Credit checkbox) passes its own prefill. The user can still re-split.
         var start = prefill ?? PaymentTenderPrefill.Compute(grandTotal, _billType, false, null);
+
+        _split                = start;
+        _creditTakesRemainder = isSupplierPayment || (start.Credit > 0m && start.Cash + start.Bank == 0m);
+        _mainPaidTender       = start.Bank > 0m || string.Equals(_billType.Trim(), UpiMethodName, StringComparison.OrdinalIgnoreCase)
+            ? PaymentTender.Bank : PaymentTender.Cash;
 
         _suppressUpdate = true;
         CashAmountBox.Text        = start.Cash.ToString("F2");
@@ -213,44 +226,36 @@ public partial class PaymentSplitDialog : Window
 
     private void Amount_TextChanged(object sender, TextChangedEventArgs e)
     {
-        // The three tenders always add up to the bill total. Whichever box is edited is
-        // capped at the bill total; the other tenders are rebalanced automatically so
-        // the amount typed is never silently reset (B-10):
-        //   - edit Cash or UPI  -> the other paid tender shrinks if needed, Credit = remainder
-        //   - edit Credit       -> Cash (then UPI) shrinks to make room
+        // The three tenders always add up to the bill total; PaymentTenderRebalancer holds the rule.
         if (!_suppressUpdate && sender is TextBox tb)
         {
             _suppressUpdate = true;
             try
             {
-                decimal typed = Math.Min(Math.Max(0m, ParseDecimal(tb.Text)), _grandTotal);
-                if (typed != ParseDecimal(tb.Text))
+                var edited = ReferenceEquals(tb, CreditAmountBox) ? PaymentTender.Credit
+                    : ReferenceEquals(tb, BankAmountBox) ? PaymentTender.Bank : PaymentTender.Cash;
+                if (_editedTender != edited)
                 {
-                    tb.Text = typed.ToString("F2");
-                    tb.CaretIndex = tb.Text.Length;
+                    _editedTender = edited;
+                    _splitBeforeEdit = _split;
                 }
+                // An amount typed into Credit is the user's own: from here on it stays as typed.
+                if (edited == PaymentTender.Credit && !_isSupplierPayment) _creditTakesRemainder = false;
 
-                decimal cash   = ParseDecimal(CashAmountBox?.Text);
-                decimal bank   = ParseDecimal(BankAmountBox?.Text);
-                decimal credit = ParseDecimal(CreditAmountBox?.Text);
+                decimal typed = ParseDecimal(tb.Text);
+                _split = PaymentTenderRebalancer.Rebalance(
+                    _grandTotal, _splitBeforeEdit, edited, typed, _creditTakesRemainder, _mainPaidTender);
 
-                if (ReferenceEquals(tb, CreditAmountBox))
+                ShowAmount(CashAmountBox, PaymentTender.Cash, _split.Cash);
+                ShowAmount(BankAmountBox, PaymentTender.Bank, _split.Bank);
+                ShowAmount(CreditAmountBox, PaymentTender.Credit, _split.Credit);
+
+                // The edited box keeps the text as typed unless the amount had to be capped.
+                void ShowAmount(TextBox box, PaymentTender tender, decimal amount)
                 {
-                    decimal room = _grandTotal - typed;
-                    if (cash + bank > room)
-                    {
-                        cash = Math.Max(0m, Math.Min(cash, room - bank));
-                        bank = Math.Max(0m, Math.Min(bank, room - cash));
-                    }
-                    CashAmountBox!.Text = cash.ToString("F2");
-                    BankAmountBox!.Text = bank.ToString("F2");
-                }
-                else
-                {
-                    if (ReferenceEquals(tb, CashAmountBox)) { cash = typed; bank = Math.Min(bank, _grandTotal - cash); BankAmountBox!.Text = bank.ToString("F2"); }
-                    else                                    { bank = typed; cash = Math.Min(cash, _grandTotal - bank); CashAmountBox!.Text = cash.ToString("F2"); }
-                    // Unpaid remainder lands on Credit so the customer's due stays consistent.
-                    CreditAmountBox!.Text = Math.Max(0m, _grandTotal - cash - bank).ToString("F2");
+                    if (tender == edited && amount == typed) return;
+                    box.Text = amount.ToString("F2");
+                    if (tender == edited) box.CaretIndex = box.Text.Length;
                 }
             }
             finally { _suppressUpdate = false; }
@@ -261,6 +266,7 @@ public partial class PaymentSplitDialog : Window
 
     private void AmountBox_GotFocus(object sender, RoutedEventArgs e)
     {
+        _editedTender = null;   // a new edit starts from the split now on screen
         if (sender is TextBox tb) tb.SelectAll();
     }
 

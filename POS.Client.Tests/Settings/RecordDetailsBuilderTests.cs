@@ -36,6 +36,35 @@ public class RecordDetailsBuilderTests
     private static DetailLine LineNamed(RecordDetails details, string label) =>
         AllLines(details).Single(l => l.Label == label);
 
+    // ── Cash & Bank account ──────────────────────────────────────────
+
+    [Fact]
+    public void Bank_account_shows_its_full_details_and_balances()
+    {
+        var details = RecordDetailsBuilder.ForAccount(new Account
+        {
+            Name = "HDFC Saving", Type = "bank", BankName = "HDFC", BranchName = "Sangamner", AccountNumber = "0012345678",
+            Ifsc = "HDFC0000001", CurrentBalance = 26570m, OpeningBalance = 100m, OpeningDate = new DateTime(2026, 12, 11),
+        });
+
+        Assert.Equal("HDFC Saving", details.Title);
+        Assert.Equal("0012345678", LineNamed(details, "Account number").Value);
+        Assert.Equal("HDFC0000001", LineNamed(details, "IFSC").Value);
+        Assert.Contains("26,570", LineNamed(details, "Current balance").Value);
+        Assert.Contains("100", LineNamed(details, "Opening balance").Value);
+        Assert.Contains("2026", LineNamed(details, "Opening date").Value);
+    }
+
+    [Fact]
+    public void Cash_account_has_no_bank_lines_and_marks_missing_opening_figures()
+    {
+        var details = RecordDetailsBuilder.ForAccount(new Account { Name = "Cash in Hand", Type = "cash" });
+
+        Assert.DoesNotContain(AllLines(details), l => l.Label is "Account number" or "IFSC" or "UPI ID");
+        Assert.Equal(RecordDetailsBuilder.Empty, LineNamed(details, "Opening balance").Value);
+        Assert.Equal(RecordDetailsBuilder.Empty, LineNamed(details, "Opening date").Value);
+    }
+
     // ── Store ────────────────────────────────────────────────────────
 
     [Fact]
