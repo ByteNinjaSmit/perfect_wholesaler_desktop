@@ -1,0 +1,172 @@
+<UserControl x:Class="POS.Client.Views.Devices.DeviceDetailPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- DataContext = DeviceMonitorViewModel; shows SelectedRow. -->
+    <UserControl.Resources>
+        <Style x:Key="Card" TargetType="GroupBox">
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GroupBox">
+                        <Border Background="White" BorderBrush="#D5D5D5" BorderThickness="1" CornerRadius="4" Padding="10,7">
+                            <StackPanel>
+                                <TextBlock Text="{TemplateBinding Header}" FontSize="12" FontWeight="Bold" Foreground="#1C3A5C" Margin="0,0,0,4"/>
+                                <ContentPresenter/>
+                            </StackPanel>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="InfoRow">
+            <Grid Margin="0,1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="100"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" FontSize="11.5" Foreground="#777"/>
+                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap"/>
+                <Button Grid.Column="2" Content="⧉ Copy" Style="{StaticResource OpsRowBtn}" FontSize="11" Height="18"
+                        Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding Value}"
+                        Visibility="{Binding CanCopy, Converter={StaticResource BoolToVisibilityConverter}}"/>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#D5D5D5" BorderThickness="1" CornerRadius="4" Padding="10,7" Margin="0,0,0,8">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource OpsRowBtn}" ToolTip="Close"
+                            Command="{Binding CloseDetailsCommand}"/>
+                    <TextBlock Text="{Binding SelectedRow.Name}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+                <TextBlock Text="{Binding SelectedRow.StatusText}" FontSize="11.5" Foreground="#666"/>
+
+                <StackPanel x:Name="ActionRow" Orientation="Horizontal" Margin="0,6,0,0">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsRenaming}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Button Content="✎ Rename" Style="{StaticResource OpsBtnLight}" Height="26" Margin="0,0,8,0" Command="{Binding StartRenameCommand}"/>
+                    <!-- The tooltip is on the wrapper: a disabled button shows none. -->
+                    <Border Background="Transparent" ToolTip="{Binding SelectedRow.RemoveTip}">
+                        <Button x:Name="RemoveButton" Content="🗑 Remove" Style="{StaticResource OpsBtnRed}" Height="26"
+                                Command="{Binding RemoveCommand}" IsEnabled="{Binding SelectedRow.CanRemove, Mode=OneWay}"/>
+                    </Border>
+                </StackPanel>
+                <DockPanel Margin="0,6,0,0" Visibility="{Binding IsRenaming, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Button DockPanel.Dock="Right" Content="Cancel" Style="{StaticResource OpsBtnGrey}" Height="28" Margin="6,0,0,0" Command="{Binding CancelRenameCommand}"/>
+                    <Button DockPanel.Dock="Right" Content="Save" Style="{StaticResource OpsBtnGreen}" Height="28" Margin="6,0,0,0" Command="{Binding SaveRenameCommand}"/>
+                    <TextBox Style="{StaticResource OpsInp}" Height="28" MaxLength="60" Text="{Binding RenameText, UpdateSourceTrigger=PropertyChanged}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Return" Command="{Binding SaveRenameCommand}"/>
+                            <KeyBinding Key="Escape" Command="{Binding CancelRenameCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                </DockPanel>
+
+                <ItemsControl ItemsSource="{Binding SelectedRow.Chips}" Focusable="False" Margin="0,8,0,0">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border CornerRadius="4" Padding="8,3" Margin="0,0,4,4"
+                                    Background="{Binding Color, Converter={StaticResource StringToBrushConverter}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Label}" Foreground="White" FontSize="10" Opacity="0.85"/>
+                                    <TextBlock Text="{Binding Text}" Foreground="White" FontSize="12" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Background="#E4E6E9" CornerRadius="4" Padding="8,4"
+                        Visibility="{Binding SelectedRow.IsStale, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}">
+                    <TextBlock Text="{Binding SelectedRow.StaleText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#444"/>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <GroupBox Header="Problems" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="✔ No problems" Foreground="#2E7D32" FontSize="12" FontWeight="SemiBold"
+                                   Visibility="{Binding SelectedRow.HasNoProblems, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"/>
+                        <ItemsControl ItemsSource="{Binding SelectedRow.Problems}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StringFormat='⚠ {0}'}" Foreground="#C62828" FontSize="12" TextWrapping="Wrap" Margin="0,1"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </GroupBox>
+                <GroupBox Header="Printers" Style="{StaticResource Card}">
+                    <ItemsControl ItemsSource="{Binding SelectedRow.Printers}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3">
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource OpsChip}" VerticalAlignment="Top"
+                                            Background="{Binding Color, Converter={StaticResource StringToBrushConverter}}">
+                                        <TextBlock Text="{Binding State}" Style="{StaticResource OpsChipText}"/>
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="#777" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Uses}" FontSize="11" Foreground="#1565C0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </GroupBox>
+                <GroupBox Header="Connected devices" Style="{StaticResource Card}">
+                    <ItemsControl ItemsSource="{Binding SelectedRow.Peripherals}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3">
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" Width="24" FontSize="15" FontFamily="Segoe UI Symbol"/>
+                                    <Ellipse DockPanel.Dock="Right" Width="9" Height="9" Margin="6,4,0,0" VerticalAlignment="Top"
+                                             Fill="{Binding Color, Converter={StaticResource StringToBrushConverter}}"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Kind}" FontSize="11" Foreground="#777" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{Binding State}" FontSize="11"
+                                                       Foreground="{Binding Color, Converter={StaticResource StringToBrushConverter}}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </GroupBox>
+                <GroupBox Header="Account" Style="{StaticResource Card}">
+                    <ItemsControl ItemsSource="{Binding SelectedRow.AccountLines}" ItemTemplate="{StaticResource InfoRow}" Focusable="False"/>
+                </GroupBox>
+                <GroupBox Header="Network" Style="{StaticResource Card}">
+                    <ItemsControl ItemsSource="{Binding SelectedRow.NetworkLines}" ItemTemplate="{StaticResource InfoRow}" Focusable="False"/>
+                </GroupBox>
+                <GroupBox Header="Computer" Style="{StaticResource Card}">
+                    <ItemsControl ItemsSource="{Binding SelectedRow.ComputerLines}" ItemTemplate="{StaticResource InfoRow}" Focusable="False"/>
+                </GroupBox>
+                <GroupBox Header="Activity" Style="{StaticResource Card}">
+                    <ItemsControl ItemsSource="{Binding Events}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,2">
+                                    <TextBlock Text="{Binding Text}" FontSize="12" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding When}" FontSize="10.5" Foreground="#888"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

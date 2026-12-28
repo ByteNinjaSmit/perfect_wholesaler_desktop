@@ -145,13 +145,15 @@ public class ConnectivityService : IConnectivityService
     }
 
     // First non-loopback IPv4 bound to an operational adapter (the LAN address).
-    private static string GetLocalIPv4()
+    internal static string GetLocalIPv4()
     {
         try
         {
-            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            // The adapter with a gateway is the real network; virtual ones (VPN, Hyper-V) come after it.
+            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces()
+                         .Where(n => n.OperationalStatus == OperationalStatus.Up)
+                         .OrderByDescending(n => n.GetIPProperties().GatewayAddresses.Count > 0))
             {
-                if (ni.OperationalStatus != OperationalStatus.Up) continue;
                 if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
 
                 foreach (var ip in ni.GetIPProperties().UnicastAddresses)

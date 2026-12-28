@@ -22,6 +22,7 @@
     { "id": "audit",        "title": "Audit Log",              "screens": ["AuditLog"], "module": "audit_logs", "order": 160 },
     { "id": "export",       "title": "Export (Excel / PDF)",   "screens": [], "order": 170 },
     { "id": "settings",     "title": "Settings",               "screens": ["BusinessSettings", "Warehouse", "Stores", "UserManagement", "Roles", "FinancialYears"], "module": "super_admin", "order": 180 },
+    { "id": "monitor", "title": "Monitor (computers)", "screens": ["Monitor"], "module": "super_admin", "order": 185 },
     { "id": "scanner",      "title": "Barcode Scanner",        "screens": [], "order": 190 },
     { "id": "printing",     "title": "Printing & PDF",         "screens": [], "order": 200 },
     { "id": "dialogs",      "title": "Dialogs & Windows",      "screens": [], "order": 210 }
@@ -254,6 +255,21 @@
       "steps": ["On Items, Stock, Dead Stock and report screens only a fast scanner burst is redirected into the search box.", "Normal typing never gets redirected, so form fields stay safe to edit."],
       "keywords": ["scan", "search", "list", "barcode", "stock"] },
 
+    {
+      "id": "monitor.howto.computers",
+      "section": "monitor",
+      "title": "See every computer running the software",
+      "steps": [
+        "Open Help > Monitor (super admin only).",
+        "The tiles show installed, active, inactive, printer problems and old versions. Click a tile to filter, click it again to clear.",
+        "Filter by store or status, or search by computer, user, IP or printer (Ctrl+F). F5 refreshes; the screen also refreshes itself every 15 seconds.",
+        "Select a computer to see its account, IP addresses, printers, connected USB devices, problems and activity.",
+        "For a computer that is not active, printers and devices are the last known state and are shown in grey.",
+        "Use Rename to give a computer an easy name. Remove takes an inactive one off the list; it returns when someone signs in on it.",
+        "A computer appears after it runs a version with Monitor and someone signs in on it."
+      ],
+      "keywords": ["monitor", "computer", "device", "ip", "printer", "installed", "active", "online", "offline", "scanner"]
+    },
     { "id": "printing.howto.pdfFallback", "section": "printing", "title": "No printer? Bills are saved as PDF",
       "steps": ["If no physical printer is installed, or 'Always save PDF' is on, printing saves a PDF instead.", "PDFs go to Documents\\PerfectWholesaler\\Prints, in a folder per day.", "Change the printer, PDF folder and bill templates (Thermal 80mm / A4) in the Printer & PDF settings."],
       "keywords": ["print", "pdf", "printer", "thermal", "a5", "template", "folder"] },

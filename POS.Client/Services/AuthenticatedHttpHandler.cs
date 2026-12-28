@@ -33,6 +33,13 @@ public class AuthenticatedHttpHandler : DelegatingHandler
         _authService = authService;
     }
 
+    /// <summary>Tells the server which app and version sent the request.</summary>
+    internal static void StampClient(HttpRequestMessage request)
+    {
+        request.Headers.Remove(ClientHeaderName);
+        request.Headers.TryAddWithoutValidation(ClientHeaderName, ClientHeaderValue);
+    }
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         // Remember the exact token this request carried so the refresh layer can
@@ -41,8 +48,7 @@ public class AuthenticatedHttpHandler : DelegatingHandler
         if (!string.IsNullOrEmpty(tokenUsed))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenUsed);
 
-        request.Headers.Remove(ClientHeaderName);
-        request.Headers.TryAddWithoutValidation(ClientHeaderName, ClientHeaderValue);
+        StampClient(request);
 
         // Buffer a replayable copy before the body is consumed by the first send.
         var retryClone = await CloneRequestAsync(request).ConfigureAwait(false);

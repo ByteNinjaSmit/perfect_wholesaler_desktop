@@ -6,9 +6,10 @@ using POS.Client.Services.Interfaces;
 
 namespace POS.Client.Services;
 
-public class AuthService : IAuthService
+public class AuthService : IAuthService, IReportingSession
 {
     private readonly IHttpClientFactory _factory;
+    private readonly ISessionStore _store;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private string? _token;
     private string? _refreshToken;
@@ -26,9 +27,13 @@ public class AuthService : IAuthService
     // instead of leaving them clicking buttons that silently 401.
     public event EventHandler? SessionExpired;
 
-    public AuthService(IHttpClientFactory factory)
+    // Raised before an active session is dropped, while Token still works (Monitor's signed_out signal).
+    public event EventHandler? SigningOut;
+
+    public AuthService(IHttpClientFactory factory, ISessionStore? store = null)
     {
         _factory = factory;
+        _store = store ?? new CredentialSessionStore();
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request)
@@ -57,7 +62,7 @@ public class AuthService : IAuthService
             _token = loginResult.Data.AccessToken;
             _refreshToken = loginResult.Data.RefreshToken;
             _username = request.Username;
-            CredentialStore.Save(_token, _refreshToken, _username);
+            _store.Save(_token, _refreshToken, _username);
 
             // Step 2 — fetch user info from /auth/me/permissions
             // "POS" client auto-attaches the Bearer token via AuthenticatedHttpHandler
@@ -113,11 +118,16 @@ public class AuthService : IAuthService
         }
     }
 
-    public async Task<bool> RefreshTokenAsync(string? failedToken = null)
+    public Task<bool> RefreshTokenAsync(string? failedToken = null) => RefreshAsync(failedToken, FailSession);
+
+    public Task<bool> TryRefreshQuietlyAsync(string failedToken) => RefreshAsync(failedToken, onRejected: null);
+
+    /// <param name="onRejected">What to do when the session is dead; null = nothing (background reporting).</param>
+    private async Task<bool> RefreshAsync(string? failedToken, Action? onRejected)
     {
         if (string.IsNullOrEmpty(_refreshToken))
         {
-            FailSession();
+            onRejected?.Invoke();
             return false;
         }
 
@@ -141,8 +151,13 @@ public class AuthService : IAuthService
                 && !string.Equals(_token, failedToken, StringComparison.Ordinal))
                 return true;
 
+            // Signed out while waiting for the lock.
+            var sent = _refreshToken;
+            if (string.IsNullOrEmpty(sent)) return false;
+            if (onRejected == null && AdoptStoredTokens()) return true;
+
             var http = _factory.CreateClient("POSAuth");
-            var body = new RefreshRequest { RefreshToken = _refreshToken! };
+            var body = new RefreshRequest { RefreshToken = sent };
 
             HttpResponseMessage response;
             try
@@ -160,10 +175,13 @@ public class AuthService : IAuthService
                 return false;
             }
 
+            // Signed out (or in again) while the server was answering: this reply belongs to the old session.
+            if (!string.Equals(_refreshToken, sent, StringComparison.Ordinal)) return false;
+
             if (!response.IsSuccessStatusCode)
             {
                 // Refresh token itself was rejected → session is truly dead.
-                FailSession();
+                onRejected?.Invoke();
                 return false;
             }
 
@@ -174,25 +192,37 @@ public class AuthService : IAuthService
             }
             catch
             {
-                FailSession();
+                onRejected?.Invoke();
                 return false;
             }
 
             if (tokens is null || string.IsNullOrEmpty(tokens.AccessToken))
             {
-                FailSession();
+                onRejected?.Invoke();
                 return false;
             }
 
             _token = tokens.AccessToken;
             _refreshToken = tokens.RefreshToken;
-            CredentialStore.Save(_token, _refreshToken, _username);
+            _store.Save(_token, _refreshToken, _username);
             return true;
         }
         finally
         {
             _refreshLock.Release();
         }
+    }
+
+    // A second copy of the app on this PC rotates the same stored session. Presenting the old refresh
+    // token would make the server revoke every session of the account, so take the newer pair instead.
+    private bool AdoptStoredTokens()
+    {
+        var (accessToken, refreshToken, username) = _store.Load();
+        if (string.IsNullOrEmpty(accessToken) || string.IsNullOrEmpty(refreshToken)
+            || refreshToken == _refreshToken || username != _username) return false;
+        _token = accessToken;
+        _refreshToken = refreshToken;
+        return true;
     }
 
     // Clears the session and notifies listeners. SessionExpired only fires if a
@@ -208,7 +238,7 @@ public class AuthService : IAuthService
 
     public async Task<bool> TryRestoreSessionAsync()
     {
-        var (accessToken, refreshToken, username) = CredentialStore.Load();
+        var (accessToken, refreshToken, username) = _store.Load();
         if (string.IsNullOrEmpty(accessToken)) return false;
 
         _token = accessToken;
@@ -260,11 +290,12 @@ public class AuthService : IAuthService
 
     public void Logout()
     {
+        if (CurrentUser != null) SigningOut?.Invoke(this, EventArgs.Empty);
         _token = null;
         _refreshToken = null;
         _username = string.Empty;
         CurrentUser = null;
-        CredentialStore.Clear();
+        _store.Clear();
         AuthStateChanged?.Invoke(this, null);
     }
 }

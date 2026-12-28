@@ -1,9 +1,11 @@
+using System.Net.Http;
 using System.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Services;
+using POS.Client.Services.Devices;
 using POS.Client.Services.Preferences;
 using POS.Client.Services.Export;
 using POS.Client.Services.Help;
@@ -11,6 +13,7 @@ using POS.Client.Services.Interfaces;
 using POS.Client.Services.Labels;
 using POS.Client.ViewModels;
 using POS.Client.ViewModels.Billing;
+using POS.Client.ViewModels.Devices;
 using POS.Client.ViewModels.Help;
 using POS.Client.ViewModels.Reports;
 using POS.Client.Views;
@@ -18,6 +21,7 @@ using POS.Client.Views.Auth;
 using POS.Client.Views.Cash;
 using POS.Client.Views.Dashboard;
 using POS.Client.Views.DeadStock;
+using POS.Client.Views.Devices;
 using POS.Client.Views.Expenses;
 using POS.Client.Views.FranchiseSales;
 using POS.Client.Views.Help;
@@ -68,6 +72,9 @@ public partial class App : Application
         ConfigureServices(services, config);
         _serviceProvider = services.BuildServiceProvider();
         ServiceProvider = _serviceProvider;
+
+        // Monitor heartbeat follows the session, so it must be listening before one is restored.
+        _serviceProvider.GetRequiredService<DeviceHeartbeatService>().Start();
 
         // Try restoring persisted session — skips login if token is still valid
         var authService = _serviceProvider.GetRequiredService<IAuthService>();
@@ -169,7 +176,9 @@ public partial class App : Application
         .AddHttpMessageHandler(() => new ServerClockHandler());
 
         // Services
-        services.AddSingleton<IAuthService, AuthService>();
+        services.AddSingleton<AuthService>(sp => new AuthService(sp.GetRequiredService<IHttpClientFactory>()));
+        services.AddSingleton<IAuthService>(sp => sp.GetRequiredService<AuthService>());
+        services.AddSingleton<IReportingSession>(sp => sp.GetRequiredService<AuthService>());
         services.AddSingleton<IPermissionService, PermissionService>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IConnectivityService, ConnectivityService>();
@@ -244,6 +253,18 @@ public partial class App : Application
         services.AddTransient<IGstReportService, GstReportService>();
         services.AddTransient<IGstReconciliationService, GstReconciliationService>();
         services.AddSingleton<ILabelTemplateStore, LabelTemplateStore>();
+
+        // Monitor: this computer's heartbeat (singletons: one loop per app).
+        services.AddSingleton<DeviceIdentity>();
+        services.AddSingleton<ISystemInfoReader, SystemInfoReader>();
+        services.AddSingleton<PrinterInventory>();
+        services.AddSingleton<PeripheralScanner>();
+        services.AddSingleton<IHardwareSource, HardwareProbe>();
+        services.AddSingleton<IHeartbeatPayloadSource, HeartbeatPayloadBuilder>();
+        services.AddSingleton<IHeartbeatSender, HeartbeatSender>();
+        services.AddSingleton<IHeartbeatClock, HeartbeatClock>();
+        services.AddSingleton<DeviceHeartbeatService>();
+        services.AddTransient<IDeviceMonitorService, DeviceMonitorService>();
 
         // Per-device billing memory + offline lookup cache (Sale Invoice / Franchise / Sale Return).
         services.AddSingleton<IUserScopeKeyProvider, UserScopeKeyProvider>();
@@ -322,6 +343,7 @@ public partial class App : Application
         services.AddTransient<DayBookReportViewModel>();
         services.AddTransient<WhatsAppUsageViewModel>();
         services.AddTransient<HelpViewModel>();
+        services.AddTransient<DeviceMonitorViewModel>();
         services.AddTransient<AuditLogViewModel>();
         services.AddTransient<GstReportViewModel>();
         services.AddTransient<GstReconciliationViewModel>();
@@ -386,6 +408,7 @@ public partial class App : Application
         services.AddTransient<DayBookReportView>();
         services.AddTransient<WhatsAppUsageView>();
         services.AddTransient<HelpWindow>();
+        services.AddTransient<DeviceMonitorView>();
         services.AddTransient<Views.Calculator.CalculatorWindow>();
         services.AddTransient<AuditLogView>();
         services.AddTransient<GstReportView>();
@@ -397,6 +420,8 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         AutomationCaptureHelper.Stop();
+        // Best effort, after the windows are gone: at most two seconds.
+        _serviceProvider?.GetService<DeviceHeartbeatService>()?.CloseAsync().Wait(DeviceMonitorConstants.FinalSignalTimeout);
         _serviceProvider?.Dispose();
         base.OnExit(e);
     }

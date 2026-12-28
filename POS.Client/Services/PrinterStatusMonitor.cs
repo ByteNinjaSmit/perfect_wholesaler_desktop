@@ -153,30 +153,29 @@ public sealed partial class PrinterStatusMonitor : ObservableObject
             return ProbeQueue(queue);
     }
 
-    private static (PrinterState State, string Label, string Detail) ProbeQueue(PrintQueue queue)
+    /// <summary>State of one installed queue (badge above, and the Monitor's printer list). Blocking spooler calls.</summary>
+    internal static (PrinterState State, string Label, string Detail) ProbeQueue(PrintQueue queue)
     {
-        {
-            if (PrintOutput.IsVirtualPrinter(queue.Name))
-                return (PrinterState.PdfMode, "PDF printer", queue.Name);
+        if (PrintOutput.IsVirtualPrinter(queue.Name))
+            return (PrinterState.PdfMode, "PDF printer", queue.Name);
 
-            if (IsUsbPort(queue.QueuePort?.Name) && !IsUsbPortConnected(queue.QueuePort!.Name))
-                return (PrinterState.Disconnected, "Disconnected", $"{queue.Name}: USB cable / power off");
+        if (IsUsbPort(queue.QueuePort?.Name) && !IsUsbPortConnected(queue.QueuePort!.Name))
+            return (PrinterState.Disconnected, "Disconnected", $"{queue.Name}: USB cable / power off");
 
-            queue.Refresh();
-            if (queue.IsOffline || queue.IsNotAvailable)
-                return (PrinterState.Offline, "Offline", queue.Name);
-            if (queue.IsOutOfPaper)
-                return (PrinterState.PaperOut, "Paper out", queue.Name);
-            if (queue.IsPaperJammed)
-                return (PrinterState.Attention, "Paper jam", queue.Name);
-            if (queue.IsDoorOpened)
-                return (PrinterState.Attention, "Cover open", queue.Name);
-            if (queue.IsInError || queue.HasPaperProblem || queue.NeedUserIntervention || queue.IsOutOfMemory)
-                return (PrinterState.Attention, "Needs attention", queue.Name);
-            if (queue.IsPrinting || queue.IsProcessing || queue.NumberOfJobs > 0)
-                return (PrinterState.Printing, "Printing…", $"{queue.Name}: {queue.NumberOfJobs} job(s)");
-            return (PrinterState.Ready, "Ready", queue.Name);
-        }
+        queue.Refresh();
+        if (queue.IsOffline || queue.IsNotAvailable)
+            return (PrinterState.Offline, "Offline", queue.Name);
+        if (queue.IsOutOfPaper)
+            return (PrinterState.PaperOut, "Paper out", queue.Name);
+        if (queue.IsPaperJammed)
+            return (PrinterState.Attention, "Paper jam", queue.Name);
+        if (queue.IsDoorOpened)
+            return (PrinterState.Attention, "Cover open", queue.Name);
+        if (queue.IsInError || queue.HasPaperProblem || queue.NeedUserIntervention || queue.IsOutOfMemory)
+            return (PrinterState.Attention, "Needs attention", queue.Name);
+        if (queue.IsPrinting || queue.IsProcessing || queue.NumberOfJobs > 0)
+            return (PrinterState.Printing, "Printing…", $"{queue.Name}: {queue.NumberOfJobs} job(s)");
+        return (PrinterState.Ready, "Ready", queue.Name);
     }
 
     /// <summary>The configured bill printer, else the Windows default; null when it no longer exists.</summary>

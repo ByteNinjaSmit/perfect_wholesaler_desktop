@@ -473,6 +473,10 @@
                             <MenuItem Header="📘  How-to Guide" FontWeight="Bold"
                                       Command="{Binding OpenHelpCommand}"
                                       CommandParameter="{x:Static const:HelpTargets.HowTo}"/>
+                            <MenuItem x:Name="MonitorMenuItem" Header="🖥  Monitor" FontWeight="Bold"
+                                      AutomationProperties.AutomationId="MonitorMenuItem"
+                                      Command="{Binding NavigateToMonitorCommand}"
+                                      Visibility="{Binding CanMonitor, Converter={StaticResource BoolToVisibilityConverter}}"/>
                             <Separator/>
                             <MenuItem x:Name="CalculatorMenuItem" Header="🧮  Calculator (Alt+C)" FontWeight="Bold"
                                       AutomationProperties.AutomationId="CalculatorMenuItem"

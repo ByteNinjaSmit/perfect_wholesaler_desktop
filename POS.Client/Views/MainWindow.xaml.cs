@@ -12,6 +12,7 @@ using POS.Client.ViewModels;
 using POS.Client.Views.Cash;
 using POS.Client.Views.Dashboard;
 using POS.Client.Views.DeadStock;
+using POS.Client.Views.Devices;
 using POS.Client.Views.Expenses;
 using POS.Client.Views.FranchiseSales;
 using POS.Client.Views.BranchRequests;
@@ -169,14 +170,6 @@ public partial class MainWindow : Window
         }
     }
 
-    // Settings screens are super-admin only, regardless of module permissions.
-    private static readonly HashSet<string> SuperAdminOnlyViews =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            "BusinessSettings", "Warehouse", "Stores",
-            "UserManagement", "Roles", "FinancialYears",
-        };
-
     // Warehouse-domain transaction screens that create documents — require the
     // CREATE action, not just read. This lets a store-scoped role read the matching
     // reports (e.g. Transfer / Franchise report) while being denied the screen that
@@ -202,7 +195,8 @@ public partial class MainWindow : Window
     // Central RBAC gate: block navigation to any module the user can't access.
     private bool IsNavigationAllowed(string viewName)
     {
-        if (SuperAdminOnlyViews.Contains(viewName)) return _permissions.IsSuperAdmin;
+        // Settings screens and the Monitor are super-admin only, regardless of module permissions.
+        if (SuperAdminScreens.Contains(viewName)) return !SuperAdminScreens.IsBlocked(viewName, _permissions);
         if (SupplierScreens.IsBlocked(viewName, _permissions)) return false;
         if (!ViewModuleMap.TryGetValue(viewName, out var module)) return true;
         if (CentralOnlyViews.Contains(viewName))
@@ -284,6 +278,7 @@ public partial class MainWindow : Window
             "UserManagement"   => _serviceProvider.GetService(typeof(UserSettingsView)),
             "Roles"            => _serviceProvider.GetService(typeof(RoleSettingsView)),
             "FinancialYears"   => _serviceProvider.GetService(typeof(FinancialYearView)),
+            DeviceMonitorConstants.NavKey => _serviceProvider.GetService(typeof(DeviceMonitorView)),
             "StaffList"        => _serviceProvider.GetService(typeof(StaffListView)),
             "StaffAttendance"  => _serviceProvider.GetService(typeof(StaffAttendanceView)),
             "StaffSalary"      => _serviceProvider.GetService(typeof(StaffSalaryView)),

@@ -143,6 +143,8 @@ public partial class MainViewModel : BaseViewModel
     public bool CanUsers          => _permissions.IsSuperAdmin;
     public bool CanRoles          => _permissions.IsSuperAdmin;
     public bool CanFinancialYears => _permissions.IsSuperAdmin;
+    /// <summary>Help ▸ Monitor: every computer running the app.</summary>
+    public bool CanMonitor        => _permissions.IsSuperAdmin;
 
     /// <summary>Running build version, shown in the status bar and Help ▸ About.</summary>
     public string AppVersion => $"v{_updateService.CurrentVersion}";
@@ -296,6 +298,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanUsers));
         OnPropertyChanged(nameof(CanRoles));
         OnPropertyChanged(nameof(CanFinancialYears));
+        OnPropertyChanged(nameof(CanMonitor));
         OnPropertyChanged(nameof(CanStaffManagement));
         OnPropertyChanged(nameof(CanStaffList));
         OnPropertyChanged(nameof(CanStaffAttendance));
@@ -360,6 +363,8 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToUserManagement() => _navigationService.NavigateTo("UserManagement");
     [RelayCommand] public void NavigateToRoles() => _navigationService.NavigateTo("Roles");
     [RelayCommand] public void NavigateToFinancialYears() => _navigationService.NavigateTo("FinancialYears");
+
+    [RelayCommand] public void NavigateToMonitor() => _navigationService.NavigateTo(DeviceMonitorConstants.NavKey);
 
     // ── Staff Management sub-menu navigation ─────────────────────────────────────
     [RelayCommand] public void NavigateToStaffList() => _navigationService.NavigateTo("StaffList");

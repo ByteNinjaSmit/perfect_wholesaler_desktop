@@ -256,7 +256,7 @@ public static class PrintOutput
             IsReady: Services.PrinterStatusMonitor.IsUsable));
     }
 
-    private static string? ResolveA4Printer(string a4Printer, string billPrinter, IReadOnlyList<string> physical, string? windowsDefault)
+    internal static string? ResolveA4Printer(string a4Printer, string billPrinter, IReadOnlyList<string> physical, string? windowsDefault)
         => PrintRouter.ResolveA4Printer(a4Printer, billPrinter, physical, windowsDefault,
             name => PrintRouter.IsThermal(name) || PrintRouter.IsThermal(name, MediaWidthMm(name)),
             Services.PrinterStatusMonitor.IsUsable);
@@ -288,7 +288,7 @@ public static class PrintOutput
             : prefix + "no A4 printer found - saved as PDF";
     }
 
-    private static string? DefaultPrinterName()
+    internal static string? DefaultPrinterName()
     {
         try
         {
