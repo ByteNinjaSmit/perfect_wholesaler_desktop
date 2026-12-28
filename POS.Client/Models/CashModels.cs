@@ -170,6 +170,21 @@ public class CashExchange
     [JsonPropertyName("onlineBank")] public string OnlineBank { get; set; } = string.Empty;
     [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("exchangeDate")] public DateTime? ExchangeDate { get; set; }
     [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
+    [JsonPropertyName("status")] public string Status { get; set; } = CashEnums.ExchangeCompleted;
+    [JsonPropertyName("cashAccountId")] public PopulatedRef? CashAccount { get; set; }
+    [JsonPropertyName("onlineAccountId")] public PopulatedRef? OnlineAccountRef { get; set; }
+    [JsonPropertyName("cancelReason")] public string? CancelReason { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("cancelledAt")] public DateTime? CancelledAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UserRefConverter))] [JsonPropertyName("createdBy")] public UserRef? CreatedBy { get; set; }
+
+    public bool IsCancelled => Status == CashEnums.ExchangeCancelled;
+    public string StatusLabel => IsCancelled ? "Cancelled" : "Completed";
+    public string StatusColor => IsCancelled ? "#C62828" : "#1B7A33";
+    public string CashAccountName => NameOrDash(CashAccount?.Name);
+    public string OnlineAccountName => NameOrDash(OnlineAccountRef?.Name);
+    public string CreatedByName => POS.Client.Helpers.UserText.Of(CreatedBy);
+
+    private static string NameOrDash(string? name) => string.IsNullOrWhiteSpace(name) ? "—" : name;
 
     public string DirectionLabel => CashEnums.ExchangeDirectionLabel(Direction);
     public string DirectionColor => CashEnums.ExchangeDirectionColor(Direction);
@@ -177,4 +192,26 @@ public class CashExchange
     public string StoreName => Store?.Name ?? "—";
     public string ExchangeDateDisplay => ExchangeDate?.ToLocalTime().ToString("dd-MMM-yyyy") ?? "—";
     public string PartyDisplay => string.IsNullOrWhiteSpace(PartyMobile) ? PartyName : $"{PartyName} ({PartyMobile})";
+}
+
+// GET /cash-exchanges/summary (cancelled ones excluded)
+public class ExchangeDirectionTotal
+{
+    [JsonPropertyName("count")] public int Count { get; set; }
+    [JsonPropertyName("amount")] public decimal Amount { get; set; }
+}
+
+public class CashExchangeSummary
+{
+    [JsonPropertyName("onlineToCash")] public ExchangeDirectionTotal OnlineToCash { get; set; } = new();
+    [JsonPropertyName("cashToOnline")] public ExchangeDirectionTotal CashToOnline { get; set; } = new();
+    [JsonPropertyName("netCash")] public decimal NetCash { get; set; }
+    [JsonPropertyName("netOnline")] public decimal NetOnline { get; set; }
+}
+
+// GET /cash-exchanges/accounts
+public class CashExchangeAccounts
+{
+    [JsonPropertyName("cash")] public List<Account> Cash { get; set; } = new();
+    [JsonPropertyName("online")] public List<Account> Online { get; set; } = new();
 }

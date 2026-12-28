@@ -329,6 +329,9 @@
                             <MenuItem Header="🏦  Cash &amp; Bank" FontWeight="Bold"
                                       Command="{Binding NavigateToCashBankCommand}"
                                       Visibility="{Binding CanCashBank, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <MenuItem Header="🧾  Change Bill Payments" FontWeight="Bold"
+                                      Command="{Binding NavigateToPaymentCorrectionsCommand}"
+                                      Visibility="{Binding CanPaymentCorrections, Converter={StaticResource BoolToVisibilityConverter}}"/>
                             <MenuItem Header="🧮  Cash Tally" FontWeight="Bold"
                                       Command="{Binding NavigateToCashTallyCommand}"
                                       Visibility="{Binding CanCashTally, Converter={StaticResource BoolToVisibilityConverter}}"/>

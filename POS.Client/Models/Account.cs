@@ -69,6 +69,14 @@ public class Account
     [JsonPropertyName("isActive")]
     public bool IsActive { get; set; } = true;
 
+    /// <summary>Bill payment corrections only: the server does not show this user the balance (sent as 0).</summary>
+    [JsonPropertyName("balanceHidden")]
+    public bool BalanceHidden { get; set; }
+
+    /// <summary>Bill payment corrections only: false for an account kept for the payment it already holds.</summary>
+    [JsonPropertyName("selectable")]
+    public bool Selectable { get; set; } = true;
+
     public bool IsCash => string.Equals(Type, "cash", System.StringComparison.OrdinalIgnoreCase);
 
     // ── Binding-friendly projections ──

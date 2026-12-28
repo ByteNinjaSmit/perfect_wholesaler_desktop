@@ -160,6 +160,9 @@
                 <Button Content="↻ Refresh" Style="{StaticResource BtnLight}" Margin="0,0,6,0"
                         Command="{Binding RefreshCommand}"/>
                 <common:ExportMenuButton Height="30" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                <Button Content="🧾 Change Bill Payments" Style="{StaticResource Btn}" Margin="0,0,6,0"
+                        Command="{Binding ChangeBillPaymentsCommand}"
+                        Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <Button Content="⇄ Transfer" Style="{StaticResource Btn}" Margin="0,0,6,0"
                         Command="{Binding TransferCommand}"
                         Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVisibilityConverter}}"/>

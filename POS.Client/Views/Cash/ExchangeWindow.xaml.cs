@@ -1,10 +1,7 @@
-using System.Linq;
+using System.ComponentModel;
 using System.Windows;
-using POS.Client.Constants;
-using POS.Client.DTOs;
-using POS.Client.Models;
-using POS.Client.Services;
-using POS.Client.Services.Interfaces;
+using System.Windows.Input;
+using POS.Client.ViewModels;
 
 namespace POS.Client.Views.Cash;
 
@@ -14,88 +11,41 @@ namespace POS.Client.Views.Cash;
 /// </summary>
 public partial class ExchangeWindow : Window
 {
-    private readonly ICashExchangeService _exchanges;
-    private readonly IStoreService _storeService;
-    private readonly bool _isSuperAdmin;
-    private readonly string? _preStore;
+    private readonly ExchangeFormViewModel _viewModel;
+    private bool _saved;
 
-    public ExchangeWindow(
-        ICashExchangeService exchanges,
-        IStoreService storeService,
-        bool isSuperAdmin,
-        string? preStore)
+    public ExchangeWindow(ExchangeFormViewModel viewModel)
     {
         InitializeComponent();
-        _exchanges = exchanges;
-        _storeService = storeService;
-        _isSuperAdmin = isSuperAdmin;
-        _preStore = preStore;
-
-        DirectionCombo.ItemsSource = CashEnums.ExchangeDirectionOptions;
-        DirectionCombo.SelectedIndex = 0;
-        OnlineModeCombo.ItemsSource = CashEnums.OnlineModeOptions;
-        OnlineModeCombo.SelectedIndex = 0;
-
-        if (_isSuperAdmin)
+        _viewModel = viewModel;
+        DataContext = viewModel;
+        viewModel.Saved += (_, _) => { _saved = true; Close(); };
+        Loaded += async (_, _) =>
         {
-            StorePanel.Visibility = Visibility.Visible;
-            Loaded += async (_, _) => await LoadStoresAsync();
-        }
-    }
-
-    private async Task LoadStoresAsync()
-    {
-        try
-        {
-            var stores = await _storeService.GetAllAsync();
-            StoreCombo.ItemsSource = stores;
-            if (!string.IsNullOrEmpty(_preStore))
-                StoreCombo.SelectedItem = stores.FirstOrDefault(s => s.Id == _preStore);
-        }
-        catch (Exception ex)
-        {
-            DialogService.Error(ex.Message, "New Exchange");
-        }
-    }
-
-    private async void Save_Click(object sender, RoutedEventArgs e)
-    {
-        if (!decimal.TryParse(AmountBox.Text, out var amount) || amount <= 0)
-        {
-            DialogService.Warning("Enter an amount greater than 0.", "New Exchange");
-            return;
-        }
-
-        var storeId = _isSuperAdmin ? (StoreCombo.SelectedItem as Store)?.Id : _preStore;
-
-        var req = new CreateExchangeRequest
-        {
-            Direction = (DirectionCombo.SelectedItem as CashEnums.Option)?.Value ?? CashEnums.ExchangeOnlineToCash,
-            Amount = amount,
-            OnlineMode = (OnlineModeCombo.SelectedItem as CashEnums.Option)?.Value ?? "upi",
-            StoreId = string.IsNullOrEmpty(storeId) ? null : storeId,
-            PartyName = Blank(PartyNameBox.Text),
-            PartyMobile = Blank(PartyMobileBox.Text),
-            OnlineRef = Blank(OnlineRefBox.Text),
-            OnlineAccount = Blank(OnlineAccountBox.Text),
-            OnlineBank = Blank(OnlineBankBox.Text),
-            Notes = Blank(NotesBox.Text),
+            AmountBox.Focus();
+            await viewModel.LoadCommand.ExecuteAsync(null);
         };
-
-        SaveBtn.IsEnabled = false;
-        try
-        {
-            await _exchanges.CreateAsync(req);
-            DialogResult = true;
-        }
-        catch (Exception ex)
-        {
-            DialogService.Error(ex.Message, "New Exchange");
-            SaveBtn.IsEnabled = true;
-        }
+        PreviewKeyDown += OnPreviewKeyDown;
+        Closing += OnClosing;
     }
 
-    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+    /// <summary>Shows the window; true when an exchange was saved.</summary>
+    public static bool Open(Window? owner, ExchangeFormViewModel viewModel)
+    {
+        var window = new ExchangeWindow(viewModel) { Owner = owner };
+        window.ShowDialog();
+        return window._saved;
+    }
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.S || Keyboard.Modifiers != ModifierKeys.Control) return;
+        e.Handled = true;
+        if (_viewModel.SaveCommand.CanExecute(null)) _viewModel.SaveCommand.Execute(null);
+    }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => Close();
+
+    // Closing while the server is still saving would hide the outcome.
+    private void OnClosing(object? sender, CancelEventArgs e) => e.Cancel = _viewModel.IsSaving;
 }

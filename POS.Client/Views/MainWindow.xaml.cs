@@ -109,6 +109,7 @@ public partial class MainWindow : Window
             ["CashTally"]        = AppModules.CashSessions,
             ["CashExchanges"]    = AppModules.CashExchanges,
             ["CashAdvances"]     = AppModules.CashAdvances,
+            [PaymentCorrectionConstants.NavKey] = AppModules.CashBank,
         };
 
     public MainWindow(MainViewModel viewModel, INavigationService navigationService,
@@ -186,6 +187,10 @@ public partial class MainWindow : Window
             "FranchiseSale", SaleBillingModes.WarehouseNavKey, "Purchase", "PurchaseReturn", "TransferStock",
         };
 
+    // Screens that change saved records: need the module's UPDATE action.
+    private static readonly HashSet<string> UpdateGatedViews =
+        new(StringComparer.OrdinalIgnoreCase) { PaymentCorrectionConstants.NavKey };
+
     // Head-office screens: reachable only by central users (no store) holding the module permission.
     // Super admin bypasses; store users are denied even when their role grants the module.
     private static readonly HashSet<string> CentralOnlyViews =
@@ -204,6 +209,7 @@ public partial class MainWindow : Window
             return _permissions.CanUseWarehouseModule(module,
                 CreateGatedViews.Contains(viewName) ? PermissionAction.Create : PermissionAction.Read);
         if (CreateGatedViews.Contains(viewName)) return _permissions.CanCreate(module);
+        if (UpdateGatedViews.Contains(viewName)) return _permissions.CanUpdate(module);
         return _permissions.HasModule(module);
     }
 
@@ -288,6 +294,7 @@ public partial class MainWindow : Window
             "CashBank"         => _serviceProvider.GetService(typeof(CashBankView)),
             "CashTally"        => _serviceProvider.GetService(typeof(CashSessionView)),
             "CashExchanges"    => _serviceProvider.GetService(typeof(CashExchangeView)),
+            PaymentCorrectionConstants.NavKey => _serviceProvider.GetService(typeof(PaymentCorrectionView)),
             _ => _serviceProvider.GetService(typeof(DashboardView))
         };
     }

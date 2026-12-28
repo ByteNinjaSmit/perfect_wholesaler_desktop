@@ -1,138 +1,169 @@
 <UserControl x:Class="POS.Client.Views.Cash.CashExchangeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:common="clr-namespace:POS.Client.Views.Common"
-             mc:Ignorable="d" Background="#F5F6F8">
-    <UserControl.Resources>
-        <Style x:Key="Lbl" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#1A1A1A"/>
-            <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="0,0,6,0"/>
-        </Style>
-        <Style x:Key="Cmb" TargetType="ComboBox">
-            <Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="13"/>
-            <Setter Property="Height" Value="30"/><Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
-        <Style x:Key="Btn" TargetType="Button">
-            <Setter Property="Background" Value="#1C3A5C"/><Setter Property="Foreground" Value="White"/>
-            <Setter Property="BorderThickness" Value="0"/><Setter Property="FontFamily" Value="Segoe UI"/>
-            <Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Height" Value="32"/><Setter Property="Padding" Value="16,0"/>
-            <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.88"/></Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="BtnGreen" BasedOn="{StaticResource Btn}" TargetType="Button"><Setter Property="Background" Value="#1B7A33"/></Style>
-        <Style x:Key="BtnLight" BasedOn="{StaticResource Btn}" TargetType="Button"><Setter Property="Background" Value="#5C6BC0"/></Style>
-        <Style x:Key="PageBtn" BasedOn="{StaticResource Btn}" TargetType="Button">
-            <Setter Property="Background" Value="#455A64"/><Setter Property="Height" Value="28"/><Setter Property="Padding" Value="12,0"/>
-        </Style>
-    </UserControl.Resources>
-
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
+             Background="#F5F6F8">
     <Grid Margin="14">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- TITLE -->
-        <Border Grid.Row="0" Background="#1C3A5C" CornerRadius="4,4,0,0" Padding="14,9">
-            <Grid>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="🔁" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                    <TextBlock Text="Cash ↔ Online" FontSize="17" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-                </StackPanel>
-                <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="#2E5A86" CornerRadius="3" Padding="10,4"
-                        Visibility="{Binding IsSuperAdmin, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="🏬 " Foreground="#CFE3F5" FontSize="12" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding ScopeLabel}" Foreground="White" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
+        <common:OpsTitleBar Grid.Row="0" DataContext="{Binding Scope}" Icon="🔁" Title="Cash ↔ Online"/>
+
+        <!-- TOTALS -->
+        <Border Grid.Row="1" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0" Padding="12,10">
+            <StackPanel>
+                <UniformGrid Rows="1" Columns="4">
+                    <Border Style="{StaticResource OpsKpiCard}">
+                        <StackPanel>
+                            <TextBlock Text="ONLINE → CASH" Style="{StaticResource OpsKpiLabel}"/>
+                            <TextBlock Text="{Binding Summary.OnlineToCash.Amount, StringFormat='₹ {0:N2}', FallbackValue='—'}" Style="{StaticResource OpsKpiValue}" Foreground="#1565C0"/>
+                            <TextBlock Text="{Binding Summary.OnlineToCash.Count, StringFormat='{}{0} exchanges', FallbackValue=' '}" Foreground="#888" FontSize="11"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource OpsKpiCard}">
+                        <StackPanel>
+                            <TextBlock Text="CASH → ONLINE" Style="{StaticResource OpsKpiLabel}"/>
+                            <TextBlock Text="{Binding Summary.CashToOnline.Amount, StringFormat='₹ {0:N2}', FallbackValue='—'}" Style="{StaticResource OpsKpiValue}" Foreground="#1B7A33"/>
+                            <TextBlock Text="{Binding Summary.CashToOnline.Count, StringFormat='{}{0} exchanges', FallbackValue=' '}" Foreground="#888" FontSize="11"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource OpsKpiCard}">
+                        <StackPanel>
+                            <TextBlock Text="NET CASH" Style="{StaticResource OpsKpiLabel}"/>
+                            <TextBlock Text="{Binding Summary.NetCash, StringFormat='₹ {0:N2}', FallbackValue='—'}" Style="{StaticResource OpsKpiValue}"/>
+                            <TextBlock Text="change in cash drawer" Foreground="#888" FontSize="11"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource OpsKpiCard}" Margin="0">
+                        <StackPanel>
+                            <TextBlock Text="NET ONLINE" Style="{StaticResource OpsKpiLabel}"/>
+                            <TextBlock Text="{Binding Summary.NetOnline, StringFormat='₹ {0:N2}', FallbackValue='—'}" Style="{StaticResource OpsKpiValue}" Foreground="#6A1B9A"/>
+                            <TextBlock Text="change in UPI / bank" Foreground="#888" FontSize="11"/>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+                <TextBlock Text="{Binding SummaryError}" Foreground="#C62828" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Visibility="{Binding HasSummaryError, Converter={StaticResource BoolToVisibilityConverter}}"/>
+            </StackPanel>
         </Border>
 
         <!-- TOOLBAR -->
-        <Border Grid.Row="1" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,1,1,1" Padding="12,10">
+        <Border Grid.Row="2" Background="White" BorderBrush="#D5D5D5" BorderThickness="1" Padding="12,10,12,4">
             <WrapPanel Orientation="Horizontal">
-                <StackPanel Orientation="Horizontal" Margin="0,0,16,0"
-                            Visibility="{Binding IsSuperAdmin, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="Store:" Style="{StaticResource Lbl}"/>
-                    <ComboBox Style="{StaticResource Cmb}" Width="200" ItemsSource="{Binding Stores}"
-                              SelectedItem="{Binding SelectedStore}" DisplayMemberPath="Name"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,14,6"
+                            Visibility="{Binding Scope.IsSuperAdmin, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="Store:" Style="{StaticResource OpsLbl}"/>
+                    <ComboBox Style="{StaticResource OpsCmb}" Width="180" ItemsSource="{Binding Scope.Stores}"
+                              SelectedItem="{Binding Scope.SelectedStore}" DisplayMemberPath="Name"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
-                    <TextBlock Text="Direction:" Style="{StaticResource Lbl}"/>
-                    <ComboBox Style="{StaticResource Cmb}" Width="170" ItemsSource="{Binding DirectionFilters}"
+                <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
+                    <TextBlock Text="From:" Style="{StaticResource OpsLbl}"/>
+                    <DatePicker SelectedDate="{Binding DateFrom}" Width="125" Height="30" VerticalContentAlignment="Center"/>
+                    <TextBlock Text="To:" Style="{StaticResource OpsLbl}" Margin="8,0,6,0"/>
+                    <DatePicker SelectedDate="{Binding DateTo}" Width="125" Height="30" VerticalContentAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
+                    <TextBlock Text="Direction:" Style="{StaticResource OpsLbl}"/>
+                    <ComboBox Style="{StaticResource OpsCmb}" Width="150" ItemsSource="{Binding DirectionFilters}"
                               SelectedItem="{Binding SelectedDirectionFilter}" DisplayMemberPath="Label"/>
                 </StackPanel>
-                <Button Content="↻ Refresh" Style="{StaticResource BtnLight}" Margin="0,0,8,0" Command="{Binding RefreshCommand}"/>
-                <common:ExportMenuButton Height="30" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                <Button Content="➕ New Exchange" Style="{StaticResource BtnGreen}"
+                <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
+                    <TextBlock Text="Status:" Style="{StaticResource OpsLbl}"/>
+                    <ComboBox Style="{StaticResource OpsCmb}" Width="120" ItemsSource="{Binding StatusFilters}"
+                              SelectedItem="{Binding SelectedStatusFilter}" DisplayMemberPath="Label"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
+                    <TextBlock Text="Search:" Style="{StaticResource OpsLbl}"/>
+                    <TextBox Style="{StaticResource OpsInp}" MaxLength="100" Width="180" ToolTip="Customer, mobile or reference"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Return" Command="{Binding SearchNowCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                </StackPanel>
+                <Button Content="↻ Refresh" Style="{StaticResource OpsBtnLight}" Height="30" Margin="0,0,8,6" Command="{Binding RefreshCommand}"/>
+                <common:ExportMenuButton Height="30" Margin="0,0,8,6" VerticalAlignment="Center"/>
+                <Button Content="➕ New Exchange" Style="{StaticResource OpsBtnGreen}" Height="30" Margin="0,0,0,6"
                         Command="{Binding NewExchangeCommand}"
                         Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibilityConverter}}"/>
             </WrapPanel>
         </Border>
 
         <!-- GRID -->
-        <Border Grid.Row="2" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0">
+        <Border Grid.Row="3" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0">
             <Grid>
-                <DataGrid ItemsSource="{Binding Exchanges}" IsReadOnly="True" AutoGenerateColumns="False"
-                          GridLinesVisibility="All" HorizontalGridLinesBrush="#ECECEC" VerticalGridLinesBrush="#ECECEC"
-                          Background="White" RowBackground="White" AlternatingRowBackground="#F4F9FF"
-                          SelectionMode="Single" BorderThickness="0" CanUserResizeRows="False" CanUserAddRows="False"
-                          HeadersVisibility="Column" FontSize="13" RowHeight="32">
-                    <DataGrid.ColumnHeaderStyle>
-                        <Style TargetType="DataGridColumnHeader">
-                            <Setter Property="Background" Value="#D5E8F5"/><Setter Property="FontWeight" Value="Bold"/>
-                            <Setter Property="Height" Value="30"/><Setter Property="Padding" Value="8,0"/>
-                            <Setter Property="BorderBrush" Value="#B0CDE0"/><Setter Property="BorderThickness" Value="0,0,1,1"/>
+                <DataGrid x:Name="ExchangeGrid" Style="{StaticResource OpsGrid}" ItemsSource="{Binding List.Items}"
+                          helpers:DataGridRowActivation.Command="{Binding ViewExchangeCommand}">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCancelled, Mode=OneWay}" Value="True">
+                                    <Setter Property="Foreground" Value="#999999"/>
+                                </DataTrigger>
+                            </Style.Triggers>
                         </Style>
-                    </DataGrid.ColumnHeaderStyle>
+                    </DataGrid.RowStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Date" Binding="{Binding ExchangeDateDisplay}" Width="110"/>
-                        <DataGridTextColumn Header="Store" Binding="{Binding StoreName}" Width="150"/>
-                        <DataGridTemplateColumn Header="Direction" Width="150">
+                        <DataGridTextColumn Header="Date" Binding="{Binding ExchangeDateDisplay, Mode=OneWay}" Width="90" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Store" Binding="{Binding StoreName, Mode=OneWay}" Width="110" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTemplateColumn Header="Direction" Width="115">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Border CornerRadius="3" Padding="7,2" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                            Background="{Binding DirectionColor, Converter={StaticResource StringToBrushConverter}}">
-                                        <TextBlock Text="{Binding DirectionLabel}" Foreground="White" FontSize="11" FontWeight="SemiBold"/>
+                                    <Border Style="{StaticResource OpsChip}"
+                                            Background="{Binding DirectionColor, Mode=OneWay, Converter={StaticResource StringToBrushConverter}}">
+                                        <TextBlock Text="{Binding DirectionLabel, Mode=OneWay}" Style="{StaticResource OpsChipText}"/>
                                     </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat='₹ {0:N2}'}" Width="110">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="HorizontalAlignment" Value="Right"/></Style>
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Party" Binding="{Binding PartyDisplay}" Width="*"/>
-                        <DataGridTextColumn Header="Online Mode" Binding="{Binding OnlineModeLabel}" Width="120"/>
-                        <DataGridTextColumn Header="Reference" Binding="{Binding OnlineRef}" Width="130"/>
-                        <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="160"/>
+                        <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat='₹ {0:N2}'}" Width="95" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTextColumn Header="Cash account" Binding="{Binding CashAccountName, Mode=OneWay}" Width="120" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Online account" Binding="{Binding OnlineAccountName, Mode=OneWay}" Width="120" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Party" Binding="{Binding PartyDisplay, Mode=OneWay}" Width="*" MinWidth="110" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Online Mode" Binding="{Binding OnlineModeLabel, Mode=OneWay}" Width="105" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Reference" Binding="{Binding OnlineRef}" Width="100" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="100" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTemplateColumn Header="Status" Width="95">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource OpsChip}"
+                                            Background="{Binding StatusColor, Mode=OneWay, Converter={StaticResource StringToBrushConverter}}">
+                                        <TextBlock Text="{Binding StatusLabel, Mode=OneWay}" Style="{StaticResource OpsChipText}"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="By" Binding="{Binding CreatedByName, Mode=OneWay}" Width="90" ElementStyle="{StaticResource OpsCell}"/>
+                        <DataGridTemplateColumn Header="Action" Width="90">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="✖ Cancel" Foreground="#C62828"
+                                            Command="{Binding DataContext.CancelExchangeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource OpsRowBtn}">
+                                                <Setter Property="Visibility" Value="{Binding DataContext.CanCancel, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsCancelled, Mode=OneWay}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
-                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="🔁" FontSize="40" HorizontalAlignment="Center" Opacity="0.4"/>
-                    <TextBlock Text="No exchanges found" FontSize="14" Foreground="#888888" Margin="0,8,0,0" HorizontalAlignment="Center"/>
-                </StackPanel>
+                <common:ListStateOverlay DataContext="{Binding List}" Icon="🔁" EmptyText="No exchanges found"/>
 
                 <Border Background="#88FFFFFF" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock Text="{Binding StatusMessage}" FontSize="14" FontWeight="SemiBold"
@@ -141,23 +172,6 @@
             </Grid>
         </Border>
 
-        <!-- FOOTER -->
-        <Border Grid.Row="3" Background="#F5F5F5" BorderBrush="#D5D5D5" BorderThickness="1" CornerRadius="0,0,4,4" Padding="12,7">
-            <Grid>
-                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#555">
-                    <Run Text="Total:"/><Run Text="{Binding TotalCount, Mode=OneWay}" FontWeight="Bold"/><Run Text=" exchanges"/>
-                </TextBlock>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Content="◀ Prev" Style="{StaticResource PageBtn}" Margin="0,0,8,0"
-                            Command="{Binding PrevPageCommand}" IsEnabled="{Binding HasPrevPage}"/>
-                    <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#333">
-                        <Run Text="Page"/><Run Text="{Binding CurrentPage, Mode=OneWay}" FontWeight="Bold"/>
-                        <Run Text="of"/><Run Text="{Binding TotalPages, Mode=OneWay}" FontWeight="Bold"/>
-                    </TextBlock>
-                    <Button Content="Next ▶" Style="{StaticResource PageBtn}" Margin="8,0,0,0"
-                            Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNextPage}"/>
-                </StackPanel>
-            </Grid>
-        </Border>
+        <common:OpsPagerBar Grid.Row="4" DataContext="{Binding List}" Noun="exchanges"/>
     </Grid>
 </UserControl>

@@ -13,7 +13,7 @@
     { "id": "stock",        "title": "Stock / Transfer",       "screens": ["Inventory", "TransferStock", "DeadStock"], "module": "inventory|transfers|dead_stock", "order": 70 },
     { "id": "parties",      "title": "Parties",                "screens": ["Parties", "Users", "NewParty"], "module": "parties", "order": 80 },
     { "id": "cashSession",  "title": "Cash Session (Tally)",   "screens": ["CashTally"], "module": "cash_sessions", "order": 90 },
-    { "id": "cashBank",     "title": "Cash & Bank",            "screens": ["CashBank", "CashExchanges", "CashAdvances"], "module": "cash_bank|cash_exchanges|cash_advances", "order": 100 },
+    { "id": "cashBank",     "title": "Cash & Bank",            "screens": ["CashBank", "PaymentCorrections", "CashExchanges", "CashAdvances"], "module": "cash_bank|cash_exchanges|cash_advances", "order": 100 },
     { "id": "expenses",     "title": "Expenses",               "screens": ["Expenses"], "module": "expenses", "order": 110 },
     { "id": "staff",        "title": "Staff & Payroll",        "screens": ["StaffList", "StaffAttendance", "StaffSalary", "StaffIncentive"], "module": "staff|staff_attendance|staff_salary|staff_incentive", "order": 120 },
     { "id": "bizops",       "title": "Business Ops",           "screens": ["OtherIncome", "InventoryLoss", "StockAudit", "BranchRequests"], "module": "other_income|inventory_loss|stock_audit|branch_requests", "order": 130 },
@@ -40,6 +40,9 @@
     { "id": "global.screenBigger", "section": "global", "key": "OemPlus", "modifiers": "Control", "display": "Ctrl+Plus", "action": "Make the screen bigger", "notes": "Also the numpad +. Or use the + button at the top right.", "overrides": [] },
     { "id": "global.screenSmaller", "section": "global", "key": "OemMinus", "modifiers": "Control", "display": "Ctrl+Minus", "action": "Make the screen smaller", "notes": "Also the numpad -. Or use the − button at the top right.", "overrides": [] },
     { "id": "global.screenReset", "section": "global", "key": "D0", "modifiers": "Control", "display": "Ctrl+0", "action": "Reset the screen size to 100%", "notes": "Or click the percentage at the top right.", "overrides": [] },
+
+    { "id": "cashBank.windowSave", "section": "cashBank", "key": "S", "modifiers": "Control", "display": "Ctrl+S", "action": "Save in the Change Bill Payment and New Exchange windows", "notes": "Works once the window says nothing is missing.", "overrides": [] },
+    { "id": "cashBank.windowClose", "section": "cashBank", "key": "Escape", "modifiers": "", "display": "Esc", "action": "Close the Change Bill Payment or New Exchange window", "notes": "Asks first when a bill payment change is not saved.", "overrides": [] },
 
     { "id": "dashboard.newSale", "section": "dashboard", "key": "N", "modifiers": "", "display": "N", "action": "New Sale", "notes": "Dashboard only.", "overrides": [] },
     { "id": "dashboard.items", "section": "dashboard", "key": "I", "modifiers": "", "display": "I", "action": "Items list", "notes": "Dashboard only.", "overrides": [] },
@@ -202,6 +205,13 @@
     { "id": "cashBank.howto.accounts", "section": "cashBank", "title": "Cash, bank and UPI accounts",
       "steps": ["Create accounts under Cash Management > Cash & Bank.", "Sales, expenses and settlements post to the account chosen for that payment.", "Use Adjust to correct a balance and Transfer to move money between accounts. Open an account to see its statement."],
       "keywords": ["cash", "bank", "upi", "account", "transfer", "statement"] },
+
+    { "id": "cashBank.howto.changeBillPayment", "section": "cashBank", "title": "Change how a saved bill was paid",
+      "steps": ["Open Cash Management > Change Bill Payments (needs Cash & Bank update permission).", "Pick the bill type, find the bill and press Change, or double-click it.", "Change the account or the amounts. Lowering one amount moves the rest to the other line; Credit changes only when you type in Credit.", "Check What will change, give the reason and save (Ctrl+S). Cash & Bank is corrected on the bill's date.", "The Change history tab keeps every change with who made it and why."],
+      "keywords": ["payment", "correction", "wrong mode", "cash", "upi", "credit", "split", "bill", "change"] },
+    { "id": "cashBank.howto.exchange", "section": "cashBank", "title": "Cash <-> Online exchange",
+      "steps": ["Open Cash Management > Cash <-> Online and press New Exchange.", "Choose the direction, type the amount and pick the cash and the UPI / bank account. Both balances after the exchange are shown.", "A wrong exchange is cancelled with a reason; both accounts are reversed."],
+      "keywords": ["exchange", "cash to online", "online to cash", "cancel", "utr"] },
 
     { "id": "staff.howto.payroll", "section": "staff", "title": "Attendance to salary payout",
       "steps": ["Add staff in Staff List (F2 saves). Use Deactivate when someone leaves and Reactivate when they return.", "Mark attendance each day in Attendance: Present or Absent, then Check Out. A past day can be corrected from History > Month.", "Record incentives and cash advances as they happen.", "Salary runs in 30-day cycles from the joining date. In Salary & Payroll, pick the month and generate each due salary or Generate all due. Incentives, penalties and advances are folded in.", "Pay the salary in full or in part and print the salary slip."],

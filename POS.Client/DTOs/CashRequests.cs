@@ -198,4 +198,22 @@ public class CreateExchangeRequest
     [JsonPropertyName("notes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Notes { get; set; }
+
+    [JsonPropertyName("cashAccountId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CashAccountId { get; set; }
+
+    [JsonPropertyName("onlineAccountId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OnlineAccountId { get; set; }
 }
+
+public class CancelExchangeRequest
+{
+    [JsonPropertyName("reason")] public string Reason { get; set; } = string.Empty;
+}
+
+/// <summary>Filters of the Cash ↔ Online list and totals. Dates are yyyy-MM-dd.</summary>
+public sealed record CashExchangeQuery(
+    string? StoreId = null, string? Direction = null, string? Status = null, string? Search = null,
+    string? DateFrom = null, string? DateTo = null);

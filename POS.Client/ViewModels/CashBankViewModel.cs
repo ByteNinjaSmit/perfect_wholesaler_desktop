@@ -25,6 +25,7 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
     private readonly IAuthService _authService;
     private readonly IPermissionService _permissions;
     private readonly ITabularExportService _exporter;
+    private readonly INavigationService _navigation;
 
     private bool _initialized;
 
@@ -49,13 +50,15 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
         IStoreService storeService,
         IAuthService authService,
         IPermissionService permissions,
-        ITabularExportService exporter)
+        ITabularExportService exporter,
+        INavigationService navigation)
     {
         _cashBank = cashBank;
         _storeService = storeService;
         _authService = authService;
         _permissions = permissions;
         _exporter = exporter;
+        _navigation = navigation;
     }
 
     [RelayCommand]
@@ -168,6 +171,10 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
         };
         if (dlg.ShowDialog() == true) await LoadAsync();
     }
+
+    /// <summary>Open Change Bill Payments (needs the update permission).</summary>
+    [RelayCommand]
+    private void ChangeBillPayments() => _navigation.NavigateTo(PaymentCorrectionConstants.NavKey);
 
     /// <summary>Read-only details of an account (double-click / Enter on its row).</summary>
     [RelayCommand]

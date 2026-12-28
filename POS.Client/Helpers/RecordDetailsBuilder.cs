@@ -11,7 +11,7 @@ namespace POS.Client.Helpers;
 /// </summary>
 public sealed record StoreCreditDetails(FranchiseOpeningBalance? OpeningBalance, FranchiseBranchTotals? Totals);
 
-/// <summary>Turns a list row (store, user, role, account) into the content of the details window. Pure: no UI, no I/O.</summary>
+/// <summary>Turns a list row (store, user, role, account, payment change, exchange) into the content of the details window. Pure: no UI, no I/O.</summary>
 public static class RecordDetailsBuilder
 {
     public const string Empty = "-";
@@ -179,4 +179,64 @@ public static class RecordDetailsBuilder
     private static DetailLine Line(string label, string? value) => new(label, Text(value));
 
     private static string Text(string? value) => string.IsNullOrWhiteSpace(value) ? Empty : value.Trim();
+
+    /// <summary>One saved payment change (Change Bill Payments ▸ Change history).</summary>
+    public static RecordDetails ForCorrection(CorrectionHistoryRow row) =>
+        new($"{row.TypeLabel} {row.RefNo}", $"Changed on {row.DateDisplay}", new[]
+        {
+            new DetailSection("Change", new[]
+            {
+                Line("Bill date", row.BillDate?.ToString("dd-MMM-yyyy", CultureInfo.CurrentCulture)),
+                Line("Party", row.PartyName),
+                Line("Mobile", row.PartyMobile),
+                Line("Store", row.StoreName),
+                Line("Bill total", ExportFormatting.FormatInr(row.Total)),
+                Line("Reason", row.Reason),
+                Line("Changed by", row.ChangedByName),
+            }),
+            PaymentSection("Before", row.Before),
+            PaymentSection("After", row.After),
+        });
+
+    private static DetailSection PaymentSection(string title, CorrectionSnapshot payment)
+    {
+        var lines = new List<DetailLine>
+        {
+            Line("Cash", ExportFormatting.FormatInr(payment.Cash)),
+            Line("UPI / Bank", ExportFormatting.FormatInr(payment.Online)),
+            Line("Credit", ExportFormatting.FormatInr(payment.Credit)),
+        };
+        lines.AddRange(payment.Legs.Select(l => Line(Text(l.AccountName), ExportFormatting.FormatInr(l.Amount))));
+        return new DetailSection(title, lines);
+    }
+
+    /// <summary>One cash ↔ online exchange.</summary>
+    public static RecordDetails ForExchange(CashExchange exchange)
+    {
+        var lines = new List<DetailLine>
+        {
+            Line("Date", exchange.ExchangeDateDisplay),
+            Line("Store", exchange.StoreName),
+            Line("Direction", exchange.DirectionLabel),
+            Line("Amount", ExportFormatting.FormatInr(exchange.Amount)),
+            Line("Cash account", exchange.CashAccountName),
+            Line("Online account", exchange.OnlineAccountName),
+            Line("Online mode", exchange.OnlineModeLabel),
+            Line("UTR / reference", exchange.OnlineRef),
+            Line("Customer", exchange.PartyName),
+            Line("Mobile", exchange.PartyMobile),
+            Line("Notes", exchange.Notes),
+            Line("Created by", exchange.CreatedByName),
+        };
+        var sections = new List<DetailSection> { new("Exchange", lines) };
+        if (exchange.IsCancelled)
+        {
+            sections.Add(new DetailSection("Cancelled", new[]
+            {
+                Line("Cancelled on", exchange.CancelledAt?.ToString(LastLoginFormat, CultureInfo.InvariantCulture)),
+                Line("Reason", exchange.CancelReason),
+            }));
+        }
+        return new RecordDetails($"{exchange.DirectionLabel} · {ExportFormatting.FormatInr(exchange.Amount)}", exchange.StatusLabel, sections);
+    }
 }

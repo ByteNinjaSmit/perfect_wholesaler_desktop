@@ -131,9 +131,10 @@ public partial class MainViewModel : BaseViewModel
     public bool CanCashTally       => _permissions.HasModule(AppModules.CashSessions);
     public bool CanCashExchanges   => _permissions.HasModule(AppModules.CashExchanges);
     public bool CanCashAdvances    => _permissions.HasModule(AppModules.CashAdvances);
+    public bool CanPaymentCorrections => _permissions.CanUpdate(AppModules.CashBank);
     // The "Cash Management" button shows if any of its children are accessible.
     public bool CanCashManagement  => CanCashBank || CanCashTally
-                                      || CanCashExchanges || CanCashAdvances;
+                                      || CanCashExchanges || CanCashAdvances || CanPaymentCorrections;
 
     // ── Settings sub-menu access (super-admin only) ──────────────────────────────
     public bool CanBusiness       => _permissions.IsSuperAdmin;
@@ -306,6 +307,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanCashTally));
         OnPropertyChanged(nameof(CanCashExchanges));
         OnPropertyChanged(nameof(CanCashAdvances));
+        OnPropertyChanged(nameof(CanPaymentCorrections));
     }
 
     [RelayCommand] public void NavigateToDashboard() => _navigationService.NavigateTo("Dashboard");
@@ -372,6 +374,8 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToCashTally() => _navigationService.NavigateTo("CashTally");
     [RelayCommand] public void NavigateToCashExchanges() => _navigationService.NavigateTo("CashExchanges");
     [RelayCommand] public void NavigateToCashAdvances() => _navigationService.NavigateTo("CashAdvances");
+    [RelayCommand] public void NavigateToPaymentCorrections() =>
+        _navigationService.NavigateTo(PaymentCorrectionConstants.NavKey);
 
     // ── Header quick-search: open the screen that best shows the picked record ───
     private static string SearchTargetScreen(GlobalSearchKind kind) => kind switch

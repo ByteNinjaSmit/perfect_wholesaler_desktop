@@ -67,6 +67,20 @@ public static class CashEnums
         Opt("online", "Online"),
     };
 
+    // ── Exchange status ─────────────────────────────────────────────
+    public const string ExchangeCompleted = "completed";
+    public const string ExchangeCancelled = "cancelled";
+
+    public static readonly IReadOnlyList<Option> ExchangeStatusFilterOptions = new[]
+    {
+        Opt(null, "All"),
+        Opt(ExchangeCompleted, "Completed"),
+        Opt(ExchangeCancelled, "Cancelled"),
+    };
+
+    /// <summary>Online mode of an exchange, taken from the type of the online account.</summary>
+    public static string OnlineModeFor(string accountType) => accountType == AccountBank ? AccountBank : AccountUpi;
+
     // ── Session status (cash-sessions) ──────────────────────────────
     public const string SessionOpen = "open";
     public const string SessionClosed = "closed";
