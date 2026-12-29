@@ -86,6 +86,51 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Coloured text cells that stay readable on the highlighted row (the last trigger wins).
+         Receivable = green, payable = red; muted = the second line under a name or date. -->
+    <Style x:Key="BillMutedTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Foreground" Value="#6B7684"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="BillReceivableCellStyle" TargetType="TextBlock" BasedOn="{StaticResource BillMoneyCellBoldStyle}">
+        <Setter Property="Foreground" Value="#1E8E4E"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Outstanding of a two-way list: green to receive, red when the row's IsPayable is true. -->
+    <Style x:Key="BillDirectionCellStyle" TargetType="TextBlock" BasedOn="{StaticResource BillMoneyCellBoldStyle}">
+        <Setter Property="Foreground" Value="#1E8E4E"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsPayable}" Value="True">
+                <Setter Property="Foreground" Value="#C0392B"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Money of a ledger list: green in, red when the row's IsOut is true. -->
+    <Style x:Key="BillFlowCellStyle" TargetType="TextBlock" BasedOn="{StaticResource BillMoneyCellBoldStyle}">
+        <Setter Property="Foreground" Value="#1E8E4E"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsOut}" Value="True">
+                <Setter Property="Foreground" Value="#C0392B"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Muted helper / empty-state / error text; collapses when its text is empty. -->
     <Style x:Key="BillHintTextStyle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>

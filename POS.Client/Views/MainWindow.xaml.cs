@@ -192,12 +192,20 @@ public partial class MainWindow : Window
             SaleBillingModes.WarehouseNavKey, SaleBillingModes.WarehouseReportNavKey,
         };
 
+    // Screens that combine several modules: one rule instead of one module in ViewModuleMap.
+    private static readonly Dictionary<string, Func<IPermissionService, bool>> CombinedViews =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            [CreditStatementConstants.NavKey] = ViewModels.Reports.CreditStatementActions.CanOpen,
+        };
+
     // Central RBAC gate: block navigation to any module the user can't access.
     private bool IsNavigationAllowed(string viewName)
     {
         // Settings screens and the Monitor are super-admin only, regardless of module permissions.
         if (SuperAdminScreens.Contains(viewName)) return !SuperAdminScreens.IsBlocked(viewName, _permissions);
         if (SupplierScreens.IsBlocked(viewName, _permissions)) return false;
+        if (CombinedViews.TryGetValue(viewName, out var canOpen)) return canOpen(_permissions);
         if (!ViewModuleMap.TryGetValue(viewName, out var module)) return true;
         if (CentralOnlyViews.Contains(viewName))
             return _permissions.CanUseWarehouseModule(module,
@@ -249,6 +257,7 @@ public partial class MainWindow : Window
             "SaleReturnReport"      => _serviceProvider.GetService(typeof(Reports.SaleReturnReportView)),
             "SaleRefundReport"      => _serviceProvider.GetService(typeof(Reports.SaleRefundReportView)),
             "CreditReport"          => _serviceProvider.GetService(typeof(Reports.CreditReportView)),
+            CreditStatementConstants.NavKey => _serviceProvider.GetService(typeof(Reports.CreditStatementView)),
             "CustomerContactsReport" => _serviceProvider.GetService(typeof(Reports.CustomerContactsReportView)),
             "ReorderAlerts"         => _serviceProvider.GetService(typeof(Reports.ReorderAlertView)),
             "PartyStatement"        => _serviceProvider.GetService(typeof(Reports.PartyStatementView)),

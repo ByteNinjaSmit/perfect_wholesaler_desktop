@@ -1,0 +1,122 @@
+<UserControl x:Class="POS.Client.Views.Reports.Controls.CreditFilterBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Filters of the Credit Statement (DataContext = CreditStatementViewModel): one wrapping line of chips, and the
+         detailed filters collapsed behind "More filters". Hidden on the Stats tab by the screen. -->
+    <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="ChipRow"><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+        <Style x:Key="Field" TargetType="StackPanel">
+            <Setter Property="Orientation" Value="Horizontal"/>
+            <Setter Property="Margin" Value="0,0,16,4"/>
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource LabelStyle}">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Background="{StaticResource WhiteBrush}" Padding="10,2,10,2"
+            BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+        <StackPanel>
+            <WrapPanel x:Name="ChipLine">
+                <ItemsControl ItemsSource="{Binding DirectionChips}" Margin="0,0,12,4" Focusable="False"
+                              ItemsPanel="{StaticResource ChipRow}"
+                              Visibility="{Binding IsAccountsTab, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding Label, Mode=OneWay}" Style="{StaticResource ReportChipStyle}"
+                                    Command="{Binding DataContext.SelectDirectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Width="1" Margin="0,2,18,6" Background="{StaticResource BorderBrush}"
+                        Visibility="{Binding IsAccountsTab, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <ItemsControl ItemsSource="{Binding QuickChips}" Margin="0,0,12,4" Focusable="False"
+                              ItemsPanel="{StaticResource ChipRow}"
+                              Visibility="{Binding IsAccountsTab, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding Label, Mode=OneWay}" Style="{StaticResource ReportChipStyle}"
+                                    Command="{Binding DataContext.SelectQuickFilterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding DateChips}" Margin="0,0,12,4" Focusable="False"
+                              ItemsPanel="{StaticResource ChipRow}"
+                              Visibility="{Binding IsHistoryTab, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding Label, Mode=OneWay}" Style="{StaticResource ReportChipStyle}"
+                                    Command="{Binding DataContext.SelectDateRangeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                    <Button Content="{Binding MoreFiltersText, Mode=OneWay}" Style="{StaticResource SecondaryButtonStyle}"
+                            Height="24" Padding="10,0" Margin="0,0,6,0" Command="{Binding ToggleMoreFiltersCommand}"/>
+                    <Button Content="Clear" Style="{StaticResource SecondaryButtonStyle}"
+                            Height="24" Padding="12,0" Command="{Binding ClearFiltersCommand}"
+                            ToolTip="Clear search and all filters"/>
+                </StackPanel>
+            </WrapPanel>
+
+            <Border x:Name="MorePanel" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,5,0,0"
+                    Visibility="{Binding IsMoreFiltersOpen, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Grid>
+                    <WrapPanel Visibility="{Binding IsAccountsTab, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="Age" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox Width="130" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Label"
+                                      ItemsSource="{Binding AgeOptions}" SelectedItem="{Binding SelectedAge}"/>
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="Amount from" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="MinAmountBox" Width="100" Style="{StaticResource InputStyle}" TextAlignment="Right"
+                                     Text="{Binding MinAmountText, UpdateSourceTrigger=PropertyChanged, Delay=600}"/>
+                            <TextBlock Text="to" Style="{StaticResource FieldLabel}" Margin="6,0"/>
+                            <TextBox x:Name="MaxAmountBox" Width="100" Style="{StaticResource InputStyle}" TextAlignment="Right"
+                                     Text="{Binding MaxAmountText, UpdateSourceTrigger=PropertyChanged, Delay=600}"/>
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="No payment for" Style="{StaticResource FieldLabel}"/>
+                            <TextBox Width="56" Style="{StaticResource InputStyle}" TextAlignment="Right" MaxLength="3"
+                                     Text="{Binding IdleDaysText, UpdateSourceTrigger=PropertyChanged, Delay=600}"/>
+                            <TextBlock Text="days" Style="{StaticResource FieldLabel}" Margin="6,0,0,0"/>
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="Sort by" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox Width="180" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Label"
+                                      ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}"/>
+                        </StackPanel>
+                    </WrapPanel>
+
+                    <WrapPanel Visibility="{Binding IsHistoryTab, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="Section" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox Width="160" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Label"
+                                      ItemsSource="{Binding KindOptions}" SelectedItem="{Binding SelectedHistoryKind}"/>
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="Money" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox Width="120" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Label"
+                                      ItemsSource="{Binding FlowOptions}" SelectedItem="{Binding SelectedFlow}"/>
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="Method" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox Width="130" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Label"
+                                      ItemsSource="{Binding MethodOptions}" SelectedItem="{Binding SelectedMethod}"/>
+                        </StackPanel>
+                        <StackPanel Style="{StaticResource Field}">
+                            <TextBlock Text="Cash &amp; Bank account" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox Width="220" Style="{StaticResource ComboBoxStyle}" DisplayMemberPath="Label"
+                                      ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedAccount}"/>
+                        </StackPanel>
+                    </WrapPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

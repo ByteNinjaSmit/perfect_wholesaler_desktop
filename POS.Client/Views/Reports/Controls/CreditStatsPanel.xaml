@@ -1,0 +1,290 @@
+<UserControl x:Class="POS.Client.Views.Reports.Controls.CreditStatsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
+             xmlns:common="clr-namespace:POS.Client.Views.Common">
+    <!-- Stats tab of the Credit Statement (DataContext = CreditStatementViewModel). Green = to receive / money in,
+         red = to pay / money out, always with the amounts written out. -->
+    <UserControl.Resources>
+        <Style x:Key="Card" TargetType="Border" BasedOn="{StaticResource BillStatCardStyle}">
+            <Setter Property="MinWidth" Value="166"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+        </Style>
+        <Style x:Key="CardTitle" TargetType="TextBlock" BasedOn="{StaticResource BillStatLabelStyle}">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="CardValue" TargetType="TextBlock" BasedOn="{StaticResource BillStatValueStyle}">
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <Style x:Key="CardNote" TargetType="TextBlock" BasedOn="{StaticResource BillStatLabelStyle}">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <Style x:Key="Box" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="10,6"/>
+        </Style>
+        <Style x:Key="BoxTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#12324A"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+        <Style x:Key="Head" TargetType="TextBlock" BasedOn="{StaticResource BillStatLabelStyle}">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <Style x:Key="Figure" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <!-- Horizontal bar: Value is the share (0..1) of the largest figure in its list. -->
+        <Style x:Key="Bar" TargetType="ProgressBar">
+            <Setter Property="Height" Value="7"/>
+            <Setter Property="Maximum" Value="1"/>
+            <Setter Property="Foreground" Value="#1E8E4E"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" Background="#EEF1F5" CornerRadius="2"/>
+                            <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="2" HorizontalAlignment="Left"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PayBar" TargetType="ProgressBar" BasedOn="{StaticResource Bar}">
+            <Setter Property="Foreground" Value="#C0392B"/>
+        </Style>
+
+        <Style x:Key="TrimmedText" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+
+        <!-- One section or age band: label, to receive with its bar, to pay with its bar. -->
+        <DataTemplate x:Key="BarRow">
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label, Mode=OneWay}" VerticalAlignment="Center" FontSize="12"/>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Style="{StaticResource Figure}" Foreground="#1E8E4E" Text="{Binding Receivable, StringFormat=N2, Mode=OneWay}"/>
+                    <ProgressBar Style="{StaticResource Bar}" Value="{Binding ReceivableShare, Mode=OneWay}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="3">
+                    <TextBlock Style="{StaticResource Figure}" Foreground="#C0392B" Text="{Binding Payable, StringFormat=N2, Mode=OneWay}"/>
+                    <ProgressBar Style="{StaticResource PayBar}" Value="{Binding PayableShare, Mode=OneWay}"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- One month: money in and out as columns, the amounts written under them. -->
+        <DataTemplate x:Key="MonthColumn">
+            <StackPanel Margin="4,0">
+                <Grid Height="90">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+                        <Rectangle Width="26" Height="90" Fill="#1E8E4E" Margin="0,0,4,0" VerticalAlignment="Bottom">
+                            <Rectangle.LayoutTransform><ScaleTransform ScaleY="{Binding InShare, Mode=OneWay}"/></Rectangle.LayoutTransform>
+                        </Rectangle>
+                        <Rectangle Width="26" Height="90" Fill="#C0392B" VerticalAlignment="Bottom">
+                            <Rectangle.LayoutTransform><ScaleTransform ScaleY="{Binding OutShare, Mode=OneWay}"/></Rectangle.LayoutTransform>
+                        </Rectangle>
+                    </StackPanel>
+                </Grid>
+                <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,2,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Label, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        <TextBlock FontSize="11.5" Foreground="#1E8E4E" HorizontalAlignment="Center">
+                            <Run Text="In"/> <Run Text="{Binding MoneyIn, StringFormat=N2, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock FontSize="11.5" Foreground="#C0392B" HorizontalAlignment="Center">
+                            <Run Text="Out"/> <Run Text="{Binding MoneyOut, StringFormat=N2, Mode=OneWay}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <ScrollViewer x:Name="StatsScroll" VerticalScrollBarVisibility="Auto" Padding="10,8,10,0" DataContext="{Binding Stats}">
+            <StackPanel Visibility="{Binding HasData, Converter={StaticResource BoolToVisibilityConverter}}">
+                <WrapPanel>
+                    <Border Style="{StaticResource Card}" Background="#EAF7EF" BorderBrush="#A9DCBC">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="To Receive (Rs.)"/>
+                            <TextBlock Style="{StaticResource CardValue}" Foreground="#1E8E4E" Text="{Binding Data.ToReceive, StringFormat=N2, Mode=OneWay}"/>
+                            <TextBlock Style="{StaticResource CardNote}" Text="{Binding OldestReceivableText, Mode=OneWay}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Background="#FDEEEC" BorderBrush="#EDB7B0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="To Pay (Rs.)"/>
+                            <TextBlock Style="{StaticResource CardValue}" Foreground="#C0392B" Text="{Binding Data.ToPay, StringFormat=N2, Mode=OneWay}"/>
+                            <TextBlock Style="{StaticResource CardNote}" Text="{Binding OldestPayableText, Mode=OneWay}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{Binding NetCaption, Mode=OneWay}"/>
+                            <TextBlock Text="{Binding NetAmount, StringFormat=N2, Mode=OneWay}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CardValue}">
+                                        <Setter Property="Foreground" Value="#1E8E4E"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NetIsPayable}" Value="True">
+                                                <Setter Property="Foreground" Value="#C0392B"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Overdue over 30 days"/>
+                            <TextBlock Style="{StaticResource CardValue}" Foreground="#1E8E4E" Text="{Binding Data.OverdueReceivable, StringFormat=N2, Mode=OneWay}"/>
+                            <TextBlock Style="{StaticResource CardNote}" Foreground="#C0392B">
+                                <Run Text="to pay"/> <Run Text="{Binding Data.OverduePayable, StringFormat=N2, Mode=OneWay}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Collected this month"/>
+                            <TextBlock Style="{StaticResource CardValue}" Foreground="#1E8E4E" Text="{Binding Data.Collected.ThisMonth, StringFormat=N2, Mode=OneWay}"/>
+                            <TextBlock Style="{StaticResource CardNote}">
+                                <Run Text="last month"/> <Run Text="{Binding Data.Collected.LastMonth, StringFormat=N2, Mode=OneWay}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Paid this month"/>
+                            <TextBlock Style="{StaticResource CardValue}" Foreground="#C0392B" Text="{Binding Data.PaidOut.ThisMonth, StringFormat=N2, Mode=OneWay}"/>
+                            <TextBlock Style="{StaticResource CardNote}">
+                                <Run Text="last month"/> <Run Text="{Binding Data.PaidOut.LastMonth, StringFormat=N2, Mode=OneWay}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Collected today"/>
+                            <TextBlock Style="{StaticResource CardValue}" Foreground="#1E8E4E" Text="{Binding Data.Collected.Today, StringFormat=N2, Mode=OneWay}"/>
+                            <TextBlock Style="{StaticResource CardNote}">
+                                <Run Text="paid today"/> <Run Text="{Binding Data.PaidOut.Today, StringFormat=N2, Mode=OneWay}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </WrapPanel>
+
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Box}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource BoxTitle}" Text="By section"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="1" Style="{StaticResource Head}" Text="To receive"/>
+                                <TextBlock Grid.Column="3" Style="{StaticResource Head}" Text="To pay"/>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Sections}" ItemTemplate="{StaticResource BarRow}" Focusable="False"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Box}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource BoxTitle}" Text="How old is it"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="1" Style="{StaticResource Head}" Text="To receive"/>
+                                <TextBlock Grid.Column="3" Style="{StaticResource Head}" Text="To pay"/>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding AgeBands}" ItemTemplate="{StaticResource BarRow}" Focusable="False"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Style="{StaticResource Box}" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource BoxTitle}" Text="Money in and out, last 6 months"/>
+                        <ItemsControl ItemsSource="{Binding Months}" ItemTemplate="{StaticResource MonthColumn}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Box}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource BoxTitle}" Text="Top 5: who owes us most" Foreground="#1E8E4E"/>
+                            <DataGrid x:Name="TopReceivableGrid" ItemsSource="{Binding Data.TopReceivable}"
+                                      Style="{StaticResource POSDataGridStyle}" ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                                      CellStyle="{StaticResource BillReportCellStyle}" RowHeight="26" IsReadOnly="True"
+                                      helpers:MouseWheelPassThrough.IsEnabled="True"
+                                      helpers:DataGridRowActivation.Command="{Binding DataContext.OpenAccountCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" MinWidth="120" ElementStyle="{StaticResource TrimmedText}"/>
+                                    <DataGridTextColumn Header="Type" Binding="{Binding TypeLabel, Mode=OneWay}" Width="90"/>
+                                    <DataGridTextColumn Header="Store" Binding="{Binding StoreName}" Width="100"/>
+                                    <DataGridTextColumn Header="Days" Binding="{Binding AgeDays}" Width="50" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                                    <DataGridTextColumn Header="Outstanding" Binding="{Binding Outstanding, StringFormat=N2}" Width="110" ElementStyle="{StaticResource BillMoneyCellBoldStyle}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Box}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource BoxTitle}" Text="Top 5: whom we owe most" Foreground="#C0392B"/>
+                            <DataGrid x:Name="TopPayableGrid" ItemsSource="{Binding Data.TopPayable}"
+                                      Style="{StaticResource POSDataGridStyle}" ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                                      CellStyle="{StaticResource BillReportCellStyle}" RowHeight="26" IsReadOnly="True"
+                                      helpers:MouseWheelPassThrough.IsEnabled="True"
+                                      helpers:DataGridRowActivation.Command="{Binding DataContext.OpenAccountCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" MinWidth="120" ElementStyle="{StaticResource TrimmedText}"/>
+                                    <DataGridTextColumn Header="Type" Binding="{Binding TypeLabel, Mode=OneWay}" Width="90"/>
+                                    <DataGridTextColumn Header="Store" Binding="{Binding StoreName}" Width="100"/>
+                                    <DataGridTextColumn Header="Days" Binding="{Binding AgeDays}" Width="50" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                                    <DataGridTextColumn Header="Outstanding" Binding="{Binding Outstanding, StringFormat=N2}" Width="110" ElementStyle="{StaticResource BillMoneyCellBoldStyle}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <TextBlock Style="{StaticResource BillStatLabelStyle}" Margin="0,0,0,8"
+                           Text="Double click a name in a Top 5 list to open that account."/>
+            </StackPanel>
+        </ScrollViewer>
+        <common:ListStateOverlay DataContext="{Binding Stats.ListState}" EmptyText="{Binding EmptyText}" Icon="📊"/>
+    </Grid>
+</UserControl>

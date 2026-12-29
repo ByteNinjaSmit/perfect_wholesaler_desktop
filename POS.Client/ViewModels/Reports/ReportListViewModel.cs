@@ -141,6 +141,8 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     [ObservableProperty] private FinancialYear? _selectedFinancialYear;
     /// <summary>Override to false on reports that don't filter by financial year (e.g. audit log, GST).</summary>
     public virtual bool ShowFinancialYearFilter => true;
+    /// <summary>Override to false when the screen ignores the FY altogether: it is not loaded, so it never moves From/To.</summary>
+    protected virtual bool UsesFinancialYear => true;
 
     // ── Store scope ────────────────────────────────────────────
     /// <summary>Store id → name, for resolving the store column on report rows.</summary>
@@ -289,6 +291,8 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
 
     /// <summary>Override to false on reports with no free-text search (e.g. profit).</summary>
     public virtual bool ShowSearch => true;
+    /// <summary>False where a screen places the Clear button beside its own filters.</summary>
+    public virtual bool ShowClearButton => true;
 
     // ── Pagination ─────────────────────────────────────────────
     [ObservableProperty] private int _page = 1;
@@ -370,7 +374,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     private ReportQuery? _exportQuery;
 
     /// <summary>Button + commands are visible only for roles holding the export permission.</summary>
-    public bool CanExport => Permissions.CanExport(ModuleKey);
+    public virtual bool CanExport => Permissions.CanExport(ModuleKey);
 
     public virtual string ExportTitle => ModuleLabel;
 
@@ -385,7 +389,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
         throw new NotSupportedException($"{GetType().Name} does not support export.");
 
     /// <summary>Freezes the filter-bar state so later edits cannot change a running export.</summary>
-    public void BeginExport() => _exportQuery = BuildQuery();
+    public virtual void BeginExport() => _exportQuery = BuildQuery();
 
     public Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
     {
@@ -397,7 +401,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
 
     public string? ExportScope => ExportScopeLabel();
 
-    public (DateTime From, DateTime To)? ExportPeriod => (DateFrom, SingleDayMode ? DateFrom : DateTo);
+    public virtual (DateTime From, DateTime To)? ExportPeriod => (DateFrom, SingleDayMode ? DateFrom : DateTo);
 
     private string ExportScopeLabel()
     {
@@ -407,7 +411,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
         return SelectedScope?.Value == ReportScopes.Store && store != null ? store : SelectedScope?.Label ?? ReportScopes.CompanyLabel;
     }
 
-    public IReadOnlyList<(string, string)> ExportFilterSummary()
+    public virtual IReadOnlyList<(string, string)> ExportFilterSummary()
     {
         var items = new List<(string, string)>();
         items.Add((SingleDayMode ? "Date" : "Period", PeriodText));
@@ -512,7 +516,7 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
     [RelayCommand]
     public async Task InitAsync()
     {
-        await LoadFinancialYearsAsync();
+        if (UsesFinancialYear) await LoadFinancialYearsAsync();
         await LoadStoreScopeAsync();
         await ReloadAsync();
     }
@@ -663,9 +667,13 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
         if (Permissions.IsSuperAdmin && ScopePickerOptions.Count > 0)
             SelectedScopePick = ScopePickerOptions.First(o => o.IsSelectable);
         if (SelectedFinancialYear != null) OnSelectedFinancialYearChanged(SelectedFinancialYear);
+        ResetExtraFilters();
         Page = 1;
         await ReloadAsync();
     }
+
+    /// <summary>Screen-specific filters that "Clear" resets along with the shared ones.</summary>
+    protected virtual void ResetExtraFilters() { }
 
     [RelayCommand]
     public async Task RefreshAsync() => await ReloadAsync();

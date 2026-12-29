@@ -1,0 +1,66 @@
+<UserControl x:Class="POS.Client.Views.Reports.Controls.CreditAccountDetailPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls">
+    <!-- "Bills / items" and "Payments" of one Credit Statement account (DataContext = CreditAccountDetailState):
+         the lower pane of the screen and the body of the View window. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Background="{StaticResource WhiteBrush}">
+            <controls:ReportTabStrip DockPanel.Dock="Left"
+                                     FirstHeader="Bills / items" SecondHeader="Payments"
+                                     IsSecondActive="{Binding ShowPayments}"
+                                     FirstCommand="{Binding ShowBillsTabCommand}"
+                                     SecondCommand="{Binding ShowPaymentsTabCommand}"/>
+            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8,0">
+                <TextBlock x:Name="AccountName" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"
+                           FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold" Foreground="#12324A"
+                           Text="{Binding Account.Name, Mode=OneWay}"/>
+            </Border>
+        </DockPanel>
+
+        <DataGrid Grid.Row="1" x:Name="ItemsGrid"
+                  Style="{StaticResource POSDataGridStyle}"
+                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                  CellStyle="{StaticResource BillReportCellStyle}"
+                  RowHeight="26" IsReadOnly="True"
+                  ItemsSource="{Binding Items}"
+                  Visibility="{Binding ShowItems, Converter={StaticResource BoolToVisibilityConverter}}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Type" Binding="{Binding TypeText, Mode=OneWay}" Width="130"/>
+                <DataGridTextColumn Header="Ref No" Binding="{Binding RefNo}" Width="100"/>
+                <DataGridTextColumn Header="Date" Binding="{Binding DateText, Mode=OneWay}" Width="100"/>
+                <DataGridTextColumn Header="Total" Binding="{Binding TotalText, Mode=OneWay}" Width="115" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                <DataGridTextColumn Header="Paid" Binding="{Binding PaidText, Mode=OneWay}" Width="115" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                <DataGridTextColumn Header="Due" Binding="{Binding DueText, Mode=OneWay}" Width="115" ElementStyle="{StaticResource BillMoneyCellBoldStyle}"/>
+                <DataGridTextColumn Header="Age (days)" Binding="{Binding AgeDays}" Width="85" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding StatusText, Mode=OneWay}" Width="*" MinWidth="90"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <DataGrid Grid.Row="1" x:Name="PaymentsGrid"
+                  Style="{StaticResource POSDataGridStyle}"
+                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                  CellStyle="{StaticResource BillReportCellStyle}"
+                  RowHeight="26" IsReadOnly="True"
+                  ItemsSource="{Binding Payments}"
+                  Visibility="{Binding ShowPayments, Converter={StaticResource BoolToVisibilityConverter}}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Date" Binding="{Binding DateText, Mode=OneWay}" Width="95"/>
+                <DataGridTextColumn Header="Particulars" Binding="{Binding Description}" Width="*" MinWidth="160"/>
+                <DataGridTextColumn Header="Ref No" Binding="{Binding RefNo}" Width="90"/>
+                <DataGridTextColumn Header="Method" Binding="{Binding MethodText, Mode=OneWay}" Width="80"/>
+                <DataGridTextColumn Header="Cash &amp; Bank account" Binding="{Binding AccountText, Mode=OneWay}" Width="190"/>
+                <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2}" Width="115" ElementStyle="{StaticResource BillFlowCellStyle}"/>
+                <DataGridTextColumn Header="Taken / paid by" Binding="{Binding ReceivedBy}" Width="140"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <TextBlock Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                   Style="{StaticResource BillHintTextStyle}" Text="{Binding Message, Mode=OneWay}"/>
+    </Grid>
+</UserControl>

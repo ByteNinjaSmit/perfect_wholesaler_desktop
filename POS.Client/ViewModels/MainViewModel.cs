@@ -59,6 +59,8 @@ public partial class MainViewModel : BaseViewModel
     public bool CanSaleReturnReport      => _permissions.HasModule(AppModules.Sales);
     public bool CanSaleRefundReport      => _permissions.HasModule(AppModules.Returns);
     public bool CanCreditReport          => _permissions.HasModule(AppModules.Sales);
+    // Credit Statement spans several modules: shown when any of its sections is readable.
+    public bool CanCreditStatement       => Reports.CreditStatementActions.CanOpen(_permissions);
     // Customer Contacts — same gate as the sales report; store-scoped users are locked to their own store.
     public bool CanCustomerContactsReport => _permissions.HasModule(AppModules.Sales);
     public bool CanProductPurchaseReport => _permissions.CanSeeSuppliers && _permissions.HasModule(AppModules.Purchases);
@@ -80,7 +82,7 @@ public partial class MainViewModel : BaseViewModel
     public bool CanReportsMenu => CanSalesReport || CanPurchaseReport || CanFranchiseReport || CanWarehouseSaleReport || CanProfitReport
                                   || CanProductSalesReport || CanSalespersonReport || CanSaleReturnReport || CanSaleRefundReport || CanCreditReport || CanCustomerContactsReport || CanProductPurchaseReport || CanTransferReport
                                   || CanFranchiseAnalytics || CanInventoryReport || CanDayBook
-                                  || CanAuditLog || CanGstReports || CanGstReconciliation || CanPartyStatement;
+                                  || CanAuditLog || CanGstReports || CanGstReconciliation || CanPartyStatement || CanCreditStatement;
     // Dead Stock — top-level navbar entry (separate damaged/returns bucket).
     public bool CanDeadStock => _permissions.HasModule(AppModules.DeadStock);
     // Expenses — top-level navbar entry (payable accounts / settlements).
@@ -263,6 +265,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanSaleReturnReport));
         OnPropertyChanged(nameof(CanSaleRefundReport));
         OnPropertyChanged(nameof(CanCreditReport));
+        OnPropertyChanged(nameof(CanCreditStatement));
         OnPropertyChanged(nameof(CanCustomerContactsReport));
         OnPropertyChanged(nameof(CanProductPurchaseReport));
         OnPropertyChanged(nameof(CanTransferReport));
@@ -336,6 +339,7 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand] public void NavigateToSaleReturnReport() => _navigationService.NavigateTo("SaleReturnReport");
     [RelayCommand] public void NavigateToSaleRefundReport() => _navigationService.NavigateTo("SaleRefundReport");
     [RelayCommand] public void NavigateToCreditReport() => _navigationService.NavigateTo("CreditReport");
+    [RelayCommand] public void NavigateToCreditStatement() => _navigationService.NavigateTo(CreditStatementConstants.NavKey);
     [RelayCommand] public void NavigateToCustomerContactsReport() => _navigationService.NavigateTo("CustomerContactsReport");
     [RelayCommand] public void NavigateToProductPurchaseReport() => _navigationService.NavigateTo("ProductPurchaseReport");
     [RelayCommand] public void NavigateToTransferReport() => _navigationService.NavigateTo("TransferReport");

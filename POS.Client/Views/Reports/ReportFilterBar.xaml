@@ -149,6 +149,7 @@
                             Style="{StaticResource PrimaryButtonStyle}"
                             Command="{Binding ApplyFiltersCommand}"/>
                     <Button Content="Clear" Width="70" Height="28" Margin="0,0,8,0"
+                            Visibility="{Binding ShowClearButton, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Visible}"
                             Style="{StaticResource ActionButtonStyle}"
                             Command="{Binding ClearFiltersCommand}"/>
                     <!-- Export dropdown (Excel / PDF / Choose fields...); hidden without export permission. -->

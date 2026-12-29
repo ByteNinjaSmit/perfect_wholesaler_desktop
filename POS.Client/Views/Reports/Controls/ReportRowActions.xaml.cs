@@ -34,6 +34,18 @@ public partial class ReportRowActions : UserControl
     public static readonly DependencyProperty ReceiveTextProperty = Register(nameof(ReceiveText), ReceiveLabel);
     public static readonly DependencyProperty ViewTextProperty = Register(nameof(ViewText), ViewLabel);
 
+    /// <summary>Optional solid colour of the Receive button (e.g. green receive, red pay); null keeps the shared look.</summary>
+    public static readonly DependencyProperty ReceiveBrushProperty = Register<Brush?>(nameof(ReceiveBrush), null);
+    /// <summary>
+    /// Optional layout with the main action first (Receive, Print, View). A row that cannot use a button keeps its
+    /// space, so the buttons stay in line down the grid.
+    /// </summary>
+    public static readonly DependencyProperty FixedSlotsProperty = Register(nameof(FixedSlots), false);
+    private const double FixedSlotButtonWidth = 68;
+
+    public Brush? ReceiveBrush { get => (Brush?)GetValue(ReceiveBrushProperty); set => SetValue(ReceiveBrushProperty, value); }
+    public bool FixedSlots { get => (bool)GetValue(FixedSlotsProperty); set => SetValue(FixedSlotsProperty, value); }
+
     public ICommand? ViewCommand { get => (ICommand?)GetValue(ViewCommandProperty); set => SetValue(ViewCommandProperty, value); }
     public ICommand? ReceiveCommand { get => (ICommand?)GetValue(ReceiveCommandProperty); set => SetValue(ReceiveCommandProperty, value); }
     public ICommand? PrintCommand { get => (ICommand?)GetValue(PrintCommandProperty); set => SetValue(PrintCommandProperty, value); }
@@ -68,9 +80,34 @@ public partial class ReportRowActions : UserControl
         PrintButton.Content = PrintText;
         Print2Button.Content = Print2Text;
         ViewButton.Visibility = Show(ViewCommand != null);
-        ReceiveButton.Visibility = Show(ReceiveCommand != null && CanReceive && ReceiveEligible);
-        PrintButton.Visibility = Show(PrintCommand != null && CanPrint);
+        ReceiveButton.Visibility = Slot(ReceiveCommand, CanReceive && ReceiveEligible);
+        PrintButton.Visibility = Slot(PrintCommand, CanPrint);
         Print2Button.Visibility = Show(Print2Command != null && CanPrint2);
+        ApplyReceiveBrush();
+        if (FixedSlots) ApplyFixedSlots();
+    }
+
+    private Visibility Slot(ICommand? command, bool allowed) =>
+        command == null ? Visibility.Collapsed
+        : allowed ? Visibility.Visible
+        : FixedSlots ? Visibility.Hidden : Visibility.Collapsed;
+
+    private void ApplyReceiveBrush()
+    {
+        if (ReceiveBrush == null) return;
+        ReceiveButton.Background = ReceiveBrush;
+        ReceiveButton.BorderBrush = ReceiveBrush;
+        ReceiveButton.Foreground = Brushes.White;
+    }
+
+    private void ApplyFixedSlots()
+    {
+        ReceiveButton.MinWidth = PrintButton.MinWidth = FixedSlotButtonWidth;
+        if (Host.Children.IndexOf(ReceiveButton) == 0) return;
+        Host.Children.Remove(ReceiveButton);
+        Host.Children.Remove(ViewButton);
+        Host.Children.Insert(0, ReceiveButton);
+        Host.Children.Add(ViewButton);
     }
 
     private static Visibility Show(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;

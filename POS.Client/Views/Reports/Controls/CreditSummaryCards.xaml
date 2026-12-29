@@ -1,0 +1,120 @@
+<UserControl x:Class="POS.Client.Views.Reports.Controls.CreditSummaryCards"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Headline figures of the Credit Statement (DataContext = CreditStatementViewModel): what to receive / pay and
+         how old it is; on History the money that moved in the period. -->
+    <UserControl.Resources>
+        <Style x:Key="BigCard" TargetType="Border" BasedOn="{StaticResource BillStatCardStyle}">
+            <Setter Property="MinWidth" Value="190"/>
+        </Style>
+        <Style x:Key="BigValue" TargetType="TextBlock" BasedOn="{StaticResource BillStatValueStyle}">
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <Style x:Key="AgeValue" TargetType="TextBlock" BasedOn="{StaticResource BillStatValueStyle}">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Background="{StaticResource FormPanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            BorderThickness="0,0,0,1" Padding="10,6">
+        <Grid>
+            <!-- Outstanding (all-time) -->
+            <WrapPanel Visibility="{Binding IsAccountsTab, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Border Style="{StaticResource BigCard}" Background="#EAF7EF" BorderBrush="#A9DCBC">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource BillStatLabelStyle}" Text="{Binding ReceivableAccountsText, Mode=OneWay}"/>
+                            <TextBlock Style="{StaticResource BillStatLabelStyle}" FontWeight="SemiBold" Text="To Receive (Rs.)" Margin="0,0,10,0"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource BigValue}" Foreground="#1E8E4E" Text="{Binding Summary.ToReceive, StringFormat=N2, Mode=OneWay}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource BigCard}" Background="#FDEEEC" BorderBrush="#EDB7B0">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource BillStatLabelStyle}" Text="{Binding PayableAccountsText, Mode=OneWay}"/>
+                            <TextBlock Style="{StaticResource BillStatLabelStyle}" FontWeight="SemiBold" Text="To Pay (Rs.)" Margin="0,0,10,0"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource BigValue}" Foreground="#C0392B" Text="{Binding Summary.ToPay, StringFormat=N2, Mode=OneWay}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource BigCard}" MinWidth="170" Margin="0,0,20,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource BillStatLabelStyle}" FontWeight="SemiBold" Text="{Binding NetCaption, Mode=OneWay}"/>
+                        <TextBlock Text="{Binding NetAmount, StringFormat=N2, Mode=OneWay}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource BigValue}">
+                                    <Setter Property="Foreground" Value="#1E8E4E"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding NetIsPayable}" Value="True">
+                                            <Setter Property="Foreground" Value="#C0392B"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource BillStatLabelStyle}" Text="{Binding AgeingCaption, Mode=OneWay}" Margin="2,0,0,2"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource BillStatCardStyle}" MinWidth="100" Padding="8,2">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource BillStatLabelStyle}" Text="0 - 30"/>
+                                <TextBlock Style="{StaticResource AgeValue}" Text="{Binding Ageing.D30, StringFormat=N2, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource BillStatCardStyle}" MinWidth="100" Padding="8,2">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource BillStatLabelStyle}" Text="31 - 60"/>
+                                <TextBlock Style="{StaticResource AgeValue}" Text="{Binding Ageing.D60, StringFormat=N2, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource BillStatCardStyle}" MinWidth="100" Padding="8,2">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource BillStatLabelStyle}" Text="61 - 90"/>
+                                <TextBlock Style="{StaticResource AgeValue}" Text="{Binding Ageing.D90, StringFormat=N2, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource BillStatCardStyle}" MinWidth="100" Padding="8,2">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource BillStatLabelStyle}" Text="Over 90"/>
+                                <TextBlock Style="{StaticResource AgeValue}" Text="{Binding Ageing.Over90, StringFormat=N2, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </WrapPanel>
+
+            <!-- History (the period in the filter bar) -->
+            <WrapPanel Visibility="{Binding IsHistoryTab, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Border Style="{StaticResource BigCard}" Background="#EAF7EF" BorderBrush="#A9DCBC">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource BillStatLabelStyle}" FontWeight="SemiBold" Text="Money In (Rs.)"/>
+                        <TextBlock Style="{StaticResource BigValue}" Foreground="#1E8E4E" Text="{Binding HistorySummary.MoneyIn, StringFormat=N2, Mode=OneWay}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource BigCard}" Background="#FDEEEC" BorderBrush="#EDB7B0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource BillStatLabelStyle}" FontWeight="SemiBold" Text="Money Out (Rs.)"/>
+                        <TextBlock Style="{StaticResource BigValue}" Foreground="#C0392B" Text="{Binding HistorySummary.MoneyOut, StringFormat=N2, Mode=OneWay}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource BigCard}" MinWidth="170">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource BillStatLabelStyle}" FontWeight="SemiBold" Text="Net (in less out)"/>
+                        <TextBlock Style="{StaticResource BigValue}" Text="{Binding HistorySummary.Net, StringFormat=N2, Mode=OneWay}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource BillStatCardStyle}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource BillStatLabelStyle}" Text="Entries"/>
+                        <TextBlock Style="{StaticResource BigValue}" Text="{Binding HistorySummary.Entries, Mode=OneWay}"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </Grid>
+    </Border>
+</UserControl>

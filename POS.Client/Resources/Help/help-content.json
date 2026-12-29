@@ -18,6 +18,7 @@
     { "id": "staff",        "title": "Staff & Payroll",        "screens": ["StaffList", "StaffAttendance", "StaffSalary", "StaffIncentive"], "module": "staff|staff_attendance|staff_salary|staff_incentive", "order": 120 },
     { "id": "bizops",       "title": "Business Ops",           "screens": ["OtherIncome", "InventoryLoss", "StockAudit", "BranchRequests"], "module": "other_income|inventory_loss|stock_audit|branch_requests", "order": 130 },
     { "id": "reports",      "title": "Reports",                "screens": ["Reports", "SalesReport", "PurchaseReport", "FranchiseReport", "WarehouseSaleReport", "ProfitReport", "ProductSalesReport", "ProductPurchaseReport", "TransferReport", "FranchiseAnalytics", "InventoryReport", "DayBook", "WhatsAppUsage"], "module": "sales|purchases|franchise_sales|warehouse_sales|transfers|inventory", "order": 140 },
+    { "id": "creditStatement", "title": "Credit Statement",    "screens": ["CreditStatement"], "module": "sales|warehouse_sales|franchise_sales|purchases|staff_salary|expenses", "order": 145 },
     { "id": "gst",          "title": "GST Returns",            "screens": ["GstReports"], "module": "gst_reports", "order": 150 },
     { "id": "audit",        "title": "Audit Log",              "screens": ["AuditLog"], "module": "audit_logs", "order": 160 },
     { "id": "export",       "title": "Export (Excel / PDF)",   "screens": [], "order": 170 },
@@ -136,6 +137,8 @@
     { "id": "staff.save", "section": "staff", "key": "F2", "modifiers": "", "display": "F2", "action": "Save (Staff List, Incentives)", "notes": "Not used on Salary & Payroll, where F2 opens New Sale.", "overrides": ["global.newSale"] },
     { "id": "staff.search", "section": "staff", "key": "Return", "modifiers": "", "display": "Enter", "action": "Run the search", "notes": "Staff List search box. In Attendance, Enter marks the only match Present and F5 refreshes.", "overrides": [] },
 
+    { "id": "creditStatement.apply", "section": "creditStatement", "key": "Return", "modifiers": "", "display": "Enter", "action": "Search, or view the selected account", "notes": "In the search box it searches; on a row it opens the bills and payments (same as double-click).", "overrides": [] },
+    { "id": "creditStatement.refresh", "section": "creditStatement", "key": "F5", "modifiers": "", "display": "F5", "action": "Refresh the statement", "notes": "", "overrides": [] },
     { "id": "reports.apply", "section": "reports", "key": "Return", "modifiers": "", "display": "Enter", "action": "Apply the filters", "notes": "In the filter bar search box. Double-click a sale, purchase or franchise row to open the bill.", "overrides": [] },
 
     { "id": "export.excel", "section": "export", "key": "E", "modifiers": "Control, Shift", "display": "Ctrl+Shift+E", "action": "Export the list to Excel (.xlsx)", "notes": "On screens that show the Export menu.", "overrides": [] },
@@ -224,6 +227,10 @@
     { "id": "bizops.howto.overview", "section": "bizops", "title": "What the Business Ops screens are for",
       "steps": ["Other Income: record income that is not a sale.", "Inventory Loss: write off damaged or missing stock with a reason.", "Stock Audit: count stock and post the differences.", "Branch Requests: request stock from another location."],
       "keywords": ["other income", "inventory loss", "stock audit", "branch request", "damage"] },
+
+    { "id": "creditStatement.howto.use", "section": "creditStatement", "title": "See who owes you and whom you owe",
+      "steps": ["Open Reports > Credit Statement. The green card is money to receive, the red card is money to pay.", "Pick a tab (Customers, Franchise, Suppliers, Staff, Expenses) or stay on All. To Receive / To Pay and the quick filters (Overdue, 10,000 and above, No payment in 30 days, Settled) narrow the list; More filters sets age, amount and days; Clear resets.", "Press Receive or Pay on the row, choose the Cash & Bank account and save. The amount comes down straight away.", "Press Statement for the full account, or View / double-click for its bills and payments.", "The History tab shows every receipt and payment with the account it went through; click an account to see only its money.", "The Stats tab shows what is overdue, what was collected and paid, and the top 5 accounts; double click one to open it."],
+      "keywords": ["credit", "due", "outstanding", "receive", "pay", "statement", "udhar", "balance", "ageing"] },
 
     { "id": "reports.howto.filters", "section": "reports", "title": "Filters, financial year and store scope",
       "steps": ["Pick the date range, store and search text in the filter bar, then press Enter or Apply.", "Reports follow the selected Financial Year (April to March).", "Store users only see their own store's data. Super admin can choose any store or all stores.", "Double-click a sale, purchase or franchise row to open the full bill.", "Use the Export menu to save the list to Excel or PDF."],
