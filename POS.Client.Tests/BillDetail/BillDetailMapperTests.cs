@@ -167,8 +167,8 @@ public class BillDetailMapperTests
             ExchangeSummary = new SaleSummaryNested { FinalAmount = 800 },
             PriceDifference = 300,
             OriginalSale = new OriginalSaleRef { ReferenceNumber = "SI-9" },
-            Items = new List<SaleReturnDetailItem> { new() { Qty = 1, Rate = 476.19m, GstPercent = 5, TaxableAmount = 476.19m, GstAmount = 23.81m, TotalAmount = 500 } },
-            ExchangeItems = new List<SaleReturnDetailItem> { new() { Qty = 1, Rate = 800, TotalAmount = 800 } },
+            Items = new List<SaleReturnDetailItem> { new() { Qty = 1, RateWithoutGst = 476.19m, GstPercent = 5, TaxableAmount = 476.19m, GstAmount = 23.81m, TotalAmount = 500 } },
+            ExchangeItems = new List<SaleReturnDetailItem> { new() { Qty = 1, RateWithoutGst = 800, TotalAmount = 800 } },
             Settlement = new SaleReturnSettlementInfo
             {
                 Type = "cash", Direction = "collect_from_customer", Amount = 300, DueAmount = 100,

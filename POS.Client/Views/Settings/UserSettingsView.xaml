@@ -191,10 +191,27 @@
                     </Style>
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Name" Width="*" Binding="{Binding Name}"/>
-                    <DataGridTextColumn Header="Username" Width="*" MinWidth="100" Binding="{Binding Username}"/>
-                    <DataGridTextColumn Header="Email" Width="*" Binding="{Binding Email}"/>
-                    <DataGridTextColumn Header="Mobile" Width="100" Binding="{Binding Mobile}"/>
+                    <!-- Mobile is the second line of Name, Email of Username: room for the row buttons on a narrow screen -->
+                    <DataGridTemplateColumn Header="Name" Width="*" SortMemberPath="Name">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center" Margin="0,2">
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Mobile}" Style="{StaticResource BillMutedTextStyle}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Username" Width="*" SortMemberPath="Username">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center" Margin="0,2">
+                                    <TextBlock Text="{Binding Username}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Email}" Style="{StaticResource BillMutedTextStyle}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="Role" Width="120" Binding="{Binding RoleName}"/>
                     <DataGridTextColumn Header="Store" Width="130" Binding="{Binding StoreName}"/>
                     <DataGridTemplateColumn Header="Actions" Width="300">
@@ -205,7 +222,7 @@
                                             Command="{Binding DataContext.EditUserCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"/>
                                     <!-- Super admin only — server enforces the same restriction. -->
-                                    <Button Content="🔑 Password" Width="96" Margin="0,0,5,0"
+                                    <Button Content="🔑 Password" MinWidth="96" Margin="0,0,5,0"
                                             ToolTip="Reset this user's password (signs them out everywhere)"
                                             Background="#1C3A5C" Foreground="White" BorderBrush="#12283F"
                                             Style="{StaticResource SetActionBtn}"

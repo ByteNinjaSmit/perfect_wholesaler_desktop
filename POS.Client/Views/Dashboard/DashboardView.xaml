@@ -353,7 +353,7 @@
                         </Grid>
                     </Button>
 
-                    <!-- Users (U) — Sky blue people -->
+                    <!-- Supplier (U) — Sky blue people; opens the supplier / party screen -->
                     <Button Style="{StaticResource SpeedLeftBtn}"
                             Command="{Binding OpenUsersCommand}"
                             Visibility="{Binding CanParties, Converter={StaticResource BoolToVisibilityConverter}}">
@@ -369,7 +369,7 @@
                                            VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock Grid.Column="1"
-                                       Text="Users (U)"
+                                       Text="Supplier (U)"
                                        FontSize="22" FontWeight="Bold"
                                        FontFamily="Segoe UI"
                                        Foreground="#1A3055"

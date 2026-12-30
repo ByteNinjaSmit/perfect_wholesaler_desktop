@@ -10,6 +10,8 @@ using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.Views.Reports;
 using POS.Client.Views.Sales;
+using POS.Client.Helpers.BillDetail;
+using POS.Client.Views.Common.BillDetail;
 
 namespace POS.Client.ViewModels.Reports;
 
@@ -342,7 +344,7 @@ public partial class AuditLogViewModel : ReportListViewModel
                 var detail = await _salesService.GetSaleReturnByIdAsync(entityId);
                 if (detail != null)
                 {
-                    new SaleReturnViewWindow(detail) { Owner = Application.Current.MainWindow }.ShowDialog();
+                    BillDetailWindow.ShowModal(SaleReturnBillDetailMapper.From(detail), Application.Current.MainWindow);
                 }
             }
         }

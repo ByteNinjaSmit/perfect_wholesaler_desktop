@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.Helpers;
+using POS.Client.Helpers.BillDetail;
 using POS.Client.Models;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
@@ -1491,7 +1492,7 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
     }
 
     /// <summary>Printable sale-return slip from a loaded return (also used by the reports to reprint).</summary>
-    internal static SaleReturnPrintData BuildPrintFromDetail(SaleReturnDetail d) => new()
+    public static SaleReturnPrintData BuildPrintFromDetail(SaleReturnDetail d) => new()
     {
         FirmName       = "Perfect Wholesaler",
         ReturnNo       = d.ReferenceNumber,
@@ -1516,13 +1517,19 @@ public partial class SaleReturnModuleViewModel : BaseViewModel, IExportableList
         DocumentId      = d.Id,
         BillDiscount    = d.Summary.OverallDiscountAmount,
         MoneyMoved      = MoneyMovedOf(d),
+        // Rates as on the slip printed at the counter: a returned line shows what each piece is worth back,
+        // an exchange line the rate it was entered at.
         Items = d.Items.Select((it, i) => new SaleReturnPrintRow
         {
-            No = i + 1, ProductName = $"Item {i + 1}", Qty = it.Qty, Rate = it.Rate, Amount = it.TotalAmount,
+            No = i + 1, ProductName = BillDetailFormat.ItemName(it.ProductName, i + 1), Qty = it.Qty,
+            Rate = it.Qty > 0 ? Math.Round(it.TotalAmount / it.Qty, 4) : it.UnitRate, Amount = it.TotalAmount,
             GstPercent = it.GstPercent, Taxable = it.TaxableAmount > 0 ? it.TaxableAmount : null, Gst = it.GstAmount,
         }).ToList(),
         ExchangeItems = d.ExchangeItems.Select((it, i) => new SaleReturnPrintRow
-        { No = i + 1, ProductName = $"Item {i + 1}", Qty = it.Qty, Rate = it.Rate, Amount = it.TotalAmount }).ToList(),
+        {
+            No = i + 1, ProductName = BillDetailFormat.ItemName(it.ProductName, i + 1), Qty = it.Qty,
+            Rate = it.RateWithoutGst > 0 ? it.RateWithoutGst : it.UnitRate, Amount = it.TotalAmount,
+        }).ToList(),
     };
 
     [RelayCommand]

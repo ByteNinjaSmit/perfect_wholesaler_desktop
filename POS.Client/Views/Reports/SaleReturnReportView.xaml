@@ -48,7 +48,6 @@
             </Style>
             <Style x:Key="AmountCol" TargetType="TextBlock">
                 <Setter Property="HorizontalAlignment" Value="Right"/>
-                <Setter Property="Margin" Value="0,0,6,0"/>
             </Style>
             <!-- Cancelled returns: greyed + struck through, never summed. -->
             <Style x:Key="ReturnRowStyle" TargetType="DataGridRow">
@@ -73,8 +72,45 @@
                     <DataTrigger Binding="{Binding SettlementStatus}" Value="settled">
                         <Setter Property="Foreground" Value="#1E8E4E"/>
                     </DataTrigger>
+                    <!-- Last, so it wins: colours are unreadable on the blue selection. -->
+                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+                    </DataTrigger>
                 </Style.Triggers>
             </Style>
+            <!-- Two-line cells: main value on top, the related one muted below. -->
+            <DataTemplate x:Key="DateTimeCell">
+                <StackPanel>
+                    <TextBlock Text="{Binding ReturnDate, StringFormat='dd/MM/yyyy'}"/>
+                    <TextBlock Text="{Binding ReturnDate, StringFormat='hh:mm tt'}" Style="{StaticResource BillMutedTextStyle}"/>
+                </StackPanel>
+            </DataTemplate>
+            <DataTemplate x:Key="DateAgeCell">
+                <StackPanel>
+                    <TextBlock Text="{Binding ReturnDate, StringFormat='dd/MM/yyyy'}"/>
+                    <TextBlock Text="{Binding AgeDays, StringFormat='{}{0} days'}" Style="{StaticResource BillMutedTextStyle}"/>
+                </StackPanel>
+            </DataTemplate>
+            <DataTemplate x:Key="ReturnBillCell">
+                <StackPanel>
+                    <TextBlock Text="{Binding ReferenceNumber}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding OriginalBillNo, StringFormat='Bill {0}'}" Style="{StaticResource BillMutedTextStyle}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </DataTemplate>
+            <DataTemplate x:Key="CustomerCell">
+                <StackPanel>
+                    <TextBlock Text="{Binding CustomerName}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding CustomerMobile}" Style="{StaticResource BillMutedTextStyle}"/>
+                </StackPanel>
+            </DataTemplate>
+            <DataTemplate x:Key="SettlementCell">
+                <StackPanel>
+                    <TextBlock Text="{Binding SettlementLabel}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding SettlementStatusText, Mode=OneWay}" Style="{StaticResource SettlementStatusCol}"
+                               FontSize="11" TextWrapping="Wrap"/>
+                </StackPanel>
+            </DataTemplate>
             <!-- Right-hand row actions (shared ReportRowActions): View / Print / Receive act on ITS row. -->
             <DataTemplate x:Key="ReceiveDueCellTemplate">
                 <controls:ReportRowActions
@@ -106,8 +142,8 @@
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6,10,2">
             <StackPanel>
                 <!-- (a) Returns -->
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Returns" Style="{StaticResource GroupLbl}"/>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="Returns" Style="{StaticResource GroupLbl}"/>
                     <WrapPanel>
                         <Border Style="{StaticResource StatCard}">
                             <StackPanel>
@@ -148,11 +184,11 @@
                             </StackPanel>
                         </Border>
                     </WrapPanel>
-                </StackPanel>
+                </DockPanel>
 
                 <!-- (b) Refunds / settlement -->
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Refunds" Style="{StaticResource GroupLbl}"/>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="Refunds" Style="{StaticResource GroupLbl}"/>
                     <WrapPanel>
                         <Border Style="{StaticResource StatCard}">
                             <StackPanel>
@@ -193,11 +229,11 @@
                             </StackPanel>
                         </Border>
                     </WrapPanel>
-                </StackPanel>
+                </DockPanel>
 
                 <!-- (c) Exchanges -->
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Exchanges" Style="{StaticResource GroupLbl}"/>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="Exchanges" Style="{StaticResource GroupLbl}"/>
                     <WrapPanel>
                         <Border Style="{StaticResource StatCard}">
                             <StackPanel>
@@ -240,19 +276,24 @@
                             </StackPanel>
                         </Border>
                     </WrapPanel>
-                </StackPanel>
+                </DockPanel>
             </StackPanel>
         </Border>
 
         <!-- Tabs + actions -->
         <Border Grid.Row="3" Background="{StaticResource WhiteBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
-            <DockPanel LastChildFill="False">
-                <ListBox DockPanel.Dock="Left" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
+            <DockPanel>
+                <!-- View / Print / Receive live in the Actions column at the right of each row. -->
+                <Button DockPanel.Dock="Right" Content="Refresh" Width="90" Height="28" VerticalAlignment="Center"
+                        Style="{StaticResource ActionButtonStyle}"
+                        Command="{Binding RefreshCommand}"/>
+                <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
                          DisplayMemberPath="Label" BorderThickness="0" Background="Transparent"
-                         FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
+                         FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
@@ -262,17 +303,12 @@
                         </Style>
                     </ListBox.ItemContainerStyle>
                 </ListBox>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <!-- View / Print / Receive live in the Actions column at the right of each row. -->
-                    <Button Content="Refresh" Width="90" Height="28"
-                            Style="{StaticResource ActionButtonStyle}"
-                            Command="{Binding RefreshCommand}"/>
-                </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- All / Refunds / Exchanges -->
-        <DataGrid Grid.Row="4" Margin="10,8,10,4"
+        <DataGrid Grid.Row="4" Margin="6,8,6,4"
+                  CellStyle="{StaticResource BillReportCellStyle}" RowHeight="38"
                   Style="{StaticResource POSDataGridStyle}"
                   ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                   RowStyle="{StaticResource ReturnRowStyle}"
@@ -284,27 +320,29 @@
                 <KeyBinding Key="Enter" Command="{Binding ReceiveDueOnEnterCommand}"/>
             </DataGrid.InputBindings>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Date" Binding="{Binding ReturnDate, StringFormat='dd/MM/yyyy hh:mm tt'}" Width="150"/>
-                <DataGridTextColumn Header="Return No" Binding="{Binding ReferenceNumber}" Width="130"/>
-                <DataGridTextColumn Header="Bill No" Binding="{Binding OriginalBillNo}" Width="90"/>
+                <DataGridTemplateColumn Header="Date" CellTemplate="{StaticResource DateTimeCell}" Width="90"
+                                        SortMemberPath="ReturnDate"/>
+                <DataGridTemplateColumn Header="Return No" CellTemplate="{StaticResource ReturnBillCell}" Width="130"
+                                        SortMemberPath="ReferenceNumber"/>
                 <DataGridTextColumn x:Name="StoreColumn" Header="Store" Binding="{Binding StoreName}" Width="130"/>
-                <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" MinWidth="120"/>
-                <DataGridTextColumn Header="Mobile" Binding="{Binding CustomerMobile}" Width="100"/>
-                <DataGridTextColumn Header="Mode" Binding="{Binding ModeLabel, Mode=OneWay}" Width="110"/>
+                <DataGridTemplateColumn Header="Customer" CellTemplate="{StaticResource CustomerCell}" Width="*" MinWidth="120"
+                                        SortMemberPath="CustomerName"/>
+                <DataGridTextColumn Header="Mode" Binding="{Binding ModeLabel, Mode=OneWay}" Width="100"/>
                 <DataGridTextColumn Header="Return Value" Binding="{Binding ReturnValue, StringFormat=N2}" Width="100" ElementStyle="{StaticResource AmountCol}"/>
-                <DataGridTextColumn Header="Exchange Value" Binding="{Binding ExchangeValue, StringFormat=N2}" Width="105" ElementStyle="{StaticResource AmountCol}"/>
-                <DataGridTextColumn Header="Settlement" Binding="{Binding SettlementLabel}" Width="140"/>
+                <DataGridTextColumn Header="Exchange Value" Binding="{Binding ExchangeValue, StringFormat=N2}" Width="100" ElementStyle="{StaticResource AmountCol}"/>
+                <DataGridTemplateColumn Header="Settlement" CellTemplate="{StaticResource SettlementCell}" Width="140"
+                                        SortMemberPath="SettlementLabel"/>
                 <DataGridTextColumn Header="Amount" Binding="{Binding SettlementAmount, StringFormat=N2}" Width="90" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Received" Binding="{Binding DueReceived, StringFormat=N2}" Width="80" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Due" Binding="{Binding DueBalance, StringFormat=N2}" Width="80" ElementStyle="{StaticResource AmountCol}"/>
-                <DataGridTextColumn Header="Settlement Status" Binding="{Binding SettlementStatusText, Mode=OneWay}" Width="115" ElementStyle="{StaticResource SettlementStatusCol}"/>
-                <DataGridTextColumn Header="Return Status" Binding="{Binding Status}" Width="95"/>
+                <DataGridTextColumn Header="Return Status" Binding="{Binding Status}" Width="90"/>
                 <DataGridTemplateColumn x:Name="ReceiveDueReturnsColumn" Header="Actions" Width="Auto" CellTemplate="{StaticResource ReceiveDueCellTemplate}"/>
             </DataGrid.Columns>
         </DataGrid>
 
         <!-- Exchange Dues (open) -->
-        <DataGrid Grid.Row="4" Margin="10,8,10,4"
+        <DataGrid Grid.Row="4" Margin="6,8,6,4"
+                  CellStyle="{StaticResource BillReportCellStyle}" RowHeight="38"
                   Style="{StaticResource POSDataGridStyle}"
                   ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                   ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
@@ -315,23 +353,23 @@
                 <KeyBinding Key="Enter" Command="{Binding ReceiveDueOnEnterCommand}"/>
             </DataGrid.InputBindings>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Date" Binding="{Binding ReturnDate, StringFormat='dd/MM/yyyy'}" Width="100"/>
-                <DataGridTextColumn Header="Return No" Binding="{Binding ReferenceNumber}" Width="130"/>
-                <DataGridTextColumn Header="Original Bill No" Binding="{Binding OriginalBillNo}" Width="120"/>
+                <DataGridTemplateColumn Header="Date / Age" CellTemplate="{StaticResource DateAgeCell}" Width="100"
+                                        SortMemberPath="ReturnDate"/>
+                <DataGridTemplateColumn Header="Return No" CellTemplate="{StaticResource ReturnBillCell}" Width="130"
+                                        SortMemberPath="ReferenceNumber"/>
                 <DataGridTextColumn Header="Store" Binding="{Binding StoreName}" Width="140"/>
-                <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" MinWidth="140"/>
-                <DataGridTextColumn Header="Mobile" Binding="{Binding CustomerMobile}" Width="110"/>
+                <DataGridTemplateColumn Header="Customer" CellTemplate="{StaticResource CustomerCell}" Width="*" MinWidth="140"
+                                        SortMemberPath="CustomerName"/>
                 <DataGridTextColumn Header="Amount Due" Binding="{Binding DueRaised, StringFormat=N2}" Width="110" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Received" Binding="{Binding DueReceived, StringFormat=N2}" Width="110" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Balance" Binding="{Binding DueBalance, StringFormat=N2}" Width="110" ElementStyle="{StaticResource AmountCol}"/>
                 <DataGridTextColumn Header="Settlement Status" Binding="{Binding SettlementStatusText, Mode=OneWay}" Width="115" ElementStyle="{StaticResource SettlementStatusCol}"/>
-                <DataGridTextColumn Header="Age (days)" Binding="{Binding AgeDays}" Width="90"/>
                 <DataGridTemplateColumn x:Name="ReceiveDueColumn" Header="Actions" Width="Auto" CellTemplate="{StaticResource ReceiveDueCellTemplate}"/>
             </DataGrid.Columns>
         </DataGrid>
 
         <!-- Store Credit (per customer) -->
-        <DataGrid Grid.Row="4" Margin="10,8,10,4"
+        <DataGrid Grid.Row="4" Margin="6,8,6,4"
                   Style="{StaticResource POSDataGridStyle}"
                   ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                   ItemsSource="{Binding CreditRows}"

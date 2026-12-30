@@ -377,11 +377,6 @@
                     <ComboBox Grid.Row="0" Grid.Column="10" Style="{StaticResource PrCombo}" Margin="0,2"
                               ItemsSource="{Binding ItemReasonCodes}" SelectedItem="{Binding HeaderReasonCode}"/>
 
-                    <TextBlock Grid.Row="0" Grid.Column="12" Text="Ref No:" Style="{StaticResource PrLbl}"/>
-                    <TextBox Grid.Row="0" Grid.Column="13" Style="{StaticResource PrInput}" Margin="0,2"
-                             Text="{Binding ReferenceNumber, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="Leave blank to auto-generate (PRN…)"/>
-
                     <!-- Row 1 -->
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Settlement:" Style="{StaticResource PrLbl}"/>
                     <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource PrCombo}" Margin="0,2"
@@ -391,8 +386,13 @@
                     <TextBox Grid.Row="1" Grid.Column="4" Style="{StaticResource PrInput}" Margin="0,2" TextAlignment="Right"
                              Text="{Binding SettlementAmount, UpdateSourceTrigger=PropertyChanged, StringFormat=N2}"/>
 
-                    <TextBlock Grid.Row="1" Grid.Column="6" Text="Reason:" Style="{StaticResource PrLbl}"/>
-                    <TextBox Grid.Row="1" Grid.Column="7" Grid.ColumnSpan="7" Style="{StaticResource PrInput}" Margin="0,2"
+                    <TextBlock Grid.Row="1" Grid.Column="6" Text="Ref No:" Style="{StaticResource PrLbl}"/>
+                    <TextBox Grid.Row="1" Grid.Column="7" Style="{StaticResource PrInput}" Margin="0,2"
+                             Text="{Binding ReferenceNumber, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Leave blank to auto-generate (PRN…)"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="9" Text="Reason:" Style="{StaticResource PrLbl}"/>
+                    <TextBox Grid.Row="1" Grid.Column="10" Grid.ColumnSpan="4" Style="{StaticResource PrInput}" Margin="0,2"
                              Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
             </Border>
@@ -458,7 +458,7 @@
                             <Setter Property="Foreground" Value="#7B0000"/>
                             <Setter Property="FontWeight" Value="Bold"/>
                             <Setter Property="FontSize"   Value="12"/>
-                            <Setter Property="Padding"    Value="5,6"/>
+                            <Setter Property="Padding"    Value="3,6"/>
                             <Setter Property="BorderBrush" Value="#E0B4B4"/>
                             <Setter Property="BorderThickness" Value="0,0,1,1"/>
                             <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -474,17 +474,17 @@
                         </Style>
                     </DataGrid.ColumnHeaderStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Sr. No."       Binding="{Binding No}" Width="50" IsReadOnly="True"/>
-                        <DataGridTextColumn Header="Product Name"  Binding="{Binding ProductName}" Width="*" MinWidth="140" IsReadOnly="True">
+                        <DataGridTextColumn Header="Sr. No."       Binding="{Binding No}" Width="32" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Product Name"  Binding="{Binding ProductName}" Width="2*" MinWidth="104" IsReadOnly="True">
                             <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="2,0"/></Style></DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="Unit"          Binding="{Binding Unit}" Width="55" IsReadOnly="True"/>
-                        <DataGridTextColumn Header="Purchased Qty" Binding="{Binding PurchasedQty, StringFormat=N0}" Width="95" IsReadOnly="True"/>
-                        <DataGridTextColumn Header="Returned Qty"  Binding="{Binding ReturnedQty, StringFormat=N0}" Width="95" IsReadOnly="True"/>
-                        <DataGridTextColumn Header="Remaining Qty" Binding="{Binding RemainingQty, StringFormat=N0}" Width="100" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Unit"          Binding="{Binding Unit}" Width="36" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Purchased Qty" Binding="{Binding PurchasedQty, StringFormat=N0}" Width="68" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Returned Qty"  Binding="{Binding ReturnedQty, StringFormat=N0}" Width="62" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Remaining Qty" Binding="{Binding RemainingQty, StringFormat=N0}" Width="70" IsReadOnly="True"/>
 
                         <!-- Return Qty (editable) -->
-                        <DataGridTemplateColumn Header="Return Qty" Width="90">
+                        <DataGridTemplateColumn Header="Return Qty" Width="54">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ReturnQty, StringFormat=N0}" FontWeight="Bold" Foreground="#C62828"
@@ -501,7 +501,7 @@
                         </DataGridTemplateColumn>
 
                         <!-- Replacement Qty (editable) -->
-                        <DataGridTemplateColumn Header="Replacement Qty" Width="115">
+                        <DataGridTemplateColumn Header="Replacement Qty" Width="84">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ReplacementQty, StringFormat=N0}"
@@ -516,15 +516,15 @@
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
 
-                        <DataGridTextColumn Header="Rate (incl. GST)" Binding="{Binding Rate, StringFormat=N2}" Width="110" IsReadOnly="True">
+                        <DataGridTextColumn Header="Rate (incl. GST)" Binding="{Binding Rate, StringFormat=N2}" Width="76" IsReadOnly="True">
                             <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="Margin" Value="0,0,5,0"/></Style></DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="GST %" Binding="{Binding GstPercent, StringFormat=N0}" Width="60" IsReadOnly="True">
+                        <DataGridTextColumn Header="GST %" Binding="{Binding GstPercent, StringFormat=N0}" Width="36" IsReadOnly="True">
                             <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Center"/></Style></DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
 
                         <!-- Reason (editable combo) -->
-                        <DataGridTemplateColumn Header="Reason Code" Width="130">
+                        <DataGridTemplateColumn Header="Reason Code" Width="84">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ReasonCode}" VerticalAlignment="Center" Margin="4,0"/>
@@ -539,11 +539,11 @@
                         </DataGridTemplateColumn>
 
                         <!-- Notes (editable) -->
-                        <DataGridTextColumn Header="Item Notes" Binding="{Binding ItemNotes}" Width="140">
+                        <DataGridTextColumn Header="Item Notes" Binding="{Binding ItemNotes}" Width="*" MinWidth="50">
                             <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="2,0"/></Style></DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
 
-                        <DataGridTextColumn Header="Return Amount" Binding="{Binding ReturnAmount, StringFormat='Rs. {0:N2}'}" Width="120" IsReadOnly="True">
+                        <DataGridTextColumn Header="Return Amount" Binding="{Binding ReturnAmount, StringFormat='Rs. {0:N2}'}" Width="112" IsReadOnly="True">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -554,7 +554,7 @@
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
 
-                        <DataGridTemplateColumn Header="Remove" Width="64">
+                        <DataGridTemplateColumn Header="✕" Width="36">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Content="✕" FontSize="11" Width="26" Height="20"
@@ -578,8 +578,8 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Toolbar buttons -->
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="Select All" Style="{StaticResource PrActionBtnStyle}" Width="86" Margin="0,0,6,0"
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <Button Content="Select All" Style="{StaticResource PrActionBtnStyle}" Width="86" Margin="0,0,0,4"
                                 IsEnabled="{Binding IsEditMode, Converter={StaticResource InverseBooleanConverter}}"
                                 Command="{Binding SelectAllCommand}"/>
                         <Button Content="Clear All" Style="{StaticResource PrActionBtnStyle}" Width="86"
@@ -588,13 +588,13 @@
                     </StackPanel>
 
                     <!-- Totals -->
-                    <Grid Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,18,0">
+                    <Grid Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,10,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="110"/>
-                            <ColumnDefinition Width="20"/>
+                            <ColumnDefinition Width="Auto" MinWidth="90"/>
+                            <ColumnDefinition Width="12"/>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="110"/>
+                            <ColumnDefinition Width="Auto" MinWidth="90"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -679,7 +679,7 @@
                                 <Run Text="₹"/><Run Text="{Binding TodayGrandTotal, Mode=OneWay, StringFormat=N2}"/>
                             </TextBlock>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,2,0,0">
-                                <common:ExportMenuButton Height="18" Margin="0,0,4,0"/>
+                                <common:ExportMenuButton Margin="0,0,4,0"/>
                                 <Button Content="Refresh" Background="#9E2A2A" Foreground="White" BorderThickness="0"
                                         FontFamily="Segoe UI" FontSize="10" Height="18" Padding="6,0" Cursor="Hand"
                                         Command="{Binding RefreshTodayReturnsCommand}"/>

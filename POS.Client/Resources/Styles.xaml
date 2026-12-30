@@ -327,6 +327,32 @@
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
     </Style>
 
+    <!-- Used by DataGridFitter on every grid: cells of read-only grids are centred, text headers wrap at words. -->
+    <ControlTemplate x:Key="FittedCellTemplate" TargetType="DataGridCell">
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"
+                SnapsToDevicePixels="True">
+            <ContentPresenter VerticalAlignment="Center"/>
+        </Border>
+    </ControlTemplate>
+
+    <DataTemplate x:Key="WrappingHeaderTemplate">
+        <TextBlock Text="{Binding}" TextWrapping="Wrap">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="Center">
+                            <Setter Property="TextAlignment" Value="Center"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="Right">
+                            <Setter Property="TextAlignment" Value="Right"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+    </DataTemplate>
+
     <!-- Section Header -->
     <Style x:Key="SectionHeaderStyle" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource PrimaryHeaderBrush}"/>

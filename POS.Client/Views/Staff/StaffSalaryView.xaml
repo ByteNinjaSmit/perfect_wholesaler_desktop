@@ -19,22 +19,27 @@
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
             <DataTemplate x:Key="StaffCell">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- A grid, not a horizontal stack: the text column is limited, so name and role wrap instead of being cut -->
+                <Grid VerticalAlignment="Center" Margin="0,3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
                     <pay:InitialsAvatar DisplayName="{Binding Staff.Name, Mode=OneWay}" Margin="0,0,10,0"/>
-                    <StackPanel VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Staff.Name, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <WrapPanel>
+                            <TextBlock Text="{Binding Staff.Name, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding Staff.StaffCode, Mode=OneWay}" Style="{StaticResource Pay.Caption}"
                                        Margin="6,0,0,0" VerticalAlignment="Bottom"/>
                             <Border Style="{StaticResource LeftBadge}"
                                     Visibility="{Binding Staff.IsLeft, Mode=OneWay, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="Left" Style="{StaticResource LeftBadgeText}"/>
                             </Border>
-                        </StackPanel>
-                        <TextBlock Text="{Binding RoleStoreLabel, Mode=OneWay}" Style="{StaticResource Pay.Caption}"/>
-                        <TextBlock Text="{Binding CycleLine, Mode=OneWay}" Style="{StaticResource Pay.Caption}" Foreground="#94A3B8"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding RoleStoreLabel, Mode=OneWay}" Style="{StaticResource Pay.Caption}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding CycleLine, Mode=OneWay}" Style="{StaticResource Pay.Caption}" Foreground="#94A3B8" TextWrapping="Wrap"/>
                     </StackPanel>
-                </StackPanel>
+                </Grid>
             </DataTemplate>
 
             <DataTemplate x:Key="RunningStaffCell">
@@ -233,7 +238,7 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTemplateColumn Header="Staff" Width="*" MinWidth="210" CellTemplate="{StaticResource StaffCell}"/>
+                                    <DataGridTemplateColumn Header="Staff" Width="*" MinWidth="170" CellTemplate="{StaticResource StaffCell}"/>
 
                                     <DataGridTemplateColumn Header="Base Salary" Width="112" HeaderStyle="{StaticResource Pay.NumberHeader}">
                                         <DataGridTemplateColumn.CellTemplate>

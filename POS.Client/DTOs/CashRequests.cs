@@ -9,14 +9,22 @@ namespace POS.Client.DTOs;
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ── Cash & Bank ─────────────────────────────────────────────────────
+/// <summary>Account list / totals filter. <c>Owner</c> = central | warehouse; a strict store excludes the rest.</summary>
+public sealed record AccountListFilter(string? StoreId = null, string? Owner = null, bool StrictStore = false);
+
 public class CreateAccountRequest
 {
     [JsonPropertyName("type")] public string Type { get; set; } = "bank";
     [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
 
+    // Owner: a store, the warehouse, or neither (central).
     [JsonPropertyName("storeId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? StoreId { get; set; }
+
+    [JsonPropertyName("warehouseId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WarehouseId { get; set; }
 
     [JsonPropertyName("accountHolderName")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -53,9 +61,11 @@ public class UpdateAccountRequest
 {
     [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
 
-    [JsonPropertyName("storeId")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? StoreId { get; set; }
+    // Both owner fields are always written: null clears it (moving an account to central sends two
+    // nulls). The server ignores them for store users and for the system cash account.
+    [JsonPropertyName("storeId")] public string? StoreId { get; set; }
+
+    [JsonPropertyName("warehouseId")] public string? WarehouseId { get; set; }
 
     [JsonPropertyName("accountHolderName")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

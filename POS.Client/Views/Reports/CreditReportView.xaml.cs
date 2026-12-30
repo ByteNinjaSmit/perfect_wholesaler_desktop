@@ -2,9 +2,11 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using POS.Client.Constants;
+using POS.Client.Helpers.BillDetail;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels.Reports;
 using POS.Client.Views.Common;
+using POS.Client.Views.Common.BillDetail;
 using POS.Client.Views.Sales;
 
 namespace POS.Client.Views.Reports;
@@ -43,7 +45,7 @@ public partial class CreditReportView : UserControl
             new SalesInvoicePrintWindow(printData, autoPrint: false, reportPreview: true) { Owner = Window.GetWindow(this) }.ShowDialog();
 
         _vm.ViewReturnRequested += detail =>
-            new SaleReturnViewWindow(detail) { Owner = Window.GetWindow(this) }.ShowDialog();
+            BillDetailWindow.ShowModal(SaleReturnBillDetailMapper.From(detail), this);
 
         _vm.PrintReturnRequested += data =>
             new SaleReturnPrintWindow(data, autoPrint: false, reportPreview: true) { Owner = Window.GetWindow(this) }.ShowDialog();

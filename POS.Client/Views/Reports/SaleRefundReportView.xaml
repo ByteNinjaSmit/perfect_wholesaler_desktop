@@ -4,6 +4,8 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:reports="clr-namespace:POS.Client.Views.Reports"
+             xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
              Background="{StaticResource SpeedWindowBgBrush}">
     <Grid>
@@ -26,7 +28,9 @@
 
         <reports:ReportFilterBar Grid.Row="1"/>
 
-        <DataGrid Grid.Row="2" Margin="10,8,10,4"
+        <DataGrid x:Name="RefundsGrid" Grid.Row="2" Margin="10,8,10,4"
+                  SelectedItem="{Binding SelectedRow}"
+                  helpers:DataGridRowActivation.Command="{Binding ViewRefundCommand}"
                   Style="{StaticResource POSDataGridStyle}"
                   ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
                   ItemsSource="{Binding Rows}" IsReadOnly="True">
@@ -49,6 +53,14 @@
                 <DataGridTextColumn Header="Qty" Binding="{Binding TotalQty, Mode=OneWay, StringFormat=0.##}" Width="70" ElementStyle="{StaticResource CenterCell}"/>
                 <DataGridTextColumn Header="Refund Amount" Binding="{Binding TotalAmount, Mode=OneWay, StringFormat=N2}" Width="120" ElementStyle="{StaticResource NumCell}"/>
                 <DataGridTextColumn Header="Paid Via" Binding="{Binding PaidVia, Mode=OneWay}" Width="1.4*" MinWidth="150"/>
+                <DataGridTemplateColumn Header="Actions" Width="Auto">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <controls:ReportRowActions
+                                ViewCommand="{Binding DataContext.ViewRefundCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
 

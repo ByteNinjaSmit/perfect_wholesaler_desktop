@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Cash & Bank account pickers: a long name ends in an ellipsis (full text in the tooltip), so it never
+         widens the dialog that holds the picker. -->
+    <DataTemplate x:Key="AccountNameTemplate">
+        <TextBlock Text="{Binding DisplayName, Mode=OneWay}" ToolTip="{Binding DisplayName, Mode=OneWay}"
+                   TextTrimming="CharacterEllipsis"/>
+    </DataTemplate>
+
+    <!-- Same, with the balance: only the name gives way, the balance always shows. -->
+    <DataTemplate x:Key="AccountBalanceTemplate">
+        <DockPanel ToolTip="{Binding DisplayNameWithBalance, Mode=OneWay}">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding BalanceSuffix, Mode=OneWay}"/>
+            <TextBlock Text="{Binding DisplayName, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+    </DataTemplate>
+</ResourceDictionary>

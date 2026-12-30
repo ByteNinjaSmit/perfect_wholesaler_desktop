@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
@@ -18,6 +20,11 @@ public partial class SaleRefundReportViewModel : ReportListViewModel
     private readonly ISaleRefundService _refunds;
 
     public ObservableCollection<SaleRefundRecord> Rows { get; } = new();
+
+    [ObservableProperty] private SaleRefundRecord? _selectedRow;
+
+    /// <summary>The view opens the read-only viewer for the loaded refund.</summary>
+    public event Action<SaleRefundRecord>? ViewRefundRequested;
 
     protected override string ModuleKey => AppModules.Returns;
     public override bool SupportsScope => true;
@@ -70,6 +77,23 @@ public partial class SaleRefundReportViewModel : ReportListViewModel
             ("Refund amount", ExportFormatting.FormatInr(ResultTotal)),
         }),
     };
+
+    /// <summary>Double-click / Enter / View: load the whole refund, then show it.</summary>
+    [RelayCommand]
+    private async Task ViewRefundAsync(SaleRefundRecord? row)
+    {
+        row ??= SelectedRow;
+        if (row == null || string.IsNullOrWhiteSpace(row.Id)) return;
+        SetBusy(true, "Loading refund…");
+        try
+        {
+            var detail = await _refunds.GetByIdAsync(row.Id);
+            if (detail == null) { SetError("Sale refund not found."); return; }
+            ViewRefundRequested?.Invoke(detail);
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+        finally { SetBusy(false, string.Empty); }
+    }
 
     protected override async Task<ExportPage> FetchPageAsync(ReportQuery query, CancellationToken ct)
     {

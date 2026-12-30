@@ -323,8 +323,18 @@
                     </Style>
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Code" Width="90" MinWidth="70" Binding="{Binding StaffCode}"/>
-                    <DataGridTextColumn Header="Name" Width="*" MinWidth="140" Binding="{Binding Name}"/>
+                    <DataGridTextColumn Header="Code" Width="90" Binding="{Binding StaffCode}"/>
+                    <!-- Role is the second line of Name, Mobile of Store: the columns fit without a sideways scroll -->
+                    <DataGridTemplateColumn Header="Name" Width="*" SortMemberPath="Name">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center" Margin="0,2">
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding RoleLabel}" Style="{StaticResource BillMutedTextStyle}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <!-- Next to the name so the row actions stay on screen at 1366px. -->
                     <DataGridTemplateColumn Header="Actions" Width="188" MinWidth="188">
                         <DataGridTemplateColumn.CellTemplate>
@@ -362,13 +372,20 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Role" Width="110" MinWidth="80" Binding="{Binding RoleLabel}"/>
-                    <DataGridTextColumn Header="Mobile" Width="110" MinWidth="95" Binding="{Binding Mobile}"/>
-                    <DataGridTextColumn Header="Store" Width="120" MinWidth="80" Binding="{Binding StoreName}"/>
-                    <DataGridTextColumn Header="Pay" Width="110" MinWidth="90" Binding="{Binding PayLabel}"/>
-                    <DataGridTextColumn Header="Credit (₹)" Width="95" MinWidth="80" Binding="{Binding CreditBalance, StringFormat=N2}"/>
-                    <DataGridTextColumn Header="Payable (₹)" Width="100" MinWidth="90" Binding="{Binding PayableToDate, StringFormat=N2}"/>
-                    <DataGridTextColumn Header="Status" Width="150" MinWidth="120" Binding="{Binding EmploymentLabel, Mode=OneWay}"/>
+                    <DataGridTemplateColumn Header="Store" Width="120" SortMemberPath="StoreName">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center" Margin="0,2">
+                                    <TextBlock Text="{Binding StoreName}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Mobile}" Style="{StaticResource BillMutedTextStyle}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Pay" Width="110" Binding="{Binding PayLabel}"/>
+                    <DataGridTextColumn Header="Credit (₹)" Width="95" Binding="{Binding CreditBalance, StringFormat=N2}"/>
+                    <DataGridTextColumn Header="Payable (₹)" Width="100" Binding="{Binding PayableToDate, StringFormat=N2}"/>
+                    <DataGridTextColumn Header="Status" Width="150" Binding="{Binding EmploymentLabel, Mode=OneWay}"/>
                 </DataGrid.Columns>
             </DataGrid>
 

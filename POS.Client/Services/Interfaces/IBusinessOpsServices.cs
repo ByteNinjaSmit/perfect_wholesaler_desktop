@@ -49,4 +49,7 @@ public interface ISaleRefundService
     /// <summary>Sale Refund report page: shared report filters (dates, search, store / warehouse scope).</summary>
     Task<PagedResponse<SaleRefundRecord>> ListReportAsync(ReportQuery query);
     Task<SaleRefundSummary?> GetSummaryAsync(ReportQuery query);
+
+    /// <summary>One refund with the account names and the user who made it (GET returns/refunds/:id).</summary>
+    Task<SaleRefundRecord?> GetByIdAsync(string id);
 }

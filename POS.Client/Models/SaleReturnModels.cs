@@ -341,10 +341,14 @@ public class SaleReturnDetail
 
 public class SaleReturnDetailItem
 {
-    // Sale-return items do NOT populate productId — fall back to id / qty / amounts.
+    // productId stays a plain id; the server adds the name and barcode beside it (empty from an older server).
     [JsonPropertyName("productId")]      public string ProductId { get; set; } = string.Empty;
+    [JsonPropertyName("productName")]    public string ProductName { get; set; } = string.Empty;
+    [JsonPropertyName("barcode")]        public string Barcode { get; set; } = string.Empty;
     [JsonPropertyName("qty")]            public decimal Qty            { get; set; }
-    [JsonPropertyName("rate")]           public decimal Rate           { get; set; }
+    /// <summary>Unit price the line's GST was worked out on.</summary>
+    [JsonPropertyName("rateWithoutGST")] public decimal RateWithoutGst { get; set; }
+    [JsonPropertyName("rateWithGST")]    public decimal RateWithGst    { get; set; }
     [JsonPropertyName("retailRate")]     public decimal RetailRate     { get; set; }
     [JsonPropertyName("mrp")]            public decimal Mrp            { get; set; }
     [JsonPropertyName("gstPercent")]     public decimal GstPercent     { get; set; }
@@ -352,4 +356,8 @@ public class SaleReturnDetailItem
     [JsonPropertyName("taxableAmount")]  public decimal TaxableAmount  { get; set; }
     [JsonPropertyName("gstAmount")]      public decimal GstAmount      { get; set; }
     [JsonPropertyName("totalAmount")]    public decimal TotalAmount    { get; set; }
+
+    /// <summary>The price shown against the item: with GST when known (as on the sale viewer).</summary>
+    [JsonIgnore]
+    public decimal UnitRate => RateWithGst > 0 ? RateWithGst : RetailRate > 0 ? RetailRate : RateWithoutGst;
 }

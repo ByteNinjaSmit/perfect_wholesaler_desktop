@@ -28,6 +28,8 @@ public class ProfitReportService : IProfitReportService
         if (q.From.HasValue) sb.Append($"dateFrom={q.From.Value:yyyy-MM-dd}&");
         if (q.To.HasValue) sb.Append($"dateTo={q.To.Value:yyyy-MM-dd}&");
         if (!string.IsNullOrWhiteSpace(q.StoreId)) sb.Append($"storeId={Uri.EscapeDataString(q.StoreId)}&");
+        // Without it the server reports the whole company whatever the picker says.
+        if (!string.IsNullOrWhiteSpace(q.Scope)) sb.Append($"scope={Uri.EscapeDataString(q.Scope)}&");
         return sb.ToString().TrimEnd('&', '?');
     }
 

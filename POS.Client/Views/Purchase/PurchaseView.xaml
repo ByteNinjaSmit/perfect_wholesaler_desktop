@@ -192,7 +192,7 @@
                     <TextBlock Text="To:" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <!-- Super admin: selectable destination -->
                     <ComboBox ItemsSource="{Binding DestinationOptions}" SelectedItem="{Binding PurchaseDestination}"
-                              Style="{StaticResource PurCombo}" Width="155" FontSize="12" Margin="0,4,0,4"
+                              Style="{StaticResource PurCombo}" Width="190" FontSize="12" Margin="0,4,0,4"
                               Visibility="{Binding IsSuperAdmin, Converter={StaticResource BoolToVis}}"/>
                     <!-- Regular user: fixed destination (own store) -->
                     <TextBlock Text="{Binding PurchaseDestination}" FontFamily="Segoe UI" FontSize="12"
@@ -210,14 +210,16 @@
                     </TextBlock>
                 </StackPanel>
 
-                <!-- Center: Purchase Invoice + Firm -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Border Background="{StaticResource PurTitleBox}" Padding="18,6" Margin="0,0,10,0" CornerRadius="3">
-                        <TextBlock Text="Purchase Invoice"
-                                   FontFamily="Segoe UI" FontSize="16" FontWeight="Bold"/>
+                <!-- Center: Purchase Invoice over Firm (stacked: the sides leave little room on a narrow screen) -->
+                <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border Background="{StaticResource PurTitleBox}" Padding="14,1" CornerRadius="3" HorizontalAlignment="Center">
+                        <TextBlock Text="Purchase Invoice" Foreground="White"
+                                   FontFamily="Segoe UI" FontSize="15" FontWeight="Bold"/>
                     </Border>
-                    <TextBlock Text="Firm:" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBlock Text="Perfect Wholesaler" FontFamily="Segoe UI" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock Text="Firm:" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Margin="0,0,4,0"/>
+                        <TextBlock Text="Perfect Wholesaler" FontFamily="Segoe UI" FontSize="11" FontWeight="Bold"/>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Right: icon -->
@@ -225,12 +227,16 @@
                     <!-- Bulk import (Purchases create permission; super admin bypasses) -->
                     <StackPanel Orientation="Horizontal" Margin="0,0,8,0"
                                 Visibility="{Binding CanImportFromExcel, Mode=OneWay, Converter={StaticResource BoolToVis}}">
-                        <Button Style="{StaticResource PurAddNewBtnStyle}" Content="Import from Excel"
+                        <Button Style="{StaticResource PurAddNewBtnStyle}" Height="34" Padding="6,0" FontSize="11"
                                 Command="{Binding ImportFromExcelCommand}"
-                                ToolTip="Add purchase items from an .xlsx file for review before saving"/>
-                        <Button Style="{StaticResource PurAddNewBtnStyle}" Content="Download Template" Margin="4,0,0,0"
+                                ToolTip="Add purchase items from an .xlsx file for review before saving">
+                            <TextBlock TextAlignment="Center">Import from<LineBreak/>Excel</TextBlock>
+                        </Button>
+                        <Button Style="{StaticResource PurAddNewBtnStyle}" Height="34" Padding="6,0" FontSize="11" Margin="4,0,0,0"
                                 Command="{Binding DownloadImportTemplateCommand}"
-                                ToolTip="Save a sample .xlsx showing the columns the import expects"/>
+                                ToolTip="Save a sample .xlsx showing the columns the import expects">
+                            <TextBlock TextAlignment="Center">Download<LineBreak/>Template</TextBlock>
+                        </Button>
                     </StackPanel>
                     <Button Style="{StaticResource PurIconBtnStyle}" Content="⟳" ToolTip="Refresh" Command="{Binding InitCommand}"/>
                     <Button Style="{StaticResource PurIconBtnStyle}" Content="👁" ToolTip="Preview" Margin="4,0,0,0" Command="{Binding TogglePastBillsPanelCommand}"/>
@@ -402,7 +408,7 @@
                     <ColumnDefinition Width="4"/>
                     <ColumnDefinition Width="40"/>     <!-- 12: GST(%) -->
                     <ColumnDefinition Width="4"/>
-                    <ColumnDefinition Width="40"/>     <!-- 14: Dis(%) -->
+                    <ColumnDefinition Width="54"/>     <!-- 14: Dis(%) -->
                     <ColumnDefinition Width="4"/>
                     <ColumnDefinition Width="50"/>     <!-- 16: Dis(Rs.) -->
                     <ColumnDefinition Width="4"/>
@@ -592,7 +598,7 @@
         <!-- ROW 3 — Invoice Grid                                      -->
         <!-- ══════════════════════════════════════════════════════════ -->
         <DataGrid Grid.Row="3"
-                  ItemsSource="{Binding InvoiceItems}"
+                  ItemsSource="{Binding InvoiceItems}" helpers:DataGridFitter.IsBillingGrid="True"
                   SelectedItem="{Binding SelectedInvoiceItem, Mode=TwoWay}"
                   IsReadOnly="True" AutoGenerateColumns="False"
                   GridLinesVisibility="All"
@@ -743,13 +749,13 @@
                     </Grid.RowDefinitions>
 
                     <!-- Line Discount -->
-                    <Border Grid.Row="0" Background="#E8E4F4" BorderBrush="#8A8A8A" BorderThickness="1" Padding="10,8" Margin="4,0,4,4">
+                    <Border Grid.Row="0" Background="#E8E4F4" BorderBrush="#8A8A8A" BorderThickness="1" Padding="4,8" Margin="4,0,4,4">
                         <StackPanel>
                             <TextBlock Text="Discount (Alt+D)" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,6"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <TextBlock Text="Rs." Style="{StaticResource PurLbl}" FontSize="15" FontWeight="SemiBold" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBox x:Name="LineDiscAmountBox" Text="{Binding LineDiscountAmount, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource PurInput}" Width="80" FontSize="15" Height="26" TextAlignment="Right"/>
-                                <TextBlock Text="%" Style="{StaticResource PurLbl}" FontSize="15" FontWeight="SemiBold" Margin="12,0,6,0" VerticalAlignment="Center"/>
+                                <TextBox x:Name="LineDiscAmountBox" Text="{Binding LineDiscountAmount, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource PurInput}" Width="76" FontSize="15" Height="26" TextAlignment="Right"/>
+                                <TextBlock Text="%" Style="{StaticResource PurLbl}" FontSize="15" FontWeight="SemiBold" Margin="8,0,6,0" VerticalAlignment="Center"/>
                                 <TextBox x:Name="LineDiscPercentBox" Text="{Binding LineDiscountPercent, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource PurInput}" Width="55" FontSize="15" Height="26" TextAlignment="Right"/>
                             </StackPanel>
                         </StackPanel>
@@ -846,14 +852,14 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Today's Purchases" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold"/>
-                            <TextBlock FontFamily="Segoe UI" FontSize="11">
+                            <TextBlock Text="Today's Purchases" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock FontFamily="Segoe UI" FontSize="11" Foreground="White">
                                 <Run Text="{Binding TodayBillCount}"/>
                                 <Run Text=" bills"/>
                             </TextBlock>
                         </StackPanel>
                         <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <TextBlock FontFamily="Segoe UI" FontSize="18" FontWeight="Bold" TextAlignment="Right">
+                            <TextBlock FontFamily="Segoe UI" FontSize="18" FontWeight="Bold" TextAlignment="Right" Foreground="White">
                                 <Run Text="₹"/><Run Text="{Binding TodayGrandTotal, StringFormat=N2}"/>
                             </TextBlock>
                             <Button Content="Refresh" Background="#5C2D6E"

@@ -74,13 +74,13 @@ public class PaymentAndAccountViewsTests
     public void Cash_and_bank_screen_and_account_details_window_load() => WpfStaHost.Run(() =>
     {
         Application.Current.Resources = ReportViewsLoadTests.LoadAppResources();
-        var viewModel = new CashBankViewModel(null!, null!, null!, null!, null!, null!);
+        var viewModel = new CashBankViewModel(null!, null!, null!, null!, null!, null!, null!);
         RecordDetails? shown = null;
         viewModel.DetailsRequested += d => shown = d;
         viewModel.ViewAccountCommand.Execute(new Account { Name = "HDFC", Type = "bank" });
         Assert.Equal("HDFC", shown!.Title);
         new RecordDetailsWindow(shown).Close();
 
-        Assert.Same(viewModel, new CashBankView(new CashBankViewModel(null!, null!, null!, null!, null!, null!)) { DataContext = viewModel }.DataContext);
+        Assert.Same(viewModel, new CashBankView(new CashBankViewModel(null!, null!, null!, null!, null!, null!, null!)) { DataContext = viewModel }.DataContext);
     });
 }

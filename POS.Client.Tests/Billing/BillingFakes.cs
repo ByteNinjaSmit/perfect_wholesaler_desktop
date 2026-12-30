@@ -47,7 +47,21 @@ internal sealed class FakeCashBankService : ICashBankService
     }
 
     public Task<List<Account>> GetAccountsOrThrowAsync(string? storeId, CancellationToken ct) => OnGetAccounts(storeId, ct);
-    public Task<CashBankSummary> GetSummaryAsync(string? storeId = null) => throw new NotSupportedException();
+    /// <summary>Every filter the account screen asked the list and the totals for.</summary>
+    public List<AccountListFilter> ListFilters { get; } = new();
+    public List<AccountListFilter> SummaryFilters { get; } = new();
+
+    public Task<List<Account>> ListAccountsAsync(AccountListFilter filter)
+    {
+        ListFilters.Add(filter);
+        return GetAccountsAsync(filter.StoreId);
+    }
+
+    public Task<CashBankSummary> GetSummaryAsync(AccountListFilter filter)
+    {
+        SummaryFilters.Add(filter);
+        return Task.FromResult(new CashBankSummary());
+    }
     public Task<Account?> CreateAccountAsync(CreateAccountRequest request) => throw new NotSupportedException();
     public Task<Account?> UpdateAccountAsync(string id, UpdateAccountRequest request) => throw new NotSupportedException();
     public Task DeleteAccountAsync(string id) => throw new NotSupportedException();

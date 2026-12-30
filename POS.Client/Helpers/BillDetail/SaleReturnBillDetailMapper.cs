@@ -1,3 +1,4 @@
+using POS.Client.Constants;
 using POS.Client.Models;
 using POS.Client.Models.BillDetail;
 using static POS.Client.Helpers.BillDetail.BillDetailFormat;
@@ -13,6 +14,8 @@ public static class SaleReturnBillDetailMapper
 {
     public const string WarehouseScopeLabel = "Warehouse";
     public const string ExchangeItemsTitle  = "Exchange items";
+    public const string LabelPriceDifference = "Price difference";
+    public const string LabelCollectedNow    = "Collected now";
 
     public static BillDetailDocument From(SaleReturnDetail d)
     {
@@ -23,8 +26,8 @@ public static class SaleReturnBillDetailMapper
 
         var fields = new List<BillDetailField>();
         AddField(fields, "Original bill", OriginalBillText(d));
-        AddField(fields, "Reason", Join(" - ", Humanize(d.ReasonCode), d.Reason));
-        AddField(fields, "Disposition", Humanize(d.DamageDisposition));
+        AddField(fields, "Reason", Join(" - ", ReasonText(d.ReasonCode), d.Reason));
+        AddField(fields, "Disposition", SaleRefundEnums.DispositionLabel(d.DamageDisposition));
 
         var totals = BuildTotals(
             taxable:    s.TaxableAmount,
@@ -39,7 +42,8 @@ public static class SaleReturnBillDetailMapper
         if (d.HasExchange)
         {
             totals.Add(new BillDetailAmount("Exchange total", GrandTotalOf(d.ExchangeSummary ?? new SaleSummaryNested())));
-            AddIfNonZero(totals, "Price difference", d.PriceDifference);
+            // Shown even at zero: it is what says the exchange was even.
+            totals.Add(new BillDetailAmount(LabelPriceDifference, d.PriceDifference));
         }
 
         return new BillDetailDocument
@@ -48,7 +52,7 @@ public static class SaleReturnBillDetailMapper
             BillNo              = d.ReferenceNumber,
             BillDate            = d.ReturnDate,
             StatusLabel         = StatusLabel(d.Status),
-            BillTypeLabel       = Join(" · ", Humanize(d.ReturnMode), Humanize(d.ReturnType)),
+            BillTypeLabel       = Join(" · ", ModeText(d.ReturnMode), TypeText(d.ReturnType)),
             ScopeLabel          = d.Store?.HasValue == true ? d.Store.Name : WarehouseScopeLabel,
             Party = new BillParty
             {
@@ -71,6 +75,20 @@ public static class SaleReturnBillDetailMapper
 
     private static decimal GrandTotalOf(SaleSummaryNested s) => s.GrandTotal > 0 ? s.GrandTotal : s.FinalAmount;
 
+    // ── Plain words for the stored codes ──
+    private static string ModeText(string? mode) =>
+        string.IsNullOrWhiteSpace(mode) ? string.Empty : SaleReturnReportConstants.ModeLabel(mode);
+
+    private static string TypeText(string? type) => type?.Trim().ToLowerInvariant() switch
+    {
+        "invoice"                => "Against invoice",
+        "estimate" or "estimated" => "Against estimate",
+        _                        => Humanize(type),
+    };
+
+    private static string ReasonText(string? code) =>
+        SaleRefundEnums.ReasonOptions.FirstOrDefault(o => o.Value == code)?.Label ?? Humanize(code);
+
     private static string OriginalBillText(SaleReturnDetail d)
     {
         var o = d.OriginalSale;
@@ -80,15 +98,15 @@ public static class SaleReturnBillDetailMapper
         return Join("  ", no, o.BillDate == default ? null : o.BillDate.ToString("dd-MM-yyyy"));
     }
 
-    // Sale-return items do not populate the product → numbered names (as on the reprint).
     private static List<BillDetailLine> BuildLines(IEnumerable<SaleReturnDetailItem>? items) =>
         (items ?? Enumerable.Empty<SaleReturnDetailItem>()).Select((it, i) => new BillDetailLine
         {
             No              = i + 1,
-            Name            = ItemName(null, i + 1),
+            Name            = ItemName(it.ProductName, i + 1),
+            Note            = string.IsNullOrWhiteSpace(it.Barcode) ? string.Empty : $"Barcode {it.Barcode.Trim()}",
             Qty             = it.Qty,
             Mrp             = it.Mrp,
-            Rate            = it.RetailRate > 0 ? it.RetailRate : it.Rate,
+            Rate            = it.UnitRate,
             DiscountPercent = it.DiscountPercent,
             GstPercent      = it.GstPercent,
             Taxable         = it.TaxableAmount,
@@ -111,6 +129,10 @@ public static class SaleReturnBillDetailMapper
             st.Amount,
             Join(" · ", TenderLabel(st.RefundMode), st.Account?.Name),
             IsEmphasis: true));
+
+        // One split is its own "collected" line; a single tender or several need the figure spelled out.
+        if (st.ShowCollected && st.CollectSplits.Count != 1)
+            AddIfNonZero(rows, LabelCollectedNow, st.Collected);
 
         foreach (var split in st.CollectSplits)
             AddIfNonZero(rows, TenderLabel(split.Method), split.Amount, split.Account?.Name ?? string.Empty);

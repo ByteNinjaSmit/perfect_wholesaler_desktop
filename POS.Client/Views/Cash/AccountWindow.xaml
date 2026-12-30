@@ -66,9 +66,12 @@
                 <TextBlock Text="Account Name" Style="{StaticResource Lbl}"/>
                 <TextBox x:Name="NameBox" Style="{StaticResource Inp}"/>
 
-                <StackPanel x:Name="StorePanel">
-                    <TextBlock Text="Store Scope" Style="{StaticResource Lbl}"/>
-                    <ComboBox x:Name="StoreCombo" Style="{StaticResource Cmb}" DisplayMemberPath="Name"/>
+                <StackPanel x:Name="OwnerPanel">
+                    <TextBlock Text="Account belongs to" Style="{StaticResource Lbl}"/>
+                    <ComboBox x:Name="OwnerCombo" Style="{StaticResource Cmb}" DisplayMemberPath="Name"
+                              SelectionChanged="OwnerCombo_SelectionChanged"/>
+                    <TextBlock x:Name="OwnerHint" FontSize="11.5" Foreground="#E65100" TextWrapping="Wrap"
+                               Margin="0,4,0,0" Visibility="Collapsed"/>
                 </StackPanel>
 
                 <!-- Bank fields -->

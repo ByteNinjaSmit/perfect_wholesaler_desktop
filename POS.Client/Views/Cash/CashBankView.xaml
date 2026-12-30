@@ -152,7 +152,7 @@
             <WrapPanel Orientation="Horizontal">
                 <StackPanel Orientation="Horizontal" Margin="0,0,16,0"
                             Visibility="{Binding IsSuperAdmin, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="Store:" Style="{StaticResource Lbl}"/>
+                    <TextBlock Text="Belongs to:" Style="{StaticResource Lbl}"/>
                     <ComboBox Style="{StaticResource Cmb}" Width="200"
                               ItemsSource="{Binding Stores}" SelectedItem="{Binding SelectedStore}"
                               DisplayMemberPath="Name"/>
@@ -205,8 +205,14 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Details" Binding="{Binding DisplayName}" Width="200"/>
-                        <DataGridTextColumn Header="Store" Binding="{Binding StoreName}" Width="130"/>
-                        <DataGridTextColumn Header="Balance" Binding="{Binding CurrentBalance, StringFormat='₹ {0:N2}'}" Width="120"/>
+                        <DataGridTextColumn Header="Belongs to" Binding="{Binding StoreName}" Width="130"/>
+                        <DataGridTextColumn Header="Balance" Binding="{Binding CurrentBalance, StringFormat='₹ {0:N2}'}" Width="120">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                         <DataGridTemplateColumn Header="Actions" Width="180">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

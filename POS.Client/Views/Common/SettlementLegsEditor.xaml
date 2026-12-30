@@ -18,12 +18,15 @@
                               SelectedItem="{Binding Account}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding TypeLabel}" FontWeight="Bold" Foreground="#2D5A7E" Width="70"/>
-                                    <TextBlock Text="{Binding DisplayName}"/>
-                                    <TextBlock Text="  ·  Bal: " Foreground="#888"/>
-                                    <TextBlock Text="{Binding CurrentBalance, StringFormat=N2}" Foreground="#888"/>
-                                </StackPanel>
+                                <!-- Type and balance keep their width; a long name ends in an ellipsis. -->
+                                <DockPanel ToolTip="{Binding DisplayName, Mode=OneWay}">
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding TypeLabel, Mode=OneWay}" FontWeight="Bold" Foreground="#2D5A7E" Width="70"/>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <TextBlock Text="  ·  Bal: " Foreground="#888"/>
+                                        <TextBlock Text="{Binding CurrentBalance, StringFormat=N2}" Foreground="#888"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding DisplayName, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>

@@ -14,6 +14,7 @@ public static class BillDetailFormat
     public const string TitlePurchase       = "Purchase";
     public const string TitleFranchiseSale  = "Franchise Sale";
     public const string TitleSaleReturn     = "Sale Return";
+    public const string TitleSaleRefund     = "Sale Refund";
     public const string TitlePurchaseReturn = "Purchase Return";
 
     public const string LabelTaxable    = "Taxable";

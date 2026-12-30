@@ -44,7 +44,7 @@
                 <!-- Which account this session reconciles against -->
                 <TextBlock Text="Reconcile with cash account:" Style="{StaticResource Lbl}"/>
                 <ComboBox x:Name="AccountCombo" Height="30" FontSize="13" VerticalContentAlignment="Center"
-                          DisplayMemberPath="Name" SelectedValuePath="Id"
+                          DisplayMemberPath="DisplayName" SelectedValuePath="Id"
                           SelectionChanged="AccountCombo_SelectionChanged"/>
                 <Border Background="#EEF4FB" BorderBrush="#CFE0F0" BorderThickness="1" CornerRadius="4"
                         Padding="10,7" Margin="0,6,0,0">

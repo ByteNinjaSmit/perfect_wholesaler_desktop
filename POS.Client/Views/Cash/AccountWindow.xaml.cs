@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -15,27 +16,35 @@ public partial class AccountWindow : Window
 {
     private readonly ICashBankService _cashBank;
     private readonly IStoreService _storeService;
+    private readonly IWarehouseService _warehouseService;
     private readonly bool _isSuperAdmin;
     private readonly string? _scopedStoreId;
+    private readonly AccountOwnerOption? _filter;
     private readonly Account? _existing;
 
     public AccountWindow(
         ICashBankService cashBank,
         IStoreService storeService,
+        IWarehouseService warehouseService,
         bool isSuperAdmin,
         string? scopedStoreId,
+        AccountOwnerOption? filter,
         Account? existing)
     {
         InitializeComponent();
         _cashBank = cashBank;
         _storeService = storeService;
+        _warehouseService = warehouseService;
         _isSuperAdmin = isSuperAdmin;
         _scopedStoreId = scopedStoreId;
+        _filter = filter;
         _existing = existing;
 
         TypeCombo.ItemsSource = CashEnums.AccountTypeOptions;
         TypeCombo.SelectedIndex = 0;
-        StorePanel.Visibility = isSuperAdmin ? Visibility.Visible : Visibility.Collapsed;
+        OwnerPanel.Visibility = isSuperAdmin ? Visibility.Visible : Visibility.Collapsed;
+        // Head office saves only once the owner list is there.
+        SaveBtn.IsEnabled = !isSuperAdmin;
 
         Loaded += async (_, _) => await InitAsync();
     }
@@ -44,12 +53,14 @@ public partial class AccountWindow : Window
     {
         if (_isSuperAdmin)
         {
-            var items = new List<Store> { new() { Id = string.Empty, Name = "All Stores (Business-level)" } };
-            try { items.AddRange(await _storeService.GetAllAsync()); }
-            catch { /* leave just the business-level option */ }
-            StoreCombo.ItemsSource = items;
-            StoreCombo.SelectedItem =
-                items.FirstOrDefault(s => s.Id == (_existing?.ScopeStoreId ?? _scopedStoreId)) ?? items[0];
+            var options = await AccountOwnerOptions.LoadAsync(_storeService, _warehouseService);
+            var owner = AccountOwnerOptions.Select(
+                options, _existing != null ? AccountOwnerOption.Of(_existing) : _filter);
+            OwnerCombo.ItemsSource = options;
+            OwnerCombo.SelectedItem = owner;
+            // The system cash account never changes owner.
+            OwnerCombo.IsEnabled = _existing?.IsSystem != true;
+            SaveBtn.IsEnabled = true;
         }
 
         if (_existing != null)
@@ -83,12 +94,19 @@ public partial class AccountWindow : Window
         UpiPanel.Visibility = type == CashEnums.AccountUpi ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private string? SelectedStoreId()
+    private void OwnerCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_isSuperAdmin) return _scopedStoreId;
-        var id = (StoreCombo.SelectedItem as Store)?.Id;
-        return string.IsNullOrEmpty(id) ? null : id;
+        var headOfficeOnly = (OwnerCombo.SelectedItem as AccountOwnerOption)?.Kind
+            is AccountOwnerKind.Central or AccountOwnerKind.Warehouse;
+        OwnerHint.Text = headOfficeOnly ? CashEnums.OwnerPrivacyHint : string.Empty;
+        OwnerHint.Visibility = headOfficeOnly ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>A store user's account is always their store's.</summary>
+    private AccountOwnerOption SelectedOwner() =>
+        _isSuperAdmin
+            ? (AccountOwnerOption)OwnerCombo.SelectedItem
+            : AccountOwnerOption.ForStore(_scopedStoreId ?? string.Empty, string.Empty);
 
     private static string? Trim(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
@@ -114,6 +132,7 @@ public partial class AccountWindow : Window
         SaveBtn.IsEnabled = false;
         try
         {
+            var owner = SelectedOwner();
             if (_existing == null)
             {
                 decimal.TryParse(OpeningBox.Text, out var opening);
@@ -121,7 +140,8 @@ public partial class AccountWindow : Window
                 {
                     Type = type,
                     Name = NameBox.Text.Trim(),
-                    StoreId = SelectedStoreId(),
+                    StoreId = owner.StoreId,
+                    WarehouseId = owner.WarehouseId,
                     AccountHolderName = Trim(HolderBox.Text),
                     BankName = Trim(BankNameBox.Text),
                     BranchName = Trim(BranchBox.Text),
@@ -138,7 +158,8 @@ public partial class AccountWindow : Window
                 var req = new UpdateAccountRequest
                 {
                     Name = NameBox.Text.Trim(),
-                    StoreId = _existing.IsSystem ? null : SelectedStoreId(),
+                    StoreId = owner.StoreId,
+                    WarehouseId = owner.WarehouseId,
                     AccountHolderName = Trim(HolderBox.Text),
                     BankName = Trim(BankNameBox.Text),
                     BranchName = Trim(BranchBox.Text),

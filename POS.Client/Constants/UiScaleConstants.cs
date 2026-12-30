@@ -10,4 +10,7 @@ public static class UiScaleConstants
 
     /// <summary>Smallest factor a window is shrunk to when it does not fit the screen (text stays readable).</summary>
     public const double MinFitScale = 0.5;
+
+    /// <summary>Layout width the main window gets on every screen; a narrower one is zoomed out to make room.</summary>
+    public const double MainWindowDesignWidth = 1280;
 }

@@ -102,6 +102,9 @@ public class SaleRefundService : ISaleRefundService
     public Task<SaleRefundSummary?> GetSummaryAsync(ReportQuery query) =>
         _api.GetAsync<SaleRefundSummary>($"{Path}/summary", ReportFilters(query));
 
+    public Task<SaleRefundRecord?> GetByIdAsync(string id) =>
+        _api.GetAsync<SaleRefundRecord>($"{Path}/{Uri.EscapeDataString(id)}");
+
     // Dates are whole IST business days (the server stores instants); company / individual-store
     // scopes need no extra flag - the store id (or its absence) already says it.
     private static Dictionary<string, object?> ReportFilters(ReportQuery q) => new()

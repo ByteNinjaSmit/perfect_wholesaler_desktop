@@ -13,6 +13,22 @@ public class ProfitFigure
     [JsonPropertyName("cost")] public decimal Cost { get; set; }
     [JsonPropertyName("profit")] public decimal Profit { get; set; }
     [JsonPropertyName("marginPct")] public decimal MarginPct { get; set; }
+
+    /// <summary>Total of several locations; the margin is worked out on the totals, as the server does.</summary>
+    public static ProfitFigure Sum(IEnumerable<ProfitFigure> figures)
+    {
+        var list = figures.ToList();
+        var revenue = list.Sum(f => f.Revenue);
+        var cost = list.Sum(f => f.Cost);
+        var profit = revenue - cost;
+        return new ProfitFigure
+        {
+            Revenue = revenue,
+            Cost = cost,
+            Profit = profit,
+            MarginPct = revenue > 0 ? Math.Round(profit / revenue * 100, 2, MidpointRounding.AwayFromZero) : 0,
+        };
+    }
 }
 
 /// <summary>Warehouse block — direct wholesale/online margin + the warehouse side of franchise sales.</summary>
@@ -55,6 +71,7 @@ public class ProfitProductRow
     [JsonPropertyName("cost")] public decimal Cost { get; set; }
     [JsonPropertyName("profit")] public decimal Profit { get; set; }
     [JsonPropertyName("marginPct")] public decimal MarginPct { get; set; }
+    [JsonIgnore] public bool IsLoss => Profit < 0;
 }
 
 /// <summary>
@@ -69,6 +86,11 @@ public class ProfitCardItem
     public decimal Cost { get; set; }
     public decimal Profit { get; set; }
     public decimal MarginPct { get; set; }
-    /// <summary>True for the Company Total card — drives the highlighted style.</summary>
+    /// <summary>True for the Company Total card (exported; on screen its figures are the top row).</summary>
     public bool IsTotal { get; set; }
+
+    public bool IsLoss => Profit < 0;
+    public string ProfitLabel => IsLoss ? "Loss" : "Profit";
+    /// <summary>Shown under <see cref="ProfitLabel"/>, which carries the sign.</summary>
+    public decimal ProfitAmount => Math.Abs(Profit);
 }

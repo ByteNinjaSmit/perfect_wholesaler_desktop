@@ -569,7 +569,7 @@
         <!-- ROW 3 — Invoice Grid                                      -->
         <!-- ══════════════════════════════════════════════════════════ -->
         <DataGrid Grid.Row="3"
-                  ItemsSource="{Binding InvoiceItems}"
+                  ItemsSource="{Binding InvoiceItems}" helpers:DataGridFitter.IsBillingGrid="True"
                   SelectedItem="{Binding SelectedInvoiceItem, Mode=TwoWay}"
                   IsReadOnly="True" AutoGenerateColumns="False"
                   GridLinesVisibility="All"

@@ -10,9 +10,9 @@ namespace POS.Client.ViewModels.Reports;
 
 /// <summary>
 /// Scoped Profit Report. Reuses the shared report filter bar (date range +
-/// financial year + store scope) and renders batch-cost based profit as a strip
-/// of per-entity cards (Company / Warehouse / each Store) plus a per-product
-/// drilldown grid. Status / bill-type / payment / search filters are hidden —
+/// financial year + store scope) and renders batch-cost based profit as four
+/// figures for the selected scope, a card per location (Warehouse / each Store)
+/// and a per-product drilldown grid. Status / bill-type / payment / search filters are hidden —
 /// profit is always confirmed-invoice based.
 ///
 /// Scope (enforced by the server from the token):
@@ -24,10 +24,16 @@ public partial class ProfitReportViewModel : ReportListViewModel
 {
     private readonly IProfitReportService _profit;
 
+    /// <summary>One card per location; the scope's total is <see cref="Totals"/>.</summary>
     public ObservableCollection<ProfitCardItem> Cards { get; } = new();
     public ObservableCollection<ProfitProductRow> ProductRows { get; } = new();
 
     [ObservableProperty] private bool _hasProducts;
+    [ObservableProperty] private bool _hasLocations;
+    /// <summary>Sales, cost, profit and margin of the scope the report was loaded for.</summary>
+    [ObservableProperty] private ProfitCardItem _totals = new();
+    /// <summary>Name of that scope (company, warehouse or store).</summary>
+    [ObservableProperty] private string _scopeCaption = string.Empty;
 
     protected override string ModuleKey => AppModules.Sales;
 
@@ -59,14 +65,17 @@ public partial class ProfitReportViewModel : ReportListViewModel
         var products = await _profit.GetByProductAsync(query);
 
         Cards.Clear();
-        foreach (var card in BuildCardList(summary)) Cards.Add(card);
+        foreach (var card in BuildCardList(summary).Where(c => !c.IsTotal)) Cards.Add(card);
+        HasLocations = Cards.Count > 0;
 
         ProductRows.Clear();
         foreach (var p in products) ProductRows.Add(p);
         HasProducts = ProductRows.Count > 0;
 
-        // Footer total: company profit when available, else the sum of store cards.
-        ResultTotal = summary.Company?.Profit ?? summary.Stores.Sum(s => s.Profit);
+        // The company figure when the server sends one, else (store users, one picked store) the stores shown.
+        Totals = MakeCard("Total", string.Empty, summary.Company ?? ProfitFigure.Sum(summary.Stores), isTotal: true);
+        ScopeCaption = ExportScope ?? string.Empty;
+        ResultTotal = Totals.Profit;
 
         // Summary report — pagination is not used.
         TotalCount = ProductRows.Count;

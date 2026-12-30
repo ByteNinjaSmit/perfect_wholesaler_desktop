@@ -32,6 +32,19 @@ public static class UiScaleMath
         return Math.Max(scale, UiScaleConstants.MinFitScale);
     }
 
+    /// <summary>
+    /// The factor the main window is drawn at: the user's choice, and on a window narrower than
+    /// <see cref="UiScaleConstants.MainWindowDesignWidth"/> small enough to give the screens that width. A user who
+    /// zoomed out further than that keeps their choice; one who zoomed in gets that much of the fitted size.
+    /// </summary>
+    public static double MainWindowScale(double userScale, double clientWidth)
+    {
+        var user = double.IsFinite(userScale) && userScale > 0 ? userScale : 1.0;
+        var fit = clientWidth > 0 ? Math.Min(1.0, clientWidth / UiScaleConstants.MainWindowDesignWidth) : 1.0;
+        var scale = user < 1 ? Math.Min(user, fit) : user * fit;
+        return Math.Max(scale, UiScaleConstants.MinFitScale);
+    }
+
     private static double Limit(double scale, double design, double chrome, double available)
     {
         var fit = (available - chrome) / design;

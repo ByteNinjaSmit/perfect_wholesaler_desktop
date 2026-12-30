@@ -39,9 +39,12 @@ public class Account
     [JsonPropertyName("notes")]
     public string Notes { get; set; } = string.Empty;
 
-    // Populated { _id, name } on reads; null = business-level (all stores).
+    // Owner: a store, else the warehouse, else central (both null). Populated { _id, name } on lists.
     [JsonPropertyName("storeId")]
     public PopulatedRef? Store { get; set; }
+
+    [JsonPropertyName("warehouseId")]
+    public PopulatedRef? Warehouse { get; set; }
 
     [JsonPropertyName("currentBalance")]
     public decimal CurrentBalance { get; set; }
@@ -82,16 +85,43 @@ public class Account
     // ── Binding-friendly projections ──
     public string TypeLabel => Constants.CashEnums.AccountTypeLabel(Type);
     public string TypeColor => Constants.CashEnums.AccountTypeColor(Type);
-    public string StoreName => Store?.Name ?? "All Stores";
+    public AccountOwnerKind OwnerKind =>
+        Store?.HasValue == true ? AccountOwnerKind.Store
+        : Warehouse?.HasValue == true ? AccountOwnerKind.Warehouse
+        : AccountOwnerKind.Central;
+
+    /// <summary>Store name, warehouse name or "Central (Head Office)".</summary>
+    public string OwnerName => OwnerKind switch
+    {
+        AccountOwnerKind.Store => Store!.Name,
+        AccountOwnerKind.Warehouse => string.IsNullOrWhiteSpace(Warehouse!.Name)
+            ? Constants.CashEnums.OwnerWarehouseLabel : Warehouse.Name,
+        _ => Constants.CashEnums.OwnerCentralLabel,
+    };
+
+    public string StoreName => OwnerName;
     /// <summary>Where this account lives, for pickers that list accounts of several stores.</summary>
-    public string ScopeText => Store?.Name ?? "Business-level";
+    public string ScopeText => OwnerName;
     public string ScopeStoreId => Store?.Id ?? string.Empty;
 
     /// <summary>Picker label that also shows what the account holds (supplier payments), e.g. "HDFC Saving · ••••7950 · ₹12,500.00".</summary>
-    public string DisplayNameWithBalance => $"{DisplayName} · ₹{CurrentBalance:N2}";
+    public string DisplayNameWithBalance => DisplayName + BalanceSuffix;
+    public string BalanceSuffix => $" · ₹{CurrentBalance:N2}";
 
-    /// <summary>Label for combo display, e.g. "HDFC Saving · ••••7950".</summary>
-    public string DisplayName
+    /// <summary>
+    /// Label for combo display. Central and warehouse accounts name their owner, so head office can
+    /// tell them from a store's account of the same name (stores never see them).
+    /// </summary>
+    public string DisplayName =>
+        Id.Length == 0 || OwnerKind == AccountOwnerKind.Store ? NameWithTail : $"{NameWithTail} · {OwnerName}";
+
+    /// <summary>For pickers that mix several stores' accounts: the store is named too.</summary>
+    public string LabelWithOwner =>
+        OwnerKind == AccountOwnerKind.Store && !string.IsNullOrWhiteSpace(OwnerName)
+            ? $"{NameWithTail} · {OwnerName}" : DisplayName;
+
+    /// <summary>Name and account tail only, e.g. "HDFC Saving · ••••7950" (for pickers that show the owner apart).</summary>
+    public string NameWithTail
     {
         get
         {

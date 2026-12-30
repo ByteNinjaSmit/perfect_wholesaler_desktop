@@ -14,6 +14,8 @@ using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.Views.Reports;
 using POS.Client.Views.Sales;
+using POS.Client.Helpers.BillDetail;
+using POS.Client.Views.Common.BillDetail;
 
 namespace POS.Client.ViewModels.Reports;
 
@@ -626,7 +628,7 @@ public partial class GstReportViewModel : ReportListViewModel
             else if (docType == "sale_return" && Permissions.HasModule(AppModules.Returns))
             {
                 var ret = await _salesService.GetSaleReturnByIdAsync(warning.DocId);
-                if (ret != null) new SaleReturnViewWindow(ret) { Owner = Application.Current.MainWindow }.ShowDialog();
+                if (ret != null) BillDetailWindow.ShowModal(SaleReturnBillDetailMapper.From(ret), Application.Current.MainWindow);
             }
         }
         catch (Exception ex)

@@ -502,17 +502,18 @@
                 </DataGrid.RowStyle>
 
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Barcode" Width="90" Binding="{Binding Barcode}">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="FontFamily" Value="Consolas"/>
-                                <Setter Property="FontWeight" Value="Bold"/>
-                                <Setter Property="FontSize"   Value="14"/>
-                                <Setter Property="Foreground" Value="#1A237E"/>
-                                <Setter Property="Padding"    Value="4,0"/>
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
+                    <!-- HSN is the second line of the barcode: the item name keeps its room on a narrow screen -->
+                    <DataGridTemplateColumn Header="Barcode / HSN" Width="100" SortMemberPath="Barcode">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center" Margin="4,2">
+                                    <TextBlock Text="{Binding Barcode}" FontFamily="Consolas" FontWeight="Bold"
+                                               FontSize="14" Foreground="#1A237E"/>
+                                    <TextBlock Text="{Binding HsnCode}" Style="{StaticResource BillMutedTextStyle}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
 
                     <DataGridTextColumn Header="Item Name" Width="*" Binding="{Binding Name}">
                         <DataGridTextColumn.ElementStyle>
@@ -574,22 +575,13 @@
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
 
-                    <DataGridTextColumn Header="HSN" Width="70" Binding="{Binding HsnCode}">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="HorizontalAlignment" Value="Center"/>
-                                <Setter Property="Foreground"          Value="#555555"/>
-                                <Setter Property="Padding"             Value="2,0"/>
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-
                     <!-- Actions column -->
-                    <DataGridTemplateColumn Header="Actions" Width="265">
+                    <DataGridTemplateColumn Header="Actions" Width="190">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="2,2">
-                                    <Button Content="✏ Edit" Style="{StaticResource ProdEditBtn}"
+                                    <Button Content="✏" ToolTip="Edit" AutomationProperties.Name="Edit" Width="34" Padding="0"
+                                            Style="{StaticResource ProdEditBtn}"
                                             Command="{Binding DataContext.EditProductCommand,
                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
@@ -597,7 +589,8 @@
                                             Visibility="{Binding DataContext.CanEditProduct,
                                                       RelativeSource={RelativeSource AncestorType=UserControl},
                                                       Converter={StaticResource BoolToVis}}"/>
-                                    <Button Content="🖨 Print" Style="{StaticResource ProdPrintBtn}"
+                                    <Button Content="🖨" AutomationProperties.Name="Print Barcode Labels" Width="34" Padding="0"
+                                            Style="{StaticResource ProdPrintBtn}"
                                             Command="{Binding DataContext.PrintBarcodeCommand,
                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"

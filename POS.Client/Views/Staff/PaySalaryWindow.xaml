@@ -62,7 +62,7 @@
             <StackPanel Visibility="{Binding ShowMoneyFields, Mode=OneWay, Converter={StaticResource BoolToVis}}">
                 <TextBlock Text="Cash &amp; Bank account" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
                 <ComboBox Style="{StaticResource SetCombo}" ItemsSource="{Binding Accounts}"
-                          SelectedItem="{Binding SelectedAccount}" DisplayMemberPath="Name"/>
+                          SelectedItem="{Binding SelectedAccount}" DisplayMemberPath="DisplayName"/>
                 <TextBlock Text="{Binding AccountHint, Mode=OneWay}" Foreground="#E65100" FontSize="12" TextWrapping="Wrap"/>
                 <TextBlock Text="Date" Style="{StaticResource SetLbl}" Margin="0,10,0,3"/>
                 <DatePicker Style="{StaticResource SetDatePicker}" SelectedDate="{Binding PayDate}"/>

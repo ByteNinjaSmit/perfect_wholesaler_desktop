@@ -30,19 +30,34 @@ public class CashBankService : ICashBankService
         }
     }
 
-    public async Task<List<Account>> GetAccountsOrThrowAsync(string? storeId, CancellationToken ct)
+    public Task<List<Account>> GetAccountsOrThrowAsync(string? storeId, CancellationToken ct) =>
+        FetchAccountsAsync(new AccountListFilter(storeId), ct);
+
+    public async Task<List<Account>> ListAccountsAsync(AccountListFilter filter)
     {
-        var url = "cash-bank/accounts?isActive=true";
-        if (!string.IsNullOrWhiteSpace(storeId))
-            url += $"&storeId={storeId}";
+        try { return await FetchAccountsAsync(filter, CancellationToken.None); }
+        catch { return new List<Account>(); }
+    }
+
+    private async Task<List<Account>> FetchAccountsAsync(AccountListFilter filter, CancellationToken ct)
+    {
+        var url = HttpQuery.Build("cash-bank/accounts", OwnerQuery(filter, new() { ["isActive"] = "true" }));
 
         var resp = await _http.GetFromJsonAsync<ApiResponse<List<Account>>>(url, ct);
         return resp?.Data ?? new List<Account>();
     }
 
-    public async Task<CashBankSummary> GetSummaryAsync(string? storeId = null)
+    private static Dictionary<string, object?> OwnerQuery(AccountListFilter filter, Dictionary<string, object?> query)
     {
-        var url = HttpQuery.Build("cash-bank/summary", new Dictionary<string, object?> { ["storeId"] = storeId });
+        query["storeId"] = filter.StoreId;
+        query["owner"] = filter.Owner;
+        query["strict"] = filter.StrictStore ? "true" : null;
+        return query;
+    }
+
+    public async Task<CashBankSummary> GetSummaryAsync(AccountListFilter filter)
+    {
+        var url = HttpQuery.Build("cash-bank/summary", OwnerQuery(filter, new()));
         var resp = await _http.GetFromJsonAsync<ApiResponse<CashBankSummary>>(url);
         return resp?.Data ?? new CashBankSummary();
     }

@@ -1,4 +1,4 @@
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,6 +54,7 @@ public partial class App : Application
 
         AutomationCaptureHelper.Start();
         WindowScaler.Attach();   // screen size setting: before the first window shows
+        DataGridFitter.Attach(); // every grid's columns follow their text and the room there is
 
         // Prevent WPF auto-shutdown when LoginWindow closes (no open windows momentarily)
         ShutdownMode = ShutdownMode.OnExplicitShutdown;

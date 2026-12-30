@@ -307,9 +307,64 @@ public class WindowScalerTests
                 Assert.Equal((1000, 560, 1000, 560),
                     (window.Width, window.Height, window.MinWidth, window.MinHeight));
                 Assert.Equal((screen.Left, screen.Top), (window.Left, window.Top));
-                Assert.Equal(0.8, ScaleOf(window), 3);
+                // Narrower than the design width: zoomed out to fit, which is already past the user's 80%.
+                Assert.Equal(ClientWidth(window) / 1280, ScaleOf(window), 3);
             }
             finally { window.Close(); }
         });
+    }
+
+    private static double ClientWidth(Window window) =>
+        ((FrameworkElement)VisualTreeHelper.GetChild(window, 0)).ActualWidth;
+
+    [Theory]
+    [InlineData(1920, 1.0, 1.0)]
+    [InlineData(1366, 1.0, 1.0)]
+    [InlineData(1350, 1.0, 1.0)]   // the client area of a 1366 window
+    [InlineData(1280, 1.0, 1.0)]
+    [InlineData(1093, 1.0, 1093.0 / 1280)]   // 1366 px at 125%
+    [InlineData(1024, 1.0, 0.8)]
+    [InlineData(1024, 0.9, 0.8)]   // the user's zoom-out is not added to the fit
+    [InlineData(1024, 0.6, 0.6)]
+    [InlineData(1024, 1.2, 0.96)]
+    [InlineData(1920, 1.2, 1.2)]
+    [InlineData(400, 1.0, 0.5)]
+    [InlineData(0, 0.8, 0.8)]
+    public void MainWindowScale_GivesEveryScreenTheDesignWidth(double clientWidth, double user, double expected) =>
+        Assert.Equal(expected, UiScaleMath.MainWindowScale(user, clientWidth), 3);
+
+    [Theory]
+    [InlineData(1093)]
+    [InlineData(1024)]
+    public void MainWindow_OnANarrowScreen_IsZoomedToTheDesignWidth_AndFollowsItsSize(double width)
+    {
+        Window window = null!;
+        RunClean(() =>
+        {
+            window = CreateMainWindow();
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = window.Top = -8000;
+            window.ShowInTaskbar = false;
+            window.ShowActivated = false;
+            window.Show();
+            window.UpdateLayout();
+            WindowScaler.Apply(window, 1.0, new Rect(-8000, -8000, width, 700));
+        });
+        try
+        {
+            WpfStaHost.Drain();
+            RunClean(() =>
+            {
+                window.UpdateLayout();
+                var root = (FrameworkElement)window.Content;
+                Assert.Equal(ClientWidth(window) / 1280, ScaleOf(window), 3);
+                Assert.Equal(1280, root.ActualWidth, 0);
+                window.MinWidth = 0;
+                window.Width = 1400;
+            });
+            WpfStaHost.Drain();
+            RunClean(() => Assert.Equal(1.0, ScaleOf(window), 3));
+        }
+        finally { WpfStaHost.Run(() => window.Close()); }
     }
 }

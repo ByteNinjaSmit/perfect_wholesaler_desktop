@@ -31,6 +31,14 @@ public static class CashEnums
         Opt("upi", "UPI"),
     };
 
+    // ── Account owner (cash-bank): a store, the warehouse or central ──
+    public const string OwnerCentral = "central";
+    public const string OwnerWarehouse = "warehouse";
+    public const string OwnerCentralLabel = "Central (Head Office)";
+    public const string OwnerWarehouseLabel = "Warehouse";
+    public const string OwnerAllLabel = "All (Stores + Central)";
+    public const string OwnerPrivacyHint = "Only head office users can see this account. Stores cannot.";
+
     // ── Money movement direction (adjust) ───────────────────────────
     public const string DirectionIn = "in";
     public const string DirectionOut = "out";

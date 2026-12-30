@@ -14,7 +14,8 @@ namespace POS.Client.Helpers;
 /// <summary>
 /// Draws every window at the screen size the user chose (<see cref="UiScaleService"/>) and shrinks a dialog that is
 /// taller or wider than the screen, so its Save / Close buttons stay reachable. The window content gets a
-/// <see cref="FrameworkElement.LayoutTransform"/>; dialogs are resized with it, the main window only reflows.
+/// <see cref="FrameworkElement.LayoutTransform"/>; dialogs are resized with it, the main window only reflows and is
+/// zoomed out on a narrow screen (<see cref="UiScaleMath.MainWindowScale"/>).
 /// </summary>
 public static class WindowScaler
 {
@@ -113,17 +114,15 @@ public static class WindowScaler
             if (root.LayoutTransform is { } current && !current.Value.IsIdentity
                 && !ReferenceEquals(current, state.Transform)) return;
 
-            if (window.WindowState != WindowState.Normal)
+            if (window is MainWindow)
+            {
+                ApplyToMainWindow(window, root, state, userScale, workArea);
+            }
+            else if (window.WindowState != WindowState.Normal)
             {
                 // No resizing now; a minimised or maximised dialog is fitted again when it is restored.
                 state.RefitOnRestore = true;
                 SetScale(root, state, userScale);
-            }
-            else if (window is MainWindow)
-            {
-                SetScale(root, state, userScale);
-                if (!state.MainWindowFitted) FitMainWindow(window, workArea);
-                state.MainWindowFitted = true;
             }
             else
             {
@@ -131,6 +130,42 @@ public static class WindowScaler
             }
         }
         catch (Exception ex) { LogFailure(window, ex); }
+    }
+
+    private static void ApplyToMainWindow(Window window, FrameworkElement root, ScaleState state, double userScale,
+        Rect workArea)
+    {
+        if (!state.FollowsSize)
+        {
+            state.FollowsSize = true;
+            window.SizeChanged += (_, _) => Rezoom(window);
+        }
+        state.UserScale = userScale;
+        if (window.WindowState == WindowState.Normal && !state.MainWindowFitted)
+        {
+            FitMainWindow(window, workArea);
+            state.MainWindowFitted = true;
+            window.UpdateLayout();
+        }
+        ZoomMainWindow(window, root, state);
+    }
+
+    private static void Rezoom(Window window)
+    {
+        try
+        {
+            if (window.Content is FrameworkElement root && States.TryGetValue(window, out var state))
+                ZoomMainWindow(window, root, state);
+        }
+        catch (Exception ex) { LogFailure(window, ex); }
+    }
+
+    // The client area, not the window: borders and the title bar take no layout room.
+    private static void ZoomMainWindow(Window window, FrameworkElement root, ScaleState state)
+    {
+        if (window.WindowState == WindowState.Minimized || VisualTreeHelper.GetChildrenCount(window) == 0
+            || VisualTreeHelper.GetChild(window, 0) is not FrameworkElement client || client.ActualWidth <= 0) return;
+        SetScale(root, state, UiScaleMath.MainWindowScale(state.UserScale, client.ActualWidth));
     }
 
     // A scaling failure must never block billing: the window just stays as it was.
@@ -168,6 +203,7 @@ public static class WindowScaler
     {
         // Untouched window at 100%: leave it without any transform.
         if (state.Transform == null && Math.Abs(scale - 1) < Tolerance) return;
+        if (state.Transform != null && Math.Abs(state.Transform.ScaleX - scale) < Tolerance) return;
         state.Transform = new ScaleTransform(scale, scale);
         root.LayoutTransform = state.Transform;
     }
@@ -264,6 +300,9 @@ public static class WindowScaler
         public ScaleTransform? Transform { get; set; }
         public DialogDesign? Design { get; set; }
         public bool MainWindowFitted { get; set; }
+        /// <summary>Main window only: its zoom follows its width, with the user's last choice.</summary>
+        public bool FollowsSize { get; set; }
+        public double UserScale { get; set; } = 1;
         public bool RefitOnRestore { get; set; }
     }
 

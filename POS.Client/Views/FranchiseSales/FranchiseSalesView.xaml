@@ -178,7 +178,7 @@
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Border Background="{StaticResource SaleTitleBox}" Padding="18,6" Margin="0,0,10,0" CornerRadius="3">
-                            <TextBlock Text="Franchise Sale Invoice"
+                            <TextBlock Text="Franchise Sale Invoice" Foreground="White"
                                        FontFamily="Segoe UI" FontSize="16" FontWeight="Bold"/>
                         </Border>
 

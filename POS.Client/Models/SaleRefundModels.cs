@@ -7,6 +7,7 @@ namespace POS.Client.Models;
 public class SaleRefundItemRecord
 {
     [JsonPropertyName("productName")] public string ProductName { get; set; } = string.Empty;
+    [JsonPropertyName("unit")] public string Unit { get; set; } = string.Empty;
     [JsonPropertyName("qty")] public decimal Qty { get; set; }
     [JsonPropertyName("rate")] public decimal Rate { get; set; }
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
@@ -18,6 +19,8 @@ public class SaleRefundPaymentRecord
 {
     [JsonPropertyName("method")] public string Method { get; set; } = string.Empty;
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
+    /// <summary>Plain id on the list; { _id, name } on the details call.</summary>
+    [JsonPropertyName("accountId")] public PopulatedRef? Account { get; set; }
 }
 
 /// <summary>A refund of goods that have no bill (<c>GET /returns/refunds</c>).</summary>
@@ -34,6 +37,9 @@ public class SaleRefundRecord
     [JsonPropertyName("totalAmount")] public decimal TotalAmount { get; set; }
     [JsonPropertyName("payments")] public List<SaleRefundPaymentRecord> Payments { get; set; } = new();
     [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
+    [JsonPropertyName("status")] public string Status { get; set; } = string.Empty;
+    /// <summary>Who made the refund: a plain id on the list, the user on the details call.</summary>
+    [JsonPropertyName("createdBy"), JsonConverter(typeof(UserRefConverter))] public UserRef? CreatedBy { get; set; }
 
     [JsonIgnore] public string DateDisplay => IstDateTime.Format(RefundDate);
     /// <summary>One-line summary for the "Today's Sale Refunds" side panel.</summary>

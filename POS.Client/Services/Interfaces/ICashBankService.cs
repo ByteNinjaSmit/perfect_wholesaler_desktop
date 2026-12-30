@@ -17,7 +17,10 @@ public interface ICashBankService
     /// </summary>
     Task<List<Account>> GetAccountsOrThrowAsync(string? storeId, CancellationToken ct);
 
-    Task<CashBankSummary> GetSummaryAsync(string? storeId = null);
+    /// <summary>Accounts of one owner filter (head office screen).</summary>
+    Task<List<Account>> ListAccountsAsync(AccountListFilter filter);
+
+    Task<CashBankSummary> GetSummaryAsync(AccountListFilter filter);
     Task<Account?> CreateAccountAsync(CreateAccountRequest request);
     Task<Account?> UpdateAccountAsync(string id, UpdateAccountRequest request);
     Task DeleteAccountAsync(string id);

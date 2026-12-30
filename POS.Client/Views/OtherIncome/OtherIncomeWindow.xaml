@@ -37,7 +37,7 @@
                 <ComboBox x:Name="ModeCombo" Style="{StaticResource OpsCmb}" DisplayMemberPath="Label"/>
 
                 <TextBlock Text="Deposit Account" Style="{StaticResource OpsFormLbl}"/>
-                <ComboBox x:Name="AccountCombo" Style="{StaticResource OpsCmb}" DisplayMemberPath="Name"/>
+                <ComboBox x:Name="AccountCombo" Style="{StaticResource OpsCmb}" DisplayMemberPath="LabelWithOwner"/>
                 <TextBlock Text="Leave on Auto to use the account that matches the payment mode."
                            FontSize="11" Foreground="#777" Margin="0,3,0,0"/>
 

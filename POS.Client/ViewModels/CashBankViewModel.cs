@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.DTOs;
 using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
@@ -15,13 +16,14 @@ namespace POS.Client.ViewModels;
 /// <summary>
 /// Cash &amp; Bank screen — accounts (cash drawer / bank / UPI), balances,
 /// money adjust, transfer, and per-account statement.
-///   Super admin -> store filter (All + each store).
-///   Store user  -> pinned to own store (own drawer + business-level accounts).
+///   Head office -> owner filter (All, Central, warehouse, each store).
+///   Store user  -> pinned to own store's accounts, no filter.
 /// </summary>
 public partial class CashBankViewModel : BaseViewModel, IExportableList
 {
     private readonly ICashBankService _cashBank;
     private readonly IStoreService _storeService;
+    private readonly IWarehouseService _warehouseService;
     private readonly IAuthService _authService;
     private readonly IPermissionService _permissions;
     private readonly ITabularExportService _exporter;
@@ -31,11 +33,12 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
 
     [ObservableProperty] private bool _isSuperAdmin;
     [ObservableProperty] private string _scopeLabel = string.Empty;
-    [ObservableProperty] private Store? _selectedStore;
+    // Bound by CashBankView as Stores / SelectedStore; the entries are account owners.
+    [ObservableProperty] private AccountOwnerOption? _selectedStore;
     [ObservableProperty] private CashBankSummary _summary = new();
     [ObservableProperty] private bool _isEmpty;
 
-    public ObservableCollection<Store> Stores { get; } = new();
+    public ObservableCollection<AccountOwnerOption> Stores { get; } = new();
     public ObservableCollection<Account> Accounts { get; } = new();
 
     /// <summary>Raised so the view can show the read-only details window.</summary>
@@ -51,10 +54,12 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
         IAuthService authService,
         IPermissionService permissions,
         ITabularExportService exporter,
-        INavigationService navigation)
+        INavigationService navigation,
+        IWarehouseService warehouseService)
     {
         _cashBank = cashBank;
         _storeService = storeService;
+        _warehouseService = warehouseService;
         _authService = authService;
         _permissions = permissions;
         _exporter = exporter;
@@ -72,12 +77,9 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
         if (IsSuperAdmin)
         {
             Stores.Clear();
-            Stores.Add(new Store { Id = string.Empty, Name = "All Stores" });
-            try
-            {
-                foreach (var s in await _storeService.GetAllAsync()) Stores.Add(s);
-            }
-            catch (Exception ex) { SetError($"Failed to load stores: {ex.Message}"); }
+            Stores.Add(AccountOwnerOption.All);
+            foreach (var option in await AccountOwnerOptions.LoadAsync(_storeService, _warehouseService, SetError))
+                Stores.Add(option);
             SelectedStore = Stores[0];
         }
         else
@@ -89,18 +91,24 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
         await LoadAsync();
     }
 
-    partial void OnSelectedStoreChanged(Store? value)
+    partial void OnSelectedStoreChanged(AccountOwnerOption? value)
     {
         if (!_initialized) return;
         _ = LoadAsync();
     }
 
-    // Resolve the storeId param for the API from the current scope.
-    private string? ScopedStoreId()
-    {
-        if (!IsSuperAdmin) return _authService.CurrentUser?.StoreId;
-        return string.IsNullOrEmpty(SelectedStore?.Id) ? null : SelectedStore!.Id;
-    }
+    // What the list, the totals and the export are filtered to.
+    private AccountListFilter CurrentFilter() =>
+        IsSuperAdmin
+            ? (SelectedStore ?? AccountOwnerOption.All).ToFilter()
+            : new AccountListFilter(_authService.CurrentUser?.StoreId);
+
+    private AccountWindow NewAccountWindow(Account? account) =>
+        new(_cashBank, _storeService, _warehouseService, IsSuperAdmin,
+            _authService.CurrentUser?.StoreId, SelectedStore, account)
+        {
+            Owner = System.Windows.Application.Current.MainWindow
+        };
 
     [RelayCommand]
     public Task RefreshAsync() => LoadAsync();
@@ -110,9 +118,9 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
         SetBusy(true, "Loading accounts…");
         try
         {
-            var storeId = ScopedStoreId();
-            Summary = await _cashBank.GetSummaryAsync(storeId);
-            var accounts = await _cashBank.GetAccountsAsync(storeId);
+            var filter = CurrentFilter();
+            Summary = await _cashBank.GetSummaryAsync(filter);
+            var accounts = await _cashBank.ListAccountsAsync(filter);
             Accounts.Clear();
             foreach (var a in accounts) Accounts.Add(a);
             IsEmpty = Accounts.Count == 0;
@@ -129,10 +137,7 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
     private async Task AddAccountAsync()
     {
         if (!CanCreate) { DialogService.Warning("You don't have permission.", "Access Denied"); return; }
-        var dlg = new AccountWindow(_cashBank, _storeService, IsSuperAdmin, ScopedStoreId(), null)
-        {
-            Owner = System.Windows.Application.Current.MainWindow
-        };
+        var dlg = NewAccountWindow(null);
         if (dlg.ShowDialog() == true) await LoadAsync();
     }
 
@@ -141,10 +146,7 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
     {
         if (account == null) return;
         if (!CanUpdate) { DialogService.Warning("You don't have permission.", "Access Denied"); return; }
-        var dlg = new AccountWindow(_cashBank, _storeService, IsSuperAdmin, ScopedStoreId(), account)
-        {
-            Owner = System.Windows.Application.Current.MainWindow
-        };
+        var dlg = NewAccountWindow(account);
         if (dlg.ShowDialog() == true) await LoadAsync();
     }
 
@@ -220,14 +222,14 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
         .Text("Account", a => a.Name)
         .Text("Type", a => a.TypeLabel)
         .Text("Details", a => a.DisplayName)
-        .Text("Store", a => a.StoreName)
+        .Text("Belongs to", a => a.OwnerName)
         .Currency("Balance", a => a.CurrentBalance, ExportTotal.Sum)
         .Build();
 
     public IReadOnlyList<(string, string)> ExportFilterSummary()
     {
         var list = new List<(string, string)>();
-        if (IsSuperAdmin && SelectedStore != null) list.Add(("Store", SelectedStore.Name));
+        if (IsSuperAdmin && SelectedStore != null) list.Add(("Belongs to", SelectedStore.Name));
         else if (!string.IsNullOrEmpty(ScopeLabel)) list.Add(("Store", ScopeLabel));
         return list;
     }
@@ -235,8 +237,7 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
     public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
     {
         if (page > 1) return new ExportPage(Array.Empty<object>(), Accounts.Count);
-        var storeId = ScopedStoreId();
-        var accounts = await _cashBank.GetAccountsAsync(storeId);
+        var accounts = await _cashBank.ListAccountsAsync(CurrentFilter());
         return new ExportPage(accounts.Cast<object>().ToList(), accounts.Count);
     }
 

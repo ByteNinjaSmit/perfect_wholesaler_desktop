@@ -40,6 +40,10 @@ public partial class PaymentSplitDialog : Window
     private const string UpiMethodName    = "UPI";
     private const string CreditMethodName = "Credit";
 
+    // Keys in Views/Common/AccountPickerTemplates.xaml.
+    private const string AccountNameTemplateKey    = "AccountNameTemplate";
+    private const string AccountBalanceTemplateKey = "AccountBalanceTemplate";
+
     public PaymentSplitDialog(
         decimal grandTotal,
         bool triggerPrint = false,
@@ -99,11 +103,18 @@ public partial class PaymentSplitDialog : Window
     private void ApplySupplierWording()
     {
         Title                    = "Pay Supplier & Save";
-        TotalReceiveLabel.Text   = "Total Paid: ";
+        TotalReceiveLabel.Text   = "Total Paid";
         AccountCaption.Text      = "Pay from account (balance)";
         CreditNote.Text          = "Payable to supplier";
-        CashAccountCombo.DisplayMemberPath = nameof(Account.DisplayNameWithBalance);
-        BankAccountCombo.DisplayMemberPath = nameof(Account.DisplayNameWithBalance);
+        ShowAccountsAs(AccountBalanceTemplateKey);
+    }
+
+    /// <summary>Both pickers list their accounts with the same shared template.</summary>
+    private void ShowAccountsAs(string templateKey)
+    {
+        var template = (DataTemplate)FindResource(templateKey);
+        CashAccountCombo.ItemTemplate = template;
+        BankAccountCombo.ItemTemplate = template;
     }
 
     /// <summary>
@@ -124,10 +135,7 @@ public partial class PaymentSplitDialog : Window
             _balancesStale = loaded.FromCache;
             // Old offline-cache files carry no balances (all 0): show plain names, not a misleading "(₹0.00)".
             if (_isSupplierPayment && loaded.FromCache && accounts.Count > 0 && accounts.All(a => a.CurrentBalance == 0m))
-            {
-                CashAccountCombo.DisplayMemberPath = nameof(Account.DisplayName);
-                BankAccountCombo.DisplayMemberPath = nameof(Account.DisplayName);
-            }
+                ShowAccountsAs(AccountNameTemplateKey);
             if (loaded.FromCache && accounts.Count > 0)
             {
                 OfflineAccountsHint.Text       = BillingCachePolicy.OfflineAccountsHint;

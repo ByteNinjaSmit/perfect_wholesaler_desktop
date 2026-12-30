@@ -80,6 +80,8 @@ public sealed class BillDetailLine
 {
     public int     No              { get; init; }
     public string  Name            { get; init; } = string.Empty;
+    /// <summary>Muted second line under the name (barcode, reason of a refund…); empty = not shown.</summary>
+    public string  Note            { get; init; } = string.Empty;
     public decimal Qty             { get; init; }
     public decimal FreeQty         { get; init; }
     public string  Unit            { get; init; } = string.Empty;
@@ -90,6 +92,22 @@ public sealed class BillDetailLine
     public decimal Taxable         { get; init; }
     public decimal Gst             { get; init; }
     public decimal Total           { get; init; }
+}
+
+/// <summary>
+/// Which optional columns of the item grid have something to show: a column that is empty on every line
+/// is left out, which gives the item name the room.
+/// </summary>
+public sealed record BillLineColumns(bool Free, bool Unit, bool Mrp, bool Discount, bool GstPercent, bool Taxable, bool Gst)
+{
+    public static BillLineColumns From(IReadOnlyList<BillDetailLine> lines) => new(
+        Free:       lines.Any(l => l.FreeQty != 0),
+        Unit:       lines.Any(l => !string.IsNullOrWhiteSpace(l.Unit)),
+        Mrp:        lines.Any(l => l.Mrp != 0),
+        Discount:   lines.Any(l => l.DiscountPercent != 0),
+        GstPercent: lines.Any(l => l.GstPercent != 0),
+        Taxable:    lines.Any(l => l.Taxable != 0),
+        Gst:        lines.Any(l => l.Gst != 0));
 }
 
 /// <summary>

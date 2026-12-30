@@ -2,7 +2,9 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using POS.Client.Constants;
+using POS.Client.Helpers.BillDetail;
 using POS.Client.Views.Common;
+using POS.Client.Views.Common.BillDetail;
 using POS.Client.Views.Sales;
 using POS.Client.ViewModels.Reports;
 
@@ -18,9 +20,9 @@ public partial class SaleReturnReportView : UserControl
         _vm = vm;
         DataContext = vm;
 
-        // Double-click / View → the existing read-only sale-return viewer.
+        // Double-click / View → the shared read-only bill viewer.
         _vm.ViewReturnRequested += detail =>
-            new SaleReturnViewWindow(detail) { Owner = Window.GetWindow(this) }.ShowDialog();
+            BillDetailWindow.ShowModal(SaleReturnBillDetailMapper.From(detail), this);
 
         _vm.PrintReturnRequested += data =>
             new SaleReturnPrintWindow(data, autoPrint: false, reportPreview: true) { Owner = Window.GetWindow(this) }.ShowDialog();

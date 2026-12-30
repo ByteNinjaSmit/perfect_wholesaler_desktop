@@ -10,6 +10,10 @@
         ShowInTaskbar="False">
 
     <Window.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="/POS.Client;component/Views/Common/AccountPickerTemplates.xaml"/>
+        </ResourceDictionary.MergedDictionaries>
         <Style x:Key="Lbl" TargetType="TextBlock">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -41,6 +45,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Window.Resources>
 
     <StackPanel Margin="24,20">
@@ -65,7 +70,8 @@
 
             <TextBlock Grid.Row="1" Grid.Column="0" x:Name="AccountLabel" Text="From account" Style="{StaticResource Lbl}" Height="42"/>
             <ComboBox Grid.Row="1" Grid.Column="1" x:Name="AccountCombo" Style="{StaticResource Fld}"
-                      DisplayMemberPath="DisplayName"/>
+                      TextSearch.TextPath="DisplayName"
+                      ItemTemplate="{StaticResource AccountNameTemplate}"/>
 
             <!-- Store credit: customer the credit is held for (mobile = identity) -->
             <TextBlock Grid.Row="2" Grid.Column="0" x:Name="MobileLabel" Text="Mobile *" Style="{StaticResource Lbl}"

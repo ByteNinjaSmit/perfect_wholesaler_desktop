@@ -48,13 +48,15 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="LabelText" Text="{Binding Label, Mode=OneWay}" FontSize="12" Foreground="#374151"/>
-                    <TextBlock Text="{Binding Note, Mode=OneWay}" FontSize="11" Foreground="#6B7280" Margin="6,0,0,0"
-                               TextTrimming="CharacterEllipsis" MaxWidth="150"
+                <!-- Wraps: with three cards side by side the note moves below the label instead of being cut. -->
+                <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock x:Name="LabelText" Text="{Binding Label, Mode=OneWay}" FontSize="12" Foreground="#374151"
+                               TextWrapping="Wrap" Margin="0,0,6,0"/>
+                    <TextBlock Text="{Binding Note, Mode=OneWay}" FontSize="11" Foreground="#6B7280"
+                               TextTrimming="CharacterEllipsis" MaxWidth="200"
                                ToolTip="{Binding Note, Mode=OneWay}"
                                Visibility="{Binding HasNote, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                </StackPanel>
+                </WrapPanel>
                 <TextBlock x:Name="AmountText" Grid.Column="1" Text="{Binding Amount, Mode=OneWay, StringFormat=N2}"
                            FontSize="12" Foreground="#1A1A1A" HorizontalAlignment="Right" Margin="12,0,0,0"/>
             </Grid>
@@ -189,17 +191,10 @@
                     <local:BillLinesGrid DataContext="{Binding SecondaryLines, Mode=OneWay}" Margin="0,0,0,10"/>
                 </StackPanel>
 
-                <!-- GST by rate | payments | totals -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Top"
+                <!-- GST by rate | payments | totals. A UniformGrid shares the width among the cards that are
+                     there, so an absent card leaves no gap. -->
+                <UniformGrid Rows="1" Margin="0,0,-10,0">
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" VerticalAlignment="Top"
                             Visibility="{Binding HasTaxSummary, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                         <StackPanel>
                             <TextBlock Text="GST by rate" Style="{StaticResource SectionTitle}"/>
@@ -207,7 +202,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top"
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" VerticalAlignment="Top"
                             Visibility="{Binding HasPayments, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                         <StackPanel>
                             <TextBlock Text="Payment / settlement" Style="{StaticResource SectionTitle}"/>
@@ -215,14 +210,14 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="4" Style="{StaticResource Card}" VerticalAlignment="Top"
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" VerticalAlignment="Top"
                             Visibility="{Binding HasTotals, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                         <StackPanel>
                             <TextBlock Text="Totals" Style="{StaticResource SectionTitle}"/>
                             <ItemsControl ItemsSource="{Binding Totals, Mode=OneWay}" ItemTemplate="{StaticResource AmountRow}"/>
                         </StackPanel>
                     </Border>
-                </Grid>
+                </UniformGrid>
             </StackPanel>
         </ScrollViewer>
 

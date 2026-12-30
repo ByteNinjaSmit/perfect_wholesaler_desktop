@@ -148,22 +148,35 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Time (IST)" Binding="{Binding TimeDisplay, Mode=OneWay}" Width="130"
                                             ElementStyle="{StaticResource AuditCellTextStyle}"/>
-                        <DataGridTextColumn Header="User" Binding="{Binding UserName, Mode=OneWay}" Width="110"
-                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
-                        <DataGridTextColumn Header="Role" Binding="{Binding UserRole, Mode=OneWay}" Width="90"
-                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
+                        <!-- User over role, entity over ref no: keeps the list within a narrow screen. -->
+                        <DataGridTemplateColumn Header="User / Role" Width="110" SortMemberPath="UserName">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center" Margin="2,2">
+                                        <TextBlock Text="{Binding UserName, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding UserRole, Mode=OneWay}" Style="{StaticResource BillMutedTextStyle}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Store" Binding="{Binding StoreName, Mode=OneWay}" Width="120"
                                             ElementStyle="{StaticResource AuditCellTextStyle}"/>
                         <DataGridTextColumn Header="Category" Binding="{Binding Category, Mode=OneWay}" Width="90"
                                             ElementStyle="{StaticResource AuditCellTextStyle}"/>
                         <DataGridTextColumn Header="Action" Binding="{Binding ActionLabel, Mode=OneWay}" Width="160"
                                             ElementStyle="{StaticResource AuditCellTextStyle}"/>
-                        <DataGridTextColumn Header="Entity" Binding="{Binding EntityType, Mode=OneWay}" Width="90"
-                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
-                        <DataGridTextColumn Header="Ref No" Binding="{Binding RefNo, Mode=OneWay}" Width="120"
-                                            ElementStyle="{StaticResource AuditCellTextStyle}"/>
+                        <DataGridTemplateColumn Header="Entity / Ref No" Width="120" SortMemberPath="EntityType">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center" Margin="2,2">
+                                        <TextBlock Text="{Binding EntityType, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding RefNo, Mode=OneWay}" Style="{StaticResource BillMutedTextStyle}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <!-- Summary: up to two wrapped lines, full text in the tooltip. -->
-                        <DataGridTemplateColumn Header="Summary" Width="*" MinWidth="220">
+                        <DataGridTemplateColumn Header="Summary" Width="*" MinWidth="150">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Summary, Mode=OneWay}" ToolTip="{Binding Summary, Mode=OneWay}"

@@ -407,14 +407,32 @@
                     Background="{StaticResource PtyTitleBg}"
                     Padding="12,8">
                 <Grid>
+                    <!-- Two rows, so the search box keeps its room on a narrow screen -->
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>  <!-- Title + list actions -->
+                        <RowDefinition Height="Auto"/>  <!-- Search + type filter -->
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" LastChildFill="False">
+                        <TextBlock DockPanel.Dock="Left" Text="👥  Party List"
+                                   FontFamily="Segoe UI" FontSize="17" FontWeight="Bold"
+                                   Foreground="White" VerticalAlignment="Center" Margin="0,0,16,0"/>
+
+                        <Button DockPanel.Dock="Right" Content="💬 Payment Reminders" Style="{StaticResource PtyGenBtn}"
+                                Background="#25A244" BorderBrush="#1B7A33" Margin="8,0,0,0"
+                                Click="OnOpenPaymentReminders"
+                                Visibility="{Binding CanSendReminders, Converter={StaticResource BoolToVis}}"/>
+
+                        <common:ExportMenuButton DockPanel.Dock="Right" Margin="8,0,0,0"/>
+
+                        <Button DockPanel.Dock="Right" Content="⟳ Refresh" Style="{StaticResource PtyGenBtn}"
+                                Background="#388E3C" BorderBrush="#2E7D32"
+                                Command="{Binding InitCommand}"/>
+                    </DockPanel>
+
+                    <Grid Grid.Row="1" Margin="0,8,0,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="8"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="8"/>
@@ -423,14 +441,10 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="👥  Party List"
-                               FontFamily="Segoe UI" FontSize="17" FontWeight="Bold"
-                               Foreground="White" VerticalAlignment="Center" Margin="0,0,16,0"/>
-
                     <!-- Search box -->
-                    <Border Grid.Column="1" Background="White" CornerRadius="3"
+                    <Border Grid.Column="0" Background="White" CornerRadius="3"
                             BorderBrush="#7986CB" BorderThickness="2">
-                        <TextBox Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox x:Name="SearchBox" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
                                  FontFamily="Segoe UI" FontSize="15" Height="30"
                                  Padding="8,2" BorderThickness="0" Background="Transparent"
                                  VerticalContentAlignment="Center">
@@ -450,17 +464,7 @@
                     <Button Grid.Column="6" Content="✖ Clear" Style="{StaticResource PtyGenBtn}"
                             Background="#546E7A" BorderBrush="#37474F"
                             Command="{Binding ClearSearchCommand}"/>
-
-                    <Button Grid.Column="8" Content="⟳ Refresh" Style="{StaticResource PtyGenBtn}"
-                            Background="#388E3C" BorderBrush="#2E7D32"
-                            Command="{Binding InitCommand}"/>
-
-                    <common:ExportMenuButton Grid.Column="10"/>
-
-                    <Button Grid.Column="12" Content="💬 Payment Reminders" Style="{StaticResource PtyGenBtn}"
-                            Background="#25A244" BorderBrush="#1B7A33"
-                            Click="OnOpenPaymentReminders"
-                            Visibility="{Binding CanSendReminders, Converter={StaticResource BoolToVis}}"/>
+                    </Grid>
                 </Grid>
             </Border>
 
@@ -512,31 +516,23 @@
                 </DataGrid.RowStyle>
 
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Code" Width="100" Binding="{Binding PartyCode}">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="FontFamily" Value="Consolas"/>
-                                <Setter Property="FontWeight" Value="Bold"/>
-                                <Setter Property="Foreground" Value="#1A237E"/>
-                                <Setter Property="Padding"    Value="4,0"/>
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
+                    <!-- Type is the second line of the code, so names are not broken mid-word on a narrow screen -->
+                    <DataGridTemplateColumn Header="Code" Width="100" SortMemberPath="PartyCode">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center" Margin="4,2">
+                                    <TextBlock Text="{Binding PartyCode}" FontFamily="Consolas" FontWeight="Bold" Foreground="#1A237E"/>
+                                    <TextBlock Text="{Binding Type}" Style="{StaticResource BillMutedTextStyle}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
 
                     <DataGridTextColumn Header="Name" Width="*" Binding="{Binding Name}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                 <Setter Property="Padding"    Value="4,0"/>
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-
-                    <DataGridTextColumn Header="Type" Width="80" Binding="{Binding Type}">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="HorizontalAlignment" Value="Center"/>
-                                <Setter Property="Padding"             Value="2,0"/>
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
