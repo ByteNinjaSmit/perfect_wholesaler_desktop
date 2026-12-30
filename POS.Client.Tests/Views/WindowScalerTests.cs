@@ -363,7 +363,8 @@ public class WindowScalerTests
                 window.Width = 1400;
             });
             WpfStaHost.Drain();
-            RunClean(() => Assert.Equal(1.0, ScaleOf(window), 3));
+            // Windows keeps a window no wider than the screen, so a small build machine does not reach 1400.
+            RunClean(() => Assert.Equal(Math.Min(1.0, ClientWidth(window) / 1280), ScaleOf(window), 3));
         }
         finally { WpfStaHost.Run(() => window.Close()); }
     }
