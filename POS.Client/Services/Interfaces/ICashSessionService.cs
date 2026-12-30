@@ -17,5 +17,7 @@ public interface ICashSessionService
         string? storeId = null, string? status = null, int page = 1, int limit = 30);
     Task<CashSession?> GetByIdAsync(string id);
     Task<SessionPreview?> PreviewAsync(string id);
+    /// <summary>Money flow and checks of a session. Older servers answer 404 (see <c>ApiException</c>).</summary>
+    Task<CashSessionFlow> GetFlowAsync(string id);
     Task<CashSession?> CloseAsync(string id, CloseSessionRequest request);
 }

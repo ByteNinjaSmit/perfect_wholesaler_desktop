@@ -1,0 +1,57 @@
+<UserControl x:Class="POS.Client.Views.Cash.SessionDetailPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cash="clr-namespace:POS.Client.Views.Cash"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
+             Background="#F5F6F8" FontFamily="Segoe UI">
+    <!-- The whole of the session window: header, tabs and Close. DataContext = SessionDetailViewModel. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#1C3A5C" Padding="14,8">
+            <StackPanel>
+                <TextBlock Text="{Binding HeaderText}" Foreground="White" FontSize="15" FontWeight="Bold" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding SubText}" Foreground="#CFE3F5" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                <WrapPanel>
+                    <TextBlock Text="{Binding AccountText}" Foreground="#9FC6E6" FontSize="12" Margin="0,2,18,0" TextWrapping="Wrap"/>
+                    <TextBlock Foreground="#9FC6E6" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
+                               Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Run Text="Notes: "/><Run Text="{Binding Notes, Mode=OneWay}"/>
+                    </TextBlock>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Tabs and Close share a row: the table gets the height. -->
+        <DockPanel Grid.Row="1" Margin="12,8,12,0">
+            <Button DockPanel.Dock="Right" Content="Close" Style="{StaticResource OpsDlgBtn}" Background="#455A64"
+                    Height="28" VerticalAlignment="Top" IsCancel="True"/>
+            <WrapPanel Visibility="{Binding HasData, Converter={StaticResource BoolToVisibilityConverter}}">
+                <RadioButton Content="Money flow" GroupName="sessionTab" Style="{StaticResource OpsPill}"
+                             IsChecked="{Binding IsFlowTab}"/>
+                <RadioButton GroupName="sessionTab" Style="{StaticResource OpsPill}" IsChecked="{Binding IsChecksTab}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="⚠ " Foreground="#F9A825"
+                                   Visibility="{Binding HasWarnings, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <TextBlock x:Name="ChecksTabText" Text="{Binding ChecksHeader}"/>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton Content="Notes count" GroupName="sessionTab" Style="{StaticResource OpsPill}"
+                             IsChecked="{Binding IsNotesTab}"/>
+            </WrapPanel>
+        </DockPanel>
+
+        <Grid Grid.Row="2" Margin="12,4,12,10">
+            <Grid Visibility="{Binding HasData, Converter={StaticResource BoolToVisibilityConverter}}">
+                <cash:SessionFlowTab Visibility="{Binding IsFlowTab, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <cash:SessionChecksTab Visibility="{Binding IsChecksTab, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <cash:SessionNotesTab Visibility="{Binding IsNotesTab, Converter={StaticResource BoolToVisibilityConverter}}"/>
+            </Grid>
+            <common:ListStateOverlay ErrorTitle="Could not load the cash session"/>
+        </Grid>
+    </Grid>
+</UserControl>

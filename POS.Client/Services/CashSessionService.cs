@@ -59,23 +59,28 @@ public class CashSessionService : ICashSessionService
         };
     }
 
-    public async Task<CashSession?> GetByIdAsync(string id)
-    {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<CashSession>>(
-            $"cash-sessions/{Uri.EscapeDataString(id)}");
-        return resp?.Data;
-    }
+    public Task<CashSession?> GetByIdAsync(string id) => ReadAsync<CashSession>(SessionUrl(id));
 
-    public async Task<SessionPreview?> PreviewAsync(string id)
+    public Task<SessionPreview?> PreviewAsync(string id) => ReadAsync<SessionPreview>($"{SessionUrl(id)}/preview");
+
+    public async Task<CashSessionFlow> GetFlowAsync(string id) =>
+        await ReadAsync<CashSessionFlow>($"{SessionUrl(id)}/flow")
+        ?? throw new InvalidOperationException("The server sent no data for this session.");
+
+    private static string SessionUrl(string id) => $"cash-sessions/{Uri.EscapeDataString(id)}";
+
+    // Keeps the server's message and error code on a failure.
+    private async Task<T?> ReadAsync<T>(string url)
     {
-        var resp = await _http.GetFromJsonAsync<ApiResponse<SessionPreview>>(
-            $"cash-sessions/{Uri.EscapeDataString(id)}/preview");
-        return resp?.Data;
+        var resp = await _http.GetAsync(url);
+        await CashBankService.EnsureSuccessAsync(resp);
+        var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<T>>();
+        return parsed == null ? default : parsed.Data;
     }
 
     public async Task<CashSession?> CloseAsync(string id, CloseSessionRequest request)
     {
-        var resp = await _http.PatchAsJsonAsync($"cash-sessions/{Uri.EscapeDataString(id)}/close", request);
+        var resp = await _http.PatchAsJsonAsync($"{SessionUrl(id)}/close", request);
         await CashBankService.EnsureSuccessAsync(resp);
         var parsed = await resp.Content.ReadFromJsonAsync<ApiResponse<CashSession>>();
         return parsed?.Data;

@@ -16,8 +16,8 @@
                 <Button Content="◀ Prev" Style="{StaticResource OpsPageBtn}" Margin="0,0,8,0"
                         Command="{Binding PrevPageCommand}" IsEnabled="{Binding HasPrevPage}"/>
                 <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#333">
-                    <Run Text="Page "/><Run Text="{Binding CurrentPage, Mode=OneWay}" FontWeight="Bold"/>
-                    <Run Text=" of "/><Run Text="{Binding TotalPages, Mode=OneWay}" FontWeight="Bold"/>
+                    <!-- One line: a line break between runs would add a second space. -->
+                    <Run Text="Page "/><Run Text="{Binding CurrentPage, Mode=OneWay}" FontWeight="Bold"/><Run Text=" of "/><Run Text="{Binding TotalPages, Mode=OneWay}" FontWeight="Bold"/>
                 </TextBlock>
                 <Button Content="Next ▶" Style="{StaticResource OpsPageBtn}" Margin="8,0,0,0"
                         Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNextPage}"/>

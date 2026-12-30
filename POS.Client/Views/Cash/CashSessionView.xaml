@@ -4,6 +4,8 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:common="clr-namespace:POS.Client.Views.Common"
+             xmlns:cash="clr-namespace:POS.Client.Views.Cash"
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
              mc:Ignorable="d" Background="#F5F6F8">
     <UserControl.Resources>
         <Style x:Key="Lbl" TargetType="TextBlock">
@@ -38,9 +40,6 @@
         <Style x:Key="BtnGreen" BasedOn="{StaticResource Btn}" TargetType="Button"><Setter Property="Background" Value="#1B7A33"/></Style>
         <Style x:Key="BtnRed" BasedOn="{StaticResource Btn}" TargetType="Button"><Setter Property="Background" Value="#C62828"/></Style>
         <Style x:Key="BtnLight" BasedOn="{StaticResource Btn}" TargetType="Button"><Setter Property="Background" Value="#5C6BC0"/></Style>
-        <Style x:Key="PageBtn" BasedOn="{StaticResource Btn}" TargetType="Button">
-            <Setter Property="Background" Value="#455A64"/><Setter Property="Height" Value="28"/><Setter Property="Padding" Value="12,0"/>
-        </Style>
     </UserControl.Resources>
 
     <Grid Margin="14">
@@ -70,73 +69,90 @@
         </Border>
 
         <!-- ACTIVE SESSION PANEL -->
-        <Border Grid.Row="1" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0" Padding="14,12">
-            <Grid>
+        <Border Grid.Row="1" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0" Padding="14,10">
+            <StackPanel>
                 <!-- When a session is open -->
                 <Border Visibility="{Binding HasActiveSession, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Background="#F1F8F2" BorderBrush="#BfE3C6" BorderThickness="1" CornerRadius="4" Padding="14,10">
-                    <Grid>
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <Border Background="#1B7A33" CornerRadius="3" Padding="7,2">
-                                    <TextBlock Text="OPEN" Foreground="White" FontSize="11" FontWeight="Bold"/>
-                                </Border>
-                                <TextBlock Text="{Binding ActiveSession.StoreName}" FontSize="14" FontWeight="Bold"
-                                           Foreground="#1A1A1A" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        Background="#F1F8F2" BorderBrush="#BFE3C6" BorderThickness="1" CornerRadius="4" Padding="14,10,14,4">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Top" Margin="12,0,0,0">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Content="₹ Money flow" Style="{StaticResource Btn}" Command="{Binding ShowMoneyFlowCommand}"/>
+                                    <Button Content="🔒 Close Session" Style="{StaticResource BtnRed}" Margin="8,0,0,0"
+                                            Command="{Binding CloseSessionCommand}" IsEnabled="{Binding CanCloseNow}"
+                                            Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                </StackPanel>
+                                <!-- 7:00 PM IST gate note (store users only; hidden for super admin) -->
+                                <TextBlock HorizontalAlignment="Right" Margin="0,4,0,0" FontSize="11.5" FontWeight="SemiBold"
+                                           Foreground="#C62828"
+                                           Visibility="{Binding ShowCloseBlockedNote, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Run Text="⏰ "/><Run Text="{Binding CloseBlockedMessage, Mode=OneWay}"/>
+                                </TextBlock>
                             </StackPanel>
-                            <TextBlock Margin="0,8,0,0" FontSize="13" Foreground="#333">
-                                <Run Text="Opened:"/>
-                                <Run Text="{Binding ActiveSession.OpenedAtDisplay, Mode=OneWay}" FontWeight="SemiBold"/>
-                                <Run Text="   by "/>
-                                <Run Text="{Binding ActiveSession.OpenedByName, Mode=OneWay}" FontWeight="SemiBold"/>
-                            </TextBlock>
-                            <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="#333">
-                                <Run Text="Opening Cash:"/>
-                                <Run Text="{Binding ActiveSession.OpeningCash, StringFormat='₹ {0:N2}', Mode=OneWay}"
-                                     FontWeight="Bold" Foreground="#1B7A33"/>
-                            </TextBlock>
-                        </StackPanel>
-                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center"
-                                    Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <Button Content="🔒 Close Session" Style="{StaticResource BtnRed}"
-                                    HorizontalAlignment="Right"
-                                    Command="{Binding CloseSessionCommand}"
-                                    IsEnabled="{Binding CanCloseNow}"/>
-                            <!-- 7:00 PM IST gate note (store users only; hidden for super admin) -->
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,0,0"
-                                        Visibility="{Binding ShowCloseBlockedNote, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <TextBlock Text="⏰" FontSize="12" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding CloseBlockedMessage}" FontSize="11.5" FontWeight="SemiBold"
-                                           Foreground="#C62828" VerticalAlignment="Center"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <WrapPanel>
+                                    <Border Background="#1B7A33" CornerRadius="3" Padding="7,2" Margin="0,0,10,0" VerticalAlignment="Center">
+                                        <TextBlock Text="OPEN" Foreground="White" FontSize="11" FontWeight="Bold"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding ActiveSession.StoreName}" FontSize="14" FontWeight="Bold"
+                                               Foreground="#1A1A1A" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                </WrapPanel>
+                                <TextBlock Margin="0,4,0,0" FontSize="12.5" Foreground="#333" TextWrapping="Wrap">
+                                    <Run Text="Opened:"/> <Run Text="{Binding ActiveSession.OpenedAtDisplay, Mode=OneWay}" FontWeight="SemiBold"/> <Run Text="by"/> <Run Text="{Binding ActiveSession.OpenedByName, Mode=OneWay}" FontWeight="SemiBold"/>
+                                </TextBlock>
                             </StackPanel>
-                        </StackPanel>
-                    </Grid>
+                        </DockPanel>
+
+                        <Border Background="#FFF4DA" BorderBrush="#E0A800" BorderThickness="1" CornerRadius="4"
+                                Padding="10,5" Margin="0,0,0,8"
+                                Visibility="{Binding HasStaleWarning, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock TextWrapping="Wrap" FontSize="12.5" FontWeight="SemiBold" Foreground="#6D4C00">
+                                <Run Text="⚠ "/><Run Text="{Binding StaleWarning, Mode=OneWay}"/>
+                            </TextBlock>
+                        </Border>
+
+                        <cash:SessionFigureStrip Items="{Binding ActiveFigures}"/>
+
+                        <TextBlock Text="{Binding FiguresError}" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="#C62828" Margin="0,0,0,6"
+                                   Visibility="{Binding HasFiguresError, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- When the open session could not be read -->
+                <Border Visibility="{Binding HasActiveError, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Background="#FFF4F4" BorderBrush="#E8B4B4" BorderThickness="1" CornerRadius="4" Padding="14,10">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="↻ Retry" Style="{StaticResource BtnLight}" Margin="12,0,0,0"
+                                Command="{Binding RefreshCommand}"/>
+                        <TextBlock Text="{Binding ActiveError}" TextWrapping="Wrap" FontSize="13" Foreground="#C62828"
+                                   VerticalAlignment="Center"/>
+                    </DockPanel>
                 </Border>
 
                 <!-- When no open session -->
-                <Border Visibility="{Binding HasActiveSession, Converter={StaticResource InverseBoolToVisibilityConverter}}"
+                <Border Visibility="{Binding ShowNoSession, Converter={StaticResource BoolToVisibilityConverter}}"
                         Background="#FBFBFB" BorderBrush="#E0E0E0"
                         BorderThickness="1" CornerRadius="4" Padding="14,12">
-                    <Grid>
-                        <StackPanel>
-                            <TextBlock Text="No open cash session for this selection." FontSize="13.5"
-                                       Foreground="#666" VerticalAlignment="Center"
-                                       Visibility="{Binding DayExhausted, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
-                            <StackPanel Orientation="Horizontal"
-                                        Visibility="{Binding DayExhausted, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <TextBlock Text="🔒" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding DayExhaustedMessage}" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="#8A6D00" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            </StackPanel>
-                        </StackPanel>
-                        <Button Content="🔓 Open Session" Style="{StaticResource BtnGreen}"
-                                HorizontalAlignment="Right"
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="🔓 Open Session" Style="{StaticResource BtnGreen}"
+                                Margin="12,0,0,0"
                                 Command="{Binding OpenSessionCommand}"
                                 IsEnabled="{Binding DayExhausted, Converter={StaticResource InverseBooleanConverter}}"
                                 Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    </Grid>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="No open cash session for this selection." FontSize="13.5" TextWrapping="Wrap"
+                                       Foreground="#666"
+                                       Visibility="{Binding DayExhausted, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                            <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="#8A6D00" TextWrapping="Wrap"
+                                       Visibility="{Binding DayExhausted, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Run Text="🔒 "/><Run Text="{Binding DayExhaustedMessage, Mode=OneWay}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
-            </Grid>
+            </StackPanel>
         </Border>
 
         <!-- TOOLBAR -->
@@ -145,7 +161,7 @@
                 <StackPanel Orientation="Horizontal" Margin="0,0,16,0"
                             Visibility="{Binding IsSuperAdmin, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock Text="Store:" Style="{StaticResource Lbl}"/>
-                    <ComboBox Style="{StaticResource Cmb}" Width="200" ItemsSource="{Binding Stores}"
+                    <ComboBox Style="{StaticResource Cmb}" MinWidth="240" ItemsSource="{Binding Stores}"
                               SelectedItem="{Binding SelectedStore}" DisplayMemberPath="Name"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
@@ -158,36 +174,31 @@
             </WrapPanel>
         </Border>
 
-        <!-- HISTORY GRID -->
+        <!-- HISTORY GRID: double-click or Enter opens the session. -->
         <Border Grid.Row="3" Background="White" BorderBrush="#D5D5D5" BorderThickness="1,0,1,0">
             <Grid>
-                <DataGrid ItemsSource="{Binding Sessions}" IsReadOnly="True" AutoGenerateColumns="False"
-                          GridLinesVisibility="All" HorizontalGridLinesBrush="#ECECEC" VerticalGridLinesBrush="#ECECEC"
-                          Background="White" RowBackground="White" AlternatingRowBackground="#F4F9FF"
-                          SelectionMode="Single" BorderThickness="0" CanUserResizeRows="False" CanUserAddRows="False"
-                          HeadersVisibility="Column" FontSize="13" RowHeight="32">
-                    <DataGrid.ColumnHeaderStyle>
-                        <Style TargetType="DataGridColumnHeader">
-                            <Setter Property="Background" Value="#D5E8F5"/><Setter Property="FontWeight" Value="Bold"/>
-                            <Setter Property="Height" Value="30"/><Setter Property="Padding" Value="8,0"/>
-                            <Setter Property="BorderBrush" Value="#B0CDE0"/><Setter Property="BorderThickness" Value="0,0,1,1"/>
-                        </Style>
-                    </DataGrid.ColumnHeaderStyle>
+                <DataGrid ItemsSource="{Binding List.Items}" Style="{StaticResource OpsGrid}" FontSize="12.5"
+                          helpers:DataGridRowActivation.Command="{Binding ViewSessionCommand}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Date" Binding="{Binding SessionDateDisplay}" Width="110"/>
-                        <DataGridTextColumn Header="Store" Binding="{Binding StoreName}" Width="*"/>
-                        <DataGridTextColumn Header="Opening" Binding="{Binding OpeningCash, StringFormat='₹ {0:N0}'}" Width="90"/>
-                        <DataGridTextColumn Header="Expected" Binding="{Binding ExpectedDisplay}" Width="90"/>
-                        <DataGridTextColumn Header="Counted" Binding="{Binding CountedDisplay}" Width="90"/>
-                        <DataGridTemplateColumn Header="Difference" Width="110">
+                        <DataGridTextColumn Header="Date" Binding="{Binding SessionDateDisplay}" Width="96" MinWidth="98"/>
+                        <DataGridTextColumn Header="Store" Binding="{Binding StoreName}" Width="*" MinWidth="112"/>
+                        <DataGridTextColumn Header="Opened" Binding="{Binding OpenedShort}" Width="120" MinWidth="92"/>
+                        <DataGridTextColumn Header="Closed" Binding="{Binding ClosedShort}" Width="120" MinWidth="92"/>
+                        <DataGridTextColumn Header="Opening" Binding="{Binding OpeningDisplay}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTextColumn Header="Cash In" Binding="{Binding CashInDisplay}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTextColumn Header="Cash Out" Binding="{Binding CashOutDisplay}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTextColumn Header="Expected" Binding="{Binding ExpectedDisplay}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTextColumn Header="Counted" Binding="{Binding CountedDisplay}" Width="90" ElementStyle="{StaticResource OpsRightCell}"/>
+                        <DataGridTemplateColumn Header="Difference" Width="100">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding DifferenceLabel}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                               HorizontalAlignment="Right"
                                                Foreground="{Binding DifferenceColor, Converter={StaticResource StringToBrushConverter}}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Status" Width="80">
+                        <DataGridTemplateColumn Header="Status" Width="76">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border CornerRadius="3" Padding="7,2" HorizontalAlignment="Left" VerticalAlignment="Center"
@@ -197,11 +208,10 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="" Width="60">
+                        <DataGridTemplateColumn Header="" Width="44">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="👁" ToolTip="View" Background="Transparent" BorderThickness="0"
-                                            Cursor="Hand" FontSize="14"
+                                    <Button Content="👁" ToolTip="View money flow" Style="{StaticResource OpsRowBtn}" FontSize="14"
                                             Command="{Binding DataContext.ViewSessionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"/>
                                 </DataTemplate>
@@ -210,36 +220,13 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
-                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="🧮" FontSize="40" HorizontalAlignment="Center" Opacity="0.4"/>
-                    <TextBlock Text="No sessions found" FontSize="14" Foreground="#888888" Margin="0,8,0,0" HorizontalAlignment="Center"/>
-                </StackPanel>
-
-                <Border Background="#88FFFFFF" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="14" FontWeight="SemiBold"
-                               Foreground="#1C3A5C" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
+                <common:ListStateOverlay DataContext="{Binding List}" Icon="🧮" EmptyText="No sessions found"
+                                         ErrorTitle="Could not load the sessions"/>
             </Grid>
         </Border>
 
         <!-- FOOTER -->
-        <Border Grid.Row="4" Background="#F5F5F5" BorderBrush="#D5D5D5" BorderThickness="1" CornerRadius="0,0,4,4" Padding="12,7">
-            <Grid>
-                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#555">
-                    <Run Text="Total:"/><Run Text="{Binding TotalCount, Mode=OneWay}" FontWeight="Bold"/><Run Text=" sessions"/>
-                </TextBlock>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Content="◀ Prev" Style="{StaticResource PageBtn}" Margin="0,0,8,0"
-                            Command="{Binding PrevPageCommand}" IsEnabled="{Binding HasPrevPage}"/>
-                    <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="#333">
-                        <Run Text="Page"/><Run Text="{Binding CurrentPage, Mode=OneWay}" FontWeight="Bold"/>
-                        <Run Text="of"/><Run Text="{Binding TotalPages, Mode=OneWay}" FontWeight="Bold"/>
-                    </TextBlock>
-                    <Button Content="Next ▶" Style="{StaticResource PageBtn}" Margin="8,0,0,0"
-                            Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNextPage}"/>
-                </StackPanel>
-            </Grid>
-        </Border>
+        <common:OpsPagerBar Grid.Row="4" DataContext="{Binding List}"
+                             Noun="{Binding DataContext.SessionNoun, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
     </Grid>
 </UserControl>

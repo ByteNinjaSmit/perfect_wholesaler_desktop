@@ -1,6 +1,8 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 
 namespace POS.Client.Views.Cash;
@@ -14,6 +16,20 @@ public partial class DenominationControl : UserControl
 {
     /// <summary>Raised whenever the counted total changes (live difference updates).</summary>
     public event Action? TotalChanged;
+
+    /// <summary>Counts to show; null leaves the boxes as they are.</summary>
+    public static readonly DependencyProperty ValuesProperty =
+        DependencyProperty.Register(nameof(Values), typeof(Denomination), typeof(DenominationControl),
+            new PropertyMetadata(null, (d, e) => ((DenominationControl)d).SetValues(e.NewValue as Denomination)));
+
+    public Denomination? Values
+    {
+        get => (Denomination?)GetValue(ValuesProperty);
+        set => SetValue(ValuesProperty, value);
+    }
+
+    /// <summary>Shows a saved count: the boxes cannot be typed in.</summary>
+    public bool ReadOnly { set => SetReadOnly(value); }
 
     public DenominationControl()
     {
@@ -63,7 +79,7 @@ public partial class DenominationControl : UserControl
         SubN20.Text = (20m * I(TbN20)).ToString("0");
         SubN10.Text = (10m * I(TbN10)).ToString("0");
         SubCoins.Text = D(TbCoins).ToString("0.##");
-        TotalText.Text = $"₹ {Total():N2}";
+        TotalText.Text = SessionMoney.Full(Total());
         TotalChanged?.Invoke();
     }
 

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
+using POS.Client.DTOs;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
@@ -9,6 +10,7 @@ using POS.Client.Services;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels.Export;
+using POS.Client.ViewModels.Sessions;
 using POS.Client.Views.Cash;
 
 namespace POS.Client.ViewModels;
@@ -28,8 +30,8 @@ public partial class CashSessionViewModel : BaseViewModel, IExportableList
     private readonly IPermissionService _permissions;
     private readonly ITabularExportService _exporter;
 
-    private const int PageSize = 20;
     private bool _initialized;
+    private int _activeRequest;
 
     [ObservableProperty] private bool _isSuperAdmin;
     [ObservableProperty] private string _scopeLabel = string.Empty;
@@ -37,7 +39,19 @@ public partial class CashSessionViewModel : BaseViewModel, IExportableList
     [ObservableProperty] private CashEnums.Option? _selectedStatusFilter;
 
     [ObservableProperty] private CashSession? _activeSession;
-    [ObservableProperty] private bool _hasActiveSession;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoSession))] private bool _hasActiveSession;
+
+    // The open-session card: live figures and what is wrong, if anything.
+    [ObservableProperty] private IReadOnlyList<FigureItem> _activeFigures = Array.Empty<FigureItem>();
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasFiguresError))] private string _figuresError = string.Empty;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasActiveError), nameof(ShowNoSession))]
+    private string _activeError = string.Empty;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasStaleWarning))] private string _staleWarning = string.Empty;
+
+    public bool HasFiguresError => FiguresError.Length > 0;
+    public bool HasActiveError => ActiveError.Length > 0;
+    public bool HasStaleWarning => StaleWarning.Length > 0;
+    public bool ShowNoSession => !HasActiveSession && !HasActiveError;
 
     // Today's (IST) session, open or closed — drives the "one session per day"
     // rule: once today's session is closed, Open Session stays locked until
@@ -58,15 +72,10 @@ public partial class CashSessionViewModel : BaseViewModel, IExportableList
     // without a manual refresh. Only runs while a session is waiting for the cutoff.
     private readonly DispatcherTimer _closeGateTimer;
 
-    [ObservableProperty] private int _currentPage = 1;
-    [ObservableProperty] private int _totalPages = 1;
-    [ObservableProperty] private int _totalCount;
-    [ObservableProperty] private bool _hasNextPage;
-    [ObservableProperty] private bool _hasPrevPage;
-    [ObservableProperty] private bool _isEmpty;
-
     public ObservableCollection<Store> Stores { get; } = new();
-    public ObservableCollection<CashSession> Sessions { get; } = new();
+    /// <summary>Past and open sessions, newest first, with paging and load state.</summary>
+    public PagedListState<CashSession> List { get; }
+    public string SessionNoun => List.TotalCount == 1 ? "session" : "sessions";
     public IReadOnlyList<CashEnums.Option> StatusFilters => CashEnums.SessionStatusFilterOptions;
 
     public bool CanCreate => _permissions.CanCreate(AppModules.CashSessions);
@@ -87,6 +96,11 @@ public partial class CashSessionViewModel : BaseViewModel, IExportableList
         _permissions = permissions;
         _exporter = exporter;
         _selectedStatusFilter = StatusFilters[0];
+        List = new PagedListState<CashSession>(FetchSessionsAsync);
+        List.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(List.TotalCount)) OnPropertyChanged(nameof(SessionNoun));
+        };
 
         _closeGateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
         _closeGateTimer.Tick += (_, _) => RecomputeCloseGate();
@@ -138,15 +152,15 @@ public partial class CashSessionViewModel : BaseViewModel, IExportableList
     partial void OnSelectedStoreChanged(Store? value)
     {
         if (!_initialized) return;
-        CurrentPage = 1;
+        List.ResetPage();
         _ = ReloadAsync();
     }
 
     partial void OnSelectedStatusFilterChanged(CashEnums.Option? value)
     {
         if (!_initialized) return;
-        CurrentPage = 1;
-        _ = LoadHistoryAsync();
+        List.ResetPage();
+        _ = List.ReloadAsync();
     }
 
     private const string AllStoresId = "*";
@@ -164,20 +178,52 @@ public partial class CashSessionViewModel : BaseViewModel, IExportableList
 
     private async Task ReloadAsync()
     {
-        await Task.WhenAll(LoadActiveAsync(), LoadTodayAsync(), LoadHistoryAsync());
+        await Task.WhenAll(LoadActiveAsync(), LoadTodayAsync(), List.ReloadAsync());
     }
 
     private async Task LoadActiveAsync()
     {
-        try
+        // A reply for a store that is no longer selected is dropped.
+        var request = ++_activeRequest;
+        ActiveError = string.Empty;
+        if (IsAllStores) { ShowActive(null, null, string.Empty); return; }
+
+        CashSession? active;
+        try { active = await _sessions.GetActiveAsync(ScopedStoreId()); }
+        catch (Exception ex)
         {
-            if (IsAllStores) { ActiveSession = null; HasActiveSession = false; RecomputeCloseGate(); return; }
-            ActiveSession = await _sessions.GetActiveAsync(ScopedStoreId());
-            HasActiveSession = ActiveSession != null;
-            RecomputeCloseGate();
+            if (request != _activeRequest) return;
+            ShowActive(null, null, string.Empty);
+            ActiveError = $"Could not check for an open session: {ex.Message}";
+            return;
         }
-        catch (Exception ex) { SetError($"Failed to load active session: {ex.Message}"); }
+
+        SessionPreview? preview = null;
+        var problem = string.Empty;
+        if (active != null)
+        {
+            try { preview = await _sessions.PreviewAsync(active.Id); }
+            catch (Exception ex) { problem = $"The live figures could not be read: {ex.Message}"; }
+        }
+        if (request != _activeRequest) return;
+        ShowActive(active, preview, problem);
     }
+
+    private void ShowActive(CashSession? active, SessionPreview? preview, string problem)
+    {
+        ActiveSession = active;
+        HasActiveSession = active != null;
+        ActiveFigures = active == null ? Array.Empty<FigureItem>() : SessionFigures.Open(active, preview).Items();
+        FiguresError = problem;
+        StaleWarning = active != null && IsFromEarlierDay(active)
+            ? $"This session was opened on {active.OpenedAtDisplay} and is still open. " +
+              "Close it, then open today's session."
+            : string.Empty;
+        RecomputeCloseGate();
+    }
+
+    private static bool IsFromEarlierDay(CashSession session) =>
+        CashSessionGate.Evaluate(session, session.StoreName).Status == CashSessionGate.GateStatus.StaleSession;
 
     // One session per calendar day: if today already has a session and it's
     // closed, Open Session stays locked until tomorrow — the open one (if any)
@@ -193,61 +239,37 @@ public partial class CashSessionViewModel : BaseViewModel, IExportableList
         catch (Exception ex) { SetError($"Failed to load today's session: {ex.Message}"); }
     }
 
-    private async Task LoadHistoryAsync()
+    private async Task<PagedResponse<CashSession>> FetchSessionsAsync(int page, int pageSize)
     {
-        SetBusy(true, "Loading sessions…");
-        try
-        {
-            var result = await _sessions.ListAsync(
-                storeId: IsAllStores ? null : ScopedStoreId(),
-                status: SelectedStatusFilter?.Value,
-                page: CurrentPage,
-                limit: PageSize);
-
-            // The list endpoint leaves Expected at 0 for an open session; take the live book
-            // value from the preview endpoint so the grid matches the session detail.
-            await Task.WhenAll(result.Items.Where(s => s.IsOpen).Select(FillOpenSessionExpectedAsync));
-
-            Sessions.Clear();
-            foreach (var s in result.Items) Sessions.Add(s);
-            TotalCount = result.TotalCount;
-            TotalPages = Math.Max(1, result.TotalPages);
-            HasNextPage = CurrentPage < TotalPages;
-            HasPrevPage = CurrentPage > 1;
-            IsEmpty = Sessions.Count == 0;
-        }
-        catch (Exception ex)
-        {
-            SetError($"Failed to load sessions: {ex.Message}");
-            IsEmpty = Sessions.Count == 0;
-        }
-        finally { SetBusy(false, string.Empty); }
+        var result = await _sessions.ListAsync(
+            storeId: IsAllStores ? null : ScopedStoreId(),
+            status: SelectedStatusFilter?.Value,
+            page: page,
+            limit: pageSize);
+        await FillFromPreviewAsync(result.Items);
+        return result;
     }
 
-    private async Task FillOpenSessionExpectedAsync(CashSession session)
+    // Only for a server whose list sends no cashIn: there Expected is 0 for an open session, so the live
+    // figures come from its preview. A figure that cannot be read is marked, never left at zero.
+    private Task FillFromPreviewAsync(IEnumerable<CashSession> rows) =>
+        Task.WhenAll(rows.Where(s => s.IsOpen && s.CashIn == null && !s.ExpectedUnavailable).Select(FillAsync));
+
+    private async Task FillAsync(CashSession session)
     {
         try
         {
             var preview = await _sessions.PreviewAsync(session.Id);
-            if (preview != null) session.ExpectedClosingCash = preview.ExpectedClosingCash;
+            if (preview != null)
+            {
+                session.ExpectedClosingCash = preview.ExpectedClosingCash;
+                session.CashIn = preview.Movements?.TotalIn;
+                session.CashOut = preview.Movements?.TotalOut;
+                return;
+            }
         }
-        catch { /* keep the list value; the detail window still shows the live preview */ }
-    }
-
-    [RelayCommand]
-    public async Task NextPageAsync()
-    {
-        if (!HasNextPage) return;
-        CurrentPage++;
-        await LoadHistoryAsync();
-    }
-
-    [RelayCommand]
-    public async Task PrevPageAsync()
-    {
-        if (!HasPrevPage) return;
-        CurrentPage--;
-        await LoadHistoryAsync();
+        catch { /* marked below; the grid shows "Not available" */ }
+        session.ExpectedUnavailable = true;
     }
 
     [RelayCommand]
@@ -289,7 +311,8 @@ public partial class CashSessionViewModel : BaseViewModel, IExportableList
             DialogService.Warning(CloseBlockedMessage, "Cash Tally");
             return;
         }
-        var dlg = new CloseSessionWindow(_sessions, _cashBank, _permissions, ActiveSession.Id)
+        var dlg = new CloseSessionWindow(_sessions, _cashBank, _permissions, _exporter, ActiveSession.Id,
+            ActiveSession.StoreName)
         {
             Owner = System.Windows.Application.Current.MainWindow
         };
@@ -300,53 +323,10 @@ public partial class CashSessionViewModel : BaseViewModel, IExportableList
     private void ViewSession(CashSession? session)
     {
         if (session == null) return;
-        new SessionDetailWindow(_sessions, session.Id)
-        {
-            Owner = System.Windows.Application.Current.MainWindow
-        }.ShowDialog();
-    }
-
-    // ── Export (Excel / PDF) ───────────────────────────────────────────
-    public bool CanExport => _permissions.CanExport(AppModules.CashSessions);
-
-    public string ExportTitle => "Cash Tally Sessions";
-
-    public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<CashSession>()
-        .Text("Date", s => s.SessionDateDisplay)
-        .Text("Store", s => s.StoreName)
-        .Text("Account", s => s.LinkedAccountName)
-        .Text("Status", s => s.StatusLabel)
-        .Currency("Opening", s => s.OpeningCash, ExportTotal.Sum)
-        .Currency("Expected", s => s.ExpectedClosingCash, ExportTotal.Sum)
-        .Currency("Counted", s => s.ActualClosingCash, ExportTotal.Sum)
-        .Currency("Difference", s => s.Difference, ExportTotal.Sum)
-        .Text("Opened By", s => s.OpenedByName)
-        .Text("Closed By", s => s.ClosedByName)
-        .Text("Notes", s => s.Notes)
-        .Build();
-
-    public IReadOnlyList<(string, string)> ExportFilterSummary()
-    {
-        var list = new List<(string, string)>();
-        if (IsSuperAdmin && SelectedStore != null) list.Add(("Store", SelectedStore.Name));
-        else if (!string.IsNullOrEmpty(ScopeLabel)) list.Add(("Store", ScopeLabel));
-        if (!string.IsNullOrEmpty(SelectedStatusFilter?.Value)) list.Add(("Status", SelectedStatusFilter.Label));
-        return list;
-    }
-
-    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
-    {
-        var result = await _sessions.ListAsync(
-            storeId: IsAllStores ? null : ScopedStoreId(),
-            status: SelectedStatusFilter?.Value,
-            page: page,
-            limit: pageSize);
-        return new ExportPage(result.Items.Cast<object>().ToList(), result.TotalCount);
+        var detail = new SessionDetailViewModel(_sessions, _permissions, _exporter, session.Id, session.StoreName);
+        new SessionDetailWindow(detail) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
     }
 
     [RelayCommand]
-    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
-
-    [RelayCommand]
-    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
+    private void ShowMoneyFlow() => ViewSession(ActiveSession);
 }

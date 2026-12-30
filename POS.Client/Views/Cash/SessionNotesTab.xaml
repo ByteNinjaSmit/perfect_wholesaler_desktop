@@ -1,0 +1,33 @@
+<UserControl x:Class="POS.Client.Views.Cash.SessionNotesTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cash="clr-namespace:POS.Client.Views.Cash"
+             FontFamily="Segoe UI">
+    <!-- Opening and closing note counts, as they were saved. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+            <WrapPanel>
+                <Border Background="White" BorderBrush="#D5D5D5" BorderThickness="1" CornerRadius="4" Padding="12,10"
+                        Width="380" Margin="0,0,12,12" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Opening count" FontSize="13" FontWeight="Bold" Foreground="#1B7A33" Margin="0,0,0,6"/>
+                        <cash:DenominationControl ReadOnly="True" Values="{Binding OpeningCount}"
+                                                  Visibility="{Binding HasOpeningCount, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <TextBlock Text="No opening count was recorded." Foreground="#666" TextWrapping="Wrap"
+                                   Visibility="{Binding HasOpeningCount, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="White" BorderBrush="#D5D5D5" BorderThickness="1" CornerRadius="4" Padding="12,10"
+                        Width="380" Margin="0,0,12,12" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Closing count" FontSize="13" FontWeight="Bold" Foreground="#C62828" Margin="0,0,0,6"/>
+                        <cash:DenominationControl ReadOnly="True" Values="{Binding ClosingCount}"
+                                                  Visibility="{Binding HasClosingCount, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <TextBlock Text="{Binding ClosingCountNote}" Foreground="#666" TextWrapping="Wrap"
+                                   Visibility="{Binding HasClosingCount, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

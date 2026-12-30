@@ -112,6 +112,9 @@ public static class CashEnums
     // Server 409 code on close: counted cash differs from the expected cash (details: expected).
     public const string SessionNotTalliedCode = "CASH_SESSION_NOT_TALLIED";
 
+    // Server 404 code for a session that does not exist in the caller's store.
+    public const string SessionNotFoundCode = "CASH_SESSION_NOT_FOUND";
+
     public const string SessionTalliedHint = "Cash tallies. You can close the session.";
     public const string SessionNotTalliedHint =
         "The session can be closed only when the counted cash equals the expected cash. Re-count the drawer. " +

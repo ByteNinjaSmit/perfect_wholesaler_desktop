@@ -54,7 +54,7 @@ public class DataGridFitterTests
     }
 
     // Amounts, dates and numbers in the cells are on one line, in full.
-    private static void AssertFiguresWhole(DataGrid grid)
+    internal static void AssertFiguresWhole(DataGrid grid)
     {
         var figures = Descendants<DataGridCell>(grid).SelectMany(Descendants<TextBlock>)
             .Where(t => t.IsVisible && DataGridColumnMeasurer.IsFigure(t.Text)).ToList();

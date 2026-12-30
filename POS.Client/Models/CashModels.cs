@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 
 namespace POS.Client.Models;
 
@@ -94,6 +95,10 @@ public class CashSessionSummary
     [JsonPropertyName("onlineToCashIn")] public decimal OnlineToCashIn { get; set; }
     [JsonPropertyName("cashToOnlineIn")] public decimal CashToOnlineIn { get; set; }
     [JsonPropertyName("salaryPaid")] public decimal SalaryPaid { get; set; }
+
+    // The same sums the server makes "expected closing cash" from.
+    [JsonIgnore] public decimal TotalIn => CashSales + CashReceived + CashToOnlineIn;
+    [JsonIgnore] public decimal TotalOut => CashExpenses + CashGiven + OnlineToCashIn + SalaryPaid;
 }
 
 // GET /cash-sessions, /cash-sessions/active, etc.
@@ -108,16 +113,21 @@ public class CashSession
     [JsonPropertyName("openingCash")] public decimal OpeningCash { get; set; }
     [JsonPropertyName("openingBookBalance")] public decimal OpeningBookBalance { get; set; }
     [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("openedAt")] public DateTime? OpenedAt { get; set; }
-    [JsonPropertyName("openedBy")] public UserRef? OpenedBy { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UserRefConverter))] [JsonPropertyName("openedBy")] public UserRef? OpenedBy { get; set; }
     [JsonPropertyName("openingDenomination")] public Denomination? OpeningDenomination { get; set; }
     [JsonPropertyName("closingDenomination")] public Denomination? ClosingDenomination { get; set; }
     [JsonPropertyName("actualClosingCash")] public decimal ActualClosingCash { get; set; }
     [JsonPropertyName("expectedClosingCash")] public decimal ExpectedClosingCash { get; set; }
     [JsonPropertyName("difference")] public decimal Difference { get; set; }
     [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] [JsonPropertyName("closedAt")] public DateTime? ClosedAt { get; set; }
-    [JsonPropertyName("closedBy")] public UserRef? ClosedBy { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UserRefConverter))] [JsonPropertyName("closedBy")] public UserRef? ClosedBy { get; set; }
     [JsonPropertyName("summary")] public CashSessionSummary? Summary { get; set; }
     [JsonPropertyName("notes")] public string Notes { get; set; } = string.Empty;
+    // Sent by the list. Older servers send neither cash figure.
+    [JsonPropertyName("cashIn")] public decimal? CashIn { get; set; }
+    [JsonPropertyName("cashOut")] public decimal? CashOut { get; set; }
+    /// <summary>The live figures of this open session could not be worked out.</summary>
+    [JsonPropertyName("expectedUnavailable")] public bool ExpectedUnavailable { get; set; }
 
     public bool IsOpen => Status == CashEnums.SessionOpen;
     public string StoreName => Store?.Name ?? "All / Central";
@@ -128,19 +138,36 @@ public class CashSession
     public string ClosedAtDisplay => ClosedAt?.ToLocalTime().ToString("dd-MMM-yyyy hh:mm tt") ?? "—";
     public string OpenedByName => OpenedBy?.Display ?? "—";
     public string ClosedByName => ClosedBy?.Display ?? "—";
+    // Null = not known. A closed session of an older server carries its figures in the stored summary;
+    // an open one has only zeros stored there.
+    public decimal? CashInValue => CashIn ?? (IsOpen ? null : Summary?.TotalIn);
+    public decimal? CashOutValue => CashOut ?? (IsOpen ? null : Summary?.TotalOut);
+    public decimal? ExpectedValue => ExpectedUnavailable ? null : ExpectedClosingCash;
+
     // An open session has no tally result yet — don't imply "Tallied".
-    public string DifferenceLabel => IsOpen
-        ? "—"
-        : (Difference == 0 ? "Tallied" : (Difference > 0 ? $"Excess {Difference:0.##}" : $"Short {Math.Abs(Difference):0.##}"));
+    public string DifferenceLabel => IsOpen ? SessionMoney.Blank : SessionMoney.Tally(Difference);
     public string DifferenceColor => IsOpen
         ? "#888888"
         : (Difference == 0 ? "#1B7A33" : (Difference > 0 ? "#1565C0" : "#C62828"));
 
     public string LinkedAccountName => LinkedAccount?.Name ?? "Cash in Hand";
 
-    // Grid columns: an open session has no counted amount yet, so show a dash instead of ₹ 0.
-    public string CountedDisplay => IsOpen ? "—" : $"₹ {ActualClosingCash:N0}";
-    public string ExpectedDisplay => $"₹ {ExpectedClosingCash:N0}";
+    // Grid columns.
+    public string OpeningDisplay => SessionMoney.Compact(OpeningCash);
+    public string CashInDisplay => SessionMoney.Compact(CashInValue);
+    public string CashOutDisplay => SessionMoney.Compact(CashOutValue);
+    public string ExpectedDisplay => SessionMoney.Compact(ExpectedValue);
+    public string CountedDisplay => IsOpen ? SessionMoney.Blank : SessionMoney.Compact(ActualClosingCash);
+    public string OpenedShort => TimeAndName(OpenedAt, OpenedByName);
+    public string ClosedShort => IsOpen ? SessionMoney.Blank : TimeAndName(ClosedAt, ClosedByName);
+
+    // The date is repeated only when it is not the day of the session.
+    private string TimeAndName(DateTime? at, string name)
+    {
+        if (at?.ToLocalTime() is not { } time) return name;
+        var sameDay = time.Date == SessionDate?.ToLocalTime().Date;
+        return $"{time.ToString(sameDay ? "hh:mm tt" : "dd-MMM hh:mm tt")}\n{name}";
+    }
 }
 
 // GET /cash-sessions/:id/preview

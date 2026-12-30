@@ -5,6 +5,7 @@ using POS.Client.DTOs;
 using POS.Client.Helpers;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Sessions;
 
 namespace POS.Client.Views.Cash;
 
@@ -19,20 +20,26 @@ public partial class CloseSessionWindow : Window
 
     private readonly ICashSessionService _sessions;
     private readonly ICashBankService _cashBank;
+    private readonly IPermissionService _permissions;
+    private readonly ITabularExportService _exporter;
     private readonly string _sessionId;
+    private readonly string? _storeName;
     private decimal _expected;
     private bool _previewLoaded;
     private bool _closing;
     private string? _linkedAccountId;
 
     public CloseSessionWindow(ICashSessionService sessions, ICashBankService cashBank,
-        IPermissionService permissions, string sessionId)
+        IPermissionService permissions, ITabularExportService exporter, string sessionId, string? storeName = null)
     {
         InitializeComponent();
         MaxHeight = SystemParameters.WorkArea.Height;   // keep the buttons on screen at 125% scaling
         _sessions = sessions;
         _cashBank = cashBank;
+        _permissions = permissions;
+        _exporter = exporter;
         _sessionId = sessionId;
+        _storeName = storeName;
         CanAdjust = permissions.CanUpdate(AppModules.CashBank);
         Denom.TotalChanged += UpdateDifference;
         UpdateDifference();
@@ -51,15 +58,15 @@ public partial class CloseSessionWindow : Window
             if (p == null) return;
             _expected = p.ExpectedClosingCash;
             var m = p.Movements;
-            OpeningText.Text = $"₹ {(p.Session?.OpeningCash ?? 0):N2}";
-            SalesText.Text = $"₹ {(m?.CashSales ?? 0):N2}";
-            ReceivedText.Text = $"₹ {((m?.CashReceived ?? 0) + (m?.CashToOnlineIn ?? 0)):N2}";
-            OutText.Text = $"₹ {((m?.CashExpenses ?? 0) + (m?.CashGiven ?? 0) + (m?.OnlineToCashIn ?? 0) + (m?.SalaryPaid ?? 0)):N2}";
-            ExpectedText.Text = $"₹ {_expected:N2}";
+            OpeningText.Text = SessionMoney.Full(p.Session?.OpeningCash);
+            SalesText.Text = SessionMoney.Full(m?.CashSales);
+            ReceivedText.Text = SessionMoney.Full(m?.CashReceived + m?.CashToOnlineIn);
+            OutText.Text = SessionMoney.Full(m?.TotalOut);
+            ExpectedText.Text = SessionMoney.Full(_expected);
 
             var acctName = p.LinkedAccount?.Name ?? p.Session?.LinkedAccountName ?? "Cash in Hand";
             AccountLabel.Text = $"{acctName} · book balance";
-            BookText.Text = $"₹ {p.BookBalance:N2}";
+            BookText.Text = SessionMoney.Full(p.BookBalance);
 
             _linkedAccountId = p.LinkedAccount?.Id;
             AdjustBtn.Visibility = CanAdjust && !string.IsNullOrEmpty(_linkedAccountId)
@@ -91,6 +98,14 @@ public partial class CloseSessionWindow : Window
     }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadPreviewAsync();
+
+    // Lets a short or extra drawer be explained; what was counted here stays.
+    private async void MoneyFlow_Click(object sender, RoutedEventArgs e)
+    {
+        var detail = new SessionDetailViewModel(_sessions, _permissions, _exporter, _sessionId, _storeName);
+        new SessionDetailWindow(detail) { Owner = this }.ShowDialog();
+        await LoadPreviewAsync();
+    }
 
     private async void Adjust_Click(object sender, RoutedEventArgs e)
     {
@@ -138,7 +153,7 @@ public partial class CloseSessionWindow : Window
             if (ex.DetailNumber("expected") is { } expected)
             {
                 _expected = expected;
-                ExpectedText.Text = $"₹ {_expected:N2}";
+                ExpectedText.Text = SessionMoney.Full(_expected);
             }
             DialogService.Warning(ex.Message, DialogTitle);
         }

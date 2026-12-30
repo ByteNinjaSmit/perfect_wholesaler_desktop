@@ -14,7 +14,7 @@
         <Border Background="White" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520" Margin="20">
                 <TextBlock Text="⚠" FontSize="34" Foreground="#C62828" HorizontalAlignment="Center"/>
-                <TextBlock Text="Could not load the list" FontSize="15" FontWeight="Bold" Foreground="#C62828"
+                <TextBlock Text="{Binding ErrorTitle, ElementName=Root}" FontSize="15" TextWrapping="Wrap" FontWeight="Bold" Foreground="#C62828"
                            HorizontalAlignment="Center" Margin="0,4,0,4"/>
                 <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" TextAlignment="Center" Foreground="#555"/>
                 <Button Content="↻ Retry" Style="{StaticResource OpsBtnLight}" HorizontalAlignment="Center"
