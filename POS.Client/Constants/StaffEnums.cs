@@ -104,12 +104,6 @@ public static class StaffEnums
         Opt("cancelled", "Cancelled"),
     };
 
-    public static readonly IReadOnlyList<Option> CounterpartyTypeOptions = new[]
-    {
-        Opt("staff", "Staff"),
-        Opt("party", "Party"),
-    };
-
     // ── Label resolvers (grid display) ──────────────────────────────
     public static string RoleLabel(string value) => Label(RoleOptions, value);
     public static string StatusLabel(string value) => value is "inactive" or "terminated" ? LeftLabel : Label(StatusOptions, value);

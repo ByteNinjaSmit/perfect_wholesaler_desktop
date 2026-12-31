@@ -101,19 +101,21 @@
         <Setter Property="FontFamily" Value="Segoe UI"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{StaticResource Pay.Muted}"/>
+        <!-- The tab's content inherits this; only the header takes the tab colours. -->
+        <Setter Property="Foreground" Value="{StaticResource Pay.Text}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
                     <Border x:Name="Line" BorderBrush="Transparent" BorderThickness="0,0,0,2" Background="Transparent"
                             Padding="14,8" Margin="0,0,4,0">
-                        <ContentPresenter ContentSource="Header"/>
+                        <ContentPresenter x:Name="Header" ContentSource="Header"
+                                          TextElement.Foreground="{StaticResource Pay.Muted}"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Line" Property="BorderBrush" Value="{StaticResource Pay.Accent}"/>
-                            <Setter Property="Foreground" Value="{StaticResource Pay.Accent}"/>
+                            <Setter TargetName="Header" Property="TextElement.Foreground" Value="{StaticResource Pay.Accent}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

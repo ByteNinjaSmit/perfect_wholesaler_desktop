@@ -1,0 +1,128 @@
+<UserControl x:Class="POS.Client.Views.Staff.Controls.StaffMonthCalendar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI" Language="en-IN">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/POS.Client;component/Views/Staff/PayrollStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="Show"/>
+
+            <Style x:Key="Day" TargetType="Button">
+                <Setter Property="Height" Value="40"/>
+                <Setter Property="Margin" Value="2"/>
+                <Setter Property="Background" Value="White"/>
+                <Setter Property="Foreground" Value="{StaticResource Pay.Text}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource Pay.Border}"/>
+                <Setter Property="Focusable" Value="False"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Box" CornerRadius="6" BorderThickness="1"
+                                    Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <DataTrigger Binding="{Binding CanCorrect}" Value="True">
+                                    <Setter Property="Cursor" Value="Hand"/>
+                                </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding CanCorrect}" Value="True"/>
+                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Pay.Accent}"/>
+                                </MultiDataTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HasDay}" Value="False">
+                        <Setter Property="Visibility" Value="Hidden"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsOutside}" Value="True">
+                        <Setter Property="Background" Value="#F1F5F9"/>
+                        <Setter Property="BorderBrush" Value="#F1F5F9"/>
+                        <Setter Property="Foreground" Value="#94A3B8"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Status}" Value="present">
+                        <Setter Property="Background" Value="#D1FAE5"/>
+                        <Setter Property="BorderBrush" Value="#D1FAE5"/>
+                        <Setter Property="Foreground" Value="{StaticResource Pay.Positive}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Status}" Value="absent">
+                        <Setter Property="Background" Value="#FEE2E2"/>
+                        <Setter Property="BorderBrush" Value="#FEE2E2"/>
+                        <Setter Property="Foreground" Value="{StaticResource Pay.Negative}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsToday}" Value="True">
+                        <Setter Property="BorderBrush" Value="{StaticResource Pay.Accent}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <TextBlock Text="You don't have permission to see attendance." Style="{StaticResource Pay.Caption}" TextWrapping="Wrap"
+                   Visibility="{Binding CanView, Converter={StaticResource InverseBoolToVisibilityConverter}, Mode=OneWay}"/>
+        <StackPanel Visibility="{Binding CanView, Converter={StaticResource Show}, Mode=OneWay}">
+            <DockPanel Margin="0,0,0,6">
+                <Button DockPanel.Dock="Left" Content="◀" Style="{StaticResource Pay.SmallButton}"
+                        Command="{Binding PrevMonthCommand}" AutomationProperties.Name="Previous month"/>
+                <Button DockPanel.Dock="Right" Content="▶" Style="{StaticResource Pay.SmallButton}"
+                        Command="{Binding NextMonthCommand}" AutomationProperties.Name="Next month"/>
+                <TextBlock Text="{Binding MonthTitle, Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontSize="14" FontWeight="Bold" Foreground="{StaticResource Pay.Text}"/>
+            </DockPanel>
+
+            <ItemsControl ItemsSource="{x:Static ctlvm:StaffMonthCalendarViewModel.Weekdays}" Focusable="False"
+                          xmlns:ctlvm="clr-namespace:POS.Client.ViewModels.Staffing">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="7"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" Style="{StaticResource Pay.Caption}" HorizontalAlignment="Center"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ItemsControl x:Name="Days" ItemsSource="{Binding Slots}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="7"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource Day}" ToolTip="{Binding ToolTip, Mode=OneWay}" CommandParameter="{Binding}"
+                                Command="{Binding DataContext.CorrectDayCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Number, Mode=OneWay}" FontSize="11" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{Binding Code, Mode=OneWay}" FontSize="12" FontWeight="Bold" Height="15"
+                                           HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <WrapPanel Margin="0,8,0,0">
+                <TextBlock Foreground="{StaticResource Pay.Positive}" FontWeight="SemiBold" Margin="0,0,14,0">
+                    <Run Text="Present "/><Run Text="{Binding PresentCount, Mode=OneWay}" FontWeight="Bold"/>
+                </TextBlock>
+                <TextBlock Foreground="{StaticResource Pay.Negative}" FontWeight="SemiBold" Margin="0,0,14,0">
+                    <Run Text="Absent "/><Run Text="{Binding AbsentCount, Mode=OneWay}" FontWeight="Bold"/>
+                </TextBlock>
+                <TextBlock Foreground="{StaticResource Pay.Muted}" FontWeight="SemiBold">
+                    <Run Text="Not marked "/><Run Text="{Binding NotMarkedCount, Mode=OneWay}" FontWeight="Bold"/>
+                </TextBlock>
+            </WrapPanel>
+            <TextBlock Text="{Binding Hint, Mode=OneWay}" Style="{StaticResource Pay.Caption}" Margin="0,4,0,0"
+                       TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource Pay.Negative}" TextWrapping="Wrap"
+                       FontSize="12"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

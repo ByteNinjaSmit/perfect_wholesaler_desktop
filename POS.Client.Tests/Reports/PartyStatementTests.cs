@@ -16,6 +16,7 @@ using static POS.Client.Tests.Reports.PartyStatementFixture;
 namespace POS.Client.Tests.Reports;
 
 /// <summary>Party Statement: loading without a button, late answers, figures, permissions, actions and old servers.</summary>
+[Collection(DialogHook.Collection)]
 public class PartyStatementTests
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);

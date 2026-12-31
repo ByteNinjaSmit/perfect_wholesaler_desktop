@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Staffing;
 
 namespace POS.Client.ViewModels;
 
@@ -30,7 +31,6 @@ public partial class SalaryPreviewViewModel : BaseViewModel
     [ObservableProperty] private decimal _bonus;
     [ObservableProperty] private decimal _penalty;
     [ObservableProperty] private decimal _deductionOther;
-    [ObservableProperty] private bool _autoDeductAdvances = true;
     [ObservableProperty] private string _notes = string.Empty;
 
     [ObservableProperty]
@@ -43,6 +43,7 @@ public partial class SalaryPreviewViewModel : BaseViewModel
     [ObservableProperty] private string _savedNotice = string.Empty;
 
     public bool HasPreview => Preview != null;
+    public AdvanceCutViewModel AdvanceCut { get; } = new();
 
     public string SubmitLabel
     {
@@ -70,6 +71,7 @@ public partial class SalaryPreviewViewModel : BaseViewModel
             SalaryPreviewMode.Regenerate => $"Regenerate salary — {staffTitle}",
             _ => $"Salary preview — {staffTitle}",
         };
+        AdvanceCut.Edited += Recalculate;
     }
 
     [RelayCommand]
@@ -91,6 +93,7 @@ public partial class SalaryPreviewViewModel : BaseViewModel
             Penalty = saved.DeductionPenalty;
             DeductionOther = saved.DeductionOther;
             Notes = saved.Notes ?? string.Empty;
+            AdvanceCut.Keep(saved.DeductionAdvance);
             SavedNotice = $"Saved salary: net ₹{saved.NetPayable:N2} · paid ₹{saved.AmountPaid:N2} · {saved.StatusLabel}. " +
                           "The breakdown below is recalculated from the current attendance and advances.";
             return true;
@@ -101,7 +104,6 @@ public partial class SalaryPreviewViewModel : BaseViewModel
     partial void OnBonusChanged(decimal value) => Recalculate();
     partial void OnPenaltyChanged(decimal value) => Recalculate();
     partial void OnDeductionOtherChanged(decimal value) => Recalculate();
-    partial void OnAutoDeductAdvancesChanged(bool value) => Recalculate();
 
     private void Recalculate()
     {
@@ -117,10 +119,10 @@ public partial class SalaryPreviewViewModel : BaseViewModel
         Bonus = Bonus,
         Penalty = Penalty,
         DeductionOther = DeductionOther,
-        AutoDeductAdvances = AutoDeductAdvances,
+        AdvanceToCut = AdvanceCut.Requested,
     };
 
-    private bool HasNegativeAmount => Bonus < 0 || Penalty < 0 || DeductionOther < 0;
+    private bool HasNegativeAmount => Bonus < 0 || Penalty < 0 || DeductionOther < 0 || AdvanceCut.Amount < 0;
 
     /// <summary>Latest request wins; typing is debounced.</summary>
     private async Task LoadPreviewAsync(bool debounce)
@@ -132,7 +134,7 @@ public partial class SalaryPreviewViewModel : BaseViewModel
         PreviewError = string.Empty;
         if (HasNegativeAmount)
         {
-            PreviewError = "Bonus, penalty and other deduction cannot be negative.";
+            PreviewError = "Bonus, penalty, deduction and advance cut cannot be negative.";
             IsPreviewLoading = false;
             return;
         }
@@ -143,7 +145,11 @@ public partial class SalaryPreviewViewModel : BaseViewModel
             IsPreviewLoading = true;
             var result = await _staffService.PreviewSalaryAsync(BuildPreviewRequest());
             if (cts.IsCancellationRequested) return;
-            if (result.Success && result.Data != null) Preview = result.Data;
+            if (result.Success && result.Data != null)
+            {
+                AdvanceCut.Load(result.Data);
+                Preview = result.Data;
+            }
             else PreviewError = result.Message.Length > 0 ? result.Message : "Could not load the salary preview.";
         }
         catch (TaskCanceledException) { /* superseded by a newer input */ }
@@ -152,7 +158,8 @@ public partial class SalaryPreviewViewModel : BaseViewModel
     }
 
     private bool CanSubmit() =>
-        IsEditable && Preview != null && (Mode == SalaryPreviewMode.Regenerate || Preview.AlreadyGenerated == null);
+        IsEditable && Preview != null && AdvanceCut.Error.Length == 0
+        && (Mode == SalaryPreviewMode.Regenerate || Preview.AlreadyGenerated == null);
 
     [RelayCommand(CanExecute = nameof(CanSubmit))]
     private Task SubmitAsync() => RunExclusiveAsync(async () =>
@@ -167,7 +174,7 @@ public partial class SalaryPreviewViewModel : BaseViewModel
                     Bonus = Bonus,
                     Penalty = Penalty,
                     DeductionOther = DeductionOther,
-                    AutoDeductAdvances = AutoDeductAdvances,
+                    AdvanceToCut = AdvanceCut.Requested,
                     Notes = Notes.Trim(),
                 })
                 : await _staffService.GenerateSalaryAsync(new GenerateSalaryRequest
@@ -177,7 +184,7 @@ public partial class SalaryPreviewViewModel : BaseViewModel
                     Bonus = Bonus,
                     Penalty = Penalty,
                     DeductionOther = DeductionOther,
-                    AutoDeductAdvances = AutoDeductAdvances,
+                    AdvanceToCut = AdvanceCut.Requested,
                     Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
                 });
 

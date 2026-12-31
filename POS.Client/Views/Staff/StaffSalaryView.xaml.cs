@@ -5,16 +5,13 @@ using POS.Client.ViewModels;
 
 namespace POS.Client.Views.Staff;
 
+/// <summary>Salary tab of the Staff screen.</summary>
 public partial class StaffSalaryView : UserControl
 {
-    private readonly StaffSalaryViewModel _viewModel;
-
     public StaffSalaryView(StaffSalaryViewModel viewModel)
     {
         InitializeComponent();
-        _viewModel = viewModel;
         DataContext = viewModel;
-        Loaded += async (_, _) => await _viewModel.InitCommand.ExecuteAsync(null);
     }
 
     private void OpenRowMenu_Click(object sender, RoutedEventArgs e)

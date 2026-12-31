@@ -1,0 +1,187 @@
+<Window x:Class="POS.Client.Views.Staff.StaffFormWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="560" Height="620" MinHeight="420" WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
+        Title="{Binding Heading, Mode=OneWay}" Background="White" FontFamily="Segoe UI" Language="en-IN">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Staff/StaffHubStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Footer -->
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource Pay.Subtle}" Padding="16,10"
+                BorderBrush="{StaticResource Pay.Border}" BorderThickness="0,1,0,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Cancel" Style="{StaticResource Pay.Button}" IsCancel="True" Margin="0,0,8,0"/>
+                    <Button x:Name="SaveButton" Content="Save (F2)" Style="{StaticResource Pay.PrimaryButton}" MinWidth="100"
+                            Command="{Binding SaveCommand}"
+                            Visibility="{Binding CanSave, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+                <TextBlock Text="{Binding ErrorMessage, Mode=OneWay}" Foreground="{StaticResource Pay.Negative}"
+                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            </DockPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Heading, Mode=OneWay}" FontSize="18" FontWeight="Bold"
+                   Margin="16,12,16,4" Foreground="{StaticResource Pay.Text}" TextWrapping="Wrap"/>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,0,16,12">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="Name *" Style="{StaticResource Hub.Label}"/>
+                        <TextBox x:Name="NameBox" Style="{StaticResource Hub.Input}" AutomationProperties.Name="Name"
+                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Mobile" Style="{StaticResource Hub.Label}"/>
+                        <TextBox Style="{StaticResource Hub.Input}" AutomationProperties.Name="Mobile"
+                                 Text="{Binding Mobile, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1">
+                        <TextBlock Text="Role *" Style="{StaticResource Hub.Label}"/>
+                        <ComboBox Style="{StaticResource Hub.Combo}" AutomationProperties.Name="Role"
+                                  ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding SelectedRole}" DisplayMemberPath="Label"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="2">
+                        <TextBlock Text="Store" Style="{StaticResource Hub.Label}"/>
+                        <ComboBox Style="{StaticResource Hub.Combo}" AutomationProperties.Name="Store"
+                                  ItemsSource="{Binding Stores}" SelectedItem="{Binding SelectedStore}" DisplayMemberPath="Name"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2">
+                        <TextBlock Text="Salary (₹)" Style="{StaticResource Hub.Label}"/>
+                        <TextBox Style="{StaticResource Hub.Input}" AutomationProperties.Name="Salary"
+                                 Text="{Binding SalaryAmount, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="2">
+                        <TextBlock Text="Pay type" Style="{StaticResource Hub.Label}"/>
+                        <ComboBox Style="{StaticResource Hub.Combo}" AutomationProperties.Name="Pay type"
+                                  ItemsSource="{Binding FrequencyOptions}" SelectedItem="{Binding SelectedFrequency}"
+                                  DisplayMemberPath="Label"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="3">
+                        <TextBlock Text="Joining date" Style="{StaticResource Hub.Label}"/>
+                        <DatePicker Height="32" VerticalContentAlignment="Center" AutomationProperties.Name="Joining date"
+                                    SelectedDate="{Binding JoiningDate}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="3" Grid.Column="2">
+                        <TextBlock Text="Staff code" Style="{StaticResource Hub.Label}"/>
+                        <TextBox Style="{StaticResource Hub.Input}" AutomationProperties.Name="Staff code"
+                                 ToolTip="Leave blank to number automatically (EMP0001…)"
+                                 Text="{Binding StaffCode, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="4"
+                                Visibility="{Binding CanSetOpeningAdvance, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Opening advance (₹)" Style="{StaticResource Hub.Label}"/>
+                        <TextBox Style="{StaticResource Hub.Input}" AutomationProperties.Name="Opening advance"
+                                 ToolTip="Advance the person already owes. It is deducted from salary automatically."
+                                 Text="{Binding OpeningAdvance, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </Grid>
+
+                <Expander x:Name="MoreDetails" Header="More details" Margin="0,14,0,0" FontWeight="SemiBold">
+                    <Grid TextElement.FontWeight="Normal">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="Email" Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Shift (hours)" Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" ToolTip="Time worked beyond the shift counts as overtime (when allowed)"
+                                     Text="{Binding ShiftHours, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1">
+                            <TextBlock Text="Daily rate (₹)" Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" Text="{Binding DailyRate, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="2">
+                            <TextBlock Text="Overtime rate (₹ an hour)" Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" Text="{Binding OvertimeRate, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+
+                        <CheckBox Grid.Row="2" Content="Overtime allowed" Margin="0,10,0,0" IsChecked="{Binding OvertimeAllowed}"/>
+                        <CheckBox Grid.Row="2" Grid.Column="2" Content="Incentive eligible" Margin="0,10,0,0"
+                                  IsChecked="{Binding IncentiveEligible}"/>
+
+                        <StackPanel Grid.Row="3">
+                            <TextBlock Text="Bank name" Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" Text="{Binding BankName, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="3" Grid.Column="2">
+                            <TextBlock Text="Account no." Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" Text="{Binding BankAccount, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="4">
+                            <TextBlock Text="IFSC" Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" Text="{Binding Ifsc, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="4" Grid.Column="2">
+                            <TextBlock Text="UPI ID" Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" Text="{Binding UpiVpa, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="5">
+                            <TextBlock Text="PAN" Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" CharacterCasing="Upper"
+                                     Text="{Binding PanNumber, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="5" Grid.Column="2">
+                            <TextBlock Text="Emergency contact" Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" Text="{Binding EmergencyContact, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="6" Grid.ColumnSpan="3">
+                            <TextBlock Text="Address" Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="7" Grid.ColumnSpan="3">
+                            <TextBlock Text="Notes" Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" Height="50" TextWrapping="Wrap" AcceptsReturn="True"
+                                     VerticalContentAlignment="Top" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </Grid>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

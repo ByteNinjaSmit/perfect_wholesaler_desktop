@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.ViewModels.Staffing;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.Views.Auth;
@@ -117,22 +118,14 @@ public partial class MainViewModel : BaseViewModel
     // Settings is super-admin only — the whole menu + every sub-screen.
     public bool CanSettings => _permissions.IsSuperAdmin;
 
-    // ── "Staff Management" dropdown access (module-scoped, not super-admin only) ──
-    public bool CanStaffList       => _permissions.HasModule(AppModules.Staff);
-    public bool CanStaffAttendance => _permissions.HasModule(AppModules.StaffAttendance);
-    public bool CanStaffSalary     => _permissions.HasModule(AppModules.StaffSalary);
-    public bool CanStaffIncentive  => _permissions.HasModule(AppModules.StaffIncentive);
-    // Settling payable salary is a salary action, so it shares the salary module's access.
-    public bool CanStaffSettlement => _permissions.HasModule(AppModules.StaffSalary);
-    // The "Staff Management" button shows if any of its children are accessible.
-    public bool CanStaffManagement => CanStaffList || CanStaffAttendance
-                                      || CanStaffSalary || CanStaffIncentive || CanStaffSettlement;
+    // ── "Staff": one screen; shown when any of its tabs may be seen ──
+    public bool CanStaff => StaffHubViewModel.CanOpen(_permissions);
 
     // ── "Cash Management" dropdown access (module-scoped, not super-admin only) ──
     public bool CanCashBank        => _permissions.HasModule(AppModules.CashBank);
     public bool CanCashTally       => _permissions.HasModule(AppModules.CashSessions);
     public bool CanCashExchanges   => _permissions.HasModule(AppModules.CashExchanges);
-    public bool CanCashAdvances    => _permissions.HasModule(AppModules.CashAdvances);
+    public bool CanCashAdvances    => _permissions.HasModule(AppModules.CashAdvances) && _permissions.CanSeeSuppliers;
     public bool CanPaymentCorrections => _permissions.CanUpdate(AppModules.CashBank);
     // The "Cash Management" button shows if any of its children are accessible.
     public bool CanCashManagement  => CanCashBank || CanCashTally
@@ -302,12 +295,7 @@ public partial class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(CanRoles));
         OnPropertyChanged(nameof(CanFinancialYears));
         OnPropertyChanged(nameof(CanMonitor));
-        OnPropertyChanged(nameof(CanStaffManagement));
-        OnPropertyChanged(nameof(CanStaffList));
-        OnPropertyChanged(nameof(CanStaffAttendance));
-        OnPropertyChanged(nameof(CanStaffSalary));
-        OnPropertyChanged(nameof(CanStaffSettlement));
-        OnPropertyChanged(nameof(CanStaffIncentive));
+        OnPropertyChanged(nameof(CanStaff));
         OnPropertyChanged(nameof(CanCashManagement));
         OnPropertyChanged(nameof(CanCashBank));
         OnPropertyChanged(nameof(CanCashTally));
@@ -370,13 +358,7 @@ public partial class MainViewModel : BaseViewModel
 
     [RelayCommand] public void NavigateToMonitor() => _navigationService.NavigateTo(DeviceMonitorConstants.NavKey);
 
-    // ── Staff Management sub-menu navigation ─────────────────────────────────────
-    [RelayCommand] public void NavigateToStaffList() => _navigationService.NavigateTo("StaffList");
-    [RelayCommand] public void NavigateToStaffAttendance() => _navigationService.NavigateTo("StaffAttendance");
-    [RelayCommand] public void NavigateToStaffSalary() => _navigationService.NavigateTo("StaffSalary");
-    [RelayCommand] public void NavigateToStaffSettlement() => _navigationService.NavigateTo("StaffSettlement");
-    [RelayCommand] public void NavigateToStaffIncentive() => _navigationService.NavigateTo("StaffIncentive");
-    [RelayCommand] public void NavigateToStaffBonus() => _navigationService.NavigateTo("StaffBonus");
+    [RelayCommand] public void NavigateToStaff() => _navigationService.NavigateTo(StaffHub.NavKey);
 
     // ── Cash Management sub-menu navigation ──────────────────────────────────────
     [RelayCommand] public void NavigateToCashBank() => _navigationService.NavigateTo("CashBank");

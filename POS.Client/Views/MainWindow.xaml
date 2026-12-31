@@ -293,30 +293,9 @@
                             </MenuItem>
                         </MenuItem>
                     </Menu>
-                    <Menu Style="{StaticResource SpeedNavMenuStyle}"
-                          Visibility="{Binding CanStaffManagement, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <MenuItem Header="Staff Management" Style="{StaticResource SpeedTopMenuItemStyle}">
-                            <MenuItem Header="👥  Staff List" FontWeight="Bold"
-                                      Command="{Binding NavigateToStaffListCommand}"
-                                      Visibility="{Binding CanStaffList, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                            <MenuItem Header="🕒  Attendance" FontWeight="Bold"
-                                      Command="{Binding NavigateToStaffAttendanceCommand}"
-                                      Visibility="{Binding CanStaffAttendance, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                            <Separator/>
-                            <MenuItem Header="💵  Salary &amp; Payroll" FontWeight="Bold"
-                                      Command="{Binding NavigateToStaffSalaryCommand}"
-                                      Visibility="{Binding CanStaffSalary, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                            <MenuItem Header="🤝  Staff Settlement" FontWeight="Bold"
-                                      Command="{Binding NavigateToStaffSettlementCommand}"
-                                      Visibility="{Binding CanStaffSettlement, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                            <MenuItem Header="🎯  Incentives" FontWeight="Bold"
-                                      Command="{Binding NavigateToStaffIncentiveCommand}"
-                                      Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                            <MenuItem Header="🎁  Staff Bonus" FontWeight="Bold"
-                                      Command="{Binding NavigateToStaffBonusCommand}"
-                                      Visibility="{Binding CanStaffIncentive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                        </MenuItem>
-                    </Menu>
+                    <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Staff"
+                            Command="{Binding NavigateToStaffCommand}"
+                            Visibility="{Binding CanStaff, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <Button Style="{StaticResource SpeedMenuItemStyle}" Content="Dead Stock"
                             Command="{Binding NavigateToDeadStockCommand}"
                             Visibility="{Binding CanDeadStock, Converter={StaticResource BoolToVisibilityConverter}}"/>
@@ -339,7 +318,7 @@
                             <MenuItem Header="🔁  Cash ↔ Online" FontWeight="Bold"
                                       Command="{Binding NavigateToCashExchangesCommand}"
                                       Visibility="{Binding CanCashExchanges, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                            <MenuItem Header="💸  Cash Advances" FontWeight="Bold"
+                            <MenuItem Header="💸  Party Advances" FontWeight="Bold"
                                       Command="{Binding NavigateToCashAdvancesCommand}"
                                       Visibility="{Binding CanCashAdvances, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         </MenuItem>

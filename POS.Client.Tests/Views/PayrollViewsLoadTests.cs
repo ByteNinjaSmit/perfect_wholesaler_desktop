@@ -52,8 +52,7 @@ public class PayrollViewsLoadTests
         {
             Application.Current.Resources = ReportViewsLoadTests.LoadAppResources();
             var staff = new FakeStaffService { Board = () => new SalaryBoard { Rows = { Row() } } };
-            var vm = new StaffSalaryViewModel(staff, null!, null!, new FakePermissions(), null!, null!,
-                new FakeCashBankService(), null!, new FakeStaffBonusService());
+            var vm = StaffHubFakes.Salary(staff);
             vm.LoadBoardAsync().GetAwaiter().GetResult();
 
             var view = new StaffSalaryView(vm);
@@ -89,7 +88,7 @@ public class PayrollViewsLoadTests
     }
 
     [Fact]
-    public void BonusScreenAndForm_LoadWithTheSharedSplitRows()
+    public void BonusForm_LoadsWithTheSharedSplitRows()
     {
         WpfStaHost.Drain(); // other view tests' queued bindings must not run inside this layout pass
         WpfStaHost.Run(() =>
@@ -101,10 +100,6 @@ public class PayrollViewsLoadTests
                 OnGetAccounts = (_, _) => Task.FromResult(new List<Account>
                     { new() { Id = "c", Name = "Cash", Type = "cash", IsActive = true } }),
             };
-
-            var screen = new StaffBonusView(new StaffBonusViewModel(
-                bonuses, new FakeStaffService(), cashBank, new FakePermissions()));
-            Layout(screen);
 
             var form = new GiveBonusViewModel(bonuses, cashBank,
                 new[] { new BonusStaffOption("a", "Asha", null) }, "a");

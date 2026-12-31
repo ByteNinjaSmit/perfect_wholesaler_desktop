@@ -1,6 +1,6 @@
-namespace POS.Client.Constants;
+﻿namespace POS.Client.Constants;
 
-/// <summary>Staff Settlement screen: endpoints, settlement types and user-facing text.</summary>
+/// <summary>Paying staff and receiving back: endpoints, types and user-facing text.</summary>
 public static class StaffSettlementConstants
 {
     public const string Endpoint = "staff-settlements";
@@ -38,12 +38,9 @@ public static class StaffSettlementConstants
     public static readonly IReadOnlyList<TypeOption> ReceiveTypeOptions =
         TypeOptions.Where(o => o.Value != TypeExchange).ToList();
 
-    public const string ScreenTitle = "Staff Settlement";
-    public const int PreviewDebounceMs = 300;
-    public const string PreviewFailed = "Could not load the salary preview.";
-    public const string ReceiveTitle = "Receive Staff Credit";
-    public const string NoCredit = "This staff member owes nothing.";
-    public const string PayTitle = "Settle Staff";
+    public const string ReceiveTitle = "Receive Back";
+    public const string NoCredit = "This staff member has no advance to return.";
+    public const string PayTitle = "Pay Staff";
     public const decimal MoneyEpsilon = 0.01m;
-    public const string NoPayable = "This staff member has no unpaid salary. Use Exchange (Goods) to record goods taken as credit, or Cash Advance to give money.";
+    public const string NoPayable = "This staff member has no salary due. Use Exchange (Goods) to record goods taken as an advance, or Give Advance to give money.";
 }

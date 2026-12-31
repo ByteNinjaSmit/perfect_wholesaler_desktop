@@ -9,6 +9,7 @@ using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels.Staffing;
 using POS.Client.Views.Staff;
 
 namespace POS.Client.ViewModels;
@@ -27,15 +28,12 @@ public partial class StaffSalaryViewModel
     public const string LockedFilter = "locked";
     private const string AllRoles = "";
 
-    private readonly INavigationService _navigation;
-    private readonly IStaffBonusService _bonuses;
+    private readonly IStaffDialogs _dialogs;
     private string _roleFilter = AllRoles;
 
     // ── Dialog seams (replaceable for tests) ───────────────────────
     public Action<RunPayrollViewModel> ShowRunPayroll { get; set; } =
         viewModel => ShowOwned(new RunPayrollWindow(viewModel));
-    public Action<GiveBonusViewModel> ShowGiveBonus { get; set; } =
-        viewModel => ShowOwned(new GiveBonusWindow(viewModel));
 
     // ── Filters ────────────────────────────────────────────────────
     public ObservableCollection<PayrollFilterPill> RolePills { get; } = new();
@@ -55,7 +53,9 @@ public partial class StaffSalaryViewModel
     public bool HasActiveFilters =>
         Search.Trim().Length > 0 || _roleFilter != AllRoles || !string.IsNullOrEmpty(BoardStatus?.Value);
 
-    public bool ShowResetFilters => Rows.Count == 0 && HasActiveFilters;
+    // The search box belongs to the Staff screen; this resets only the tab's own filters.
+    public bool ShowResetFilters =>
+        Rows.Count == 0 && (_roleFilter != AllRoles || !string.IsNullOrEmpty(BoardStatus?.Value));
 
     [RelayCommand]
     private void SelectRole(PayrollFilterPill? pill)
@@ -72,7 +72,6 @@ public partial class StaffSalaryViewModel
         _roleFilter = AllRoles;
         MarkActivePill();
         BoardStatus = BoardStatusOptions[0];
-        Search = string.Empty;
         ArrangeRows();
     }
 
@@ -280,9 +279,18 @@ public partial class StaffSalaryViewModel
     private void ClearSelection() => SelectRows(false);
 
     // ── Batch pay ──────────────────────────────────────────────────
-    private string ScopeName => !ShowStorePicker
-        ? _authService.CurrentUser?.StoreName ?? "My store"
-        : SelectedStore?.Id is { Length: > 0 } ? SelectedStore!.Name : "All stores";
+    /// <summary>The store the screen is filtered to, in words (confirmations and report headers).</summary>
+    private async Task<string> ScopeNameAsync()
+    {
+        if (_authService.CurrentUser is { StoreId.Length: > 0 } own) return own.StoreName ?? "My store";
+        if (StoreFilter == null) return "All stores";
+        if (StoreFilter == StaffHub.CentralOnly) return "Central (no store)";
+        try
+        {
+            return (await _storeService.GetAllAsync()).FirstOrDefault(s => s.Id == StoreFilter)?.Name ?? "Selected store";
+        }
+        catch { return "Selected store"; }
+    }
 
     [RelayCommand]
     private Task RunPayrollAsync() =>
@@ -299,31 +307,32 @@ public partial class StaffSalaryViewModel
     {
         // While a month is loading the rows on screen still belong to the previous one.
         if (!CanUpdate || Board == null || IsBoardLoading) return;
-        var viewModel = new RunPayrollViewModel(_staffService, _cashBank, rows, title, $"{MonthTitle}  ·  {ScopeName}");
+        var viewModel = new RunPayrollViewModel(_staffService, _cashBank, rows, title,
+            $"{MonthTitle}  ·  {await ScopeNameAsync()}");
         ShowRunPayroll(viewModel);
         if (!viewModel.Attempted) return;
         SetBusy(false, viewModel.SummaryText);
-        await LoadBoardAsync();
+        await SavedAsync();
     });
 
     // ── Staff shortcuts ────────────────────────────────────────────
-    public bool CanAddStaff => _permissions.CanCreate(AppModules.Staff);
     public bool CanEditStaff => _permissions.CanUpdate(AppModules.Staff);
     public bool CanViewAttendance => _permissions.CanRead(AppModules.StaffAttendance);
 
     [RelayCommand]
-    private void AddStaff()
-    {
-        if (CanAddStaff) _navigation.NavigateTo("StaffList");
-    }
-
-    [RelayCommand]
-    private void EditStaff(SalaryBoardRow? row)
+    private Task EditStaffAsync(SalaryBoardRow? row) => RunExclusiveAsync(async () =>
     {
         if (row == null || !CanEditStaff) return;
-        StaffListViewModel.RequestEdit(row.Staff.Id, row.Staff.StaffCode);
-        _navigation.NavigateTo("StaffList");
-    }
+        try
+        {
+            // The board carries only a few fields: the window needs the whole record.
+            var found = await _staffService.GetPagedAsync(1, StaffPickerSize, search: row.Staff.StaffCode);
+            var staff = found.Items.FirstOrDefault(s => s.Id == row.Staff.Id);
+            if (staff == null) { SetError("That staff member could not be found."); return; }
+            if (_dialogs.StaffForm(staff)) await SavedAsync();
+        }
+        catch (Exception ex) { SetError(ex.Message); }
+    });
 
     /// <summary>Days worked come from attendance: this opens the staff member's month, where it is corrected.</summary>
     [RelayCommand]
@@ -343,7 +352,7 @@ public partial class StaffSalaryViewModel
             canCorrect: _permissions.CanCreate(AppModules.StaffAttendance));
         if (AttendanceDayCodes.ParseDayKey(row.PeriodEnd) is { } end) viewModel.SelectedMonth = AttendanceDayCodes.MonthStart(end);
         ShowOwned(new StaffAttendanceMonthWindow(viewModel));
-        if (viewModel.Changed) await LoadBoardAsync();
+        if (viewModel.Changed) await SavedAsync();
     }
 
     // ── Bonus ──────────────────────────────────────────────────────
@@ -359,11 +368,16 @@ public partial class StaffSalaryViewModel
             SetError($"{row.Staff.Name} has left, so a bonus cannot be given.");
             return;
         }
-        var option = new BonusStaffOption(row.Staff.Id, $"{row.Staff.Name} ({row.Staff.StaffCode})", row.Staff.StoreId);
-        var viewModel = new GiveBonusViewModel(_bonuses, _cashBank, new[] { option }, option.Id);
-        await viewModel.LoadAccountsAsync();
-        ShowGiveBonus(viewModel);
-        if (viewModel.IsSaved) SetBusy(false, $"Bonus recorded for {row.Staff.Name}.");
+        var staff = new Staff
+        {
+            Id = row.Staff.Id,
+            Name = row.Staff.Name,
+            StaffCode = row.Staff.StaffCode,
+            StoreRef = new PopulatedRef { Id = row.Staff.StoreId ?? string.Empty, Name = row.Staff.StoreName ?? string.Empty },
+        };
+        if (!await _dialogs.GiveBonusAsync(staff)) return;
+        SetBusy(false, $"Bonus recorded for {row.Staff.Name}.");
+        Changed?.Invoke();
     });
 
     // ── Payslip ────────────────────────────────────────────────────
@@ -380,9 +394,6 @@ public partial class StaffSalaryViewModel
         RunExclusiveAsync(async () =>
         {
             if (await LoadSlipAsync(salaryId, fallback) is not { } slip) return;
-            var window = new SalaryPayslipWindow(SalaryPayslip.From(slip.Salary, slip.Business, staff));
-            ShowOwned(window);
-            if (window.PrintRequested)
-                ShowOwned(new SalarySlipPrintWindow(SalarySlipPrintData.From(slip.Salary, slip.Business)));
+            SalarySlipLauncher.Open(slip.Salary, slip.Business, staff);
         });
 }

@@ -1,0 +1,87 @@
+<UserControl x:Class="POS.Client.Views.Staff.Controls.StaffIncentivesList"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
+             FontFamily="Segoe UI" Language="en-IN">
+    <!-- DataContext = StaffIncentivesViewModel (Salary tab ▸ Incentives). -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Staff/StaffHubStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Padding="10,6,10,6" BorderBrush="{StaticResource Pay.Border}" BorderThickness="0,1,0,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <common:ExportMenuButton Height="30" Margin="0,0,8,0"/>
+                    <Button Content="+ Set Incentive" Style="{StaticResource Pay.SmallPrimaryButton}" Height="30"
+                            Command="{Binding AddCommand}"
+                            Visibility="{Binding CanCreate, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <ComboBox Width="140" Height="30" Style="{StaticResource Hub.Combo}" AutomationProperties.Name="Month"
+                              ItemsSource="{Binding MonthFilters}" SelectedItem="{Binding SelectedMonth}" DisplayMemberPath="Label"/>
+                    <CheckBox Content="Pending only" VerticalAlignment="Center" Margin="12,0,0,0" IsChecked="{Binding PendingOnly}"/>
+                    <TextBlock Text="{Binding ErrorMessage, Mode=OneWay}" Foreground="{StaticResource Pay.Negative}"
+                               VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource Pay.Subtle}" Padding="14,7"
+                BorderBrush="{StaticResource Pay.Border}" BorderThickness="0,1,0,0">
+            <TextBlock Text="{Binding TotalText, Mode=OneWay}" Foreground="{StaticResource Pay.Muted}"/>
+        </Border>
+        <Grid>
+            <DataGrid ItemsSource="{Binding Rows}" Style="{StaticResource Pay.Grid}" RowHeight="40">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Staff" Width="*" MinWidth="160" Binding="{Binding StaffName, Mode=OneWay}"
+                                        ElementStyle="{StaticResource Pay.CellText}"/>
+                    <DataGridTextColumn Header="Month" Width="80" Binding="{Binding Month, Mode=OneWay}"
+                                        ElementStyle="{StaticResource Pay.CellText}"/>
+                    <DataGridTextColumn Header="Achieved / target" Width="190" Binding="{Binding AchievementLabel, Mode=OneWay}"
+                                        ElementStyle="{StaticResource Pay.CellText}"/>
+                    <DataGridTextColumn Header="Bonus %" Width="70" HeaderStyle="{StaticResource Pay.NumberHeader}"
+                                        Binding="{Binding BonusPercent, Mode=OneWay, StringFormat=0.##}" ElementStyle="{StaticResource Pay.Number}"/>
+                    <DataGridTextColumn Header="Flat ₹" Width="80" HeaderStyle="{StaticResource Pay.NumberHeader}"
+                                        Binding="{Binding BonusFlat, Mode=OneWay, StringFormat=N2}" ElementStyle="{StaticResource Pay.Number}"/>
+                    <DataGridTextColumn Header="Payout ₹" Width="90" HeaderStyle="{StaticResource Pay.NumberHeader}"
+                                        Binding="{Binding ComputedAmount, Mode=OneWay, StringFormat=N2}" ElementStyle="{StaticResource Pay.Number}"/>
+                    <DataGridTextColumn Header="Status" Width="80" Binding="{Binding StatusLabel, Mode=OneWay}"
+                                        ElementStyle="{StaticResource Pay.CellText}"/>
+                    <DataGridTemplateColumn Header="" Width="130">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Edit" Style="{StaticResource Pay.SmallButton}" Margin="0,0,4,0"
+                                            Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Visibility="{Binding DataContext.CanCreate, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"/>
+                                    <Button Content="Settle" CommandParameter="{Binding}"
+                                            Command="{Binding DataContext.SettleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource Pay.SmallPrimaryButton}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Settled}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding DataContext.CanUpdate, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Text="{Binding EmptyText, Mode=OneWay}" Foreground="{StaticResource Pay.Muted}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,34,0,0"/>
+        </Grid>
+    </DockPanel>
+</UserControl>

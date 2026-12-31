@@ -47,18 +47,17 @@ public class SalaryDashboardTests
         },
     };
 
-    private static async Task<(StaffSalaryViewModel Vm, FakeStaffService Staff, NavigationService Navigation)> Load(
+    private static async Task<(StaffSalaryViewModel Vm, FakeStaffService Staff, FakeStaffDialogs Dialogs)> Load(
         bool canPay, params SalaryBoardRow[] rows)
     {
         var staff = new FakeStaffService { Board = () => Board(rows) };
-        var navigation = new NavigationService();
-        var vm = new StaffSalaryViewModel(staff, null!, null!, new FakePermissions { Allow = canPay }, null!, null!,
-            new FakeCashBankService(), navigation, new FakeStaffBonusService()) { ShowStorePicker = true };
+        var dialogs = new FakeStaffDialogs();
+        var vm = StaffHubFakes.Salary(staff, new FakePermissions { Allow = canPay }, dialogs);
         await vm.LoadBoardAsync();
-        return (vm, staff, navigation);
+        return (vm, staff, dialogs);
     }
 
-    private static Task<(StaffSalaryViewModel Vm, FakeStaffService Staff, NavigationService Navigation)> LoadMixed() => Load(true,
+    private static Task<(StaffSalaryViewModel Vm, FakeStaffService Staff, FakeStaffDialogs Dialogs)> LoadMixed() => Load(true,
         Row("a", "Asha", "cashier", amount: 1000),
         Row("b", "Bala", "salesman", state: "partial", amount: 2000, paid: 500, due: "2027-03-10"),
         Row("c", "Chitra", "salesman", state: "paid", amount: 3000, paid: 3000),
@@ -79,11 +78,12 @@ public class SalaryDashboardTests
         vm.BoardStatus = vm.BoardStatusOptions.Single(o => o.Value == StaffEnums.StatePaid);
         Assert.Equal("Chitra", Assert.Single(vm.Rows).Staff.Name);
 
-        vm.Search = "nobody";
-        Assert.Empty(vm.Rows);
-        Assert.True(vm.ShowResetFilters);
-
+        // The search box belongs to the Staff screen: the tab's reset leaves it alone.
+        vm.Search = "Chitra";
+        Assert.True(vm.ShowResetFilters == false);
         vm.ResetFiltersCommand.Execute(null);
+        Assert.Equal("Chitra", Assert.Single(vm.Rows).Staff.Name);
+        vm.Search = string.Empty;
         Assert.Equal(5, vm.Rows.Count);
         Assert.False(vm.HasActiveFilters);
 
@@ -179,13 +179,15 @@ public class SalaryDashboardTests
     }
 
     [Fact]
-    public async Task EditStaff_OpensTheStaffScreen()
+    public async Task EditStaff_OpensThatPersonsForm()
     {
-        var (vm, _, navigation) = await LoadMixed();
+        var (vm, staff, dialogs) = await LoadMixed();
+        var row = vm.Rows[0];
+        staff.People.Add(new Models.Staff { Id = row.Staff.Id, Name = row.Staff.Name });
 
-        vm.EditStaffCommand.Execute(vm.Rows[0]);
+        await vm.EditStaffCommand.ExecuteAsync(row);
 
-        Assert.Equal("StaffList", navigation.CurrentView);
+        Assert.Equal(row.Staff.Id, Assert.Single(dialogs.Forms)!.Id);
     }
 
     // ── Batch pay ──────────────────────────────────────────────────
@@ -366,24 +368,81 @@ internal sealed class FakeStaffService : IStaffService
         return OnPay(id, request);
     }
 
+    public List<Models.Staff> People { get; } = new();
+    public Func<GenerateSalaryRequest, Task<ApiResponse<SalaryPreview>>>? OnPreview { get; set; }
+    public Func<GenerateSalaryRequest, Task<ApiResponse<StaffSalary>>>? OnGenerate { get; set; }
+    public Func<string, RegenerateSalaryRequest, Task<ApiResponse<StaffSalary>>>? OnRegenerate { get; set; }
+    public Func<string, StaffSalary?>? OnSalary { get; set; }
+    public List<StaffSalary> Salaries { get; } = new();
+    public List<GenerateSalaryRequest> Previews { get; } = new();
+    public List<GenerateSalaryRequest> Generated { get; } = new();
+    public List<(string Id, RegenerateSalaryRequest Request)> Regenerated { get; } = new();
+    public List<MarkAttendanceRequest> Marks { get; } = new();
+    public List<string> CheckOuts { get; } = new();
+    public List<StaffSaveRequest> Saved { get; } = new();
+
+    private static Task<ApiResponse<T>> Ok<T>(T data) => Task.FromResult(new ApiResponse<T> { Success = true, Data = data });
+
     public Task<PagedResponse<Models.Staff>> GetPagedAsync(int page = 1, int pageSize = 30, string? search = null, string? role = null,
-        string? status = null, string? storeId = null, bool includePayroll = false) => throw new NotSupportedException();
-    public Task<ApiResponse<Models.Staff>> CreateAsync(StaffSaveRequest request) => throw new NotSupportedException();
-    public Task<ApiResponse<Models.Staff>> UpdateAsync(string id, StaffSaveRequest request) => throw new NotSupportedException();
+        string? status = null, string? storeId = null, bool includePayroll = false) =>
+        Task.FromResult(new PagedResponse<Models.Staff>
+        {
+            Items = People.ToList(), TotalCount = People.Count, Page = 1, PageSize = pageSize,
+        });
+    public Task<ApiResponse<Models.Staff>> CreateAsync(StaffSaveRequest request)
+    {
+        Saved.Add(request);
+        return Ok(new Models.Staff { Id = "new", Name = request.Name });
+    }
+
+    public Task<ApiResponse<Models.Staff>> UpdateAsync(string id, StaffSaveRequest request)
+    {
+        Saved.Add(request);
+        return Ok(new Models.Staff { Id = id, Name = request.Name });
+    }
     public Task<ApiResponse<DeactivateStaffResult>> DeactivateAsync(string id, DeactivateStaffRequest request) => throw new NotSupportedException();
     public Task<ApiResponse<Models.Staff>> ReactivateAsync(string id, ReactivateStaffRequest request) => throw new NotSupportedException();
     public Task<PagedResponse<StaffAttendance>> GetAttendanceAsync(int page = 1, int pageSize = 50, string? staffId = null,
         string? status = null, string? startDate = null, string? endDate = null, string? storeId = null) => throw new NotSupportedException();
-    public Task<ApiResponse<StaffAttendance>> MarkAttendanceAsync(MarkAttendanceRequest request) => throw new NotSupportedException();
-    public Task<ApiResponse<StaffAttendance>> CheckOutAsync(CheckOutRequest request) => throw new NotSupportedException();
+    public Task<ApiResponse<StaffAttendance>> MarkAttendanceAsync(MarkAttendanceRequest request)
+    {
+        Marks.Add(request);
+        return Ok(new StaffAttendance());
+    }
+
+    public Task<ApiResponse<StaffAttendance>> CheckOutAsync(CheckOutRequest request)
+    {
+        CheckOuts.Add(request.StaffId);
+        return Ok(new StaffAttendance());
+    }
     public Task<ApiResponse<AttendanceTodayBoard>> GetAttendanceTodayAsync(string? storeId = null) => throw new NotSupportedException();
     public Task<PagedResponse<StaffSalary>> GetSalariesAsync(int page = 1, int pageSize = 30, string? staffId = null,
-        string? status = null, string? startDate = null, string? endDate = null, string? storeId = null) => throw new NotSupportedException();
-    public Task<StaffSalary?> GetSalaryByIdAsync(string id) => throw new NotSupportedException();
-    public Task<ApiResponse<SalaryPreview>> PreviewSalaryAsync(GenerateSalaryRequest request) => throw new NotSupportedException();
-    public Task<ApiResponse<StaffSalary>> GenerateSalaryAsync(GenerateSalaryRequest request) => throw new NotSupportedException();
+        string? status = null, string? startDate = null, string? endDate = null, string? storeId = null) =>
+        Task.FromResult(new PagedResponse<StaffSalary>
+        {
+            Items = Salaries.ToList(), TotalCount = Salaries.Count, Page = 1, PageSize = pageSize,
+        });
+
+    public Task<StaffSalary?> GetSalaryByIdAsync(string id) =>
+        OnSalary == null ? throw new NotSupportedException() : Task.FromResult(OnSalary(id));
+
+    public Task<ApiResponse<SalaryPreview>> PreviewSalaryAsync(GenerateSalaryRequest request)
+    {
+        Previews.Add(request);
+        return OnPreview?.Invoke(request) ?? throw new NotSupportedException();
+    }
+
+    public Task<ApiResponse<StaffSalary>> GenerateSalaryAsync(GenerateSalaryRequest request)
+    {
+        Generated.Add(request);
+        return OnGenerate?.Invoke(request) ?? throw new NotSupportedException();
+    }
     public Task<ApiResponse<PayrollBatchResult>> GeneratePayrollBatchAsync(GeneratePayrollBatchRequest request) => throw new NotSupportedException();
     public Task<ApiResponse<StaffSalary>> SetSalaryLockAsync(string id, bool lockIt) => throw new NotSupportedException();
-    public Task<ApiResponse<StaffSalary>> RegenerateSalaryAsync(string id, RegenerateSalaryRequest request) => throw new NotSupportedException();
+    public Task<ApiResponse<StaffSalary>> RegenerateSalaryAsync(string id, RegenerateSalaryRequest request)
+    {
+        Regenerated.Add((id, request));
+        return OnRegenerate?.Invoke(id, request) ?? throw new NotSupportedException();
+    }
     public Task<ApiResponse<StaffSalary>> CancelSalaryAsync(string id, string reason) => throw new NotSupportedException();
 }

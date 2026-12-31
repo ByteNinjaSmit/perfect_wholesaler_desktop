@@ -21,3 +21,9 @@ internal static class TestDialogGuard
             .SetValue(null, typeof(POS.Client.App).Assembly);
     }
 }
+
+/// <summary>Classes that replace the process-wide dialog hook run one after the other.</summary>
+internal static class DialogHook
+{
+    public const string Collection = "Dialog hook";
+}

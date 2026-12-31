@@ -1,0 +1,148 @@
+<Window x:Class="POS.Client.Views.Staff.StaffPayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:pay="clr-namespace:POS.Client.Views.Staff.Controls"
+        Width="500" Height="660" MinHeight="360" WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
+        Title="Pay Salary" Background="White" FontFamily="Segoe UI" Language="en-IN">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Staff/StaffHubStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="16,12,16,4">
+            <TextBlock FontSize="18" FontWeight="Bold" Foreground="{StaticResource Pay.Text}" TextWrapping="Wrap"
+                       Text="{Binding StaffName, Mode=OneWay, StringFormat='Pay Salary — {0}'}"/>
+            <TextBlock Text="{Binding PeriodText, Mode=OneWay}" Foreground="{StaticResource Pay.Muted}"/>
+            <TextBlock Text="{Binding MoreDueText, Mode=OneWay}" Foreground="#B45309" FontSize="12"/>
+        </StackPanel>
+
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource Pay.Subtle}" Padding="16,10"
+                BorderBrush="{StaticResource Pay.Border}" BorderThickness="0,1,0,0">
+            <StackPanel>
+                <TextBlock Text="{Binding ErrorMessage, Mode=OneWay}" Foreground="{StaticResource Pay.Negative}"
+                           TextWrapping="Wrap" Margin="0,0,0,8"
+                           Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Close" Style="{StaticResource Pay.Button}" IsCancel="True" Margin="0,0,8,0"/>
+                    <Button x:Name="PayButton" Content="{Binding ConfirmLabel, Mode=OneWay}" MinWidth="110"
+                            Command="{Binding SubmitCommand}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Pay.PrimaryButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding NothingDue}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,4,16,12">
+            <Grid>
+                <!-- Nothing due -->
+                <StackPanel x:Name="NothingDuePanel"
+                            Visibility="{Binding NothingDue, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding NothingDueText, Mode=OneWay}" TextWrapping="Wrap" FontSize="13.5" Margin="0,8,0,12"/>
+                    <Button Content="Give Advance" Style="{StaticResource Pay.PrimaryButton}" HorizontalAlignment="Left"
+                            Command="{Binding GiveAdvanceCommand}"
+                            Visibility="{Binding CanGiveAdvance, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding NothingDue}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+
+                    <TextBlock Text="Working out…" Foreground="{StaticResource Pay.Muted}"
+                               Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"/>
+                    <Border Background="{StaticResource Pay.Subtle}" BorderBrush="{StaticResource Pay.Border}" BorderThickness="1"
+                            CornerRadius="8" Padding="12,8">
+                        <ItemsControl ItemsSource="{Binding Lines}" ItemTemplate="{StaticResource Hub.Line}" Focusable="False"/>
+                    </Border>
+                    <TextBlock Text="{Binding WarningsText, Mode=OneWay}" Foreground="#B45309" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    <pay:AdvanceCutBox x:Name="AdvanceBox" DataContext="{Binding AdvanceCut}"/>
+
+                    <Expander Header="Change bonus or deductions" Margin="0,8,0,0"
+                              Visibility="{Binding CanAdjust, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Bonus (₹)" Style="{StaticResource Hub.Label}"/>
+                                    <TextBox Style="{StaticResource Hub.Input}" Text="{Binding Bonus, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Penalty (₹)" Style="{StaticResource Hub.Label}"/>
+                                    <TextBox Style="{StaticResource Hub.Input}" Text="{Binding Penalty, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Other (₹)" Style="{StaticResource Hub.Label}"/>
+                                    <TextBox Style="{StaticResource Hub.Input}" Text="{Binding DeductionOther, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                        </Grid>
+                    </Expander>
+
+                    <StackPanel Visibility="{Binding ShowMoneyFields, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Pay amount (₹) *" Style="{StaticResource Hub.Label}"/>
+                        <TextBox x:Name="AmountBox" Style="{StaticResource Hub.Input}" AutomationProperties.Name="Pay amount"
+                                 Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}"/>
+
+                        <TextBlock Text="Account" Style="{StaticResource Hub.Label}"/>
+                        <ComboBox x:Name="AccountBox" Style="{StaticResource Hub.Combo}" AutomationProperties.Name="Account"
+                                  ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock>
+                                        <Run Text="{Binding NameWithTail, Mode=OneWay}" FontWeight="SemiBold"/>
+                                        <Run Text="·"/>
+                                        <Run Text="{Binding CurrentBalance, Mode=OneWay, StringFormat='₹{0:N2}'}" Foreground="#047857"/>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Text="{Binding AccountHint, Mode=OneWay}" Foreground="#B45309" FontSize="11.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Date" Style="{StaticResource Hub.Label}"/>
+                            <DatePicker Height="32" VerticalContentAlignment="Center" SelectedDate="{Binding PayDate}"
+                                        AutomationProperties.Name="Payment date"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2"
+                                    Visibility="{Binding NeedsReference, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Transaction / cheque no." Style="{StaticResource Hub.Label}"/>
+                            <TextBox Style="{StaticResource Hub.Input}" Text="{Binding TransactionId, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Note" Style="{StaticResource Hub.Label}"/>
+                    <TextBox Style="{StaticResource Hub.Input}" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

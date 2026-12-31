@@ -1,8 +1,8 @@
-<UserControl x:Class="POS.Client.Views.Staff.SalaryPreviewBreakdown"
+﻿<UserControl x:Class="POS.Client.Views.Staff.SalaryPreviewBreakdown"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- How one salary cycle adds up. DataContext = Models.SalaryPreview. Used by the salary
-         preview / generate window and by Staff Settlement. -->
+         preview / generate window. -->
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -54,7 +54,7 @@
                 <TextBlock Style="{StaticResource LineValue}" FontWeight="SemiBold" Text="{Binding Gross, Mode=OneWay, StringFormat='₹{0:N2}'}"/>
             </Grid>
             <Grid Margin="0,1">
-                <TextBlock Style="{StaticResource LineLabel}" Text="Advance / credit open"/>
+                <TextBlock Style="{StaticResource LineLabel}" Text="Advance open"/>
                 <TextBlock Style="{StaticResource LineValue}" Text="{Binding Advance.OpenBalance, Mode=OneWay, StringFormat='₹{0:N2}'}"/>
             </Grid>
             <Grid Margin="0,1">
@@ -72,7 +72,7 @@
 
             <Border Margin="0,6,0,0" BorderBrush="#90CAF9" BorderThickness="0,1,0,0" Padding="0,4,0,0">
                 <Grid>
-                    <TextBlock Text="Net payable" FontWeight="Bold" FontSize="15" Foreground="#1B5E20"/>
+                    <TextBlock Text="Net salary" FontWeight="Bold" FontSize="15" Foreground="#1B5E20"/>
                     <TextBlock HorizontalAlignment="Right" FontWeight="Bold" FontSize="15" Foreground="#1B5E20"
                                Text="{Binding NetPayable, Mode=OneWay, StringFormat='₹{0:N2}'}"/>
                 </Grid>

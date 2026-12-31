@@ -14,6 +14,7 @@ public static class SupplierScreens
         "Parties", "Users", "NewParty",
         "PurchaseReport", "ProductPurchaseReport",
         "GstReconciliation",
+        "CashAdvances", // Party Advances
     };
 
     public static bool Contains(string navKey) => NavKeys.Contains(navKey);

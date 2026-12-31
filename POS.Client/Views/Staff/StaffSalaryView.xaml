@@ -54,71 +54,40 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid Margin="16,10,16,10">
+    <Grid Margin="0,8,0,0">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- ═════ Header ═════ -->
-        <DockPanel Grid.Row="0">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                <Button Content="Add Staff" Style="{StaticResource Pay.Button}" Margin="0,0,8,0"
-                        Command="{Binding AddStaffCommand}"
-                        Visibility="{Binding CanAddStaff, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
-                <Button Content="Run Payroll" Style="{StaticResource Pay.PrimaryButton}"
-                        Command="{Binding RunPayrollCommand}"
-                        Visibility="{Binding CanUpdate, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
-            </StackPanel>
-            <StackPanel>
-                <TextBlock Text="{Binding PayrollHeading, Mode=OneWay}" FontSize="21" FontWeight="Bold" Foreground="{StaticResource Pay.Text}"/>
-                <TextBlock Text="Review attendance, adjust bonuses or deductions, and pay salaries" FontSize="12.5"
-                           Foreground="{StaticResource Pay.Muted}"/>
-            </StackPanel>
+        <!-- ═════ Month of the payroll (store and search are the Staff screen's) ═════ -->
+        <DockPanel Grid.Row="0" Visibility="{Binding ViewPayroll, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+            <Button DockPanel.Dock="Right" Content="Run Payroll" Style="{StaticResource Pay.PrimaryButton}"
+                    Command="{Binding RunPayrollCommand}" Margin="0,0,0,6"
+                    Visibility="{Binding CanUpdate, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
+            <WrapPanel VerticalAlignment="Center">
+                <Button Content="◀" Style="{StaticResource Pay.Button}" Width="34" Padding="0" Margin="0,0,4,6"
+                        ToolTip="Previous month" AutomationProperties.Name="Previous month" Command="{Binding PrevMonthCommand}"/>
+                <ComboBox Width="120" Height="34" VerticalContentAlignment="Center" Margin="0,0,4,6"
+                          AutomationProperties.Name="Payroll cycle month"
+                          ItemsSource="{Binding MonthOptions}" SelectedValuePath="Month"
+                          SelectedValue="{Binding SelectedMonth}" DisplayMemberPath="Label"/>
+                <Button Content="▶" Style="{StaticResource Pay.Button}" Width="34" Padding="0" Margin="0,0,12,6"
+                        ToolTip="Next month" AutomationProperties.Name="Next month" Command="{Binding NextMonthCommand}"/>
+                <TextBlock Text="{Binding PayrollHeading, Mode=OneWay}" FontSize="15" FontWeight="Bold"
+                           Foreground="{StaticResource Pay.Text}" VerticalAlignment="Center" Margin="0,0,12,6"/>
+                <TextBlock Text="Loading…" Foreground="{StaticResource Pay.Muted}" VerticalAlignment="Center" Margin="0,0,10,6"
+                           Visibility="{Binding IsBoardLoading, Converter={StaticResource BoolToVis}}"/>
+                <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" Foreground="{StaticResource Pay.Positive}"
+                           VerticalAlignment="Center" Margin="0,0,0,6"/>
+            </WrapPanel>
         </DockPanel>
 
-        <!-- ═════ Cycle selector, store, search ═════ -->
-        <WrapPanel Grid.Row="1" Margin="0,8,0,4">
-            <Button Content="◀" Style="{StaticResource Pay.Button}" Width="34" Padding="0" Margin="0,0,4,4"
-                    ToolTip="Previous month" AutomationProperties.Name="Previous month" Command="{Binding PrevMonthCommand}"/>
-            <ComboBox Width="120" Height="34" VerticalContentAlignment="Center" Margin="0,0,4,4"
-                      AutomationProperties.Name="Payroll cycle month"
-                      ItemsSource="{Binding MonthOptions}" SelectedValuePath="Month"
-                      SelectedValue="{Binding SelectedMonth}" DisplayMemberPath="Label"/>
-            <Button Content="▶" Style="{StaticResource Pay.Button}" Width="34" Padding="0" Margin="0,0,10,4"
-                    ToolTip="Next month" AutomationProperties.Name="Next month" Command="{Binding NextMonthCommand}"/>
-            <ComboBox Width="190" Height="34" VerticalContentAlignment="Center" Margin="0,0,10,4"
-                      AutomationProperties.Name="Store"
-                      ItemsSource="{Binding Stores}" SelectedItem="{Binding SelectedStore}" DisplayMemberPath="Name"
-                      Visibility="{Binding ShowStorePicker, Converter={StaticResource BoolToVis}}"/>
-            <Grid Width="240" Margin="0,0,8,4">
-                <TextBox Style="{StaticResource SetInput}" Height="34" AutomationProperties.Name="Search staff or role"
-                         ToolTip="Search by name, code, role or store" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBlock Text="Search staff or role" Foreground="#94A3B8" Margin="9,0,0,0" FontSize="12.5"
-                           VerticalAlignment="Center" IsHitTestVisible="False">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Search}" Value="">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </Grid>
-            <TextBlock Text="Loading…" Foreground="{StaticResource Pay.Muted}" VerticalAlignment="Center" Margin="4,0,10,4"
-                       Visibility="{Binding IsBoardLoading, Converter={StaticResource BoolToVis}}"/>
-            <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" Foreground="{StaticResource Pay.Positive}"
-                       VerticalAlignment="Center" Margin="0,0,0,4"/>
-        </WrapPanel>
-
         <!-- ═════ Metric cards ═════ -->
-        <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,-10,0">
+        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,-10,0"
+                     Visibility="{Binding ViewPayroll, Mode=OneWay, Converter={StaticResource BoolToVis}}">
             <pay:MetricCard Margin="0,0,10,0" Title="Total Payroll"
                             Value="{Binding TotalPayrollText, Mode=OneWay}" Caption="{Binding TotalPayrollCaption, Mode=OneWay}"/>
             <pay:MetricCard Margin="0,0,10,0" Title="Active Staff Count"
@@ -131,7 +100,7 @@
         </UniformGrid>
 
         <!-- ═════ Banners ═════ -->
-        <StackPanel Grid.Row="3">
+        <StackPanel Grid.Row="2">
             <Border Margin="0,8,0,0" Padding="12,5" CornerRadius="8"
                     Background="#FFFBEB" BorderBrush="#FCD34D" BorderThickness="1"
                     Visibility="{Binding HasOlderOutstanding, Mode=OneWay, Converter={StaticResource BoolToVis}}">
@@ -151,12 +120,13 @@
         </StackPanel>
 
         <!-- ═════ Table card ═════ -->
-        <Border Grid.Row="4" Style="{StaticResource Pay.Card}" Margin="0,8,0,0">
+        <Border Grid.Row="3" Style="{StaticResource Pay.Card}" Margin="0,8,0,0">
             <TabControl Margin="1,2,1,4" Padding="0" BorderThickness="0" Background="Transparent"
                         SelectedIndex="{Binding SelectedTabIndex}">
 
                 <!-- ═════ PAYROLL OF THE MONTH ═════ -->
-                <TabItem Header="{Binding DueTabTitle, Mode=OneWay}" Style="{StaticResource Pay.Tab}">
+                <TabItem Header="{Binding DueTabTitle, Mode=OneWay}" Style="{StaticResource Pay.Tab}"
+                         Visibility="{Binding ViewPayroll, Mode=OneWay, Converter={StaticResource BoolToVis}}">
                     <DockPanel>
                         <!-- Toolbar -->
                         <Border DockPanel.Dock="Top" Padding="10,6,10,2" BorderBrush="{StaticResource Pay.Border}" BorderThickness="0,1,0,0">
@@ -171,8 +141,6 @@
                                             Command="{Binding GenerateAllCommand}"
                                             IsEnabled="{Binding CanGenerateAll, Mode=OneWay}"
                                             Visibility="{Binding CanCreate, Mode=OneWay, Converter={StaticResource BoolToVis}}"/>
-                                    <Button Content="↻ Refresh" Style="{StaticResource Pay.SmallButton}" Height="30" Margin="0,0,8,4"
-                                            Command="{Binding RefreshCommand}"/>
                                     <common:ExportMenuButton Height="30" Margin="0,0,0,4"/>
                                 </StackPanel>
                                 <ItemsControl ItemsSource="{Binding RolePills}">
@@ -223,8 +191,8 @@
                                     <DataGridTemplateColumn Width="40">
                                         <DataGridTemplateColumn.HeaderTemplate>
                                             <DataTemplate>
-                                                <CheckBox AutomationProperties.Name="Select all payable salaries"
-                                                          ToolTip="Select all payable salaries" IsThreeState="False"
+                                                <CheckBox AutomationProperties.Name="Select all salaries to pay"
+                                                          ToolTip="Select all salaries to pay" IsThreeState="False"
                                                           IsChecked="{Binding DataContext.AllSelected, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                           IsEnabled="{Binding DataContext.CanSelectAny, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}"/>
                                             </DataTemplate>
@@ -285,7 +253,7 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTemplateColumn Header="Net Payable" Width="118" HeaderStyle="{StaticResource Pay.NumberHeader}">
+                                    <DataGridTemplateColumn Header="Net Salary" Width="118" HeaderStyle="{StaticResource Pay.NumberHeader}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel>
@@ -387,6 +355,9 @@
                                 <DataTrigger Binding="{Binding IsCurrentMonth}" Value="False">
                                     <Setter Property="Visibility" Value="Collapsed"/>
                                 </DataTrigger>
+                                <DataTrigger Binding="{Binding ViewPayroll}" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </TabItem.Style>
@@ -427,7 +398,8 @@
                 </TabItem>
 
                 <!-- ═════ HISTORY ═════ -->
-                <TabItem Header="History" Style="{StaticResource Pay.Tab}">
+                <TabItem Header="History" Style="{StaticResource Pay.Tab}"
+                         Visibility="{Binding ViewPayroll, Mode=OneWay, Converter={StaticResource BoolToVis}}">
                     <DockPanel>
                         <Border DockPanel.Dock="Top" Padding="10,6,10,2" BorderBrush="{StaticResource Pay.Border}" BorderThickness="0,1,0,0">
                             <DockPanel>
@@ -483,6 +455,12 @@
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
+                </TabItem>
+
+                <!-- ═════ INCENTIVES ═════ -->
+                <TabItem Header="Incentives" Style="{StaticResource Pay.Tab}"
+                         Visibility="{Binding Incentives.CanView, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                    <pay:StaffIncentivesList DataContext="{Binding Incentives, Mode=OneWay}"/>
                 </TabItem>
             </TabControl>
         </Border>

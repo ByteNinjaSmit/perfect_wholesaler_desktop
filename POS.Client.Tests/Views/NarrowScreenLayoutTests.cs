@@ -14,7 +14,6 @@ using POS.Client.Views.Reports;
 using POS.Client.Views.SaleRefund;
 using POS.Client.Views.Sales;
 using POS.Client.Views.Settings;
-using POS.Client.Views.Staff;
 using Xunit;
 
 namespace POS.Client.Tests.Views;
@@ -34,8 +33,6 @@ public class NarrowScreenLayoutTests
     [InlineData(typeof(SaleReturnView), "ReturnLines", "IsSaleLoaded")]
     [InlineData(typeof(SaleRefundView), "Lines", null)]
     [InlineData(typeof(UserSettingsView), "Users", null)]
-    [InlineData(typeof(StaffListView), "Staff", null)]
-    [InlineData(typeof(StaffSalaryView), "Rows", null)]
     [InlineData(typeof(AuditLogView), "Rows", null)]
     [InlineData(typeof(CreditStatementView), "Rows", null)]
     [InlineData(typeof(ProductView), "Products", null)]
@@ -100,9 +97,7 @@ public class NarrowScreenLayoutTests
             rows.Clear();
             for (var i = 0; i < Rows; i++)
             {
-                var row = SampleRows.Fill(rowType, Sample);
-                (row as SalaryBoardRow)?.ApplyRights(true, true);
-                rows.Add(row);
+                rows.Add(SampleRows.Fill(rowType, Sample));
             }
         });
         return host;

@@ -161,7 +161,7 @@ public class SharedDrawerTests
     public void An_advance_from_the_shared_drawer_belongs_to_the_borrowing_scope(
         bool shared, string? borrowerStore, bool central, string? expected) =>
         Assert.Equal(expected,
-            CashAdvanceViewModel.AdvanceStoreId(Drawer("d", "sangmner", shared), borrowerStore, central));
+            POS.Client.Helpers.AdvanceRules.AdvanceStoreId(Drawer("d", "sangmner", shared), borrowerStore, central));
 
     private static FakeCashBankService With(params Account[] accounts) =>
         new() { OnGetAccounts = (_, _) => Task.FromResult(accounts.ToList()) };

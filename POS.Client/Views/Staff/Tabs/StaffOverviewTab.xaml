@@ -1,0 +1,231 @@
+<UserControl x:Class="POS.Client.Views.Staff.Tabs.StaffOverviewTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
+             xmlns:pay="clr-namespace:POS.Client.Views.Staff.Controls"
+             xmlns:staffing="clr-namespace:POS.Client.ViewModels.Staffing"
+             FontFamily="Segoe UI" Language="en-IN">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Staff/StaffHubStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Margin="0,8,0,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Grid.Column="0">
+            <!-- ═════ Tiles: each one filters ═════ -->
+            <UniformGrid x:Name="Tiles" DockPanel.Dock="Top" Rows="1" Margin="0,0,-8,0">
+                <Button Style="{StaticResource Hub.Tile}" Tag="{Binding IsPresentTile, Mode=OneWay}"
+                        Command="{Binding ToggleTileCommand}" CommandParameter="{x:Static staffing:StaffTile.Present}"
+                        AutomationProperties.Name="Present today">
+                    <StackPanel>
+                        <TextBlock Text="Present today" Style="{StaticResource Pay.Caption}"/>
+                        <TextBlock Text="{Binding PresentText, Mode=OneWay}" Style="{StaticResource Hub.TileValue}"
+                                   Foreground="{StaticResource Pay.Positive}"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource Hub.Tile}" Tag="{Binding IsAbsentTile, Mode=OneWay}"
+                        Command="{Binding ToggleTileCommand}" CommandParameter="{x:Static staffing:StaffTile.Absent}"
+                        AutomationProperties.Name="Absent today">
+                    <StackPanel>
+                        <TextBlock Text="Absent today" Style="{StaticResource Pay.Caption}"/>
+                        <TextBlock Text="{Binding AbsentText, Mode=OneWay}" Style="{StaticResource Hub.TileValue}"
+                                   Foreground="{StaticResource Pay.Negative}"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource Hub.Tile}" Tag="{Binding IsDueTile, Mode=OneWay}"
+                        Command="{Binding ToggleTileCommand}" CommandParameter="{x:Static staffing:StaffTile.SalaryDue}"
+                        AutomationProperties.Name="Salary due"
+                        Visibility="{Binding ShowDueTile, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Pay.Caption}">
+                            <Run Text="Salary due ·"/>
+                            <Run Text="{Binding SalaryDueNote, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding SalaryDueText, Mode=OneWay}" Style="{StaticResource Hub.TileValue}"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource Hub.Tile}" Tag="{Binding IsAdvanceTile, Mode=OneWay}"
+                        Command="{Binding ToggleTileCommand}" CommandParameter="{x:Static staffing:StaffTile.Advance}"
+                        AutomationProperties.Name="Advances"
+                        Visibility="{Binding ShowAdvanceTile, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Pay.Caption}">
+                            <Run Text="Advances ·"/>
+                            <Run Text="{Binding AdvanceNote, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding AdvanceText, Mode=OneWay}" Style="{StaticResource Hub.TileValue}"/>
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+
+            <!-- ═════ Filters ═════ -->
+            <DockPanel DockPanel.Dock="Top" Margin="0,8,0,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <common:ExportMenuButton Height="30" Margin="0,0,8,0"/>
+                    <Button x:Name="PanelToggle" Content="{Binding PanelToggleText, Mode=OneWay}"
+                            Style="{StaticResource Pay.SmallButton}" Height="30" Command="{Binding TogglePanelCommand}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <ComboBox Width="110" Height="30" Style="{StaticResource Hub.Combo}" Margin="0,0,8,0"
+                              AutomationProperties.Name="Status" ItemsSource="{Binding StatusOptions}"
+                              SelectedItem="{Binding Status}" DisplayMemberPath="Label"/>
+                    <ComboBox Width="160" Height="30" Style="{StaticResource Hub.Combo}" Margin="0,0,8,0"
+                              AutomationProperties.Name="Role" ItemsSource="{Binding RoleOptions}"
+                              SelectedItem="{Binding Role}" DisplayMemberPath="Label"
+                              Visibility="{Binding ShowRoleFilter, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Text="Loading…" Foreground="{StaticResource Pay.Muted}" VerticalAlignment="Center"
+                               Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+            </DockPanel>
+
+            <Border DockPanel.Dock="Top" Margin="0,8,0,0" Padding="10,6" CornerRadius="8" Background="#FEF2F2"
+                    BorderBrush="#FCA5A5" BorderThickness="1">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding LoadError}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Retry" Style="{StaticResource Pay.SmallButton}"
+                            Command="{Binding RefreshCommand}" Margin="8,0,0,0"/>
+                    <TextBlock Text="{Binding LoadError, Mode=OneWay}" Foreground="#B91C1C" TextWrapping="Wrap"
+                               VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
+            <!-- ═════ One row per person ═════ -->
+            <Border Style="{StaticResource Pay.Card}" Margin="0,8,0,0" Padding="1,2">
+                <Grid>
+                    <DataGrid x:Name="StaffGrid" Style="{StaticResource Pay.Grid}" RowHeight="52"
+                              ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedItem}"
+                              PreviewMouseRightButtonUp="Grid_RightClick">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Staff" Width="*" MinWidth="180">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <pay:InitialsAvatar DisplayName="{Binding Name, Mode=OneWay}" Width="32" Height="32"
+                                                                Margin="0,0,8,0"/>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding CodeRole, Mode=OneWay}" Style="{StaticResource Pay.Caption}"
+                                                           TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding StoreLine, Mode=OneWay}" Style="{StaticResource Pay.Caption}"
+                                                           TextWrapping="Wrap" Foreground="#94A3B8"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Today" Width="105">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Hub.TodayPill}"
+                                                            Focusable="False"/>
+                                            <TextBlock Text="{Binding TimeLabel, Mode=OneWay}" Style="{StaticResource Pay.Caption}"
+                                                       TextWrapping="Wrap" TextTrimming="None"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="This cycle" Width="130">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding CycleDayLabel, Mode=OneWay}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding EarnedLabel, Mode=OneWay}" Style="{StaticResource Pay.Caption}"
+                                                       TextWrapping="Wrap" TextTrimming="None"/>
+                                            <TextBlock Text="{Binding NextSalaryLabel, Mode=OneWay}" Style="{StaticResource Pay.Caption}"
+                                                       TextWrapping="Wrap" TextTrimming="None"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Advance" Width="90" HeaderStyle="{StaticResource Pay.NumberHeader}"
+                                                Binding="{Binding AdvanceLabel, Mode=OneWay}" ElementStyle="{StaticResource Pay.Number}"/>
+
+                            <DataGridTemplateColumn Header="Salary due" Width="95" HeaderStyle="{StaticResource Pay.NumberHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding DueLabel, Mode=OneWay}" Style="{StaticResource Pay.Number}"
+                                                       FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding DueNote, Mode=OneWay}" Style="{StaticResource Pay.NumberCaption}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Button Content="{Binding NextStep.Label, Mode=OneWay}" Width="100" Margin="0,0,4,0"
+                                                    Command="{Binding DataContext.RunActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding NextStep, Mode=OneWay}">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource Pay.SmallButton}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding NextStep.IsPrimary, Mode=OneWay}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource Pay.Accent}"/>
+                                                                <Setter Property="BorderBrush" Value="{StaticResource Pay.AccentHover}"/>
+                                                                <Setter Property="Foreground" Value="White"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding HasNextStep, Mode=OneWay}" Value="False">
+                                                                <Setter Property="Visibility" Value="Hidden"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            <Button Content="&#xE712;" FontFamily="Segoe MDL2 Assets" Width="30" Padding="0"
+                                                    Style="{StaticResource Pay.SmallButton}" ToolTip="All actions"
+                                                    AutomationProperties.Name="{Binding Name, Mode=OneWay, StringFormat='Actions for {0}'}"
+                                                    Click="More_Click"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="{Binding EmptyText, Mode=OneWay}" Foreground="{StaticResource Pay.Muted}" FontSize="13.5"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12,34,12,0"/>
+                </Grid>
+            </Border>
+        </DockPanel>
+
+        <!-- ═════ The selected person ═════ -->
+        <pay:StaffPersonPanel x:Name="Panel" Grid.Column="1" Width="370" Margin="8,0,0,0"
+                              DataContext="{Binding Panel, Mode=OneWay}">
+            <pay:StaffPersonPanel.Style>
+                <Style TargetType="pay:StaffPersonPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding DataContext.IsPanelOpen, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </pay:StaffPersonPanel.Style>
+        </pay:StaffPersonPanel>
+    </Grid>
+</UserControl>

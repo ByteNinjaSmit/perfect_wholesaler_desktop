@@ -122,36 +122,10 @@ public class StaffBonusTests
     }
 
     [Fact]
-    public async Task List_SendsTheFiltersAndTotalsTheRows()
-    {
-        var bonuses = new FakeStaffBonusService
-        {
-            Rows = { new StaffBonusRecord { Amount = 500 }, new StaffBonusRecord { Amount = 250 } },
-        };
-        var vm = new StaffBonusViewModel(bonuses, new FakeStaffService(), new FakeCashBankService(), new FakePermissions())
-        {
-            FromDate = new DateTime(2026, 11, 1),
-            ToDate = new DateTime(2026, 11, 30),
-        };
-        vm.StaffFilter = Asha;
-        vm.MethodFilter = vm.MethodFilters[2];
-
-        await vm.LoadCommand.ExecuteAsync(null);
-
-        Assert.Equal((new DateTime(2026, 11, 1), new DateTime(2026, 11, 30), "a", StaffBonusConstants.MethodGoods),
-            Assert.Single(bonuses.Queries));
-        Assert.Contains("2 bonus(es)", vm.SummaryText);
-        Assert.Contains("750", vm.SummaryText);
-    }
-
-    [Fact]
     public async Task PayrollRow_OpensTheFormForThatStaffMember_ButNotForSomeoneWhoLeft()
     {
-        var bonuses = new FakeStaffBonusService();
-        var vm = new StaffSalaryViewModel(new FakeStaffService(), null!, null!, new FakePermissions(), null!, null!,
-            new FakeCashBankService(), null!, bonuses);
-        var opened = new List<GiveBonusViewModel>();
-        vm.ShowGiveBonus = opened.Add;
+        var dialogs = new FakeStaffDialogs();
+        var vm = StaffHubFakes.Salary(new FakeStaffService(), dialogs: dialogs);
 
         await vm.GiveBonusCommand.ExecuteAsync(new SalaryBoardRow
         {
@@ -162,7 +136,7 @@ public class StaffBonusTests
             Staff = new SalaryBoardStaff { Id = "b", Name = "Bala", Status = "inactive" },
         });
 
-        Assert.Equal("a", Assert.Single(opened).SelectedStaff!.Id);
+        Assert.Equal("a", Assert.Single(dialogs.Bonuses).Id);
     }
 
     [Fact]

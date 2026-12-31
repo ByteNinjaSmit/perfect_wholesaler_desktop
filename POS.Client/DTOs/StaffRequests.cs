@@ -140,6 +140,10 @@ public class GenerateSalaryRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? AutoDeductAdvances { get; set; }
 
+    [JsonPropertyName("advanceToCut")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? AdvanceToCut { get; set; }
+
     [JsonPropertyName("notes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Notes { get; set; }
@@ -163,6 +167,10 @@ public class RegenerateSalaryRequest
     [JsonPropertyName("autoDeductAdvances")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? AutoDeductAdvances { get; set; }
+
+    [JsonPropertyName("advanceToCut")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? AdvanceToCut { get; set; }
 
     [JsonPropertyName("notes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

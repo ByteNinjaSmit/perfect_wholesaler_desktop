@@ -88,11 +88,14 @@ public partial class PaySalaryViewModel : BaseViewModel
         PaymentMode = PayMode?.Value ?? CashEnums.AccountCash,
         Amount = IsSettleOnly ? null : Amount,
         AccountId = IsSettleOnly ? null : SelectedAccount?.Id,
-        // Today is stamped by the server; only a back-dated payment sends its date.
-        PaidAt = PayDate is { } d && d.Date != IstDateTime.Today ? AttendanceDayCodes.DayKey(d) : null,
+        PaidAt = PaidAtOrNull(PayDate),
         TransactionId = string.IsNullOrWhiteSpace(TransactionId) ? null : TransactionId.Trim(),
         Note = string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(),
     };
+
+    /// <summary>Today is stamped by the server; only a back-dated payment sends its date.</summary>
+    public static string? PaidAtOrNull(DateTime? date) =>
+        date is { } d && d.Date != IstDateTime.Today ? AttendanceDayCodes.DayKey(d) : null;
 
     /// <summary>Null when the form can be submitted.</summary>
     public string? Validate()

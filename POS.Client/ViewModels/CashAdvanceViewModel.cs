@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.DTOs;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Export;
@@ -11,10 +12,13 @@ using POS.Client.ViewModels.Export;
 
 namespace POS.Client.ViewModels;
 
+/// <summary>
+/// Party Advances: money lent to suppliers / customers. Staff advances are given and received back on the
+/// Staff screen. Party data is head office only.
+/// </summary>
 public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
 {
     private readonly ICashAdvanceService _advanceService;
-    private readonly IStaffService _staffService;
     private readonly IPartyService _partyService;
     private readonly IPermissionService _permissions;
     private readonly ITabularExportService _exporter;
@@ -22,22 +26,22 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     private List<Account> _allAccounts = new();
 
     private const int PageSize = 30;
+    private const int PartyPickerSize = 200;
+    private const string CancelledStatus = "cancelled";
 
-    /// <summary>Counterparty pick-list item (staff or party).</summary>
+    /// <summary>Party pick-list item.</summary>
     public sealed class Counterparty
     {
         public string Id { get; init; } = string.Empty;
-        public string? StoreId { get; init; }
         public string Name { get; init; } = string.Empty;
         public override string ToString() => Name;
     }
 
     // ── Create form ─────────────────────────────────────────────────
-    [ObservableProperty] private StaffEnums.Option? _counterpartyType;
     [ObservableProperty] private Counterparty? _selectedCounterparty;
     [ObservableProperty] private decimal _amount;
     [ObservableProperty] private Account? _selectedPayAccount;
-    [ObservableProperty] private DateTime _issueDate = POS.Client.Helpers.IstDateTime.Today;
+    [ObservableProperty] private DateTime _issueDate = IstDateTime.Today;
     [ObservableProperty] private DateTime? _dueDate;
     [ObservableProperty] private string _reason = string.Empty;
     [ObservableProperty] private string _notes = string.Empty;
@@ -56,7 +60,6 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
 
     // ── List / filter / pagination ──────────────────────────────────
     [ObservableProperty] private StaffEnums.Option? _filterStatus;
-    [ObservableProperty] private StaffEnums.Option? _filterType;
     [ObservableProperty] private int _currentPage = 1;
     [ObservableProperty] private int _totalPages = 1;
     [ObservableProperty] private int _totalCount;
@@ -65,40 +68,27 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
 
     public ObservableCollection<CashAdvance> Advances { get; } = new();
     public ObservableCollection<Counterparty> Counterparties { get; } = new();
-    /// <summary>Cash &amp; Bank accounts matching the chosen payment mode (and the staff's store).</summary>
+    /// <summary>Cash &amp; Bank accounts an advance may be paid from.</summary>
     public ObservableCollection<Account> PayAccounts { get; } = new();
     public ObservableCollection<Account> RepayAccounts { get; } = new();
-    // "party" counterparties are suppliers, so store users only get staff.
-    public IReadOnlyList<StaffEnums.Option> CounterpartyTypeOptions => _permissions.CanSeeSuppliers
-        ? StaffEnums.CounterpartyTypeOptions
-        : StaffEnums.CounterpartyTypeOptions.Where(o => o.Value != "party").ToList();
     public ObservableCollection<StaffEnums.Option> StatusFilters { get; } = new();
-    public ObservableCollection<StaffEnums.Option> TypeFilters { get; } = new();
 
-    public bool CanCreate => _permissions.CanCreate(AppModules.CashAdvances);
-    public bool CanUpdate => _permissions.CanUpdate(AppModules.CashAdvances);
+    public bool CanCreate => _permissions.CanSeeSuppliers && _permissions.CanCreate(AppModules.CashAdvances);
+    public bool CanUpdate => _permissions.CanSeeSuppliers && _permissions.CanUpdate(AppModules.CashAdvances);
     public bool HasSelection => SelectedAdvance != null;
 
-    public CashAdvanceViewModel(ICashAdvanceService advanceService, IStaffService staffService,
-        IPartyService partyService, IPermissionService permissions, ITabularExportService exporter,
-        ICashBankService cashBank)
+    public CashAdvanceViewModel(ICashAdvanceService advanceService, IPartyService partyService,
+        IPermissionService permissions, ITabularExportService exporter, ICashBankService cashBank)
     {
         _cashBank = cashBank;
         _advanceService = advanceService;
-        _staffService = staffService;
         _partyService = partyService;
         _permissions = permissions;
         _exporter = exporter;
 
-        _counterpartyType = CounterpartyTypeOptions.FirstOrDefault();
-
         StatusFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Status" });
         foreach (var s in StaffEnums.AdvanceStatusOptions) StatusFilters.Add(s);
         _filterStatus = StatusFilters.FirstOrDefault();
-
-        TypeFilters.Add(new StaffEnums.Option { Value = string.Empty, Label = "All Types" });
-        foreach (var t in CounterpartyTypeOptions) TypeFilters.Add(t);
-        _filterType = TypeFilters.FirstOrDefault();
     }
 
     partial void OnSelectedAdvanceChanged(CashAdvance? value)
@@ -112,89 +102,64 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
         }
     }
 
-    partial void OnCounterpartyTypeChanged(StaffEnums.Option? value) => _ = LoadCounterpartiesAsync();
-
-    partial void OnSelectedCounterpartyChanged(Counterparty? value) => RefreshPayAccounts();
-
-    // Advances move money through a cash drawer or a bank account only; the mode follows the account.
-    private static bool IsCashOrBank(Account a) => a.Type == CashEnums.AccountCash || a.Type == CashEnums.AccountBank;
-
-    private static string ModeOf(Account? a) => a?.Type == CashEnums.AccountCash ? "cash" : "bank";
-
     private static void Fill(ObservableCollection<Account> target, IEnumerable<Account> source)
     {
         target.Clear();
         foreach (var a in source) target.Add(a);
     }
 
-    // The staff member's store drawer plus the accounts head office may use; a party has no store.
     private void RefreshPayAccounts()
     {
-        var store = SelectedCounterparty?.StoreId;
-        Fill(PayAccounts, _allAccounts.Where(a => IsCashOrBank(a)
-            && (string.IsNullOrEmpty(store) || a.IsHeadOfficeAccount || a.IsUsableByStore(store))));
+        Fill(PayAccounts, AdvanceRules.PayAccounts(_allAccounts, borrowerStoreId: null));
         SelectedPayAccount = PayAccounts.FirstOrDefault();
     }
 
-    // Whose advance it is: the paying account's store. Head office money paid out of a store's shared drawer
-    // is not that store's advance, unless the borrower is its own staff.
-    public static string? AdvanceStoreId(Account account, string? borrowerStoreId, bool isCentralUser) =>
-        account.UsedByHeadOffice && isCentralUser && !account.IsOwnedByStore(borrowerStoreId)
-            ? null
-            : account.Store?.Id;
-
     private void RefreshRepayAccounts()
     {
-        Fill(RepayAccounts, _allAccounts.Where(IsCashOrBank));
+        Fill(RepayAccounts, _allAccounts.Where(AdvanceRules.IsCashOrBank));
         SelectedRepayAccount = RepayAccounts.FirstOrDefault();
     }
 
     [RelayCommand]
     public async Task InitAsync()
     {
+        // The list of a store user would be staff advances, which live on the Staff screen.
+        if (!_permissions.CanSeeSuppliers) return;
         try { _allAccounts = await _cashBank.GetAccountsAsync(); }
         catch { _allAccounts = new List<Account>(); }
         RefreshPayAccounts();
         RefreshRepayAccounts();
-        await LoadCounterpartiesAsync();
+        await LoadPartiesAsync();
         await LoadStatsAsync();
         await LoadAdvancesAsync();
     }
 
-    private async Task LoadCounterpartiesAsync()
+    private async Task LoadPartiesAsync()
     {
         Counterparties.Clear();
         SelectedCounterparty = null;
         try
         {
-            if (CounterpartyType?.Value == "party")
-            {
-                var paged = await _partyService.GetAllAsync(1, 200);
-                foreach (var p in paged.Items)
-                    Counterparties.Add(new Counterparty { Id = p.Id, Name = string.IsNullOrEmpty(p.Mobile) ? p.Name : $"{p.Name} ({p.Mobile})" });
-            }
-            else
-            {
-                var paged = await _staffService.GetPagedAsync(1, 200, status: "active");
-                foreach (var s in paged.Items)
-                    Counterparties.Add(new Counterparty { Id = s.Id, StoreId = s.StoreRef?.Id, Name = s.StaffCode.Length > 0 ? $"{s.Name} ({s.StaffCode})" : s.Name });
-            }
+            var paged = await _partyService.GetAllAsync(1, PartyPickerSize);
+            foreach (var p in paged.Items)
+                Counterparties.Add(new Counterparty { Id = p.Id, Name = string.IsNullOrEmpty(p.Mobile) ? p.Name : $"{p.Name} ({p.Mobile})" });
         }
         catch (Exception ex) { SetError(ex.Message); }
     }
 
+    // The server's totals mix staff advances in, so the party ones are added up here.
     private async Task LoadStatsAsync()
     {
         try
         {
-            var stats = await _advanceService.GetStatsAsync();
-            if (stats != null)
-            {
-                TotalGiven = stats.TotalGiven;
-                TotalReturned = stats.TotalReturned;
-                TotalPending = stats.TotalPending;
-                OpenCount = stats.OpenCount + stats.PartialCount;
-            }
+            var all = await ExportPageLoop.LoadAllAsync(
+                async (page, _) => ToExportPage(await FetchAsync(page, ExportLimits.FetchPageSize, status: null)),
+                ExportLimits.MaxRowsExcel);
+            var live = all.Rows.Cast<CashAdvance>().Where(a => a.Status != CancelledStatus).ToList();
+            TotalGiven = live.Sum(a => a.Amount);
+            TotalReturned = live.Sum(a => a.AmountReturned);
+            TotalPending = live.Sum(a => a.AmountPending);
+            OpenCount = live.Count(a => a.CanRepay);
         }
         catch { /* stats optional */ }
     }
@@ -205,35 +170,14 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
         if (!CanCreate) { SetError("You don't have permission to issue advances."); return; }
         if (SelectedCounterparty == null || string.IsNullOrEmpty(SelectedCounterparty.Id))
         {
-            SetError("Please select a staff member or party.");
+            SetError("Please select a party.");
             return;
         }
-        if (Amount <= 0) { SetError("Advance amount must be greater than zero."); return; }
-        if (SelectedPayAccount == null)
-        {
-            SetError("Choose the Cash & Bank account the advance is paid from.");
-            return;
-        }
-        if (SelectedPayAccount.CurrentBalance + 0.001m < Amount)
-        {
-            SetError($"{SelectedPayAccount.DisplayName} holds only ₹{SelectedPayAccount.CurrentBalance:N2}.");
-            return;
-        }
+        if (AdvanceRules.Problem(SelectedPayAccount, Amount) is { } problem) { SetError(problem); return; }
 
-        var request = new CreateAdvanceRequest
-        {
-            CounterpartyType = CounterpartyType?.Value ?? "staff",
-            CounterpartyId = SelectedCounterparty.Id,
-            CounterpartyName = SelectedCounterparty.Name,
-            Amount = Amount,
-            PaymentMode = ModeOf(SelectedPayAccount),
-            AccountId = SelectedPayAccount.Id,
-            StoreId = AdvanceStoreId(SelectedPayAccount, SelectedCounterparty.StoreId, _permissions.IsCentralUser),
-            IssueDate = IssueDate.ToString("yyyy-MM-dd"),
-            DueDate = DueDate?.ToString("yyyy-MM-dd"),
-            Reason = string.IsNullOrWhiteSpace(Reason) ? null : Reason.Trim(),
-            Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
-        };
+        var request = AdvanceRules.Request(AdvanceRules.PartyBorrower, SelectedCounterparty.Id,
+            SelectedCounterparty.Name, borrowerStoreId: null, SelectedPayAccount!, Amount, IssueDate, DueDate,
+            Reason, Notes, _permissions.IsCentralUser);
 
         SetBusy(true, "Issuing advance…");
         try
@@ -267,7 +211,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
         var request = new RepayAdvanceRequest
         {
             Amount = RepayAmount,
-            PaymentMode = ModeOf(SelectedRepayAccount),
+            PaymentMode = AdvanceRules.ModeOf(SelectedRepayAccount),
             AccountId = SelectedRepayAccount?.Id,
             Note = string.IsNullOrWhiteSpace(RepayNote) ? null : RepayNote.Trim(),
         };
@@ -293,7 +237,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     public void ClearForm()
     {
         Amount = 0;
-        IssueDate = POS.Client.Helpers.IstDateTime.Today;
+        IssueDate = IstDateTime.Today;
         DueDate = null;
         Reason = string.Empty;
         Notes = string.Empty;
@@ -319,15 +263,20 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
         await LoadAdvancesAsync();
     }
 
+    private Task<PagedResponse<CashAdvance>> FetchAsync(int page, int pageSize, string? status) =>
+        _advanceService.GetPagedAsync(page, pageSize, status, AdvanceRules.PartyBorrower);
+
+    private string? StatusFilterValue => string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus!.Value;
+
+    private static ExportPage ToExportPage(PagedResponse<CashAdvance> paged) =>
+        new(paged.Items.Cast<object>().ToList(), paged.TotalCount);
+
     private async Task LoadAdvancesAsync()
     {
         SetBusy(true, "Loading advances…");
         try
         {
-            var paged = await _advanceService.GetPagedAsync(
-                CurrentPage, PageSize,
-                status: string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus!.Value,
-                counterpartyType: string.IsNullOrEmpty(FilterType?.Value) ? null : FilterType!.Value);
+            var paged = await FetchAsync(CurrentPage, PageSize, StatusFilterValue);
             Advances.Clear();
             foreach (var a in paged.Items) Advances.Add(a);
             TotalCount = paged.TotalCount;
@@ -340,13 +289,12 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
     }
 
     // ── Export (Excel / PDF) ───────────────────────────────────────────
-    public bool CanExport => _permissions.CanExport(AppModules.CashAdvances);
+    public bool CanExport => _permissions.CanSeeSuppliers && _permissions.CanExport(AppModules.CashAdvances);
 
-    public string ExportTitle => "Cash Advances";
+    public string ExportTitle => "Party Advances";
 
     public IReadOnlyList<ExportColumn> ExportColumns { get; } = ExportColumnBuilder.For<CashAdvance>()
-        .Text("Type", a => a.TypeLabel)
-        .Text("Counterparty", a => a.CounterpartyName)
+        .Text("Party", a => a.CounterpartyName)
         .Currency("Amount", a => a.Amount, ExportTotal.Sum)
         .Currency("Returned", a => a.AmountReturned, ExportTotal.Sum)
         .Currency("Pending", a => a.AmountPending, ExportTotal.Sum)
@@ -356,22 +304,11 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
         .Text("Reason", a => a.Reason)
         .Build();
 
-    public IReadOnlyList<(string, string)> ExportFilterSummary()
-    {
-        var list = new List<(string, string)>();
-        if (!string.IsNullOrEmpty(FilterType?.Value)) list.Add(("Type", FilterType.Label));
-        if (!string.IsNullOrEmpty(FilterStatus?.Value)) list.Add(("Status", FilterStatus.Label));
-        return list;
-    }
+    public IReadOnlyList<(string, string)> ExportFilterSummary() =>
+        StatusFilterValue == null ? new List<(string, string)>() : new List<(string, string)> { ("Status", FilterStatus!.Label) };
 
-    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
-    {
-        var paged = await _advanceService.GetPagedAsync(
-            page, pageSize,
-            status: string.IsNullOrEmpty(FilterStatus?.Value) ? null : FilterStatus!.Value,
-            counterpartyType: string.IsNullOrEmpty(FilterType?.Value) ? null : FilterType!.Value);
-        return new ExportPage(paged.Items.Cast<object>().ToList(), paged.TotalCount);
-    }
+    public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct) =>
+        ToExportPage(await FetchAsync(page, pageSize, StatusFilterValue));
 
     [RelayCommand]
     private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);

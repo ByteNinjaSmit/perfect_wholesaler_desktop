@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using POS.Client.Constants;
@@ -10,8 +10,9 @@ using POS.Client.Services.Interfaces;
 namespace POS.Client.Views.Staff;
 
 /// <summary>
-/// Settle a staff member's unpaid salary: by cash / bank / UPI / cheque from a Cash &amp; Bank account of
-/// their scope, or in goods against a sale invoice. Goods above the payable become staff credit.
+/// Pay a staff member's salary due by cash / bank / UPI / cheque from a Cash &amp; Bank account of their
+/// scope, or in goods against a sale invoice (goods above the due become an advance), or receive an
+/// advance back.
 /// </summary>
 public partial class StaffSettlementWindow : Window
 {
@@ -19,11 +20,11 @@ public partial class StaffSettlementWindow : Window
     private readonly ICashBankService _cashBank;
     private readonly StaffBalance _staff;
     private List<Account> _payAccounts = new();
-    // Receive mode: the staff pays back their credit (money in); otherwise we settle their payable.
+    // Receive mode: the staff pays their advance back (money in); otherwise we pay their salary due.
     private readonly bool _receiveMode;
 
     public StaffSettlementWindow(IStaffSettlementService service, ICashBankService cashBank, StaffBalance staff,
-        bool receiveMode = false)
+        bool receiveMode = false, bool startWithGoods = false)
     {
         InitializeComponent();
         _service = service;
@@ -33,13 +34,13 @@ public partial class StaffSettlementWindow : Window
 
         Title = receiveMode ? StaffSettlementConstants.ReceiveTitle : StaffSettlementConstants.PayTitle;
         StaffNameText.Text = $"{staff.Name}  •  {staff.StaffCode}  •  {staff.StoreDisplay}";
-        PayableText.Text = $"Payable (we owe): ₹ {staff.Payable:N2}";
-        CreditText.Text = staff.HasCredit ? $"Credit (staff owes us): ₹ {staff.Credit:N2}" : string.Empty;
+        PayableText.Text = $"Salary due: ₹ {staff.Payable:N2}";
+        CreditText.Text = staff.HasCredit ? $"Advance: ₹ {staff.Credit:N2}" : string.Empty;
 
         DatePick.SelectedDate = POS.Client.Helpers.IstDateTime.Today;
         if (receiveMode)
         {
-            HeaderTitleText.Text = "↩  Receive Staff Credit";
+            HeaderTitleText.Text = "↩  Receive Back";
             PayFromLabel.Text = "Deposit To (Cash & Bank) *";
             SaveBtn.Content = "Record Receipt";
             TypeCombo.ItemsSource = StaffSettlementConstants.ReceiveTypeOptions;
@@ -49,7 +50,7 @@ public partial class StaffSettlementWindow : Window
         else
         {
             TypeCombo.ItemsSource = StaffSettlementConstants.TypeOptions;
-            TypeCombo.SelectedIndex = staff.HasPayable ? 0 : StaffSettlementConstants.TypeOptions.Count - 1;
+            TypeCombo.SelectedIndex = staff.HasPayable && !startWithGoods ? 0 : StaffSettlementConstants.TypeOptions.Count - 1;
             AmountBox.Text = staff.HasPayable ? staff.Payable.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
         }
 
@@ -108,8 +109,8 @@ public partial class StaffSettlementWindow : Window
             var over = amount > _staff.Credit + StaffSettlementConstants.MoneyEpsilon;
             SplitHint.Foreground = over ? System.Windows.Media.Brushes.Firebrick : System.Windows.Media.Brushes.SeaGreen;
             SplitHint.Text = over
-                ? $"Amount is more than the credit (₹ {_staff.Credit:N2})."
-                : $"₹ {amount:N2} received; ₹ {_staff.Credit - amount:N2} credit stays with the staff.";
+                ? $"Amount is more than the advance (₹ {_staff.Credit:N2})."
+                : $"₹ {amount:N2} received; ₹ {_staff.Credit - amount:N2} advance stays.";
             return;
         }
         var isExchange = CurrentType() == StaffSettlementConstants.TypeExchange;
@@ -119,12 +120,12 @@ public partial class StaffSettlementWindow : Window
             ? System.Windows.Media.Brushes.Firebrick : System.Windows.Media.Brushes.SeaGreen;
         if (isExchange)
             SplitHint.Text = excess > 0
-                ? $"₹ {cleared:N2} clears the payable, ₹ {excess:N2} becomes staff credit."
-                : $"₹ {cleared:N2} clears part of the payable (₹ {_staff.Payable - cleared:N2} stays payable).";
+                ? $"₹ {cleared:N2} clears the salary due, ₹ {excess:N2} becomes an advance."
+                : $"₹ {cleared:N2} clears part of the salary due (₹ {_staff.Payable - cleared:N2} stays due).";
         else
             SplitHint.Text = excess > 0
-                ? $"Amount is more than the payable (₹ {_staff.Payable:N2}). Give extra money as a Cash Advance."
-                : $"₹ {cleared:N2} paid; ₹ {_staff.Payable - cleared:N2} stays payable.";
+                ? $"Amount is more than the salary due (₹ {_staff.Payable:N2}). Use Give Advance for extra money."
+                : $"₹ {cleared:N2} paid; ₹ {_staff.Payable - cleared:N2} stays due.";
     }
 
     private static string? Trim(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
@@ -151,10 +152,10 @@ public partial class StaffSettlementWindow : Window
 
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (DatePick.SelectedDate == null) { DialogService.Warning("Please choose a date.", "Settlement"); return; }
+        if (DatePick.SelectedDate == null) { DialogService.Warning("Please choose a date.", "Staff Payment"); return; }
         if (!TryAmount(out var amount) || amount <= 0)
         {
-            DialogService.Warning("Enter a valid amount greater than zero.", "Settlement");
+            DialogService.Warning("Enter a valid amount greater than zero.", "Staff Payment");
             return;
         }
         var type = CurrentType();
@@ -162,10 +163,10 @@ public partial class StaffSettlementWindow : Window
 
         if (_receiveMode)
         {
-            if (!_staff.HasCredit) { DialogService.Info(StaffSettlementConstants.NoCredit, "Receive Credit"); return; }
+            if (!_staff.HasCredit) { DialogService.Info(StaffSettlementConstants.NoCredit, StaffSettlementConstants.ReceiveTitle); return; }
             if (amount > _staff.Credit + StaffSettlementConstants.MoneyEpsilon)
             {
-                DialogService.Warning($"Amount cannot exceed the credit ₹ {_staff.Credit:N2}.", "Receive Credit");
+                DialogService.Warning($"Amount cannot exceed the advance ₹ {_staff.Credit:N2}.", StaffSettlementConstants.ReceiveTitle);
                 return;
             }
         }
@@ -173,18 +174,18 @@ public partial class StaffSettlementWindow : Window
         {
             if (!_staff.HasPayable)
             {
-                DialogService.Info(StaffSettlementConstants.NoPayable, "Settlement");
+                DialogService.Info(StaffSettlementConstants.NoPayable, "Staff Payment");
                 return;
             }
             if (amount > _staff.Payable + StaffSettlementConstants.MoneyEpsilon)
             {
-                DialogService.Warning($"Amount cannot exceed the payable ₹ {_staff.Payable:N2}. Use Cash Advance to give extra money.", "Settlement");
+                DialogService.Warning($"Amount cannot exceed the salary due ₹ {_staff.Payable:N2}. Use Give Advance for extra money.", "Staff Payment");
                 return;
             }
         }
         else if (string.IsNullOrWhiteSpace(InvoiceNoBox.Text))
         {
-            DialogService.Warning("Goods settlement needs the sale invoice number.", "Settlement");
+            DialogService.Warning("Paying with goods needs the sale invoice number.", "Staff Payment");
             return;
         }
 
@@ -206,7 +207,7 @@ public partial class StaffSettlementWindow : Window
             var resp = _receiveMode ? await _service.ReceiveAsync(request) : await _service.CreateAsync(request);
             if (!resp.Success)
             {
-                DialogService.Error(resp.Message, "Settlement");
+                DialogService.Error(resp.Message, "Staff Payment");
                 SaveBtn.IsEnabled = true;
                 return;
             }
@@ -214,7 +215,7 @@ public partial class StaffSettlementWindow : Window
         }
         catch (Exception ex)
         {
-            DialogService.Error(ex.Message, "Settlement");
+            DialogService.Error(ex.Message, "Staff Payment");
             SaveBtn.IsEnabled = true;
         }
     }

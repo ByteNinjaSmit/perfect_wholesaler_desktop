@@ -1,0 +1,23 @@
+<UserControl x:Class="POS.Client.Views.Staff.Controls.AdvanceCutBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Language="en-IN">
+    <!-- DataContext = AdvanceCutViewModel. Shown only when there is an advance. -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Staff/StaffHubStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel Visibility="{Binding IsVisible, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="{Binding Label, Mode=OneWay}" Style="{StaticResource Hub.Label}" TextWrapping="Wrap"/>
+        <TextBox x:Name="CutBox" Style="{StaticResource Hub.Input}" AutomationProperties.Name="Cut from advance"
+                 IsReadOnly="{Binding IsReadOnly}" Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}"/>
+        <TextBlock Text="{Binding LeftText, Mode=OneWay}" Foreground="{StaticResource Pay.Muted}" FontSize="11.5"
+                   TextWrapping="Wrap"/>
+        <TextBlock Text="{Binding Error, Mode=OneWay}" Foreground="{StaticResource Pay.Negative}" FontSize="11.5"
+                   TextWrapping="Wrap"/>
+    </StackPanel>
+</UserControl>

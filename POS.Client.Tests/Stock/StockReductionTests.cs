@@ -16,6 +16,7 @@ using Xunit;
 namespace POS.Client.Tests.Stock;
 
 /// <summary>Stock reduction: entry rules, availability handling, Excel parsing and module registration.</summary>
+[Collection(DialogHook.Collection)]
 public sealed class StockReductionTests : IDisposable
 {
     private readonly Func<string, string, bool>? _previous = DialogService.Interceptor;

@@ -10,16 +10,18 @@ using POS.Client.Services;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels.Export;
+using POS.Client.ViewModels.Staffing;
 using POS.Client.Views.Common;
 using POS.Client.Views.Staff;
 
 namespace POS.Client.ViewModels;
 
 /// <summary>
-/// Salary &amp; Payroll: a month board of 30-day salary cycles (who is paid, who remains) with the
-/// per-row actions, the cycles still running, and the history of generated salaries.
+/// Salary tab: a month board of 30-day salary cycles (who is paid, who remains) with the per-row
+/// actions, the cycles still running, the history of generated salaries and the incentives.
+/// Store and search come from the Staff screen.
 /// </summary>
-public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
+public partial class StaffSalaryViewModel : BaseViewModel, IExportableList, IStaffHubTab
 {
     private readonly IStaffService _staffService;
     private readonly IStoreService _storeService;
@@ -40,17 +42,14 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     public const int DueTab = 0;
     public const int RunningTab = 1;
     public const int HistoryTab = 2;
-
-    // Month another screen asked this one to open on (consumed by the next Init).
-    private static DateTime? _requestedMonth;
-
-    /// <summary>Makes the next Salary &amp; Payroll screen open on <paramref name="month"/>.</summary>
-    public static void RequestMonth(DateTime month) => _requestedMonth = AttendanceDayCodes.MonthStart(month);
+    public const int IncentivesTab = 3;
+    private const int HistoryFetchSize = 200;
 
     // Cached firm profile for the salary-slip header (loaded once).
     private Models.Business? _business;
-    private bool _initialized;
+    private bool _loaded;
     private int _boardVersion;
+    private string? _storeId;
 
     // ── Board ───────────────────────────────────────────────────────
     [ObservableProperty]
@@ -58,8 +57,6 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     [NotifyCanExecuteChangedFor(nameof(NextMonthCommand))]
     private DateTime _selectedMonth;
 
-    [ObservableProperty] private Store? _selectedStore;
-    [ObservableProperty] private bool _showStorePicker;
     [ObservableProperty] private string _search = string.Empty;
     [ObservableProperty] private bool _isBoardLoading;
     [ObservableProperty] private string _boardError = string.Empty;
@@ -73,7 +70,6 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     private SalaryBoard? _board;
 
     public ObservableCollection<AttendanceMonthOption> MonthOptions { get; } = new();
-    public ObservableCollection<Store> Stores { get; } = new();
     public ObservableCollection<SalaryBoardRow> Rows { get; } = new();
     public ObservableCollection<SalaryRunningRow> Running { get; } = new();
 
@@ -114,12 +110,18 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     public bool CanCreate => _permissions.CanCreate(AppModules.StaffSalary);
     public bool CanUpdate => _permissions.CanUpdate(AppModules.StaffSalary);
 
+    public bool ViewPayroll => _permissions.CanRead(AppModules.StaffSalary);
+    public StaffIncentivesViewModel Incentives { get; }
+
+    public event Action? Changed;
+
     public StaffSalaryViewModel(IStaffService staffService, IStoreService storeService,
         IBusinessService businessService, IPermissionService permissions, ITabularExportService exporter,
-        IAuthService authService, ICashBankService cashBank, INavigationService navigation, IStaffBonusService bonuses)
+        IAuthService authService, ICashBankService cashBank, IStaffDialogs dialogs, StaffIncentivesViewModel incentives)
     {
-        _navigation = navigation;
-        _bonuses = bonuses;
+        _dialogs = dialogs;
+        Incentives = incentives;
+        Incentives.Changed += () => Changed?.Invoke();
         _boardStatus = BoardStatusOptions[0];
         _staffService = staffService;
         _storeService = storeService;
@@ -136,44 +138,38 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         for (var i = 0; i <= PastMonthsInPicker; i++)
             MonthOptions.Add(new AttendanceMonthOption { Month = CurrentMonth.AddMonths(-i) });
         _selectedMonth = CurrentMonth;
+        if (!ViewPayroll) _selectedTabIndex = IncentivesTab;
     }
 
-    [RelayCommand]
-    public async Task InitAsync()
+    public async Task ShowAsync(StaffHubFilter filter)
     {
-        if (!_initialized)
+        var storeChanged = !_loaded || filter.StoreId != _storeId;
+        var searchChanged = filter.Search != Search;
+        _storeId = filter.StoreId;
+        Search = filter.Search;
+        await Incentives.ShowAsync(filter);
+        if (!ViewPayroll) return;
+
+        if (!storeChanged)
         {
-            await LoadStoresAsync();
-            if (_requestedMonth is { } month)
-            {
-                _requestedMonth = null;
-                GoToMonth(month);
-            }
-            _initialized = true;
+            if (searchChanged && SelectedTabIndex == HistoryTab) await ReloadHistoryAsync();
+            return;
         }
-        // History may have been opened while the stores were still loading.
+        _loaded = true;
+        // History may be the open tab already.
         if (SelectedTabIndex == HistoryTab) await OpenHistoryAsync();
         await LoadBoardAsync();
     }
 
-    private async Task LoadStoresAsync()
+    /// <summary>Opens the payroll on a month (the pending final salary of someone who rejoins).</summary>
+    public void ShowMonth(DateTime month)
     {
-        ShowStorePicker = string.IsNullOrEmpty(_authService.CurrentUser?.StoreId);
-        if (!ShowStorePicker) return;
-        try
-        {
-            var stores = await _storeService.GetAllAsync();
-            Stores.Clear();
-            Stores.Add(new Store { Id = string.Empty, Name = "— All Stores —" });
-            Stores.Add(new Store { Id = "null", Name = "— Central (no store) —" });
-            foreach (var s in stores) Stores.Add(s);
-            SelectedStore = Stores[0];
-        }
-        catch { ShowStorePicker = false; /* the board still loads for all stores */ }
+        SelectedTabIndex = DueTab;
+        GoToMonth(month);
     }
 
-    // "" => all stores (omit); "null" => central only; else a store id.
-    private string? StoreFilter => string.IsNullOrEmpty(SelectedStore?.Id) ? null : SelectedStore!.Id;
+    // "" never reaches here: null => all stores (omit); "null" => central only; else a store id.
+    private string? StoreFilter => _storeId;
 
     partial void OnSelectedMonthChanged(DateTime value)
     {
@@ -181,23 +177,15 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         if (month != value) { SelectedMonth = month; return; }
         if (month > CurrentMonth) { SelectedMonth = CurrentMonth; return; }
         if (!IsCurrentMonth && SelectedTabIndex == RunningTab) SelectedTabIndex = DueTab;
-        if (_initialized) _ = LoadBoardAsync();
-    }
-
-    partial void OnSelectedStoreChanged(Store? value)
-    {
-        if (!_initialized) return;
-        _ = LoadBoardAsync();
-        if (SelectedTabIndex == HistoryTab) { CurrentPage = 1; _ = LoadHistoryAsync(); }
+        if (_loaded) _ = LoadBoardAsync();
     }
 
     partial void OnSelectedTabIndexChanged(int value)
     {
-        if (_initialized && value == HistoryTab) _ = OpenHistoryAsync();
+        if (_loaded && value == HistoryTab) _ = OpenHistoryAsync();
     }
 
     partial void OnSearchChanged(string value) => ArrangeRows();
-
     private void GoToMonth(DateTime month)
     {
         month = AttendanceDayCodes.MonthStart(month);
@@ -229,10 +217,19 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task RefreshAsync()
+    public async Task RefreshAsync()
     {
+        await Incentives.RefreshAsync();
+        if (!ViewPayroll) return;
         await LoadBoardAsync();
         if (SelectedTabIndex == HistoryTab) await LoadHistoryAsync();
+    }
+
+    // After a save: the board again, and the other tabs are told.
+    private async Task SavedAsync()
+    {
+        await LoadBoardAsync();
+        Changed?.Invoke();
     }
 
     public async Task LoadBoardAsync()
@@ -279,7 +276,7 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     {
         if (ShowOwned(new SalaryPreviewWindow(viewModel)) != true) return;
         SetBusy(false, done);
-        await LoadBoardAsync();
+        await SavedAsync();
     }
 
     [RelayCommand]
@@ -313,7 +310,7 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         var viewModel = new PaySalaryViewModel(_staffService, _cashBank, row);
         if (ShowOwned(new PaySalaryWindow(viewModel)) != true) return;
         SetBusy(false, "Salary payment recorded.");
-        await LoadBoardAsync();
+        await SavedAsync();
     }
 
     [RelayCommand]
@@ -366,7 +363,7 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, StatusMessage); }
-        await LoadBoardAsync();
+        await SavedAsync();
     }
 
     [RelayCommand]
@@ -402,8 +399,7 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     private Task GenerateAllAsync() => RunExclusiveAsync(async () =>
     {
         if (!CanGenerateAll) return;
-        var scope = SelectedStore?.Id is { Length: > 0 } ? SelectedStore!.Name : "all stores";
-        if (!ShowStorePicker) scope = _authService.CurrentUser?.StoreName ?? "my store";
+        var scope = await ScopeNameAsync();
         var message = $"Generate salary for {Stats.Counts.NotGenerated} due cycle(s) in {MonthTitle} ({scope})?\n" +
                       "Advances will be auto-deducted.";
         if (HasOlderOutstanding) message += "\nEarlier cycles not generated yet are included.";
@@ -429,7 +425,7 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         }
         catch (Exception ex) { SetError(ex.Message); }
         finally { SetBusy(false, StatusMessage); }
-        await LoadBoardAsync();
+        await SavedAsync();
     });
 
     private static string Summarise(PayrollBatchResult r)
@@ -486,6 +482,32 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         await LoadHistoryAsync();
     }
 
+    private Task ReloadHistoryAsync()
+    {
+        CurrentPage = 1;
+        return LoadHistoryAsync();
+    }
+
+    private bool MatchesSearch(StaffSalary salary) =>
+        salary.StaffName.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    // The server has no name search here, so a search reads every record and pages nothing.
+    private async Task<PagedResponse<StaffSalary>> SearchSalariesAsync()
+    {
+        var all = new List<StaffSalary>();
+        for (var page = 1; ; page++)
+        {
+            var paged = await FetchHistoryAsync(page, HistoryFetchSize);
+            all.AddRange(paged.Items);
+            if (paged.Items.Count == 0 || page >= paged.TotalPages) break;
+        }
+        var matches = all.Where(MatchesSearch).ToList();
+        return new PagedResponse<StaffSalary>
+        {
+            Items = matches, TotalCount = matches.Count, Page = 1, PageSize = Math.Max(1, matches.Count),
+        };
+    }
+
     private Task<PagedResponse<StaffSalary>> FetchHistoryAsync(int page, int pageSize) =>
         _staffService.GetSalariesAsync(
             page, pageSize,
@@ -498,7 +520,9 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         SetBusy(true, "Loading salaries…");
         try
         {
-            var paged = await FetchHistoryAsync(CurrentPage, PageSize);
+            var paged = Search.Trim().Length > 0
+                ? await SearchSalariesAsync()
+                : await FetchHistoryAsync(CurrentPage, PageSize);
             Salaries.Clear();
             foreach (var s in paged.Items) Salaries.Add(s);
             TotalCount = paged.TotalCount;
@@ -538,12 +562,13 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
         .Currency("Overtime", s => s.Overtime, ExportTotal.Sum)
         .Currency("Incentive", s => s.Incentive, ExportTotal.Sum)
         .Currency("Deductions", s => s.TotalDeductions, ExportTotal.Sum)
-        .Currency("Net Payable", s => s.NetPayable, ExportTotal.Sum)
+        .Currency("Net Salary", s => s.NetPayable, ExportTotal.Sum)
         .Currency("Amount Paid", s => s.AmountPaid, ExportTotal.Sum)
         .Text("Status", s => s.StatusLabel)
         .Text("Mode", s => s.PaymentMode)
         .Build();
 
+    private string _exportStore = string.Empty;
     private bool _exportHistory;
     private List<SalaryBoardRow> _exportRows = new();
 
@@ -563,11 +588,12 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     {
         var list = new List<(string, string)>();
         if (!_exportHistory) list.Add(("Month", MonthTitle));
-        if (StoreFilter != null) list.Add(("Store", SelectedStore!.Name));
+        if (StoreFilter != null) list.Add(("Store", _exportStore));
         if (_exportHistory)
         {
             if (!string.IsNullOrEmpty(FilterStaff?.Id)) list.Add(("Staff", FilterStaff.Name));
             if (!string.IsNullOrEmpty(FilterStatus?.Value)) list.Add(("Status", FilterStatus.Label));
+            if (!string.IsNullOrWhiteSpace(Search)) list.Add(("Search", Search.Trim()));
         }
         else
         {
@@ -580,6 +606,11 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
 
     public async Task<ExportPage> FetchExportPageAsync(int page, int pageSize, CancellationToken ct)
     {
+        if (_exportHistory && Search.Trim().Length > 0)
+        {
+            var matches = (await SearchSalariesAsync()).Items;
+            return new ExportPage(matches.Skip((page - 1) * pageSize).Take(pageSize).Cast<object>().ToList(), matches.Count);
+        }
         if (_exportHistory)
         {
             var paged = await FetchHistoryAsync(page, pageSize);
@@ -590,8 +621,16 @@ public partial class StaffSalaryViewModel : BaseViewModel, IExportableList
     }
 
     [RelayCommand]
-    private Task ExportExcelAsync() => _exporter.ExportAsync(this, ExportFileType.Excel);
+    private async Task ExportExcelAsync()
+    {
+        _exportStore = await ScopeNameAsync();
+        await _exporter.ExportAsync(this, ExportFileType.Excel);
+    }
 
     [RelayCommand]
-    private Task ExportPdfAsync() => _exporter.ExportAsync(this, ExportFileType.Pdf);
+    private async Task ExportPdfAsync()
+    {
+        _exportStore = await ScopeNameAsync();
+        await _exporter.ExportAsync(this, ExportFileType.Pdf);
+    }
 }

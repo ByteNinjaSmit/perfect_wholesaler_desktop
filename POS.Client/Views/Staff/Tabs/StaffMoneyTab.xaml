@@ -1,0 +1,186 @@
+<UserControl x:Class="POS.Client.Views.Staff.Tabs.StaffMoneyTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
+             FontFamily="Segoe UI" Language="en-IN">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/POS.Client;component/Views/Staff/PayrollStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="Show"/>
+
+            <!-- A total that also filters the list: click, click again to clear. -->
+            <Style x:Key="Tile" TargetType="Button">
+                <Setter Property="Background" Value="White"/>
+                <Setter Property="BorderBrush" Value="{StaticResource Pay.Border}"/>
+                <Setter Property="Margin" Value="0,0,8,0"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Box" CornerRadius="10" BorderThickness="1" Padding="12,7"
+                                    Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Pay.Accent}"/>
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Pay.Accent}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                        <Setter Property="Background" Value="{StaticResource Pay.AccentSoft}"/>
+                        <Setter Property="BorderBrush" Value="{StaticResource Pay.Accent}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border Style="{StaticResource Pay.Card}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Margin="12,10,12,8" LastChildFill="False">
+                <common:ExportMenuButton DockPanel.Dock="Right" Height="34" VerticalAlignment="Center"/>
+                <TextBlock Text="From" Style="{StaticResource Pay.Caption}" VerticalAlignment="Center"/>
+                <DatePicker SelectedDate="{Binding FromDate}" DisplayDateEnd="{Binding Today, Mode=OneWay}" Width="120"
+                            Height="30" Margin="6,0,10,0" VerticalContentAlignment="Center" AutomationProperties.Name="From date"/>
+                <TextBlock Text="To" Style="{StaticResource Pay.Caption}" VerticalAlignment="Center"/>
+                <DatePicker SelectedDate="{Binding ToDate}" DisplayDateEnd="{Binding Today, Mode=OneWay}" Width="120"
+                            Height="30" Margin="6,0,8,0" VerticalContentAlignment="Center" AutomationProperties.Name="To date"/>
+                <Button Content="This month" Style="{StaticResource Pay.LinkButton}" Command="{Binding ThisMonthCommand}"/>
+                <Button Content="Last month" Style="{StaticResource Pay.LinkButton}" Command="{Binding LastMonthCommand}"/>
+                <StackPanel Orientation="Horizontal" Margin="16,0,0,0"
+                            Visibility="{Binding CanSeePersons, Converter={StaticResource Show}}">
+                    <TextBlock Text="Person" Style="{StaticResource Pay.Caption}" VerticalAlignment="Center"/>
+                    <ComboBox ItemsSource="{Binding Persons}" SelectedItem="{Binding SelectedPerson}" DisplayMemberPath="Name"
+                              Width="220" Height="30" Margin="6,0,0,0" VerticalContentAlignment="Center"
+                              AutomationProperties.Name="Person"/>
+                </StackPanel>
+            </DockPanel>
+
+            <ItemsControl x:Name="Tiles" Grid.Row="1" ItemsSource="{Binding Tiles}" Margin="12,0,4,10" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="ContentPresenter">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsVisible}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource Tile}" CommandParameter="{Binding}" ToolTip="Show only these"
+                                Command="{Binding DataContext.ToggleKindCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                AutomationProperties.Name="{Binding Label, Mode=OneWay}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Label, Mode=OneWay}" Style="{StaticResource Pay.Caption}"/>
+                                <TextBlock Text="{Binding AmountLabel, Mode=OneWay}" FontSize="17" FontWeight="Bold"
+                                           Foreground="{StaticResource Pay.Text}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Grid Grid.Row="2">
+                <DataGrid x:Name="MoneyGrid" ItemsSource="{Binding List.Items}" Style="{StaticResource Pay.Grid}"
+                          RowHeight="50" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Money history">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Date" Width="Auto" Binding="{Binding DateLabel, Mode=OneWay}"
+                                            ElementStyle="{StaticResource Pay.CellText}"/>
+                        <DataGridTemplateColumn Header="Staff" Width="*" MinWidth="170">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Staff.Name, Mode=OneWay}" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Staff.StaffCode, Mode=OneWay}" Style="{StaticResource Pay.Caption}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="What" Width="Auto" MinWidth="170">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding KindLabel, Mode=OneWay}"/>
+                                        <TextBlock x:Name="Open" Text="{Binding OpenLabel, Mode=OneWay}" FontSize="11.5" Foreground="#B45309"/>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding OpenLabel}" Value="">
+                                            <Setter TargetName="Open" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Amount" Width="Auto" MinWidth="110" HeaderStyle="{StaticResource Pay.NumberHeader}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock x:Name="Amount" Text="{Binding AmountLabel, Mode=OneWay}" FontWeight="Bold"
+                                               Style="{StaticResource Pay.Number}" Foreground="{StaticResource Pay.Muted}"/>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsIn}" Value="True">
+                                            <Setter TargetName="Amount" Property="Foreground" Value="{StaticResource Pay.Positive}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsOut}" Value="True">
+                                            <Setter TargetName="Amount" Property="Foreground" Value="{StaticResource Pay.Negative}"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Account" Width="Auto" MinWidth="110">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ViaLabel, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding ByLabel, Mode=OneWay}" Style="{StaticResource Pay.Caption}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Note" Width="*" MinWidth="120" Binding="{Binding NoteLine, Mode=OneWay}"
+                                            ElementStyle="{StaticResource Pay.CellText}"/>
+                        <DataGridTemplateColumn Header="" Width="Auto" MinWidth="118">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Receive Back" Style="{StaticResource Pay.SmallButton}" CommandParameter="{Binding}"
+                                                Command="{Binding DataContext.ReceiveBackCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                Visibility="{Binding ShowReceiveBack, Converter={StaticResource Show}, Mode=OneWay}"/>
+                                        <Button Content="Slip" Style="{StaticResource Pay.SmallButton}" CommandParameter="{Binding}"
+                                                Command="{Binding DataContext.SlipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                Visibility="{Binding ShowSlip, Converter={StaticResource Show}, Mode=OneWay}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <common:ListStateOverlay DataContext="{Binding List}" Icon="💰" EmptyText="No money entries for this filter."
+                                         ErrorTitle="Could not load the money history"/>
+            </Grid>
+
+            <common:OpsPagerBar Grid.Row="3" DataContext="{Binding List}" Noun="entries"/>
+        </Grid>
+    </Border>
+</UserControl>

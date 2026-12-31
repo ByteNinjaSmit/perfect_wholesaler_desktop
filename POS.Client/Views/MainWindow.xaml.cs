@@ -197,6 +197,7 @@ public partial class MainWindow : Window
         new(StringComparer.OrdinalIgnoreCase)
         {
             [CreditStatementConstants.NavKey] = ViewModels.Reports.CreditStatementActions.CanOpen,
+            [StaffHub.NavKey] = ViewModels.Staffing.StaffHubViewModel.CanOpen,
         };
 
     // Central RBAC gate: block navigation to any module the user can't access.
@@ -288,12 +289,8 @@ public partial class MainWindow : Window
             "Roles"            => _serviceProvider.GetService(typeof(RoleSettingsView)),
             "FinancialYears"   => _serviceProvider.GetService(typeof(FinancialYearView)),
             DeviceMonitorConstants.NavKey => _serviceProvider.GetService(typeof(DeviceMonitorView)),
-            "StaffList"        => _serviceProvider.GetService(typeof(StaffListView)),
-            "StaffAttendance"  => _serviceProvider.GetService(typeof(StaffAttendanceView)),
-            "StaffSalary"      => _serviceProvider.GetService(typeof(StaffSalaryView)),
-            "StaffSettlement"  => _serviceProvider.GetService(typeof(StaffSettlementView)),
-            "StaffIncentive"   => _serviceProvider.GetService(typeof(StaffIncentiveView)),
-            "StaffBonus"       => _serviceProvider.GetService(typeof(StaffBonusView)),
+            // The one Staff screen; the old screens' keys open it on their tab.
+            _ when StaffHub.Routes.ContainsKey(viewName) => OpenStaffHub(viewName),
             "CashAdvances"     => _serviceProvider.GetService(typeof(CashAdvanceView)),
             "CashBank"         => _serviceProvider.GetService(typeof(CashBankView)),
             "CashTally"        => _serviceProvider.GetService(typeof(CashSessionView)),
@@ -301,6 +298,15 @@ public partial class MainWindow : Window
             PaymentCorrectionConstants.NavKey => _serviceProvider.GetService(typeof(PaymentCorrectionView)),
             _ => _serviceProvider.GetService(typeof(DashboardView))
         };
+    }
+
+    private object? OpenStaffHub(string navKey)
+    {
+        // Already on the screen: keep it (and what was typed) and only switch the tab.
+        var view = MainContent.Content as StaffHubView
+            ?? (StaffHubView?)_serviceProvider.GetService(typeof(StaffHubView));
+        view?.Open(navKey);
+        return view;
     }
 
     private object? OpenHelpKeepingContent()
@@ -358,9 +364,6 @@ public partial class MainWindow : Window
                         && MainContent.Content is not ProductView
                         && MainContent.Content is not PartyView
                         && MainContent.Content is not TransferStockView
-                        && MainContent.Content is not StaffListView
-                        && MainContent.Content is not StaffAttendanceView
-                        && MainContent.Content is not StaffIncentiveView
                         && MainContent.Content is not BusinessSettingsView
                         && MainContent.Content is not WarehouseSettingsView
                         && MainContent.Content is not StoreSettingsView
