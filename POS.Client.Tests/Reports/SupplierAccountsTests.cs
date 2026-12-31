@@ -2,6 +2,7 @@ using System.Text.Json;
 using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Interfaces;
 using POS.Client.Tests.Billing;
 using POS.Client.Tests.Help;
@@ -149,30 +150,33 @@ public class SupplierAccountsTests
         var legacy = JsonSerializer.Deserialize<PartyStatementRow>("""{ "type": "payment", "credit": 10 }""", Web)!;   // older server
         Assert.Equal(string.Empty, legacy.MethodDisplay);
 
-        var headers = PartyStatementViewModel.PrintColumns.Select(c => c.Header).ToList();
-        Assert.Equal(new[] { "Date", "Type", "Ref No", "Particulars", "Method", "Account", "By", "Debit", "Credit", "Balance" }, headers);
-        Assert.Equal("HDFC", PartyStatementViewModel.PrintColumns.First(c => c.Header == "Account").Value(row));
-        Assert.Equal("Asha", PartyStatementViewModel.PrintColumns.First(c => c.Header == "By").Value(row));
+        // The same detail reaches the ledger lines, and from there the Excel file.
+        var line = LegacyPartyLedger.ToLedger(new PartyStatement
+        {
+            Party = new PartyStatementParty { Type = PartyStatementConstants.KindSupplier },
+            Rows = { row },
+        }).Vouchers.Single();
+        var headers = PartyStatementViewModel.LedgerColumns.Select(c => c.Header).ToList();
+        Assert.Equal(new[] { "Date", "Particulars", "Vch No", "Ref No", "Vch Type", "Method", "Account", "By",
+            "Debit", "Credit", "Balance", "Dr / Cr" }, headers);
+        Assert.Equal("HDFC", PartyStatementViewModel.LedgerColumns.First(c => c.Header == "Account").Value(line));
+        Assert.Equal("Asha", PartyStatementViewModel.LedgerColumns.First(c => c.Header == "By").Value(line));
     }
 
     [Fact]
     public async Task View_Statement_preselects_the_supplier_and_loads_it_for_the_report_period()
     {
-        var statements = new FakePartyStatements
-        {
-            Result = new PartyStatement { Party = new PartyStatementParty { PartyId = "s1", Name = "Acme", Type = PartyStatementConstants.KindSupplier } },
-        };
-        var vm = new PartyStatementViewModel(statements, new FakePartyList(), new FakeReminders(),
-            new FakePermissions(true), new FakeAuth(new UserInfo { Username = "u" }), new FakeCashBankService(), new FakeNav());
+        var ledgers = new FakePartyLedgers();
+        var vm = PartyStatementFixture.ViewModel(ledgers);
 
         vm.PreselectSupplier("s1", "Acme", "", new DateTime(2026, 6, 1), new DateTime(2026, 6, 30));
         await vm.InitAsync();
 
-        Assert.Equal(PartyStatementConstants.KindSupplier, vm.SelectedKind?.Value);
-        Assert.Equal("s1", vm.SelectedParty?.PartyId);
-        var load = Assert.Single(statements.Loads);
+        Assert.True(vm.IsSupplier);
+        Assert.Equal("s1", vm.Account?.PartyId);
+        var load = Assert.Single(ledgers.Loads);
         Assert.Equal(("s1", new DateTime(2026, 6, 1), new DateTime(2026, 6, 30)), load);
-        Assert.True(vm.HasStatement);
-        Assert.Equal("Pay Supplier", vm.SettleButtonText.Trim().Substring(vm.SettleButtonText.Trim().IndexOf("Pay", StringComparison.Ordinal)));
+        Assert.True(vm.HasLedger);
+        Assert.Equal("Pay supplier", vm.SettleButtonText);
     }
 }

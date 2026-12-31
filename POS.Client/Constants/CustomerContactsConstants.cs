@@ -7,8 +7,24 @@ public static class CustomerContactsConstants
 
     public const string Title = "Customer Contacts";
 
-    /// <summary>Header of the single exported / copied column.</summary>
-    public const string MobileHeader = "Mobile";
+    public const string SegmentAll = "all";
+    public const string SegmentDue = "due";
+    public const string SegmentRepeat = "repeat";
+    public const string SegmentInactive = "inactive";
+
+    public const string SortRecent = "recent";
+    public const string SortName = "name";
+    public const string SortAmount = "amount";
+    public const string SortBills = "bills";
+
+    public static string CopiedOne(string mobile) => $"Copied {mobile}.";
+
+    public static string WalkInText(int bills) => bills switch
+    {
+        <= 0 => string.Empty,
+        1 => "1 bill was made without a mobile number (walk-in).",
+        _ => $"{bills:N0} bills were made without a mobile number (walk-in).",
+    };
 
     public const string CopyingStatus = "Copying contact numbers…";
     public const string NothingToCopy = "No contact numbers to copy.";
@@ -22,4 +38,7 @@ public static class CustomerContactsConstants
     /// <summary>One mobile per line, ready to paste into a sheet or a bulk-message tool.</summary>
     public static string JoinMobiles(IEnumerable<string> mobiles) =>
         string.Join(Environment.NewLine, mobiles.Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m.Trim()));
+
+    /// <summary>Longest search the server takes.</summary>
+    public const int SearchMaxLength = 60;
 }

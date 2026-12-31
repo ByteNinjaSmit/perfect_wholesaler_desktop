@@ -7,7 +7,5 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanMinimize"
         Background="#EEF3FA">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12">
-        <common:SettlementPanel x:Name="Panel"/>
-    </ScrollViewer>
+    <common:SettlementPanel x:Name="Panel" Margin="14,12"/>
 </Window>

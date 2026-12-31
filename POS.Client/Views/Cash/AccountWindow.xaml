@@ -74,6 +74,36 @@
                                Margin="0,4,0,0" Visibility="Collapsed"/>
                 </StackPanel>
 
+                <!-- Head office bank / UPI account: stores it is shared with. DataContext = AccountSharingViewModel. -->
+                <StackPanel x:Name="SharePanel" Visibility="{Binding IsOffered, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock x:Name="ShareLabel" Style="{StaticResource Lbl}"/>
+                    <Border Background="White" BorderBrush="#B5B5B5" BorderThickness="1" CornerRadius="3" Padding="10,6,6,2">
+                        <ItemsControl ItemsSource="{Binding Stores}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsShared}" Margin="0,0,8,6" ToolTip="{Binding Name}"
+                                              VerticalContentAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <TextBlock x:Name="ShareHint" FontSize="11.5" Foreground="#E65100" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+
+                <!-- A store's cash drawer that head office and the warehouse use too. DataContext = AccountSharingViewModel. -->
+                <StackPanel x:Name="DrawerPanel" Margin="0,8,0,0"
+                            Visibility="{Binding IsDrawerOffered, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <CheckBox x:Name="DrawerCheck" IsChecked="{Binding UsedByHeadOffice}" VerticalContentAlignment="Center">
+                        <TextBlock x:Name="DrawerText" FontSize="13" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <TextBlock x:Name="DrawerHint" FontSize="11.5" Foreground="#E65100" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+
                 <!-- Bank fields -->
                 <StackPanel x:Name="BankPanel">
                     <TextBlock Text="Account Holder Name" Style="{StaticResource Lbl}"/>

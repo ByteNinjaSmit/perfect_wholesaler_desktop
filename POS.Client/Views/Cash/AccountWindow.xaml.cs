@@ -8,6 +8,7 @@ using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
+using POS.Client.ViewModels;
 
 namespace POS.Client.Views.Cash;
 
@@ -21,6 +22,7 @@ public partial class AccountWindow : Window
     private readonly string? _scopedStoreId;
     private readonly AccountOwnerOption? _filter;
     private readonly Account? _existing;
+    private readonly AccountSharingViewModel _sharing;
 
     public AccountWindow(
         ICashBankService cashBank,
@@ -39,6 +41,13 @@ public partial class AccountWindow : Window
         _scopedStoreId = scopedStoreId;
         _filter = filter;
         _existing = existing;
+        _sharing = new AccountSharingViewModel(isSuperAdmin);
+        SharePanel.DataContext = _sharing;
+        ShareLabel.Text = CashEnums.SharingLabel;
+        ShareHint.Text = CashEnums.SharingHint;
+        DrawerPanel.DataContext = _sharing;
+        DrawerText.Text = CashEnums.HeadOfficeDrawerLabel;
+        DrawerHint.Text = CashEnums.HeadOfficeDrawerHint;
 
         TypeCombo.ItemsSource = CashEnums.AccountTypeOptions;
         TypeCombo.SelectedIndex = 0;
@@ -56,6 +65,7 @@ public partial class AccountWindow : Window
             var options = await AccountOwnerOptions.LoadAsync(_storeService, _warehouseService);
             var owner = AccountOwnerOptions.Select(
                 options, _existing != null ? AccountOwnerOption.Of(_existing) : _filter);
+            _sharing.Load(options, _existing);
             OwnerCombo.ItemsSource = options;
             OwnerCombo.SelectedItem = owner;
             // The system cash account never changes owner.
@@ -92,12 +102,21 @@ public partial class AccountWindow : Window
         var type = CurrentType();
         BankPanel.Visibility = type == CashEnums.AccountBank ? Visibility.Visible : Visibility.Collapsed;
         UpiPanel.Visibility = type == CashEnums.AccountUpi ? Visibility.Visible : Visibility.Collapsed;
+        ApplyOwner();
     }
 
-    private void OwnerCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void OwnerCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyOwner();
+
+    // The owner and the type decide the hint and what sharing is offered.
+    private void ApplyOwner()
     {
-        var headOfficeOnly = (OwnerCombo.SelectedItem as AccountOwnerOption)?.Kind
-            is AccountOwnerKind.Central or AccountOwnerKind.Warehouse;
+        if (_sharing == null || OwnerHint == null) return;
+        var owner = OwnerCombo.SelectedItem as AccountOwnerOption;
+        var kind = owner?.Kind;
+        _sharing.Update(kind, CurrentType(), owner?.StoreId);
+
+        // The sharing list carries its own hint.
+        var headOfficeOnly = !_sharing.IsOffered && kind is AccountOwnerKind.Central or AccountOwnerKind.Warehouse;
         OwnerHint.Text = headOfficeOnly ? CashEnums.OwnerPrivacyHint : string.Empty;
         OwnerHint.Visibility = headOfficeOnly ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -142,6 +161,8 @@ public partial class AccountWindow : Window
                     Name = NameBox.Text.Trim(),
                     StoreId = owner.StoreId,
                     WarehouseId = owner.WarehouseId,
+                    SharedStoreIds = _sharing.RequestValue(),
+                    UsedByHeadOffice = _sharing.DrawerRequestValue(),
                     AccountHolderName = Trim(HolderBox.Text),
                     BankName = Trim(BankNameBox.Text),
                     BranchName = Trim(BranchBox.Text),
@@ -160,6 +181,8 @@ public partial class AccountWindow : Window
                     Name = NameBox.Text.Trim(),
                     StoreId = owner.StoreId,
                     WarehouseId = owner.WarehouseId,
+                    SharedStoreIds = _sharing.RequestValue(),
+                    UsedByHeadOffice = _sharing.DrawerRequestValue(),
                     AccountHolderName = Trim(HolderBox.Text),
                     BankName = Trim(BankNameBox.Text),
                     BranchName = Trim(BranchBox.Text),

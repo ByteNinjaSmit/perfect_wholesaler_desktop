@@ -1,0 +1,74 @@
+<UserControl x:Class="POS.Client.Views.Reports.Controls.StatTiles"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="clr-namespace:POS.Client.Views.Common">
+    <!-- Figure tiles of a report (DataContext = a list of StatTile). They share the width and wrap when short of it. -->
+    <UserControl.Resources>
+        <Style x:Key="TileButton" TargetType="Button">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Card" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="4" Padding="12,5">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tone}" Value="Good">
+                                <Setter TargetName="Card" Property="Background" Value="#EAF7EF"/>
+                                <Setter TargetName="Card" Property="BorderBrush" Value="#A9DCBC"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="Bad">
+                                <Setter TargetName="Card" Property="Background" Value="#FDEEEC"/>
+                                <Setter TargetName="Card" Property="BorderBrush" Value="#EDB7B0"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                <Setter TargetName="Card" Property="BorderBrush" Value="#1C3A5C"/>
+                                <Setter TargetName="Card" Property="BorderThickness" Value="2"/>
+                                <Setter TargetName="Card" Property="Padding" Value="11,4"/>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsClickable}" Value="True">
+                    <Setter Property="Cursor" Value="Hand"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <ItemsControl ItemsSource="{Binding}" Focusable="False">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><common:EqualCellsPanel Gap="8" RowGap="6"/></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate>
+                <Button Style="{StaticResource TileButton}" Command="{Binding Command}" CommandParameter="{Binding Parameter}"
+                        MinWidth="130">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Caption, Mode=OneWay}" Style="{StaticResource BillStatLabelStyle}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Value, Mode=OneWay}" FontSize="19" FontWeight="Bold">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource BillStatValueStyle}">
+                                    <Setter Property="FontSize" Value="19"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Tone}" Value="Good">
+                                            <Setter Property="Foreground" Value="#1E8E4E"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Tone}" Value="Bad">
+                                            <Setter Property="Foreground" Value="#C0392B"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding Note, Mode=OneWay}" Style="{StaticResource BillHintTextStyle}" FontSize="11" Margin="0"/>
+                    </StackPanel>
+                </Button>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

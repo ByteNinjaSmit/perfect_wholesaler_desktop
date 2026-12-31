@@ -15,8 +15,8 @@ namespace POS.Client.ViewModels.Reports;
 public partial class BranchReceiveViewModel : BaseViewModel
 {
     public const string OutstandingCaptionText = "Outstanding from this branch";
-    public const string TotalCaptionText = "Old balance + sales: Rs. ";
-    public const string PaidCaptionText = "Already received: Rs. ";
+    public const string TotalCaptionText = "Old balance + sales: ";
+    public const string PaidCaptionText = "Already received: ";
     public const string WindowTitlePrefix = "Receive from Branch — ";
 
     private readonly IFranchiseSalesService _franchise;
@@ -100,7 +100,7 @@ public partial class BranchReceiveViewModel : BaseViewModel
             },
             _cashBank, branchBill,
             accountStoreId: null,
-            accountFilter: a => string.IsNullOrEmpty(a.ScopeStoreId))
+            accountFilter: a => a.IsHeadOfficeAccount)
         {
             OutstandingCaption = OutstandingCaptionText,
             TotalCaption = TotalCaptionText,

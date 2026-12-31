@@ -165,9 +165,7 @@
 
             <!-- ══ SETTLEMENT (credit-pending bills only) ══ -->
             <TabItem x:Name="SettlementTab" Header="💰  Settlement">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="6,10">
-                    <common:SettlementPanel x:Name="SettlementRoot"/>
-                </ScrollViewer>
+                <common:SettlementPanel x:Name="SettlementRoot" Margin="6,10"/>
             </TabItem>
         </TabControl>
 

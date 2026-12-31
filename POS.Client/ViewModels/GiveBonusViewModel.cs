@@ -70,7 +70,7 @@ public partial class GiveBonusViewModel : BaseViewModel
 
         Accounts.Clear();
         foreach (var account in accounts.Where(a => a.IsActive
-                     && (a.ScopeStoreId.Length == 0 || a.ScopeStoreId == staff.StoreId)))
+                     && (a.IsHeadOfficeAccount || a.IsUsableByStore(staff.StoreId))))
             Accounts.Add(account);
 
         Legs.Clear();

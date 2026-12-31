@@ -26,6 +26,16 @@ public class CreateAccountRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? WarehouseId { get; set; }
 
+    // Stores a head office bank / UPI account is shared with; omitted for any other account.
+    [JsonPropertyName("sharedStoreIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? SharedStoreIds { get; set; }
+
+    // Head office and the warehouse also use this store cash drawer; omitted for any other account or user.
+    [JsonPropertyName("usedByHeadOffice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? UsedByHeadOffice { get; set; }
+
     [JsonPropertyName("accountHolderName")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? AccountHolderName { get; set; }
@@ -66,6 +76,17 @@ public class UpdateAccountRequest
     [JsonPropertyName("storeId")] public string? StoreId { get; set; }
 
     [JsonPropertyName("warehouseId")] public string? WarehouseId { get; set; }
+
+    // Sent (also when empty) only when head office saves a central / warehouse bank or UPI account;
+    // left out, the server keeps the sharing as it is.
+    [JsonPropertyName("sharedStoreIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? SharedStoreIds { get; set; }
+
+    // Head office and the warehouse also use this store cash drawer; omitted for any other account or user.
+    [JsonPropertyName("usedByHeadOffice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? UsedByHeadOffice { get; set; }
 
     [JsonPropertyName("accountHolderName")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

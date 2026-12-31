@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Extensions.DependencyInjection;
+using POS.Client.Services;
 using POS.Client.ViewModels.Reports;
 using POS.Client.Views.Purchase;
 
@@ -36,7 +37,8 @@ public partial class PurchaseReportView : UserControl
         {
             var statement = _services.GetRequiredService<PartyStatementViewModel>();
             statement.PreselectSupplier(supplier.SupplierId, supplier.SupplierName, string.Empty, from, to);
-            new PartyStatementWindow(statement, $"Supplier Statement — {supplier.SupplierName}") { Owner = Window.GetWindow(this) }.Show();
+            new PartyStatementWindow(statement, $"Supplier Statement — {supplier.SupplierName}",
+                _services.GetRequiredService<IMessageDialogService>()) { Owner = Window.GetWindow(this) }.Show();
         };
 
         // Supplier Accounts ▸ Pay: shared settlement dialog; refresh the grid once money was posted.

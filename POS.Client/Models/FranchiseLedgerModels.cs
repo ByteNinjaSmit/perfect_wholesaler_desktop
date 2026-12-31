@@ -4,15 +4,10 @@ using POS.Client.Helpers;
 
 namespace POS.Client.Models;
 
-/// <summary>Response of <c>GET /franchise-sales/branches/:storeId/ledger</c>. Every figure is computed by the server.</summary>
-public class FranchiseLedger
+/// <summary>Response of <c>GET /franchise-sales/branches/:storeId/ledger</c>.</summary>
+public class FranchiseLedger : DetailedLedger
 {
-    [JsonPropertyName("party")]          public FranchiseLedgerParty Party { get; set; } = new();
-    [JsonPropertyName("period")]         public FranchiseLedgerPeriod Period { get; set; } = new();
-    [JsonPropertyName("openingBalance")] public decimal OpeningBalance { get; set; }
-    [JsonPropertyName("vouchers")]       public List<FranchiseLedgerVoucher> Vouchers { get; set; } = new();
-    [JsonPropertyName("totals")]         public FranchiseLedgerTotals Totals { get; set; } = new();
-    [JsonPropertyName("closingBalance")] public decimal ClosingBalance { get; set; }
+    [JsonPropertyName("party")] public FranchiseLedgerParty Party { get; set; } = new();
 }
 
 public class FranchiseLedgerParty
@@ -21,74 +16,6 @@ public class FranchiseLedgerParty
     [JsonPropertyName("name")]    public string Name { get; set; } = string.Empty;
     [JsonPropertyName("group")]   public string Group { get; set; } = string.Empty;
     [JsonPropertyName("mobile")]  public string? Mobile { get; set; }
-}
-
-public class FranchiseLedgerPeriod
-{
-    [JsonPropertyName("from")] public string From { get; set; } = string.Empty;
-    [JsonPropertyName("to")]   public string To { get; set; } = string.Empty;
-}
-
-public class FranchiseLedgerTotals
-{
-    [JsonPropertyName("debit")]  public decimal Debit { get; set; }
-    [JsonPropertyName("credit")] public decimal Credit { get; set; }
-}
-
-/// <summary>One ledger line: a sale (with breakup and items), a receipt or a journal adjustment.</summary>
-public class FranchiseLedgerVoucher
-{
-    [JsonPropertyName("date")]        public string Date { get; set; } = string.Empty;
-    [JsonPropertyName("vchType")]     public string VchType { get; set; } = string.Empty;
-    [JsonPropertyName("particulars")] public string Particulars { get; set; } = string.Empty;
-
-    [JsonPropertyName("vchNo")]
-    [JsonConverter(typeof(FlexibleStringConverter))]
-    public string VchNo { get; set; } = string.Empty;
-
-    [JsonPropertyName("refNo")]
-    [JsonConverter(typeof(FlexibleStringConverter))]
-    public string RefNo { get; set; } = string.Empty;
-
-    [JsonPropertyName("debit")]   public decimal Debit { get; set; }
-    [JsonPropertyName("credit")]  public decimal Credit { get; set; }
-    [JsonPropertyName("balance")] public decimal Balance { get; set; }
-    [JsonPropertyName("breakup")] public List<FranchiseLedgerBreakupLine>? Breakup { get; set; }
-    [JsonPropertyName("items")]   public List<FranchiseLedgerItem>? Items { get; set; }
-
-    [JsonIgnore] public bool HasDetails => Breakup is { Count: > 0 } || Items is { Count: > 0 };
-    [JsonIgnore] public string DateText => LedgerDates.Parse(Date)?.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? Date;
-}
-
-public class FranchiseLedgerBreakupLine
-{
-    [JsonPropertyName("label")]  public string Label { get; set; } = string.Empty;
-    [JsonPropertyName("amount")] public decimal Amount { get; set; }
-    [JsonPropertyName("side")]   public string Side { get; set; } = string.Empty;
-}
-
-public class FranchiseLedgerItem
-{
-    [JsonPropertyName("name")]            public string Name { get; set; } = string.Empty;
-    [JsonPropertyName("qty")]             public decimal Qty { get; set; }
-    [JsonPropertyName("freeQty")]         public decimal FreeQty { get; set; }
-    [JsonPropertyName("unit")]            public string? Unit { get; set; }
-    [JsonPropertyName("rate")]            public decimal Rate { get; set; }
-    [JsonPropertyName("discountPercent")] public decimal DiscountPercent { get; set; }
-    [JsonPropertyName("taxPercent")]      public decimal TaxPercent { get; set; }
-    [JsonPropertyName("taxAmount")]       public decimal TaxAmount { get; set; }
-    [JsonPropertyName("value")]           public decimal Value { get; set; }
-    [JsonPropertyName("description")]     public string? Description { get; set; }
-
-    [JsonIgnore]
-    public string QuantityText
-    {
-        get
-        {
-            var text = $"{Qty:0.##} {Unit}".TrimEnd();
-            return FreeQty > 0 ? $"{text} + {FreeQty:0.##} free" : text;
-        }
-    }
 }
 
 /// <summary>
@@ -139,20 +66,5 @@ public class FranchiseOpeningBalance
         result.AsOf = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         result.Note = (note ?? string.Empty).Trim();
         return true;
-    }
-}
-
-/// <summary>Server dates arrive as "yyyy-MM-dd" or a full instant; both are read as the IST calendar day.</summary>
-internal static class LedgerDates
-{
-    private static readonly TimeSpan IstOffset = new(5, 30, 0);
-
-    public static DateTime? Parse(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return null;
-        if (DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)) return day;
-        return DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var instant)
-            ? instant.ToOffset(IstOffset).Date
-            : null;
     }
 }

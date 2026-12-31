@@ -3,259 +3,401 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
-             Background="{StaticResource SpeedWindowBgBrush}">
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
+             xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
+             mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="640"
+             Background="{StaticResource SpeedWindowBgBrush}" FontFamily="Segoe UI">
+    <!-- Party Statement: accounts on the left, the opened party's detailed ledger on the right.
+         All behaviour is in PartyStatementViewModel. -->
+    <UserControl.Resources>
+        <Style x:Key="SwitchStyle" TargetType="Button" BasedOn="{StaticResource ReportChipStyle}">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter Property="Background" Value="#DCE3FF"/>
+                    <Setter Property="BorderBrush" Value="#1C3A5C"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ChipStyle" TargetType="Button" BasedOn="{StaticResource ReportChipStyle}">
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Margin" Value="0,0,4,4"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter Property="Background" Value="#DCE3FF"/>
+                    <Setter Property="BorderBrush" Value="#1C3A5C"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ActionStyle" TargetType="Button" BasedOn="{StaticResource ActionButtonStyle}">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MutedText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Foreground" Value="#6B7684"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="TileStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#D5DCE6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="12,6"/>
+        </Style>
+        <Style x:Key="TileValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#12324A"/>
+            <Setter Property="Margin" Value="0,1"/>
+        </Style>
 
-        <!-- Title -->
-        <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
-            <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" Text="Party Statement"
-                           FontFamily="{StaticResource AppFont}" FontSize="15" FontWeight="Bold"
-                           Foreground="White" VerticalAlignment="Center"/>
-                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
-                           Foreground="#E3F2FD" FontSize="12" FontFamily="{StaticResource AppFont}"
-                           Text="{Binding StatusMessage}"/>
-            </DockPanel>
-        </Border>
-
-        <!-- Filter bar: party picker + date range + actions -->
-        <Border Grid.Row="1" Background="{StaticResource FormPanelBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
-            <WrapPanel Orientation="Horizontal">
-                <StackPanel Margin="0,0,14,6">
-                    <TextBlock Text="Party Type" Style="{StaticResource LabelStyle}"/>
-                    <ComboBox Width="160" Style="{StaticResource ComboBoxStyle}"
-                              ItemsSource="{Binding KindOptions}"
-                              SelectedItem="{Binding SelectedKind}"
-                              DisplayMemberPath="Label"/>
-                </StackPanel>
-
-                <StackPanel Margin="0,0,14,6">
-                    <TextBlock Text="Find Party (name / mobile)" Style="{StaticResource LabelStyle}"/>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBox Width="170" Style="{StaticResource InputStyle}"
-                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Return" Command="{Binding SearchPartiesCommand}"/>
-                            </TextBox.InputBindings>
-                        </TextBox>
-                        <Button Content="🔍" Width="30" Height="26" Margin="4,0,0,0"
-                                ToolTip="Search parties"
-                                Style="{StaticResource ActionButtonStyle}"
-                                Command="{Binding SearchPartiesCommand}"/>
-                    </StackPanel>
-                </StackPanel>
-
-                <StackPanel Margin="0,0,14,6">
-                    <TextBlock Text="Party" Style="{StaticResource LabelStyle}"/>
-                    <ComboBox Width="280" Style="{StaticResource ComboBoxStyle}"
-                              ItemsSource="{Binding PartyOptions}"
-                              SelectedItem="{Binding SelectedParty}"
-                              DisplayMemberPath="Display"/>
-                </StackPanel>
-
-                <StackPanel Margin="0,0,14,6">
-                    <TextBlock Text="From Date" Style="{StaticResource LabelStyle}"/>
-                    <DatePicker Width="130" Style="{StaticResource DatePickerStyle}"
-                                SelectedDate="{Binding DateFrom}"/>
-                </StackPanel>
-                <StackPanel Margin="0,0,14,6">
-                    <TextBlock Text="To Date" Style="{StaticResource LabelStyle}"/>
-                    <DatePicker Width="130" Style="{StaticResource DatePickerStyle}"
-                                SelectedDate="{Binding DateTo}"/>
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,6">
-                    <Button Content="📄  Load" Width="90" Height="28" Margin="0,0,8,0"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            Command="{Binding LoadCommand}"/>
-                    <Button Content="🖨  Print" Width="80" Height="28" Margin="0,0,8,0"
-                            Style="{StaticResource ActionButtonStyle}"
-                            Command="{Binding PrintCommand}"
-                            IsEnabled="{Binding HasStatement}"/>
-                    <Button Content="💾  Save PDF" Width="100" Height="28" Margin="0,0,8,0"
-                            Style="{StaticResource ActionButtonStyle}"
-                            Command="{Binding SavePdfCommand}"
-                            IsEnabled="{Binding HasStatement}"/>
-                    <Button Content="💬  Send WhatsApp" Width="130" Height="28" Margin="0,0,8,0"
-                            Style="{StaticResource ActionButtonStyle}"
-                            Command="{Binding SendWhatsAppCommand}"
-                            IsEnabled="{Binding HasStatement}"
-                            Visibility="{Binding CanSendWhatsApp, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    <Button Content="{Binding SettleButtonText}" Width="150" Height="28" Margin="0,0,8,0"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            ToolTip="Settle the outstanding through Cash &amp; Bank accounts"
-                            Command="{Binding SettleCommand}"
-                            Visibility="{Binding CanSettle, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    <Button Content="{Binding ExchangeButtonText}" Height="28" Padding="10,0"
-                            Style="{StaticResource ActionButtonStyle}"
-                            ToolTip="Settle with goods instead of money"
-                            Command="{Binding ExchangeGoodsCommand}"
-                            Visibility="{Binding CanExchange, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    <Button Content="💬  Payment Reminders" Height="28" Padding="10,0" Margin="8,0,0,0"
-                            Style="{StaticResource ActionButtonStyle}"
-                            Click="OnOpenPaymentReminders"
-                            Visibility="{Binding CanSendReminders, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                </StackPanel>
-            </WrapPanel>
-        </Border>
-
-        <!-- Statement header: party, period, opening balance -->
-        <Border Grid.Row="2" Background="{StaticResource WhiteBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,8"
-                Visibility="{Binding HasStatement, Converter={StaticResource BoolToVisibilityConverter}}">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
+        <!-- One account of the list. -->
+        <DataTemplate x:Key="AccountRow">
+            <Grid Margin="10,6">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <TextBlock FontFamily="{StaticResource AppFont}" FontSize="16" FontWeight="Bold"
-                               Foreground="#1A2330" Text="{Binding Statement.Party.Name, Mode=OneWay}"/>
-                    <TextBlock FontFamily="{StaticResource AppFont}" FontSize="12" Foreground="#5A6577" Margin="0,2,0,0">
-                        <Run Text="Mobile: "/><Run Text="{Binding Statement.Party.Mobile, Mode=OneWay}"/>
-                        <Run Text="    GSTIN: "/><Run Text="{Binding Statement.Party.Gstin, Mode=OneWay}"/>
-                    </TextBlock>
-                    <TextBlock FontFamily="{StaticResource AppFont}" FontSize="12" Foreground="#5A6577"
-                               TextWrapping="Wrap" Text="{Binding Statement.Party.Address, Mode=OneWay}"/>
+                <StackPanel Margin="0,0,8,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="#1A2330"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Name, Mode=OneWay}"/>
+                    <TextBlock Text="{Binding MobileText, Mode=OneWay}" Style="{StaticResource MutedText}"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                    <TextBlock FontFamily="{StaticResource AppFont}" FontSize="12" Foreground="#5A6577"
-                               HorizontalAlignment="Right">
-                        <Run Text="Period: "/><Run Text="{Binding PeriodText, Mode=OneWay}"/>
-                    </TextBlock>
-                    <TextBlock FontFamily="{StaticResource AppFont}" FontSize="14" FontWeight="SemiBold"
-                               Foreground="#1A2330" HorizontalAlignment="Right" Margin="0,4,0,0">
-                        <Run Text="Opening Balance: ₹ "/><Run Text="{Binding Statement.OpeningBalance, StringFormat=N2, Mode=OneWay}"/>
-                    </TextBlock>
-                </StackPanel>
-                <!-- Outstanding / paid summary -->
-                <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0">
-                    <Border Background="#F2F6FB" BorderBrush="#C9D6E6" BorderThickness="1" CornerRadius="4" Padding="12,6" Margin="0,0,10,0">
-                        <StackPanel>
-                            <TextBlock Text="{Binding BilledCaption}" FontSize="11" Foreground="#5A6577"/>
-                            <TextBlock FontSize="16" FontWeight="Bold" Foreground="#1A2330">
-                                <Run Text="₹ "/><Run Text="{Binding Statement.Totals.Debit, StringFormat=N2, Mode=OneWay}"/>
-                            </TextBlock>
-                        </StackPanel>
-                    </Border>
-                    <Border Background="#EEF8F1" BorderBrush="#BFDCC8" BorderThickness="1" CornerRadius="4" Padding="12,6" Margin="0,0,10,0">
-                        <StackPanel>
-                            <TextBlock Text="{Binding PaidCaption}" FontSize="11" Foreground="#5A6577"/>
-                            <TextBlock FontSize="16" FontWeight="Bold" Foreground="#1E8E4E">
-                                <Run Text="₹ "/><Run Text="{Binding Statement.Totals.Credit, StringFormat=N2, Mode=OneWay}"/>
-                            </TextBlock>
-                        </StackPanel>
-                    </Border>
-                    <Border Background="#FFF4E5" BorderBrush="#EBC98E" BorderThickness="1" CornerRadius="4" Padding="12,6">
-                        <StackPanel>
-                            <TextBlock Text="{Binding OutstandingCaption}" FontSize="11" Foreground="#5A6577"/>
-                            <TextBlock FontSize="16" FontWeight="Bold" Foreground="#B26A00">
-                                <Run Text="₹ "/><Run Text="{Binding Outstanding, StringFormat=N2, Mode=OneWay}"/>
-                            </TextBlock>
-                        </StackPanel>
-                    </Border>
-                </WrapPanel>
+                <TextBlock Grid.Column="1" Text="{Binding BalanceText, Mode=OneWay}" VerticalAlignment="Center"
+                           FontSize="12.5" FontWeight="SemiBold">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="#6B7684"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding State, Mode=OneWay}" Value="Receivable">
+                                    <Setter Property="Foreground" Value="#1E8E4E"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding State, Mode=OneWay}" Value="Payable">
+                                    <Setter Property="Foreground" Value="#C0392B"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding State, Mode=OneWay}" Value="Advance">
+                                    <Setter Property="Foreground" Value="#1565C0"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </Grid>
-        </Border>
+        </DataTemplate>
 
-        <!-- Ledger grid -->
-        <Grid Grid.Row="3">
-            <DataGrid Margin="10,8,10,4"
-                      Style="{StaticResource POSDataGridStyle}"
-                      ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
-                      ItemsSource="{Binding Rows}" IsReadOnly="True"
-                      Visibility="{Binding HasStatement, Converter={StaticResource BoolToVisibilityConverter}}">
-                <DataGrid.Resources>
-                    <Style x:Key="NumCell" TargetType="TextBlock">
-                        <Setter Property="HorizontalAlignment" Value="Right"/>
-                        <Setter Property="Padding" Value="0,0,12,0"/>
-                    </Style>
-                    <Style x:Key="NumCellBold" TargetType="TextBlock" BasedOn="{StaticResource NumCell}">
-                        <Setter Property="FontWeight" Value="SemiBold"/>
-                    </Style>
-                </DataGrid.Resources>
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Date" Width="110"
-                                        Binding="{Binding Date, StringFormat='{}{0:dd-MMM-yyyy}', Mode=OneWay}"/>
-                    <DataGridTextColumn Header="Type" Width="90" Binding="{Binding TypeLabel, Mode=OneWay}"/>
-                    <DataGridTextColumn Header="Ref No" Width="130" Binding="{Binding RefNo, Mode=OneWay}"/>
-                    <DataGridTextColumn Header="Particulars" Width="2*" MinWidth="200" Binding="{Binding Particulars, Mode=OneWay}"/>
-                    <DataGridTextColumn Header="Method" Width="110" Binding="{Binding MethodDisplay, Mode=OneWay}"/>
-                    <DataGridTextColumn Header="Account" Width="130" Binding="{Binding AccountName, Mode=OneWay}"/>
-                    <DataGridTextColumn Header="By" Width="100" Binding="{Binding PaidBy, Mode=OneWay}"/>
-                    <DataGridTextColumn Header="Debit" Width="130" Binding="{Binding Debit, StringFormat=N2, Mode=OneWay}"
-                                        ElementStyle="{StaticResource NumCell}"/>
-                    <DataGridTextColumn Header="Credit" Width="130" Binding="{Binding Credit, StringFormat=N2, Mode=OneWay}"
-                                        ElementStyle="{StaticResource NumCell}"/>
-                    <DataGridTextColumn Header="Balance" Width="150" Binding="{Binding Balance, StringFormat=N2, Mode=OneWay}"
-                                        ElementStyle="{StaticResource NumCellBold}"/>
-                </DataGrid.Columns>
-            </DataGrid>
+        <Style x:Key="AccountItem" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Row" Background="Transparent" BorderThickness="3,0,0,1"
+                                BorderBrush="Transparent">
+                            <Border BorderBrush="#ECECEC" BorderThickness="0,0,0,1" Margin="0,0,0,-1">
+                                <ContentPresenter/>
+                            </Border>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#F3F7FD"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#E3EBFF"/>
+                                <Setter TargetName="Row" Property="BorderBrush" Value="#1C3A5C"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
 
-            <!-- Empty state: nothing loaded yet -->
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibilityConverter}}">
-                <TextBlock Text="No statement loaded" FontFamily="{StaticResource AppFont}" FontSize="16"
-                           FontWeight="SemiBold" Foreground="#5A6577" HorizontalAlignment="Center"/>
-                <TextBlock Text="Choose a party and a date range, then press Load."
-                           FontFamily="{StaticResource AppFont}" FontSize="12" Foreground="#7A8699"
-                           HorizontalAlignment="Center" Margin="0,4,0,0"/>
-            </StackPanel>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
-            <!-- Loaded but no transactions in range -->
-            <TextBlock Text="No transactions in this period."
-                       FontFamily="{StaticResource AppFont}" FontSize="13" Foreground="#7A8699"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding HasStatement}" Value="True"/>
-                                    <Condition Binding="{Binding HasRows}" Value="False"/>
-                                </MultiDataTrigger.Conditions>
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </MultiDataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-
-            <!-- Loading -->
-            <TextBlock Text="Loading…" FontFamily="{StaticResource AppFont}" FontSize="14" Foreground="#5A6577"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                       Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}"/>
-        </Grid>
-
-        <!-- Footer: totals + closing balance -->
-        <Border Grid.Row="4" Background="{StaticResource WhiteBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6"
-                Visibility="{Binding HasStatement, Converter={StaticResource BoolToVisibilityConverter}}">
+        <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
             <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
-                           FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
-                    <Run Text="Total Debit: ₹ "/><Run Text="{Binding Statement.Totals.Debit, StringFormat=N2, Mode=OneWay}"/>
-                    <Run Text="     Total Credit: ₹ "/><Run Text="{Binding Statement.Totals.Credit, StringFormat=N2, Mode=OneWay}"/>
-                </TextBlock>
-                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
-                           FontFamily="{StaticResource AppFont}" FontSize="14" FontWeight="Bold" Foreground="#0D2A4A">
-                    <Run Text="Closing Balance: ₹ "/><Run Text="{Binding Statement.ClosingBalance, StringFormat=N2, Mode=OneWay}"/>
-                </TextBlock>
+                <TextBlock DockPanel.Dock="Left" Text="Party Statement" FontSize="15" FontWeight="Bold"
+                           Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Left" Text="{Binding StatusMessage}" FontSize="12" Margin="14,0,0,0"
+                           Foreground="#E3F2FD" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Content="Payment reminders" Height="24" Padding="10,0" Margin="14,0,0,0"
+                        Style="{StaticResource ActionButtonStyle}" Click="OnOpenPaymentReminders"
+                        Visibility="{Binding CanOpenReminderList, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <TextBlock DockPanel.Dock="Right" Text="F5 refresh  |  Enter search  |  Double click a bill to open"
+                           FontSize="12" Foreground="#E3F2FD" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ═══ Accounts ═══ -->
+            <Border Grid.Column="0" Background="White" BorderBrush="#D5DCE6" BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Margin="10,8,6,4">
+                        <ItemsControl ItemsSource="{Binding KindChips}" Margin="0,0,0,8" Focusable="False"
+                                      Visibility="{Binding ShowKindSwitch, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Label, Mode=OneWay}" Style="{StaticResource SwitchStyle}"
+                                            Command="{Binding DataContext.SelectKindCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Grid Margin="0,0,4,8">
+                            <TextBox x:Name="SearchBox" Style="{StaticResource InputStyle}" Height="30" Padding="6,3"
+                                     Text="{Binding Accounts.SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     PreviewKeyDown="OnSearchKeyDown">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding Accounts.SearchNowCommand}"/>
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <TextBlock Text="Search name or mobile" Foreground="#8A95A5" FontSize="12.5" Margin="10,0,0,0"
+                                       VerticalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding Accounts.FilterChips}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Label, Mode=OneWay}" Style="{StaticResource ChipStyle}"
+                                            Command="{Binding DataContext.Accounts.SelectFilterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ComboBox Style="{StaticResource ComboBoxStyle}" Margin="0,0,4,0"
+                                  ItemsSource="{Binding Accounts.SortOptions}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding Accounts.SelectedSort}"/>
+                    </StackPanel>
+
+                    <ListBox x:Name="AccountList" Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="#D5DCE6"
+                             ItemsSource="{Binding Accounts.Rows}" SelectedItem="{Binding Accounts.Selected}"
+                             ItemTemplate="{StaticResource AccountRow}" ItemContainerStyle="{StaticResource AccountItem}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                    <common:ListStateOverlay Grid.Row="1" DataContext="{Binding Accounts.ListState}"
+                                             EmptyText="{Binding EmptyText}" Icon="👥"
+                                             ErrorTitle="The list could not be loaded"/>
+
+                    <Button Grid.Row="2" Content="{Binding Accounts.MoreText}" Style="{StaticResource ActionStyle}"
+                            Margin="10,6,10,0" Command="{Binding Accounts.LoadMoreCommand}"
+                            Visibility="{Binding Accounts.HasMore, Converter={StaticResource BoolToVisibilityConverter}}"/>
+
+                    <Border Grid.Row="3" Background="#F5F7FA" BorderBrush="#D5DCE6" BorderThickness="0,1,0,0" Padding="10,6">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <!-- No totals to show (loading or failed). -->
+                                    <DataTrigger Binding="{Binding Accounts.CountText}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Accounts.DueText}" FontWeight="Bold" FontSize="13"/>
+                                <TextBlock Text="{Binding Accounts.DueCaption}" FontSize="12" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Accounts.AdvanceText}" Style="{StaticResource MutedText}"/>
+                                <TextBlock Text="{Binding Accounts.CountText}" Style="{StaticResource MutedText}"/>
+                            </DockPanel>
+                            <TextBlock Text="{Binding Accounts.Note}" TextWrapping="Wrap" FontSize="11.5" Foreground="#B26A00"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ═══ The open account ═══ -->
+            <TextBlock Grid.Column="1" Text="Choose an account on the left to see its statement."
+                       HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" Foreground="#5A6577"
+                       TextWrapping="Wrap" Margin="20"
+                       Visibility="{Binding HasAccount, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+
+            <Grid Grid.Column="1" Margin="12,8,12,6"
+                  Visibility="{Binding HasAccount, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Who, and what can be done (the buttons move beside the name when there is room). -->
+                <WrapPanel Grid.Row="0">
+                    <StackPanel MinWidth="250" MaxWidth="880" Margin="0,0,16,6" VerticalAlignment="Center">
+                        <TextBlock x:Name="PartyNameText" Text="{Binding PartyName, Mode=OneWay}" FontSize="18" FontWeight="Bold"
+                                   Foreground="#1A2330" TextTrimming="CharacterEllipsis" ToolTip="{Binding PartyName, Mode=OneWay}"/>
+                        <TextBlock Text="{Binding PartyDetails, Mode=OneWay}" Style="{StaticResource MutedText}"
+                                   ToolTip="{Binding PartyDetails, Mode=OneWay}"/>
+                    </StackPanel>
+                    <WrapPanel x:Name="ActionBar" VerticalAlignment="Center">
+                        <Button x:Name="SettleButton" Content="{Binding SettleButtonText, Mode=OneWay}" Command="{Binding SettleCommand}"
+                                Visibility="{Binding CanSettle, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource ActionStyle}">
+                                    <Setter Property="Background" Value="#CDEBD8"/>
+                                    <Setter Property="BorderBrush" Value="#1E8E4E"/>
+                                    <Setter Property="FontWeight" Value="Bold"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSupplier}" Value="True">
+                                            <Setter Property="Background" Value="#F8D7D3"/>
+                                            <Setter Property="BorderBrush" Value="#C0392B"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Return goods" Style="{StaticResource ActionStyle}" Command="{Binding ReturnGoodsCommand}"
+                                ToolTip="Settle with goods instead of money"
+                                Visibility="{Binding CanReturnGoods, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Button Content="Print" Style="{StaticResource ActionStyle}" Command="{Binding PrintCommand}"
+                                IsEnabled="{Binding HasLedger}"/>
+                        <Button Content="Save PDF" Style="{StaticResource ActionStyle}" Command="{Binding SavePdfCommand}"
+                                IsEnabled="{Binding HasLedger}"/>
+                        <Button Content="Excel" Style="{StaticResource ActionStyle}" Command="{Binding ExportExcelCommand}"
+                                Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Button Content="WhatsApp" Style="{StaticResource ActionStyle}" Command="{Binding SendWhatsAppCommand}"
+                                ToolTip="Send this statement on WhatsApp" IsEnabled="{Binding HasLedger}"
+                                Visibility="{Binding CanSendWhatsApp, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Button Content="Reminder" Style="{StaticResource ActionStyle}" Command="{Binding RemindCommand}"
+                                ToolTip="Send a payment reminder on WhatsApp"
+                                Visibility="{Binding CanRemind, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Button x:Name="MessageButton" Content="Message" Style="{StaticResource ActionStyle}" Command="{Binding MessageCommand}"
+                                Visibility="{Binding CanMessage, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    </WrapPanel>
+                </WrapPanel>
+
+                <!-- Period -->
+                <WrapPanel Grid.Row="1">
+                    <ItemsControl ItemsSource="{Binding PeriodChips}" Focusable="False" Margin="0,0,10,4" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding Label, Mode=OneWay}" Style="{StaticResource ChipStyle}" Margin="0,0,4,0"
+                                        Command="{Binding DataContext.SelectPeriodCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBlock Text="From" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"/>
+                        <DatePicker Width="125" Language="en-IN" Style="{StaticResource DatePickerStyle}" SelectedDate="{Binding DateFrom}"/>
+                        <TextBlock Text="To" VerticalAlignment="Center" Margin="10,0,6,0" FontSize="12"/>
+                        <DatePicker Width="125" Language="en-IN" Style="{StaticResource DatePickerStyle}" SelectedDate="{Binding DateTo}"/>
+                    </StackPanel>
+                </WrapPanel>
+
+                <!-- Opening + billed − received / paid = closing -->
+                <common:EqualCellsPanel x:Name="Tiles" Grid.Row="2" Gap="8" Margin="0,2,0,8">
+                    <Border Style="{StaticResource TileStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Opening balance" Style="{StaticResource MutedText}"/>
+                            <TextBlock x:Name="OpeningValue" Text="{Binding OpeningText, Mode=OneWay}" Style="{StaticResource TileValue}"/>
+                            <TextBlock Text="{Binding OpeningNote, Mode=OneWay}" Style="{StaticResource MutedText}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource TileStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding BilledCaption, Mode=OneWay}" Style="{StaticResource MutedText}"/>
+                            <TextBlock x:Name="BilledValue" Text="{Binding BilledText, Mode=OneWay}" Style="{StaticResource TileValue}"/>
+                            <TextBlock Text="{Binding BilledNote, Mode=OneWay}" Style="{StaticResource MutedText}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource TileStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding SettledCaption, Mode=OneWay}" Style="{StaticResource MutedText}"/>
+                            <TextBlock x:Name="SettledValue" Text="{Binding SettledText, Mode=OneWay}" Style="{StaticResource TileValue}"/>
+                            <TextBlock Text="{Binding SettledNote, Mode=OneWay}" Style="{StaticResource MutedText}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="ClosingTile">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource TileStyle}">
+                                <Setter Property="BorderThickness" Value="2"/>
+                                <Setter Property="Padding" Value="11,5"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ClosingState}" Value="Receivable">
+                                        <Setter Property="Background" Value="#EAF7EF"/>
+                                        <Setter Property="BorderBrush" Value="#1E8E4E"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ClosingState}" Value="Payable">
+                                        <Setter Property="Background" Value="#FDEEEC"/>
+                                        <Setter Property="BorderBrush" Value="#C0392B"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ClosingState}" Value="Advance">
+                                        <Setter Property="Background" Value="#E8F1FB"/>
+                                        <Setter Property="BorderBrush" Value="#1565C0"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock x:Name="ClosingWordsText" Text="{Binding ClosingWords, Mode=OneWay}" FontSize="12" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="ClosingValue" Text="{Binding ClosingText, Mode=OneWay}" Style="{StaticResource TileValue}"/>
+                            <TextBlock Text="{Binding ClosingNote, Mode=OneWay}" Style="{StaticResource MutedText}"/>
+                        </StackPanel>
+                    </Border>
+                </common:EqualCellsPanel>
+
+                <!-- The ledger; a bill row opens to its items. Indian grouping in every figure. -->
+                <Grid Grid.Row="3">
+                    <controls:DetailedLedgerGrid x:Name="LedgerGrid" Language="en-IN" ShowExpandMarker="True"
+                                                 OpenRowCommand="{Binding OpenBillCommand}"/>
+                    <!-- Leaves the column headers clear. -->
+                    <common:ListStateOverlay DataContext="{Binding LedgerState}" EmptyText="{Binding EmptyText}" Icon="📄"
+                                             ErrorTitle="The statement could not be loaded" Margin="1,34,1,1"/>
+                </Grid>
+
+                <TextBlock Grid.Row="4" Text="{Binding LedgerNote, Mode=OneWay}" Style="{StaticResource MutedText}" Margin="2,4,0,0"/>
+            </Grid>
+        </Grid>
     </Grid>
 </UserControl>

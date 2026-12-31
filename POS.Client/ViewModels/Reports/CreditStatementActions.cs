@@ -166,8 +166,8 @@ public sealed class CreditStatementActions
                 return (response.Success, response.Message);
             },
             _cashBank, bill, storeOfBills,
-            // The receipt must go to the bills' store account or a business-level one.
-            a => string.IsNullOrEmpty(a.ScopeStoreId) || a.ScopeStoreId == storeOfBills)
+            // The receipt must go to the bills' store account or one head office may use.
+            a => a.IsHeadOfficeAccount || a.IsUsableByStore(storeOfBills))
         {
             OutstandingCaption = CreditStatementConstants.CustomerOutstandingCaption,
             TotalCaption = CreditStatementConstants.CustomerTotalCaption,

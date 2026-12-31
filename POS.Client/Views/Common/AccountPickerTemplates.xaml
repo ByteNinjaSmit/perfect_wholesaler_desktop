@@ -14,4 +14,19 @@
             <TextBlock Text="{Binding DisplayName, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
     </DataTemplate>
+
+    <!-- Two lines, in the list and in the closed box: name, then type, account tail and balance. Kept as wide as
+         the box, so a long name or UPI id ends in an ellipsis (the whole text is in the tooltip); the balance always
+         shows. -->
+    <DataTemplate x:Key="AccountTwoLineTemplate">
+        <StackPanel Margin="0,1" ToolTip="{Binding PickerToolTip, Mode=OneWay}"
+                    MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ComboBox}}">
+            <TextBlock Text="{Binding PickerName, Mode=OneWay}" FontSize="13" FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis"/>
+            <DockPanel HorizontalAlignment="Left" TextElement.FontSize="11.5" Opacity="0.75">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding PickerBalance, Mode=OneWay}"/>
+                <TextBlock Text="{Binding PickerKind, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </StackPanel>
+    </DataTemplate>
 </ResourceDictionary>

@@ -161,6 +161,9 @@ public sealed class BillingLookupCache : IBillingLookupCache
         [JsonPropertyName("bankName")]      public string BankName { get; set; } = string.Empty;
         [JsonPropertyName("storeId")]       public string? StoreId { get; set; }
         [JsonPropertyName("storeName")]     public string? StoreName { get; set; }
+        /// <summary>Null in a cache written before accounts could be shared.</summary>
+        [JsonPropertyName("sharedStoreIds")] public List<string>? SharedStoreIds { get; set; }
+        [JsonPropertyName("usedByHeadOffice")] public bool UsedByHeadOffice { get; set; }
         [JsonPropertyName("isSystem")]      public bool IsSystem { get; set; }
         [JsonPropertyName("isActive")]      public bool IsActive { get; set; } = true;
         // Balance at fetch time: a live fetch carries the real figure, an offline read a last-known one.
@@ -176,6 +179,8 @@ public sealed class BillingLookupCache : IBillingLookupCache
             BankName      = a.BankName,
             StoreId       = a.Store?.HasValue == true ? a.Store.Id : null,
             StoreName     = a.Store?.Name,
+            SharedStoreIds = a.SharedStores.Select(s => s.Id).ToList(),
+            UsedByHeadOffice = a.UsedByHeadOffice,
             IsSystem      = a.IsSystem,
             IsActive      = a.IsActive,
             CurrentBalance = a.CurrentBalance,
@@ -190,6 +195,8 @@ public sealed class BillingLookupCache : IBillingLookupCache
             UpiId         = UpiId,
             BankName      = BankName,
             Store         = string.IsNullOrWhiteSpace(StoreId) ? null : new PopulatedRef { Id = StoreId, Name = StoreName ?? string.Empty },
+            SharedStores  = SharedStoreIds?.Select(id => new PopulatedRef { Id = id }).ToList() ?? new(),
+            UsedByHeadOffice = UsedByHeadOffice,
             IsSystem      = IsSystem,
             IsActive      = IsActive,
             CurrentBalance = CurrentBalance,

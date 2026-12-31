@@ -166,4 +166,36 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
+    <!-- Product-wise reports: red figures of a loss, the share of a row with a small bar, and the total row. -->
+    <Style x:Key="ReportProfitCellStyle" TargetType="TextBlock" BasedOn="{StaticResource BillMoneyCellBoldStyle}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsLoss}" Value="True">
+                <Setter Property="Foreground" Value="#C0392B"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <DataTemplate x:Key="ReportShareCellTemplate">
+        <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding ShareText, Mode=OneWay}" HorizontalAlignment="Right" FontSize="11.5"/>
+            <ProgressBar Height="4" Maximum="100" Value="{Binding ShareBar, Mode=OneWay}" Margin="0,1,0,0"
+                         Foreground="#3D7BD9" Background="#E6EBF5" BorderThickness="0"/>
+        </StackPanel>
+    </DataTemplate>
+    <Style x:Key="ReportTotalRowStyle" TargetType="Border">
+        <Setter Property="Background" Value="#E8EEF9"/>
+        <Setter Property="BorderBrush" Value="#9FB2D6"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="0,6"/>
+    </Style>
+    <Style x:Key="ReportTotalCellStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="#12324A"/>
+        <Setter Property="TextAlignment" Value="Right"/>
+        <Setter Property="Padding" Value="6,0"/>
+    </Style>
 </ResourceDictionary>

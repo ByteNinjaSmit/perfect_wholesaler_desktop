@@ -103,6 +103,17 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
             ? (SelectedStore ?? AccountOwnerOption.All).ToFilter()
             : new AccountListFilter(_authService.CurrentUser?.StoreId);
 
+    // A store user sees head office accounts shared with their store: they use them but do not change them.
+    private bool MayChange(Account account) => IsSuperAdmin || account.OwnerKind == AccountOwnerKind.Store;
+
+    /// <summary>Says why and returns false for an account only head office may change.</summary>
+    private bool RequireMayChange(Account account)
+    {
+        if (MayChange(account)) return true;
+        DialogService.Warning(CashEnums.HeadOfficeOnlyMessage, "Cash & Bank");
+        return false;
+    }
+
     private AccountWindow NewAccountWindow(Account? account) =>
         new(_cashBank, _storeService, _warehouseService, IsSuperAdmin,
             _authService.CurrentUser?.StoreId, SelectedStore, account)
@@ -122,7 +133,11 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
             Summary = await _cashBank.GetSummaryAsync(filter);
             var accounts = await _cashBank.ListAccountsAsync(filter);
             Accounts.Clear();
-            foreach (var a in accounts) Accounts.Add(a);
+            foreach (var a in accounts)
+            {
+                a.IsChangeLocked = !MayChange(a);
+                Accounts.Add(a);
+            }
             IsEmpty = Accounts.Count == 0;
         }
         catch (Exception ex)
@@ -146,6 +161,7 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
     {
         if (account == null) return;
         if (!CanUpdate) { DialogService.Warning("You don't have permission.", "Access Denied"); return; }
+        if (!RequireMayChange(account)) return;
         var dlg = NewAccountWindow(account);
         if (dlg.ShowDialog() == true) await LoadAsync();
     }
@@ -155,6 +171,7 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
     {
         if (account == null) return;
         if (!CanUpdate) { DialogService.Warning("You don't have permission.", "Access Denied"); return; }
+        if (!RequireMayChange(account)) return;
         var dlg = new AdjustMoneyWindow(_cashBank, account)
         {
             Owner = System.Windows.Application.Current.MainWindow
@@ -200,6 +217,7 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
     {
         if (account == null) return;
         if (!CanDelete) { DialogService.Warning("You don't have permission.", "Access Denied"); return; }
+        if (!RequireMayChange(account)) return;
         if (account.IsSystem) { DialogService.Warning("The cash-in-hand account cannot be deleted.", "Cash & Bank"); return; }
         if (!DialogService.Confirm($"Deactivate account \"{account.Name}\"? Its statement history is kept.", "Confirm"))
             return;
@@ -222,7 +240,7 @@ public partial class CashBankViewModel : BaseViewModel, IExportableList
         .Text("Account", a => a.Name)
         .Text("Type", a => a.TypeLabel)
         .Text("Details", a => a.DisplayName)
-        .Text("Belongs to", a => a.OwnerName)
+        .Text("Belongs to", a => a.OwnerText)
         .Currency("Balance", a => a.CurrentBalance, ExportTotal.Sum)
         .Build();
 

@@ -5,7 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:common="clr-namespace:POS.Client.Views.Common"
              xmlns:helpers="clr-namespace:POS.Client.Helpers"
-             mc:Ignorable="d" Background="#F5F6F8">
+             mc:Ignorable="d" Background="#F5F6F8" Language="en-IN">
     <UserControl.Resources>
         <Style x:Key="Lbl" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Segoe UI"/>
@@ -205,7 +205,7 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Details" Binding="{Binding DisplayName}" Width="200"/>
-                        <DataGridTextColumn Header="Belongs to" Binding="{Binding StoreName}" Width="130"/>
+                        <DataGridTextColumn Header="Belongs to" Binding="{Binding OwnerText, Mode=OneWay}" Width="130"/>
                         <DataGridTextColumn Header="Balance" Binding="{Binding CurrentBalance, StringFormat='₹ {0:N2}'}" Width="120">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
@@ -220,15 +220,35 @@
                                         <Button Style="{StaticResource RowBtn}" Content="📄" ToolTip="Statement" AutomationProperties.Name="Statement"
                                                 Command="{Binding DataContext.ViewStatementCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"/>
-                                        <Button Style="{StaticResource RowBtn}" Content="₹±" ToolTip="Add / Reduce money" AutomationProperties.Name="Add or reduce money"
+                                        <Button Content="₹±" ToolTip="Add / Reduce money" AutomationProperties.Name="Add or reduce money"
                                                 Foreground="#1565C0"
-                                                Visibility="{Binding DataContext.CanUpdate, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"
                                                 Command="{Binding DataContext.AdjustMoneyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}"/>
-                                        <Button Style="{StaticResource RowBtn}" Content="✎" ToolTip="Edit" AutomationProperties.Name="Edit account"
-                                                Visibility="{Binding DataContext.CanUpdate, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                CommandParameter="{Binding}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource RowBtn}">
+                                                    <Setter Property="Visibility" Value="{Binding DataContext.CanUpdate, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsChangeLocked}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="✎" ToolTip="Edit" AutomationProperties.Name="Edit account"
                                                 Command="{Binding DataContext.EditAccountCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}"/>
+                                                CommandParameter="{Binding}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource RowBtn}">
+                                                    <Setter Property="Visibility" Value="{Binding DataContext.CanUpdate, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsChangeLocked}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
                                         <Button Content="🗑" ToolTip="Delete (only accounts with no entries)" AutomationProperties.Name="Delete account"
                                                 Foreground="#B71C1C"
                                                 Command="{Binding DataContext.DeleteAccountCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -238,6 +258,9 @@
                                                     <Setter Property="Visibility" Value="{Binding DataContext.CanDelete, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsDeletable}" Value="False">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsChangeLocked}" Value="True">
                                                             <Setter Property="Visibility" Value="Collapsed"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>

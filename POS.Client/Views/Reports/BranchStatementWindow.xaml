@@ -36,7 +36,8 @@
         </Style>
     </Window.Resources>
 
-    <Grid>
+    <!-- Indian dates and lakh grouping, as in Party Statement. -->
+    <Grid Language="en-IN">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -147,7 +148,7 @@
                        Visibility="{Binding ShowSummaryEmpty, Converter={StaticResource BoolToVisibilityConverter}}"/>
 
             <!-- Detailed ledger: the same columns as the printed copy; select a sale to see its breakup and items. -->
-            <controls:FranchiseLedgerGrid
+            <controls:DetailedLedgerGrid
                 Visibility="{Binding ShowLedger, Converter={StaticResource BoolToVisibilityConverter}}"/>
         </Grid>
 

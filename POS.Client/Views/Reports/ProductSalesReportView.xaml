@@ -3,67 +3,115 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
              xmlns:reports="clr-namespace:POS.Client.Views.Reports"
-             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+             xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
+             mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="720"
              Background="{StaticResource SpeedWindowBgBrush}">
+    <UserControl.Resources>
+        <DataTemplate x:Key="DetailsCell">
+            <Button Content="Details" Height="24" Padding="8,0" Style="{StaticResource ActionButtonStyle}"
+                    Command="{Binding DataContext.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                    CommandParameter="{Binding}"/>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Style="{StaticResource SectionHeaderStyle}">
             <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" Text="Product-wise Sales Report"
+                <TextBlock DockPanel.Dock="Left" Text="Product-wise Sales"
                            FontFamily="{StaticResource AppFont}" FontSize="15" FontWeight="Bold"
                            Foreground="White" VerticalAlignment="Center"/>
                 <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#E3F2FD"
-                           FontSize="12" FontFamily="{StaticResource AppFont}" Text="{Binding StatusMessage}"/>
+                           FontSize="12" Text="F5 refresh  |  Double-click for details"/>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#E3F2FD" Margin="0,0,16,0"
+                           FontSize="12" Text="{Binding StatusMessage}"/>
             </DockPanel>
         </Border>
 
         <reports:ReportFilterBar Grid.Row="1"/>
 
-        <DataGrid Grid.Row="2" Margin="10,8,10,4"
-                  Style="{StaticResource POSDataGridStyle}"
-                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
-                  ItemsSource="{Binding Rows}" IsReadOnly="True">
-            <DataGrid.Resources>
-                <Style x:Key="NumCell" TargetType="TextBlock">
-                    <Setter Property="HorizontalAlignment" Value="Right"/>
-                    <Setter Property="Padding" Value="0,0,12,0"/>
-                </Style>
-                <Style x:Key="NumCellBold" TargetType="TextBlock" BasedOn="{StaticResource NumCell}">
-                    <Setter Property="FontWeight" Value="SemiBold"/>
-                </Style>
-                <Style x:Key="CenterCell" TargetType="TextBlock">
-                    <Setter Property="HorizontalAlignment" Value="Center"/>
-                </Style>
-            </DataGrid.Resources>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Product" Binding="{Binding Name}" Width="2*" MinWidth="200"/>
-                <DataGridTextColumn Header="Qty Sold" Binding="{Binding QtySold, StringFormat=N0}" Width="100" ElementStyle="{StaticResource CenterCell}"/>
-                <DataGridTextColumn Header="Sales Amount" Binding="{Binding Revenue, StringFormat=N2}" Width="140" ElementStyle="{StaticResource NumCell}"/>
-                <DataGridTextColumn Header="Cost" Binding="{Binding Cost, StringFormat=N2}" Width="130" ElementStyle="{StaticResource NumCell}"/>
-                <DataGridTextColumn Header="Profit" Binding="{Binding Profit, StringFormat=N2}" Width="130" ElementStyle="{StaticResource NumCellBold}"/>
-                <DataGridTextColumn Header="Avg Sell Price" Binding="{Binding AvgSellingPrice, StringFormat=N2}" Width="130" ElementStyle="{StaticResource NumCell}"/>
-                <DataGridTextColumn Header="Avg Margin %" Binding="{Binding AvgMarginPct, StringFormat=N1}" Width="*" MinWidth="100" ElementStyle="{StaticResource NumCell}"/>
-            </DataGrid.Columns>
-        </DataGrid>
+        <controls:StatTiles Grid.Row="2" x:Name="Tiles" DataContext="{Binding Tiles}" Margin="10,8,10,0"/>
 
-        <Border Grid.Row="3" Background="{StaticResource WhiteBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
-            <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
-                           FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
-                    <Run Text="Total Profit: ₹ "/><Run Text="{Binding ResultTotal, StringFormat=N2}"/>
-                </TextBlock>
-                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
-                           FontFamily="{StaticResource AppFont}" FontSize="11" Foreground="#7A8699"
-                           Text="Batch-cost (FIFO) based · net of GST · net of returns"/>
-            </DockPanel>
+        <Grid Grid.Row="4" Margin="10,6,10,0">
+            <DataGrid x:Name="ProductsGrid" Language="en-IN"
+                      Style="{StaticResource POSDataGridStyle}"
+                      ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                      CellStyle="{StaticResource BillReportCellStyle}"
+                      ItemsSource="{Binding Rows}" IsReadOnly="True" RowHeight="34"
+                      helpers:DataGridRowActivation.Command="{Binding ShowDetailsCommand}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn x:Name="CodeColumn" Header="Code" Binding="{Binding CodeText, Mode=OneWay}" Width="72" SortMemberPath="Code"/>
+                    <DataGridTextColumn x:Name="ProductColumn" Header="Product" Binding="{Binding Name, Mode=OneWay}" Width="*" MinWidth="180" SortMemberPath="Name"/>
+                    <DataGridTextColumn x:Name="MrpColumn" Header="MRP ₹" Binding="{Binding MrpText, Mode=OneWay}" Width="68" SortMemberPath="Mrp" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                    <DataGridTextColumn x:Name="QtyColumn" Header="Qty" Binding="{Binding QtyText, Mode=OneWay}" Width="62" SortMemberPath="QtySold" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                    <DataGridTextColumn x:Name="ReturnedColumn" Header="Returned" Binding="{Binding ReturnedText, Mode=OneWay}" Width="76" SortMemberPath="ReturnedQty" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                    <DataGridTextColumn x:Name="RevenueColumn" Header="Sales ₹" Binding="{Binding RevenueText, Mode=OneWay}" Width="108" MinWidth="108" SortMemberPath="Revenue" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                    <DataGridTextColumn x:Name="CostColumn" Header="Cost ₹" Binding="{Binding CostText, Mode=OneWay}" Width="108" MinWidth="108" SortMemberPath="Cost" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                    <DataGridTextColumn x:Name="ProfitColumn" Header="Profit ₹" Binding="{Binding ProfitText, Mode=OneWay}" Width="108" MinWidth="108" SortMemberPath="Profit" ElementStyle="{StaticResource ReportProfitCellStyle}"/>
+                    <DataGridTextColumn x:Name="MarginColumn" Header="Margin %" Binding="{Binding MarginText, Mode=OneWay}" Width="68" SortMemberPath="AvgMarginPct" ElementStyle="{StaticResource ReportProfitCellStyle}"/>
+                    <DataGridTextColumn x:Name="PriceColumn" Header="Avg price ₹" Binding="{Binding AvgPriceText, Mode=OneWay}" Width="80" SortMemberPath="AvgSellingPrice" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                    <DataGridTextColumn x:Name="BillsColumn" Header="Bills" Binding="{Binding BillsText, Mode=OneWay}" Width="48" SortMemberPath="BillCount" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                    <DataGridTemplateColumn x:Name="ShareColumn" Header="Share" Width="88" SortMemberPath="SharePct"
+                                            CellTemplate="{StaticResource ReportShareCellTemplate}"/>
+                    <DataGridTemplateColumn x:Name="DetailsColumn" Header="" Width="72" CanUserSort="False"
+                                            CellTemplate="{StaticResource DetailsCell}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <common:ListStateOverlay x:Name="Overlay" DataContext="{Binding State}" Icon="📦"
+                                     EmptyText="Nothing was sold for these filters" ErrorTitle="Could not load the report"/>
+        </Grid>
+
+        <!-- Total row: each cell is as wide as its column, so it stays under it while the rows scroll. -->
+        <Border Grid.Row="5" x:Name="TotalRow" Margin="10,0,10,0" Style="{StaticResource ReportTotalRowStyle}"
+                Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibilityConverter}}">
+            <StackPanel Orientation="Horizontal">
+                    <TextBlock Width="{Binding ActualWidth, Source={x:Reference CodeColumn}}" Text="Total" Style="{StaticResource ReportTotalCellStyle}" TextAlignment="Left"/>
+                    <TextBlock Width="{Binding ActualWidth, Source={x:Reference ProductColumn}}" Text="{Binding ProductsText, Mode=OneWay}" Style="{StaticResource ReportTotalCellStyle}" TextAlignment="Left"/>
+                    <TextBlock Width="{Binding ActualWidth, Source={x:Reference MrpColumn}}" Text="" Style="{StaticResource ReportTotalCellStyle}"/>
+                    <TextBlock Width="{Binding ActualWidth, Source={x:Reference QtyColumn}}" Text="{Binding Totals.Qty, Mode=OneWay}" Style="{StaticResource ReportTotalCellStyle}"/>
+                    <TextBlock Width="{Binding ActualWidth, Source={x:Reference ReturnedColumn}}" Text="{Binding Totals.Returned, Mode=OneWay}" Style="{StaticResource ReportTotalCellStyle}"/>
+                    <TextBlock Width="{Binding ActualWidth, Source={x:Reference RevenueColumn}}" Text="{Binding Totals.Revenue, Mode=OneWay}" Style="{StaticResource ReportTotalCellStyle}"/>
+                    <TextBlock Width="{Binding ActualWidth, Source={x:Reference CostColumn}}" Text="{Binding Totals.Cost, Mode=OneWay}" Style="{StaticResource ReportTotalCellStyle}"/>
+                    <TextBlock Width="{Binding ActualWidth, Source={x:Reference ProfitColumn}}" Text="{Binding Totals.Profit, Mode=OneWay}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource ReportTotalCellStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Totals.IsLoss}" Value="True">
+                                        <Setter Property="Foreground" Value="#C0392B"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Width="{Binding ActualWidth, Source={x:Reference MarginColumn}}" Text="{Binding Totals.Margin, Mode=OneWay}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource ReportTotalCellStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Totals.IsLoss}" Value="True">
+                                        <Setter Property="Foreground" Value="#C0392B"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Width="{Binding ActualWidth, Source={x:Reference PriceColumn}}" Text="{Binding Totals.AvgPrice, Mode=OneWay}" Style="{StaticResource ReportTotalCellStyle}"/>
+                    <TextBlock Width="{Binding ActualWidth, Source={x:Reference BillsColumn}}" Text="" Style="{StaticResource ReportTotalCellStyle}"/>
+            </StackPanel>
         </Border>
+
+        <TextBlock Grid.Row="6" Text="Batch-cost (FIFO) based · net of GST · net of returns" Style="{StaticResource BillHintTextStyle}" FontSize="11"
+                   Margin="12,3,10,4" HorizontalAlignment="Right"/>
     </Grid>
 </UserControl>

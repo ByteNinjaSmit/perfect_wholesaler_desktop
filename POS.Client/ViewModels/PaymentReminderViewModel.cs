@@ -4,6 +4,7 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
+using POS.Client.Helpers;
 using POS.Client.Models;
 using POS.Client.Services;
 using POS.Client.Services.Interfaces;
@@ -98,7 +99,7 @@ public partial class PaymentReminderViewModel : BaseViewModel
             try
             {
                 var result = await _reminders.SendAsync(customer.PartyId);
-                ShowSingleOutcome(customer, result);
+                PaymentReminderText.Report(result, customer.Name, customer.Mobile);
             }
             catch (Exception ex) { SetError(ex.Message); return; }
             finally { SetBusy(false, string.Empty); }
@@ -142,22 +143,6 @@ public partial class PaymentReminderViewModel : BaseViewModel
 
     // ── Outcome display ────────────────────────────────────────────────
 
-    private static void ShowSingleOutcome(OverdueCustomer customer, SendReminderResult result)
-    {
-        if (result.DryRun == true)
-            DialogService.Info(
-                $"Dry run: the reminder for {customer.Name} was not sent (WhatsApp sending is switched off).",
-                "Payment reminder");
-        else if (result.Sent)
-            DialogService.Info($"Payment reminder sent to {customer.Name} ({customer.Mobile}).", "Payment reminder");
-        else if (result.Skipped == true)
-            DialogService.Warning(
-                $"Reminder for {customer.Name} was skipped{FormatReason(result.Status)}.", "Payment reminder");
-        else
-            DialogService.Error(
-                $"Reminder for {customer.Name} could not be sent{FormatReason(result.Status)}.", "Payment reminder");
-    }
-
     private void ShowBulkOutcome(SendBulkRemindersResult result)
     {
         var sb = new StringBuilder();
@@ -183,9 +168,6 @@ public partial class PaymentReminderViewModel : BaseViewModel
 
     private string NameFor(string partyId) =>
         Customers.FirstOrDefault(c => c.PartyId == partyId)?.Name ?? partyId;
-
-    private static string FormatReason(string status) =>
-        string.IsNullOrWhiteSpace(status) ? string.Empty : $" ({status})";
 
     // ── Filters ────────────────────────────────────────────────────────
 

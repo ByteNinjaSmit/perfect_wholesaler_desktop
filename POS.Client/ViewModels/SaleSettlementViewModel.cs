@@ -25,6 +25,14 @@ public partial class SettlementLeg : ObservableObject
 /// </summary>
 public partial class SaleSettlementViewModel : BaseViewModel
 {
+    // Why Save is off (one line under the button), and what stands in place of an empty account list.
+    public const string ChooseReceivingAccountReason = "Choose the account that receives the money.";
+    public const string ChoosePayingAccountReason = "Choose the account that pays the money.";
+    public const string EnterAmountReason = "Enter an amount.";
+    public const string OverDueReason = "The amount is more than the outstanding {0}.";
+    public const string NoAccountMessage = "No account found. Add one in Cash & Bank.";
+    public const string LoadFailedMessage = "Could not load the accounts. {0}";
+
     private readonly Func<SettleSaleRequest, Task<(bool Success, string Message)>> _settleCall;
     private readonly ICashBankService _cashBank;
     private readonly SaleDetail _sale;
@@ -44,8 +52,11 @@ public partial class SaleSettlementViewModel : BaseViewModel
 
     // Panel captions: the defaults describe a bill; a party settlement overrides them.
     public string OutstandingCaption { get; init; } = "Outstanding on this bill";
-    public string TotalCaption { get; init; } = "Bill Total: Rs. ";
-    public string PaidCaption { get; init; } = "Already Paid: Rs. ";
+    public string TotalCaption { get; init; } = "Bill Total: ";
+    public string PaidCaption { get; init; } = "Already Paid: ";
+
+    /// <summary>The reason shown while a leg has no account; a payment out names the paying account.</summary>
+    public string ChooseAccountReason { get; init; } = ChooseReceivingAccountReason;
 
     /// <summary>Host opts in to the F3 "Save &amp; Print" action (it prints the bill after the receipt).</summary>
     [ObservableProperty] private bool _printEnabled;
@@ -67,7 +78,15 @@ public partial class SaleSettlementViewModel : BaseViewModel
     public decimal Remaining => decimal.Round(AmountDue - TotalEntered, 2);
 
     /// <summary>A second+ leg can be added only while there is still due left to allocate.</summary>
-    public bool CanAddLeg => Remaining > 0.01m;
+    public bool CanAddLeg => Remaining > 0.01m && !HasAccountsProblem;
+
+    /// <summary>No account found, or the list could not be loaded; empty when there are accounts.</summary>
+    [ObservableProperty] private string _accountsProblem = string.Empty;
+    public bool HasAccountsProblem => AccountsProblem.Length > 0;
+
+    /// <summary>Why Save is off; empty when it can be pressed, and while something is in progress.</summary>
+    public string SaveBlockReason => IsBusy ? string.Empty : FindSaveBlock();
+    public bool HasSaveBlockReason => SaveBlockReason.Length > 0;
 
     /// <summary>Retail sale settlement: posts to <c>sales/{id}/settle</c>, accounts of the sale's store.</summary>
     public SaleSettlementViewModel(ISalesService sales, ICashBankService cashBank, SaleDetail sale)
@@ -100,6 +119,7 @@ public partial class SaleSettlementViewModel : BaseViewModel
         _accountFilter = accountFilter;
         AmountDue = sale.AmountDue;
         Legs.CollectionChanged += (_, _) => RecalcTotals();
+        PropertyChanged += (_, e) => { if (e.PropertyName == nameof(IsBusy)) NotifySaveBlock(); };
     }
 
     /// <summary>Load the accounts available in the sale's store scope + seed one leg.</summary>
@@ -108,10 +128,18 @@ public partial class SaleSettlementViewModel : BaseViewModel
         SetBusy(true, "Loading accounts…");
         try
         {
-            var accounts = await _cashBank.GetAccountsAsync(_accountStoreId);
+            AccountsProblem = string.Empty;
+            var accounts = await _cashBank.GetAccountsOrThrowAsync(_accountStoreId, CancellationToken.None);
             Accounts.Clear();
             foreach (var a in accounts.Where(a => a.IsActive && (_accountFilter?.Invoke(a) ?? true)))
                 Accounts.Add(a);
+
+            if (Accounts.Count == 0)
+            {
+                Legs.Clear();
+                AccountsProblem = NoAccountMessage;
+                return;
+            }
 
             // Seed a single leg for the full due on the cash account this store last
             // deposited into (deposit-account memory), else its own drawer / first cash.
@@ -120,8 +148,23 @@ public partial class SaleSettlementViewModel : BaseViewModel
             var (lastCashId, _) = DepositAccountPreferenceStore.Get(_accountStoreId);
             AddLeg(DepositAccountSelector.Pick(cashAccounts, lastCashId, _accountStoreId) ?? Accounts.FirstOrDefault(), AmountDue);
         }
-        catch (Exception ex) { SetError(ex.Message); }
+        catch (Exception ex)
+        {
+            Accounts.Clear();
+            Legs.Clear();
+            AccountsProblem = string.Format(LoadFailedMessage, ex.Message);
+        }
         finally { SetBusy(false, string.Empty); }
+    }
+
+    [RelayCommand]
+    private Task RetryAccountsAsync() => LoadAsync();
+
+    partial void OnAccountsProblemChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasAccountsProblem));
+        OnPropertyChanged(nameof(CanAddLeg));
+        AddLegCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Add a leg, wiring change-tracking so totals + CanExecute stay live.</summary>
@@ -139,9 +182,16 @@ public partial class SaleSettlementViewModel : BaseViewModel
         OnPropertyChanged(nameof(TotalEntered));
         OnPropertyChanged(nameof(Remaining));
         OnPropertyChanged(nameof(CanAddLeg));
+        NotifySaveBlock();
         ReceiveCommand.NotifyCanExecuteChanged();
         ReceiveAndPrintCommand.NotifyCanExecuteChanged();
         AddLegCommand.NotifyCanExecuteChanged();
+    }
+
+    private void NotifySaveBlock()
+    {
+        OnPropertyChanged(nameof(SaveBlockReason));
+        OnPropertyChanged(nameof(HasSaveBlockReason));
     }
 
     /// <summary>Add a split leg pre-filled with the remaining due on a fresh account.</summary>
@@ -163,11 +213,17 @@ public partial class SaleSettlementViewModel : BaseViewModel
         Legs.Remove(leg);
     }
 
-    private bool CanReceive() =>
-        Legs.Count > 0
-        && Legs.All(l => l.Account != null && l.Amount > 0)
-        && TotalEntered > 0
-        && TotalEntered <= AmountDue + 0.01m;
+    // The one rule for Save: the first thing that is missing, else empty.
+    private string FindSaveBlock()
+    {
+        if (Legs.Count == 0 || Legs.Any(l => l.Account == null)) return ChooseAccountReason;
+        if (Legs.Any(l => l.Amount <= 0) || TotalEntered <= 0) return EnterAmountReason;
+        return TotalEntered > AmountDue + 0.01m
+            ? string.Format(OverDueReason, SessionMoney.Full(AmountDue))
+            : string.Empty;
+    }
+
+    private bool CanReceive() => FindSaveBlock().Length == 0;
 
     /// <summary>F2 - save the receipt and close.</summary>
     [RelayCommand(CanExecute = nameof(CanReceive))]
@@ -179,14 +235,8 @@ public partial class SaleSettlementViewModel : BaseViewModel
 
     private async Task SaveAsync(bool print)
     {
-        if (Legs.Any(l => l.Account == null)) { SetError("Select an account for every payment leg."); return; }
-        if (Legs.Any(l => l.Amount <= 0)) { SetError("Each payment leg must be greater than zero."); return; }
-        if (TotalEntered <= 0) { SetError("Enter an amount greater than zero."); return; }
-        if (TotalEntered - AmountDue > 0.01m)
-        {
-            SetError($"Total ({TotalEntered:N2}) exceeds the pending due of Rs. {AmountDue:N2}.");
-            return;
-        }
+        var block = FindSaveBlock();
+        if (block.Length > 0) { SetError(block); return; }
 
         SetBusy(true, "Receiving payment…");
         try

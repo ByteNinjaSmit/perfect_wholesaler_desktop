@@ -1,0 +1,123 @@
+<Window x:Class="POS.Client.Views.Reports.ProductDetailWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:POS.Client.Helpers"
+        xmlns:common="clr-namespace:POS.Client.Views.Common"
+        xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
+        Title="{Binding Heading, Mode=OneWay}"
+        Width="1100" Height="660" MinWidth="900" MinHeight="520"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource SpeedWindowBgBrush}">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Style="{StaticResource SectionHeaderStyle}" Padding="12,7">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding PeriodText, Mode=OneWay}" Foreground="#E3F2FD"
+                           FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                <StackPanel>
+                    <TextBlock Text="{Binding Heading, Mode=OneWay}" Foreground="White" FontSize="15" FontWeight="Bold"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding InfoText, Mode=OneWay}" Foreground="#E3F2FD" FontSize="12"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="10,0,10,8" LastChildFill="True">
+            <Button DockPanel.Dock="Right" Content="Close" IsCancel="True" Height="30" MinWidth="90"
+                    Style="{StaticResource ActionButtonStyle}"/>
+            <TextBlock x:Name="BillMessageText" Text="{Binding BillMessage, Mode=OneWay}" Foreground="#C62828"
+                       VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12.5"/>
+        </DockPanel>
+
+        <Grid>
+            <Grid Margin="10,8,10,8" Visibility="{Binding IsLoaded, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4*" MinWidth="340"/>
+                    <ColumnDefinition Width="6*"/>
+                </Grid.ColumnDefinitions>
+
+                <controls:StatTiles Grid.ColumnSpan="2" x:Name="Tiles" DataContext="{Binding Tiles}" Margin="0,0,0,8"/>
+
+                <!-- By store / supplier, then day by day -->
+                <Grid Grid.Row="1" Grid.Column="0" Margin="0,0,10,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*" MinHeight="80"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="1.4*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{Binding GroupTitle, Mode=OneWay}" Style="{StaticResource HeaderLabelStyle}" Margin="0,0,0,4"/>
+                    <DataGrid x:Name="GroupsGrid" Language="en-IN" Grid.Row="1" Style="{StaticResource POSDataGridStyle}"
+                              ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                              CellStyle="{StaticResource BillReportCellStyle}" ItemsSource="{Binding Groups}" IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name, Mode=OneWay}" Width="*" MinWidth="110"/>
+                            <DataGridTextColumn Header="Qty" Binding="{Binding QtyText, Mode=OneWay}" Width="60"
+                                                SortMemberPath="Qty" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                            <DataGridTextColumn Header="Amount ₹" Binding="{Binding AmountText, Mode=OneWay}" Width="96"
+                                                SortMemberPath="Amount" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Grid.Row="2" Text="Day by day" Style="{StaticResource HeaderLabelStyle}" Margin="0,8,0,4"/>
+                    <Border Grid.Row="3" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="DaysList" ItemsSource="{Binding Days}" Margin="8,4">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="78"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="46"/>
+                                                <ColumnDefinition Width="90"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding DateText, Mode=OneWay}" FontSize="12"/>
+                                            <ProgressBar Grid.Column="1" Height="10" Maximum="100" Margin="4,0"
+                                                         Value="{Binding Bar, Mode=OneWay}" Foreground="#3D7BD9"
+                                                         Background="#EEF1F8" BorderThickness="0"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding QtyText, Mode=OneWay}" FontSize="12"
+                                                       FontWeight="SemiBold" TextAlignment="Right"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding AmountText, Mode=OneWay}" FontSize="12"
+                                                       TextAlignment="Right"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+
+                <!-- Bills -->
+                <DockPanel Grid.Row="1" Grid.Column="1">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <TextBlock DockPanel.Dock="Right" Text="Rate and amount are before GST   ·   Double-click to open a bill" FontSize="11" Foreground="#6B7684"/>
+                        <TextBlock Text="Bills" Style="{StaticResource HeaderLabelStyle}"/>
+                    </DockPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding BillsNote, Mode=OneWay}" Style="{StaticResource BillHintTextStyle}"/>
+                    <DataGrid x:Name="BillsGrid" Language="en-IN" Style="{StaticResource POSDataGridStyle}"
+                              ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                              CellStyle="{StaticResource BillReportCellStyle}" ItemsSource="{Binding Bills}" IsReadOnly="True"
+                              helpers:DataGridRowActivation.Command="{Binding OpenBillCommand}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Bill no" Binding="{Binding No, Mode=OneWay}" Width="80"/>
+                            <DataGridTextColumn Header="Date" Binding="{Binding DateText, Mode=OneWay}" Width="86" SortMemberPath="Date"/>
+                            <DataGridTextColumn x:Name="PartyColumn" Binding="{Binding Party, Mode=OneWay}" Width="*" MinWidth="120"/>
+                            <DataGridTextColumn Header="Qty" Binding="{Binding QtyText, Mode=OneWay}" Width="54"
+                                                SortMemberPath="Qty" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                            <DataGridTextColumn Header="Rate ₹" Binding="{Binding RateText, Mode=OneWay}" Width="78"
+                                                SortMemberPath="Rate" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                            <DataGridTextColumn x:Name="AmountColumn" Binding="{Binding AmountText, Mode=OneWay}" Width="92"
+                                                SortMemberPath="Amount" ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Grid>
+            <common:ListStateOverlay x:Name="Overlay" DataContext="{Binding State}" ErrorTitle="Could not load the details"/>
+        </Grid>
+    </DockPanel>
+</Window>

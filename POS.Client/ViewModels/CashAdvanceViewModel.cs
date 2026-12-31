@@ -127,14 +127,21 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
         foreach (var a in source) target.Add(a);
     }
 
-    // The staff member's store drawer plus business-level accounts; a party has no store.
+    // The staff member's store drawer plus the accounts head office may use; a party has no store.
     private void RefreshPayAccounts()
     {
         var store = SelectedCounterparty?.StoreId;
         Fill(PayAccounts, _allAccounts.Where(a => IsCashOrBank(a)
-            && (string.IsNullOrEmpty(store) || a.Store == null || a.Store.Id == store)));
+            && (string.IsNullOrEmpty(store) || a.IsHeadOfficeAccount || a.IsUsableByStore(store))));
         SelectedPayAccount = PayAccounts.FirstOrDefault();
     }
+
+    // Whose advance it is: the paying account's store. Head office money paid out of a store's shared drawer
+    // is not that store's advance, unless the borrower is its own staff.
+    public static string? AdvanceStoreId(Account account, string? borrowerStoreId, bool isCentralUser) =>
+        account.UsedByHeadOffice && isCentralUser && !account.IsOwnedByStore(borrowerStoreId)
+            ? null
+            : account.Store?.Id;
 
     private void RefreshRepayAccounts()
     {
@@ -221,7 +228,7 @@ public partial class CashAdvanceViewModel : BaseViewModel, IExportableList
             Amount = Amount,
             PaymentMode = ModeOf(SelectedPayAccount),
             AccountId = SelectedPayAccount.Id,
-            StoreId = SelectedPayAccount.Store?.Id,
+            StoreId = AdvanceStoreId(SelectedPayAccount, SelectedCounterparty.StoreId, _permissions.IsCentralUser),
             IssueDate = IssueDate.ToString("yyyy-MM-dd"),
             DueDate = DueDate?.ToString("yyyy-MM-dd"),
             Reason = string.IsNullOrWhiteSpace(Reason) ? null : Reason.Trim(),

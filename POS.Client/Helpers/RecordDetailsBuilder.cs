@@ -87,7 +87,7 @@ public static class RecordDetailsBuilder
         {
             Line("Account name", account.Name),
             Line("Type", account.TypeLabel),
-            Line("Belongs to", account.OwnerName),
+            Line("Belongs to", account.OwnerText),
         };
         if (!account.IsCash)
         {

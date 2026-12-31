@@ -3,31 +3,6 @@ using POS.Client.Helpers;
 
 namespace POS.Client.Models;
 
-/// <summary>Per-product sales summary row (net of GST, net of returns).</summary>
-public class ProductSalesRow
-{
-    [JsonPropertyName("productId")] public string ProductId { get; set; } = string.Empty;
-    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
-    [JsonPropertyName("qtySold")] public decimal QtySold { get; set; }
-    [JsonPropertyName("revenue")] public decimal Revenue { get; set; }
-    [JsonPropertyName("cost")] public decimal Cost { get; set; }
-    [JsonPropertyName("profit")] public decimal Profit { get; set; }
-    [JsonPropertyName("avgSellingPrice")] public decimal AvgSellingPrice { get; set; }
-    [JsonPropertyName("avgMarginPct")] public decimal AvgMarginPct { get; set; }
-}
-
-/// <summary>Per-product purchase summary row.</summary>
-public class ProductPurchaseRow
-{
-    [JsonPropertyName("productId")] public string ProductId { get; set; } = string.Empty;
-    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
-    [JsonPropertyName("qtyPurchased")] public decimal QtyPurchased { get; set; }
-    [JsonPropertyName("purchaseAmount")] public decimal PurchaseAmount { get; set; }
-    [JsonPropertyName("avgRate")] public decimal AvgRate { get; set; }
-    [JsonPropertyName("billCount")] public int BillCount { get; set; }
-    [JsonPropertyName("supplierCount")] public int SupplierCount { get; set; }
-}
-
 /// <summary>One flattened transfer line.</summary>
 public class TransferReportRow
 {

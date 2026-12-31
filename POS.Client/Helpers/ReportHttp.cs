@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text;
 using POS.Client.DTOs;
+using POS.Client.Services;
 
 namespace POS.Client.Helpers;
 
@@ -14,6 +15,19 @@ namespace POS.Client.Helpers;
 public static class ReportHttp
 {
     public const string FinancialYearHeader = "X-Financial-Year-Id";
+
+    /// <summary>
+    /// GET with the FY header that never reads a refusal as "no data": any failure throws with the server's message.
+    /// </summary>
+    public static async Task<T> GetDataWithFyAsync<T>(this HttpClient http, string url, string? financialYearId)
+        where T : class
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        if (!string.IsNullOrWhiteSpace(financialYearId))
+            req.Headers.TryAddWithoutValidation(FinancialYearHeader, financialYearId);
+        using var resp = await http.SendAsync(req);
+        return await ApiReader.DataAsync<T>(resp);
+    }
 
     /// <summary>GET a JSON payload, attaching the FY header for this one request when set.</summary>
     public static async Task<T?> GetWithFyAsync<T>(this HttpClient http, string url, string? financialYearId)

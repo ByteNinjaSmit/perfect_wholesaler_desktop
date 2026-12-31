@@ -3,8 +3,8 @@ using POS.Client.Services.Export;
 namespace POS.Client.Helpers;
 
 /// <summary>
-/// How the Cash Tally screens write money: ₹ with Indian grouping. A figure that could not be read is written as
-/// <see cref="NotAvailable"/>, never as zero.
+/// How the Cash Tally screens and the receive payment forms write money: ₹ with Indian grouping. A figure that could
+/// not be read is written as <see cref="NotAvailable"/>, never as zero.
 /// </summary>
 public static class SessionMoney
 {

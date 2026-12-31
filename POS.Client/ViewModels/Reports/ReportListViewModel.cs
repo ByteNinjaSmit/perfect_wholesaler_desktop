@@ -291,6 +291,10 @@ public abstract partial class ReportListViewModel : BaseViewModel, IExportableLi
 
     /// <summary>Override to false on reports with no free-text search (e.g. profit).</summary>
     public virtual bool ShowSearch => true;
+    /// <summary>Caption of the search box.</summary>
+    public virtual string SearchCaption => "Search";
+    /// <summary>Longest search text the report's server accepts; 0 = no limit.</summary>
+    public virtual int SearchMaxLength => 0;
     /// <summary>False where a screen places the Clear button beside its own filters.</summary>
     public virtual bool ShowClearButton => true;
 

@@ -38,6 +38,12 @@ public static class CashEnums
     public const string OwnerWarehouseLabel = "Warehouse";
     public const string OwnerAllLabel = "All (Stores + Central)";
     public const string OwnerPrivacyHint = "Only head office users can see this account. Stores cannot.";
+    public const string SharingLabel = "Stores that also use this account";
+    public const string SharingHint = "Only head office and the ticked stores can use this account.";
+    public const string UnnamedStoreLabel = "Store";
+    public const string HeadOfficeDrawerLabel = "Head office and warehouse also use this cash drawer";
+    public const string HeadOfficeDrawerHint = "Head office cash in this drawer is counted in this store's Cash Tally.";
+    public const string HeadOfficeOnlyMessage = "Only head office can change this account.";
 
     // ── Money movement direction (adjust) ───────────────────────────
     public const string DirectionIn = "in";

@@ -13,6 +13,16 @@ public class DecimalToStringConverter : IValueConverter
         => decimal.TryParse(value?.ToString(), out var d) ? d : 0m;
 }
 
+/// <summary>A money amount as the screen writes it: "₹ 7,52,538.00" (<see cref="SessionMoney.Full(decimal)"/>).</summary>
+public class RupeeConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        => value is decimal amount ? SessionMoney.Full(amount) : string.Empty;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => Binding.DoNothing;
+}
+
 public class BoolToVisibilityConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)

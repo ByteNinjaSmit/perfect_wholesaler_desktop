@@ -260,7 +260,7 @@ public partial class FranchiseReportViewModel : ReportListViewModel
             },
             _cashBank, detail,
             accountStoreId: null,
-            accountFilter: a => string.IsNullOrEmpty(a.ScopeStoreId));
+            accountFilter: a => a.IsHeadOfficeAccount);
         ReceivePaymentRequested?.Invoke(settlement);
     }
 

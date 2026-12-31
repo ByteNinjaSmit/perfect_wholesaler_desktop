@@ -21,7 +21,7 @@
         </Style>
         <Style x:Key="TileValue" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="18"/>
-            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="#0E3A57"/>
         </Style>
     </Window.Resources>
 
@@ -42,10 +42,11 @@
         </Border>
 
         <Grid Grid.Row="1" Margin="12,10">
+            <!-- The form keeps a comfortable width; the branch tables take the rest. -->
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="3*"/>
                 <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="500"/>
+                <ColumnDefinition Width="2*" MinWidth="440" MaxWidth="520"/>
             </Grid.ColumnDefinitions>
 
             <!-- Left: totals + outstanding bills + payment history -->
@@ -59,28 +60,32 @@
                 </Grid.RowDefinitions>
 
                 <Border Grid.Row="0" Background="White" BorderBrush="#B7CFE6" BorderThickness="1" CornerRadius="4" Padding="14,8">
-                    <UniformGrid Rows="1">
+                    <common:EqualCellsPanel x:Name="TotalsStrip" Gap="24">
                         <StackPanel>
                             <TextBlock Text="Old Balance" Style="{StaticResource Lbl}"/>
-                            <TextBlock Style="{StaticResource TileValue}" Foreground="#0E3A57"><Run Text="Rs. "/><Run Text="{Binding Totals.OldBalance, StringFormat=N2, Mode=OneWay}"/></TextBlock>
+                            <TextBlock Style="{StaticResource TileValue}"
+                                       Text="{Binding Totals.OldBalance, Converter={StaticResource Rupees}, Mode=OneWay}"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="Total Sales" Style="{StaticResource Lbl}"/>
-                            <TextBlock Style="{StaticResource TileValue}" Foreground="#0E3A57"><Run Text="Rs. "/><Run Text="{Binding Totals.Sales, StringFormat=N2, Mode=OneWay}"/></TextBlock>
+                            <TextBlock Style="{StaticResource TileValue}"
+                                       Text="{Binding Totals.Sales, Converter={StaticResource Rupees}, Mode=OneWay}"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="Received" Style="{StaticResource Lbl}"/>
-                            <TextBlock Style="{StaticResource TileValue}" Foreground="#1E8E4E"><Run Text="Rs. "/><Run Text="{Binding Totals.Received, StringFormat=N2, Mode=OneWay}"/></TextBlock>
+                            <TextBlock Style="{StaticResource TileValue}" Foreground="#1E8E4E"
+                                       Text="{Binding Totals.Received, Converter={StaticResource Rupees}, Mode=OneWay}"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="Outstanding" Style="{StaticResource Lbl}"/>
-                            <TextBlock Style="{StaticResource TileValue}" Foreground="#C0392B"><Run Text="Rs. "/><Run Text="{Binding Totals.Outstanding, StringFormat=N2, Mode=OneWay}"/></TextBlock>
+                            <TextBlock Style="{StaticResource TileValue}" Foreground="#C0392B"
+                                       Text="{Binding Totals.Outstanding, Converter={StaticResource Rupees}, Mode=OneWay}"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="Bills" Style="{StaticResource Lbl}"/>
-                            <TextBlock Style="{StaticResource TileValue}" Foreground="#0E3A57" Text="{Binding Totals.Bills, Mode=OneWay}"/>
+                            <TextBlock Style="{StaticResource TileValue}" Text="{Binding Totals.Bills, Mode=OneWay}"/>
                         </StackPanel>
-                    </UniformGrid>
+                    </common:EqualCellsPanel>
                 </Border>
 
                 <TextBlock Grid.Row="1" Margin="2,10,0,4" Style="{StaticResource SectionTitle}"
@@ -91,11 +96,11 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Bill No" Binding="{Binding BillNo, Mode=OneWay}" Width="90"/>
                         <DataGridTextColumn Header="Date" Binding="{Binding BillDate, StringFormat='dd/MM/yyyy', Mode=OneWay}" Width="100"/>
-                        <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=N2, Mode=OneWay}" Width="*"
+                        <DataGridTextColumn Header="Total (₹)" Binding="{Binding Total, StringFormat=N2, ConverterCulture=en-IN, Mode=OneWay}" Width="*"
                                             ElementStyle="{StaticResource BillMoneyCellBoldStyle}"/>
-                        <DataGridTextColumn Header="Paid" Binding="{Binding Paid, StringFormat=N2, Mode=OneWay}" Width="*"
+                        <DataGridTextColumn Header="Paid (₹)" Binding="{Binding Paid, StringFormat=N2, ConverterCulture=en-IN, Mode=OneWay}" Width="*"
                                             ElementStyle="{StaticResource BillMoneyCellStyle}"/>
-                        <DataGridTextColumn Header="Due" Binding="{Binding Due, StringFormat=N2, Mode=OneWay}" Width="*"
+                        <DataGridTextColumn Header="Due (₹)" Binding="{Binding Due, StringFormat=N2, ConverterCulture=en-IN, Mode=OneWay}" Width="*"
                                             ElementStyle="{StaticResource BillDueCellStyle}"/>
                     </DataGrid.Columns>
                 </DataGrid>
@@ -113,7 +118,7 @@
                             <DataGridTextColumn Header="Bill" Binding="{Binding BillNo, Mode=OneWay}" Width="85"/>
                             <DataGridTextColumn Header="Method" Binding="{Binding MethodLabel, Mode=OneWay}" Width="70"/>
                             <DataGridTextColumn Header="Account" Binding="{Binding AccountName, Mode=OneWay}" Width="*" MinWidth="110"/>
-                            <DataGridTextColumn Header="Amount" Binding="{Binding Amount, StringFormat=N2, Mode=OneWay}" Width="100"
+                            <DataGridTextColumn Header="Amount (₹)" Binding="{Binding Amount, StringFormat=N2, ConverterCulture=en-IN, Mode=OneWay}" Width="100"
                                                 ElementStyle="{StaticResource BillMoneyCellBoldStyle}"/>
                             <DataGridTextColumn Header="Received by" Binding="{Binding ReceivedBy, Mode=OneWay}" Width="100"/>
                             <DataGridTextColumn Header="When" Binding="{Binding KindLabel, Mode=OneWay}" Width="105"/>
@@ -127,14 +132,27 @@
                 </Grid>
             </Grid>
 
-            <!-- Right: shared receive form -->
-            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                    <TextBlock Text="The amount you receive is applied to the branch's oldest dues first, in one step."
-                               TextWrapping="Wrap" Style="{StaticResource Lbl}" Margin="2,0,0,8"/>
-                    <common:SettlementPanel DataContext="{Binding Settlement}"/>
-                </StackPanel>
-            </ScrollViewer>
+            <!-- Right: shared receive form, over the whole height -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="The amount you receive is applied to the branch's oldest dues first, in one step."
+                           TextWrapping="Wrap" Style="{StaticResource Lbl}" Margin="2,0,0,8"/>
+                <common:SettlementPanel Grid.Row="1" DataContext="{Binding Settlement}">
+                    <common:SettlementPanel.Style>
+                        <!-- Hidden until the branch account is loaded. -->
+                        <Style TargetType="common:SettlementPanel">
+                            <Style.Triggers>
+                                <Trigger Property="DataContext" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </common:SettlementPanel.Style>
+                </common:SettlementPanel>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

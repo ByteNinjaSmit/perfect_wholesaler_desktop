@@ -3,14 +3,52 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:helpers="clr-namespace:POS.Client.Helpers"
+             xmlns:common="clr-namespace:POS.Client.Views.Common"
              xmlns:reports="clr-namespace:POS.Client.Views.Reports"
-             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+             xmlns:controls="clr-namespace:POS.Client.Views.Reports.Controls"
+             mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="720"
              Background="{StaticResource SpeedWindowBgBrush}">
+    <UserControl.Resources>
+        <helpers:AllTrueToVisibilityConverter x:Key="AllTrue"/>
+        <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource ActionButtonStyle}">
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+        </Style>
+        <DataTemplate x:Key="ActionsCell">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Message" Style="{StaticResource RowButton}" Background="#E3F5E8"
+                        ToolTip="Write a WhatsApp message to this customer"
+                        Command="{Binding DataContext.MessageCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        CommandParameter="{Binding}"/>
+                <Button x:Name="StatementButton" Content="Statement" Style="{StaticResource RowButton}"
+                        ToolTip="Open this customer's account statement"
+                        Command="{Binding DataContext.StatementCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        CommandParameter="{Binding}">
+                    <Button.Visibility>
+                        <MultiBinding Converter="{StaticResource AllTrue}">
+                            <Binding Path="HasCustomer" Mode="OneWay"/>
+                            <Binding Path="DataContext.CanViewStatement" RelativeSource="{RelativeSource AncestorType=DataGrid}" Mode="OneWay"/>
+                        </MultiBinding>
+                    </Button.Visibility>
+                </Button>
+                <Button Content="Copy" Style="{StaticResource RowButton}" Margin="0" ToolTip="Copy this number"
+                        Command="{Binding DataContext.CopyNumberCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        CommandParameter="{Binding}"
+                        Visibility="{Binding DataContext.CanExport, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource BoolToVisibilityConverter}}"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -20,51 +58,110 @@
                 <TextBlock DockPanel.Dock="Left" Text="Customer Contacts"
                            FontFamily="{StaticResource AppFont}" FontSize="15" FontWeight="Bold"
                            Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Left" Text="Who bought from you, and how to reach them" Margin="12,0,0,0"
+                           FontSize="12" Foreground="#E3F2FD" VerticalAlignment="Center"/>
                 <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
                            Foreground="#E3F2FD" FontSize="12" FontFamily="{StaticResource AppFont}"
                            Text="{Binding StatusMessage}"/>
             </DockPanel>
         </Border>
 
-        <!-- Filter bar (FY + date range + scope + search by number; status/type hidden) + Export -->
+        <!-- Filter bar (FY + date range + scope + name or mobile) + Export -->
         <reports:ReportFilterBar Grid.Row="1"/>
 
-        <!-- Distinct mobiles -->
-        <DataGrid Grid.Row="2" Margin="10,8,10,4"
-                  Style="{StaticResource POSDataGridStyle}"
-                  ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
-                  ItemsSource="{Binding Rows}" IsReadOnly="True">
-            <DataGrid.Resources>
-                <Style x:Key="CenterCell" TargetType="TextBlock">
-                    <Setter Property="HorizontalAlignment" Value="Center"/>
-                </Style>
-                <Style x:Key="MobileCell" TargetType="TextBlock">
-                    <Setter Property="FontWeight" Value="SemiBold"/>
-                    <Setter Property="Padding" Value="8,0,0,0"/>
-                </Style>
-            </DataGrid.Resources>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="#" Binding="{Binding RowNumber, Mode=OneWay}" Width="80"
-                                    ElementStyle="{StaticResource CenterCell}"/>
-                <DataGridTextColumn Header="Mobile" Binding="{Binding Mobile, Mode=OneWay}" Width="*" MinWidth="200"
-                                    ElementStyle="{StaticResource MobileCell}"/>
-            </DataGrid.Columns>
-        </DataGrid>
+        <controls:StatTiles Grid.Row="2" x:Name="Tiles" DataContext="{Binding Tiles}" Margin="10,8,10,0"/>
 
-        <!-- Footer: distinct count + Copy all + pagination -->
-        <Border Grid.Row="3" Background="{StaticResource WhiteBrush}"
+        <!-- Segment chips and sort (need a server that can filter by them) -->
+        <DockPanel Grid.Row="3" x:Name="SegmentBar" Margin="10,8,10,0" LastChildFill="False"
+                   Visibility="{Binding HasSegments, Converter={StaticResource BoolToVisibilityConverter}}">
+            <controls:ChoiceChips DockPanel.Dock="Left" DataContext="{Binding Segments}"
+                                  Command="{Binding DataContext.SelectSegmentCommand, RelativeSource={RelativeSource AncestorType=UserControl, AncestorLevel=1}}"/>
+            <ComboBox DockPanel.Dock="Right" Width="150" Style="{StaticResource ComboBoxStyle}"
+                      ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" DisplayMemberPath="Label"/>
+            <TextBlock DockPanel.Dock="Right" Text="Sort by" VerticalAlignment="Center" Margin="0,0,6,0"
+                       Style="{StaticResource LabelStyle}"/>
+        </DockPanel>
+
+        <Grid Grid.Row="4" Margin="10,6,10,4">
+            <DataGrid x:Name="ContactsGrid" Language="en-IN"
+                      Style="{StaticResource POSDataGridStyle}"
+                      ColumnHeaderStyle="{StaticResource POSDataGridColumnHeaderStyle}"
+                      CellStyle="{StaticResource BillReportCellStyle}"
+                      ItemsSource="{Binding Rows}" IsReadOnly="True" RowHeight="40" CanUserSortColumns="False"
+                      helpers:DataGridRowActivation.Command="{Binding MessageCommand}">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Width="36">
+                        <DataGridTemplateColumn.Header>
+                            <CheckBox x:Name="AllBox" Focusable="False" ToolTip="Tick everyone on this page"
+                                      IsChecked="{Binding DataContext.AllOnPageSelected, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=TwoWay}"/>
+                        </DataGridTemplateColumn.Header>
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="#" Binding="{Binding RowNumber, Mode=OneWay}" Width="44"
+                                        ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                    <DataGridTemplateColumn Header="Name" Width="*" MinWidth="150">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding NameText, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="Not seen for 60 days" Style="{StaticResource BillMutedTextStyle}"
+                                               Visibility="{Binding Inactive, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Mobile" Binding="{Binding Mobile, Mode=OneWay}" Width="96"/>
+                    <DataGridTemplateColumn Header="Last bill" Width="96">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding BillNoText, Mode=OneWay}"/>
+                                    <TextBlock Text="{Binding LastDateText, Mode=OneWay}" Style="{StaticResource BillMutedTextStyle}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Bills" Binding="{Binding BillCount, Mode=OneWay}" Width="48"
+                                        ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                    <DataGridTextColumn Header="Total bought" Binding="{Binding TotalText, Mode=OneWay}" Width="104"
+                                        ElementStyle="{StaticResource BillMoneyCellStyle}"/>
+                    <DataGridTextColumn Header="Due" Binding="{Binding DueText, Mode=OneWay}" Width="90"
+                                        ElementStyle="{StaticResource BillDueCellStyle}"/>
+                    <DataGridTextColumn Header="Store" Binding="{Binding StoreText, Mode=OneWay}" Width="150"/>
+                    <DataGridTemplateColumn Header="Actions" Width="Auto" CellTemplate="{StaticResource ActionsCell}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <common:ListStateOverlay x:Name="Overlay" DataContext="{Binding State}" Icon="📇"
+                                     EmptyText="No customers with a mobile number for these filters"
+                                     ErrorTitle="Could not load the customers"/>
+        </Grid>
+
+        <TextBlock Grid.Row="5" x:Name="WalkInLine" Text="{Binding WalkInText, Mode=OneWay}"
+                   Style="{StaticResource BillHintTextStyle}" Margin="12,0,10,4"/>
+
+        <!-- Footer: selection + bulk actions + pagination -->
+        <Border Grid.Row="6" Background="{StaticResource WhiteBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
             <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
-                           FontFamily="{StaticResource AppFont}" FontSize="13" FontWeight="SemiBold">
-                    <Run Text="Distinct mobile numbers: "/><Run Text="{Binding TotalCount, Mode=OneWay, StringFormat=N0}"/>
-                </TextBlock>
-                <Button DockPanel.Dock="Left" Content="📋  Copy all" MinWidth="100" Height="28" Margin="12,0,0,0"
+                <Button DockPanel.Dock="Left" x:Name="MessageSelectedButton" Content="Message selected" Height="28"
+                        Padding="14,0" Margin="0,0,8,0" Style="{StaticResource SaveButtonStyle}" FontSize="12.5"
+                        Command="{Binding MessageSelectedCommand}"/>
+                <Button DockPanel.Dock="Left" Content="Copy all" MinWidth="90" Height="28" Margin="0,0,12,0"
                         Style="{StaticResource ActionButtonStyle}"
                         ToolTip="Copy every matching number (all pages), one per line"
                         Command="{Binding CopyAllCommand}"
                         IsEnabled="{Binding HasRows}"
                         Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <TextBlock DockPanel.Dock="Left" Text="{Binding SelectedText, Mode=OneWay}" VerticalAlignment="Center"
+                           FontSize="12" Foreground="#4A5568"/>
+                <Button DockPanel.Dock="Left" Content="Clear ticks" Height="24" Padding="8,0" Margin="8,0,0,0"
+                        Style="{StaticResource ActionButtonStyle}" Command="{Binding ClearSelectionCommand}"
+                        Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <reports:ReportPaginationBar DockPanel.Dock="Right"/>
             </DockPanel>
         </Border>

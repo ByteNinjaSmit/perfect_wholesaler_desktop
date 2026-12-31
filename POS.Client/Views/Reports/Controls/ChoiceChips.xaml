@@ -1,0 +1,18 @@
+<UserControl x:Class="POS.Client.Views.Reports.Controls.ChoiceChips"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <!-- A row of "pick one" chips (DataContext = a list of ChoiceChip). -->
+    <ItemsControl ItemsSource="{Binding}" Focusable="False">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate>
+                <Button Content="{Binding Label, Mode=OneWay}" Command="{Binding Command, ElementName=Root}"
+                        CommandParameter="{Binding Value, Mode=OneWay}" Style="{StaticResource ReportChipStyle}"
+                        Height="26"/>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

@@ -32,14 +32,13 @@ public class CustomerContactsReportService : ICustomerContactsReportService
         Add("scope", q.Scope);
         Add("storeId", q.StoreId);
         Add("search", q.Search);
+        Add("segment", q.Segment);
+        Add("sort", q.Sort);
         Add("page", q.Page.ToString(CultureInfo.InvariantCulture));
         Add("limit", q.PageSize.ToString(CultureInfo.InvariantCulture));
         return sb.ToString().TrimEnd('&', '?');
     }
 
-    public async Task<CustomerContactsResult> GetContactsAsync(ReportQuery query)
-    {
-        var resp = await _http.GetWithFyAsync<ApiResponse<CustomerContactsResult>>(BuildUrl(query), query.FinancialYearId);
-        return resp?.Data ?? new CustomerContactsResult();
-    }
+    public Task<CustomerContactsResult> GetContactsAsync(ReportQuery query) =>
+        _http.GetDataWithFyAsync<CustomerContactsResult>(BuildUrl(query), query.FinancialYearId);
 }

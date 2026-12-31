@@ -28,7 +28,7 @@ public partial class BranchStatementViewModel
     [ObservableProperty] private bool _isDetailed = true;
     [ObservableProperty] private FranchiseLedger? _ledger;
 
-    public ObservableCollection<FranchiseLedgerVoucher> Vouchers { get; } = new();
+    public ObservableCollection<LedgerVoucher> Vouchers { get; } = new();
 
     /// <summary>Set by the window: shows the old-balance dialog; null result = cancelled.</summary>
     public Func<FranchiseOpeningBalance, FranchiseOpeningBalance?>? EditOpeningBalance { get; set; }

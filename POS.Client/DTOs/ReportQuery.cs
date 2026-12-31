@@ -52,6 +52,15 @@ public class ReportQuery
     /// <summary>Selected financial year id — sent as the X-Financial-Year-Id header.</summary>
     public string? FinancialYearId { get; set; }
 
+    /// <summary>Customer contacts — all | due | repeat | inactive.</summary>
+    public string? Segment { get; set; }
+
+    /// <summary>Customer contacts — recent | name | amount | bills.</summary>
+    public string? Sort { get; set; }
+
+    /// <summary>Product purchase report — purchase | opening | all.</summary>
+    public string? Source { get; set; }
+
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 50;
 

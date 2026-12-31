@@ -1,22 +1,21 @@
 using System.Windows.Controls;
 using POS.Client.ViewModels.Reports;
+using POS.Client.Views.Common;
 
 namespace POS.Client.Views.Reports;
 
 public partial class CustomerContactsReportView : UserControl
 {
-    private readonly CustomerContactsReportViewModel _vm;
-
     public CustomerContactsReportView(CustomerContactsReportViewModel vm)
     {
         InitializeComponent();
-        _vm = vm;
         DataContext = vm;
+        RefreshKey.Attach(this, vm.RefreshCommand);
 
         Loaded += async (_, _) =>
         {
-            if (_vm.InitCommand.CanExecute(null))
-                await _vm.InitCommand.ExecuteAsync(null);
+            if (vm.InitCommand.CanExecute(null))
+                await vm.InitCommand.ExecuteAsync(null);
         };
     }
 }

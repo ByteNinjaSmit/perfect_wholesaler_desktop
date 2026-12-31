@@ -32,6 +32,39 @@ public static class PartyStatementConstants
     public const string FileSlug = "Party-Statement";
     public const string DisplayDateFormat = "dd-MMM-yyyy";
 
+    // ── Account list (GET /ledger/accounts) ─────────────────────
+    public const string AccountsPath = "ledger/accounts";
+    public const string LedgerSegment = "ledger";
+    public const string FilterAll = "all";
+    public const string FilterDue = "due";
+    public const string FilterAdvance = "advance";
+    public const string SortName = "name";
+    public const string SortBalance = "balance";
+    public const string SortRecent = "recent";
+    public const int AccountPageSize = 100;
+
+    // ── Period chips ────────────────────────────────────────────
+    public const string PeriodThisMonth = "month";
+    public const string PeriodLastMonth = "lastMonth";
+    public const string PeriodFinancialYear = "fy";
+    public const string PeriodAll = "all";
+    /// <summary>"All" starts before the first day the software could hold anything.</summary>
+    public static readonly DateTime AllFrom = new(2000, 1, 1);
+
+    // ── Ledger voucher types and their source documents ─────────
+    public const string VchSales = "Sales";
+    public const string VchPurchase = "Purchase";
+    public const string VchReceipt = "Receipt";
+    public const string VchPayment = "Payment";
+    public const string VchCreditNote = "Credit Note";
+    public const string VchDebitNote = "Debit Note";
+    public const string VchAdvance = "Advance";
+
+    public const string SourceSale = "sale";
+    public const string SourcePurchase = "purchase";
+    public const string SourceSaleReturn = "sale_return";
+    public const string SourcePurchaseReturn = "purchase_return";
+
     // ── Search ──────────────────────────────────────────────────
     public const int PartySearchPageSize = 50;
 

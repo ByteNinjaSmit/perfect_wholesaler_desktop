@@ -428,11 +428,12 @@ public partial class SaleRefundViewModel : BaseViewModel, IExportableList
             },
             _cashBank, detail,
             accountStoreId: location.StoreId,
-            accountFilter: location.IsWarehouse ? a => string.IsNullOrEmpty(a.ScopeStoreId) : null)
+            accountFilter: location.IsWarehouse ? a => a.IsHeadOfficeAccount : null)
         {
             OutstandingCaption = "Refund to pay the customer",
-            TotalCaption = "Refund total: Rs. ",
-            PaidCaption = "Already refunded: Rs. ",
+            TotalCaption = "Refund total: ",
+            PaidCaption = "Already refunded: ",
+            ChooseAccountReason = SaleSettlementViewModel.ChoosePayingAccountReason,
         };
     }
 

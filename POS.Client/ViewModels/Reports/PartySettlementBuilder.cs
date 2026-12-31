@@ -16,14 +16,9 @@ public static class PartySettlementBuilder
 {
     public const string NothingOutstandingMessage = "Nothing is outstanding for this party.";
     private const decimal DueEpsilon = 0.01m;
-    private const int FyStartMonth = 4;
 
     /// <summary>First day of the current Indian financial year (IST).</summary>
-    public static DateTime FinancialYearStart()
-    {
-        var today = IstDateTime.Today;
-        return new DateTime(today.Month >= FyStartMonth ? today.Year : today.Year - 1, FyStartMonth, 1);
-    }
+    public static DateTime FinancialYearStart() => StatementPeriods.FinancialYearStart(IstDateTime.Today);
 
     /// <summary>The settlement view-model, or null (after an info popup) when nothing is outstanding.</summary>
     public static async Task<SaleSettlementViewModel?> BuildAsync(
@@ -62,8 +57,11 @@ public static class PartySettlementBuilder
             accountFilter: null)
         {
             OutstandingCaption = supplier ? "Outstanding to pay the supplier" : "Outstanding to receive from the customer",
-            TotalCaption = supplier ? "Total billed by supplier: Rs. " : "Total billed to customer: Rs. ",
-            PaidCaption = supplier ? "Already paid: Rs. " : "Already received: Rs. ",
+            TotalCaption = supplier ? "Total billed by supplier: " : "Total billed to customer: ",
+            PaidCaption = supplier ? "Already paid: " : "Already received: ",
+            ChooseAccountReason = supplier
+                ? SaleSettlementViewModel.ChoosePayingAccountReason
+                : SaleSettlementViewModel.ChooseReceivingAccountReason,
         };
     }
 }

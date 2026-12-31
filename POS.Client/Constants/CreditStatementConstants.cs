@@ -88,6 +88,6 @@ public static class CreditStatementConstants
     public const string CustomerStatementTitle = "Customer Statement - ";
     public const string SupplierStatementTitle = "Supplier Statement - ";
     public const string CustomerOutstandingCaption = "Outstanding to receive from the customer";
-    public const string CustomerTotalCaption = "Total billed on credit: Rs. ";
-    public const string CustomerPaidCaption = "Already received: Rs. ";
+    public const string CustomerTotalCaption = "Total billed on credit: ";
+    public const string CustomerPaidCaption = "Already received: ";
 }

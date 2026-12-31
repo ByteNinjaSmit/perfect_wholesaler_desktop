@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Extensions.DependencyInjection;
+using POS.Client.Services;
 using POS.Client.ViewModels.Reports;
 using POS.Client.Views.Common;
 using POS.Client.Views.Staff;
@@ -63,7 +64,7 @@ public partial class CreditStatementView : UserControl
                 var statement = _services.GetRequiredService<PartyStatementViewModel>();
                 if (r.Supplier) statement.PreselectSupplier(r.PartyId, r.Name, r.Mobile);
                 else statement.PreselectCustomer(r.PartyId, r.Name, r.Mobile);
-                new PartyStatementWindow(statement, r.Title) { Owner = owner }.ShowDialog();
+                new PartyStatementWindow(statement, r.Title, _services.GetRequiredService<IMessageDialogService>()) { Owner = owner }.ShowDialog();
                 return true;
             case BranchStatementRequest r:
                 new BranchStatementWindow(r.ViewModel) { Owner = owner }.ShowDialog();

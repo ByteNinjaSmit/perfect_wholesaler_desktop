@@ -71,6 +71,6 @@ public sealed record SaleBillingProfile
         return loaded with { Value = loaded.Value.Where(AccountFilter).ToList() };
     }
 
-    /// <summary>Company-level account (no store scope) — the only accounts warehouse money may land in.</summary>
-    public static bool IsCompanyAccount(Account account) => string.IsNullOrEmpty(account.ScopeStoreId);
+    /// <summary>Head office may use it — the only accounts warehouse money may land in.</summary>
+    public static bool IsCompanyAccount(Account account) => account.IsHeadOfficeAccount;
 }
