@@ -196,8 +196,8 @@
       "steps": ["Use Menu > Barcode Print for one item, or Menu > Bulk Barcode for many.", "Choose the items and the number of labels.", "Print to a label printer, or save as PDF if no printer is installed."],
       "keywords": ["barcode", "label", "print", "sticker"] },
     { "id": "stock.howto.transfer", "section": "stock", "title": "Transfer stock between locations",
-      "steps": ["Pick the source and destination.", "Search the product (Enter), then adjust quantity with + and -, or type it.", "Press F2 to save the transfer."],
-      "keywords": ["transfer", "warehouse", "store", "move stock"] },
+      "steps": ["Pick the source and destination.", "Search the product (Enter), then adjust quantity with + and -, or type it.", "Press F2 to save the transfer.", "Sent by mistake? Head office can press Return on a completed transfer in Transfer History, type the reason, and all the goods go back to the warehouse."],
+      "keywords": ["transfer", "warehouse", "store", "move stock", "return", "send back", "mistake"] },
 
     { "id": "cash.howto.open", "section": "cashSession", "title": "Open the cash session before billing",
       "steps": ["Open Cash Management > Cash Tally and choose Open Session.", "Count the drawer with the denomination counter (Enter moves to the next box).", "Sale Invoice and Sale Return stay blocked until the store has a session opened today (IST). A session left open from a previous day must be closed first.", "Warehouse users are not subject to this rule."],

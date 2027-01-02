@@ -165,7 +165,7 @@
             <WrapPanel Orientation="Horizontal">
                 <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
                     <TextBlock Text="Destination Store:" Style="{StaticResource TfLbl}"/>
-                    <ComboBox Style="{StaticResource TfCombo}" Width="220"
+                    <ComboBox Style="{StaticResource TfCombo}" Width="300"
                               ItemsSource="{Binding Stores}"
                               SelectedItem="{Binding SelectedStore}"
                               DisplayMemberPath="Name"/>
@@ -407,6 +407,9 @@
                                                     <DataTrigger Binding="{Binding Status}" Value="cancelled">
                                                         <Setter Property="Background" Value="#F8D7DA"/>
                                                     </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="returned">
+                                                        <Setter Property="Background" Value="#E2D9F3"/>
+                                                    </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
@@ -441,6 +444,17 @@
                                                 Command="{Binding DataContext.CancelCommand,
                                                           RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}"/>
+                                        <!-- Outer: may this user return; inner: is this row completed. -->
+                                        <Border Visibility="{Binding DataContext.CanReturnTransfers,
+                                                             RelativeSource={RelativeSource AncestorType=DataGrid},
+                                                             Converter={StaticResource BoolToVisibilityConverter}}">
+                                            <Button Content="↩ Return" Style="{StaticResource TfRowBtn}" Background="#6A4C93"
+                                                    ToolTip="Return to warehouse: puts all the goods back"
+                                                    Visibility="{Binding CanReturn, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                    Command="{Binding DataContext.ReturnToWarehouseCommand,
+                                                              RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </Border>
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>

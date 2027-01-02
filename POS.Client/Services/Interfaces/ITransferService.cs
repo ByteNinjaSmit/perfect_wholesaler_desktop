@@ -23,4 +23,6 @@ public interface ITransferService
     Task DispatchTransferAsync(string id);
     Task CompleteTransferAsync(string id);
     Task CancelTransferAsync(string id);
+    /// <summary>Sends all goods of a completed transfer back to the warehouse (head office only).</summary>
+    Task ReturnTransferAsync(string id, string reason);
 }

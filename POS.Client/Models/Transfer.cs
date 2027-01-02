@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using POS.Client.Constants;
 
 namespace POS.Client.Models;
 
@@ -72,6 +73,13 @@ public class CreateTransferRequest
     public string Notes { get; set; } = string.Empty;
 }
 
+// Payload for PATCH /transfers/:id/return.
+public class ReturnTransferRequest
+{
+    [JsonPropertyName("reason")]
+    public string Reason { get; set; } = string.Empty;
+}
+
 // Lean parse of POST /transfers — the create response returns raw ObjectId strings
 // for storeId/warehouseId (not populated), so we only read the always-safe scalars.
 public class TransferCreateResult
@@ -103,8 +111,19 @@ public class NamedRef
     public string Name { get; set; } = string.Empty;
 }
 
+// What "Return to warehouse" needs to know, from a history row or the full document.
+public interface ITransferSummary
+{
+    string Id { get; }
+    string DisplayRef { get; }
+    string StoreName { get; }
+    string WarehouseName { get; }
+    decimal TotalQty { get; }
+    bool CanReturn { get; }
+}
+
 // One row of GET /transfers (paginated, lean + populated store/warehouse).
-public class TransferListItem
+public class TransferListItem : ITransferSummary
 {
     [JsonPropertyName("_id")]
     public string Id { get; set; } = string.Empty;
@@ -142,19 +161,13 @@ public class TransferListItem
     public string DisplayRef    => string.IsNullOrWhiteSpace(RefNo) ? $"#{TransferNo}" : RefNo;
     public string CreatedDisplay => CreatedAt?.ToLocalTime().ToString("dd-MMM-yyyy hh:mm tt") ?? string.Empty;
 
-    public string StatusLabel => Status switch
-    {
-        "created"    => "Created",
-        "dispatched" => "Dispatched",
-        "completed"  => "Completed",
-        "cancelled"  => "Cancelled",
-        _            => Status,
-    };
+    public string StatusLabel => TransferStatuses.Label(Status);
 
     // Workflow gates — drive action-button visibility in the history grid.
-    public bool CanDispatch => Status == "created";
-    public bool CanComplete => Status == "dispatched";
-    public bool CanCancel   => Status is "created" or "dispatched";
+    public bool CanDispatch => Status == TransferStatuses.Created;
+    public bool CanComplete => Status == TransferStatuses.Dispatched;
+    public bool CanCancel   => Status is TransferStatuses.Created or TransferStatuses.Dispatched;
+    public bool CanReturn   => Status == TransferStatuses.Completed;
 }
 
 // User reference the API returns either as a bare id string (unpopulated) or a
@@ -227,7 +240,7 @@ public class TransferDetailItem
 }
 
 // Full transfer document from GET /transfers/:id — read-only.
-public class TransferDetail
+public class TransferDetail : ITransferSummary
 {
     [JsonPropertyName("_id")]
     public string Id { get; set; } = string.Empty;
@@ -274,18 +287,27 @@ public class TransferDetail
     [JsonPropertyName("cancelledAt")]
     [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? CancelledAt { get; set; }
 
+    // Set once the goods were returned to the warehouse; absent on older servers.
+    [JsonPropertyName("returnedAt")]
+    [System.Text.Json.Serialization.JsonConverter(typeof(POS.Client.Helpers.UtcToLocalNullableDateTimeConverter))] public DateTime? ReturnedAt { get; set; }
+
+    [JsonPropertyName("returnedBy")]
+    public UserRef? ReturnedBy { get; set; }
+
+    [JsonPropertyName("returnReason")]
+    public string? ReturnReason { get; set; }
+
     // ── Binding projections ──
     public string DisplayRef     => string.IsNullOrWhiteSpace(RefNo) ? $"#{TransferNo}" : RefNo;
     public string StoreName      => Store?.Name ?? "—";
     public string WarehouseName  => Warehouse?.Name ?? "—";
     public string CreatedByName  => CreatedBy?.Display ?? "—";
     public string CreatedDisplay => CreatedAt?.ToLocalTime().ToString("dd-MMM-yyyy hh:mm tt") ?? "—";
-    public string StatusLabel => Status switch
-    {
-        "created"    => "Created",
-        "dispatched" => "Dispatched",
-        "completed"  => "Completed",
-        "cancelled"  => "Cancelled",
-        _            => Status,
-    };
+    public string StatusLabel => TransferStatuses.Label(Status);
+    public bool CanReturn  => Status == TransferStatuses.Completed;
+    public bool IsReturned => Status == TransferStatuses.Returned;
+    // A bare id (unpopulated user) has no name to show.
+    public string ReturnedByName => string.IsNullOrWhiteSpace(ReturnedBy?.Display) ? "—" : ReturnedBy.Display;
+    public string ReturnedDisplay => ReturnedAt?.ToLocalTime().ToString("dd-MMM-yyyy hh:mm tt") ?? "—";
+    public string ReturnReasonText => string.IsNullOrWhiteSpace(ReturnReason) ? "—" : ReturnReason;
 }

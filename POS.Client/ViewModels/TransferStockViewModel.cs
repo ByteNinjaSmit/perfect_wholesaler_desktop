@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using POS.Client.Constants;
 using POS.Client.Helpers;
 using POS.Client.Models;
+using POS.Client.Services;
 using POS.Client.Services.Export;
 using POS.Client.Services.Interfaces;
 using POS.Client.ViewModels.Export;
@@ -16,6 +17,7 @@ namespace POS.Client.ViewModels;
 //   Source : central warehouse (resolved once at init)
 //   Target : a store the user selects
 //   Flow   : create → dispatch → complete (or cancel), driven from the history grid.
+//            A completed transfer can be returned to the warehouse (head office only).
 public partial class TransferStockViewModel : BaseViewModel, IExportableList
 {
     private readonly ITransferService _transferService;
@@ -66,11 +68,15 @@ public partial class TransferStockViewModel : BaseViewModel, IExportableList
     public List<TransferStatusFilter> StatusFilters { get; } = new()
     {
         new("All", null),
-        new("Created", "created"),
-        new("Dispatched", "dispatched"),
-        new("Completed", "completed"),
-        new("Cancelled", "cancelled"),
+        StatusFilterFor(TransferStatuses.Created),
+        StatusFilterFor(TransferStatuses.Dispatched),
+        StatusFilterFor(TransferStatuses.Completed),
+        StatusFilterFor(TransferStatuses.Cancelled),
+        StatusFilterFor(TransferStatuses.Returned),
     };
+
+    private static TransferStatusFilter StatusFilterFor(string status) =>
+        new(TransferStatuses.Label(status), status);
 
     public TransferStockViewModel(
         ITransferService transferService,
@@ -432,10 +438,14 @@ public partial class TransferStockViewModel : BaseViewModel, IExportableList
                 return;
             }
 
-            var window = new Views.Transfers.TransferDetailWindow(detail)
+            Func<Task<bool>>? returnAction = CanReturnTransfers && detail.CanReturn
+                ? () => ReturnToWarehouseAsync(detail)
+                : null;
+            var window = new Views.Transfers.TransferDetailWindow(detail, returnAction)
             {
                 Owner = System.Windows.Application.Current.MainWindow,
             };
+            SetBusy(false);   // loaded: the screen behind the window is no longer busy
             window.ShowDialog();
         }
         catch (Exception ex)
@@ -477,6 +487,77 @@ public partial class TransferStockViewModel : BaseViewModel, IExportableList
     public Task CancelAsync(TransferListItem? t) =>
         RunWorkflowAsync(t, "cancel", id => _transferService.CancelTransferAsync(id), confirm: true,
             confirmText: "Cancel this transfer? Reserved warehouse stock will be released.");
+
+    // ── Return to warehouse (completed transfer) ──────────────────────
+
+    /// <summary>Head-office users with the transfers update right.</summary>
+    public bool CanReturnTransfers =>
+        _permissions.CanUseWarehouseModule(AppModules.Transfers, PermissionAction.Update);
+
+    /// <summary>Asks for the reason and confirms the return; null = the user backed out.</summary>
+    public Func<ITransferSummary, string?> AskReturnReason { get; set; } = PromptForReturnReason;
+
+    /// <summary>The question of the return dialog.</summary>
+    public static string ReturnPrompt(ITransferSummary t) =>
+        $"Return transfer {t.DisplayRef} to {t.WarehouseName}?\n" +
+        $"All {t.TotalQty:0.##} pcs go back from {t.StoreName} to {t.WarehouseName}.\n\n" +
+        $"Reason ({TransferReturnRules.MinReasonLength} to {TransferReturnRules.MaxReasonLength} characters):";
+
+    private static string? PromptForReturnReason(ITransferSummary t)
+    {
+        var dialog = new Views.Common.TextInputDialog(
+            TransferReturnRules.Title, ReturnPrompt(t), okText: "Return",
+            minLength: TransferReturnRules.MinReasonLength, maxLength: TransferReturnRules.MaxReasonLength)
+        {
+            Owner = System.Windows.Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive),
+        };
+        return dialog.ShowDialog() == true ? dialog.Value : null;
+    }
+
+    /// <summary>
+    /// The one way to return a transfer (history row and detail window).
+    /// True when the goods are back in the warehouse.
+    /// </summary>
+    [RelayCommand]
+    public async Task<bool> ReturnToWarehouseAsync(ITransferSummary? t)
+    {
+        var returned = false;
+        await RunExclusiveAsync(async () => returned = await ReturnCoreAsync(t));
+        return returned;
+    }
+
+    private async Task<bool> ReturnCoreAsync(ITransferSummary? t)
+    {
+        if (t is not { CanReturn: true } || !CanReturnTransfers) return false;
+
+        ClearError();
+        var reason = AskReturnReason(t)?.Trim();
+        if (reason == null) return false;
+        if (reason.Length is < TransferReturnRules.MinReasonLength or > TransferReturnRules.MaxReasonLength)
+        {
+            SetError($"Enter a reason of {TransferReturnRules.MinReasonLength} to {TransferReturnRules.MaxReasonLength} characters.");
+            return false;
+        }
+
+        SetBusy(true, "Returning to warehouse…");
+        try
+        {
+            await _transferService.ReturnTransferAsync(t.Id, reason);
+        }
+        catch (Exception ex)
+        {
+            SetError(ex.Message);
+            return false;
+        }
+        SetBusy(false);
+
+        DialogService.Info(
+            $"Transfer {t.DisplayRef} returned: {t.TotalQty:0.##} pcs are back in {t.WarehouseName}.",
+            TransferReturnRules.Title);
+        await LoadHistoryAsync();
+        await SearchProductsAsync();   // the warehouse stock list shows the goods again
+        return true;
+    }
 
     private async Task RunWorkflowAsync(
         TransferListItem? t,

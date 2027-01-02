@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Windows;
+using POS.Client.Constants;
 using POS.Client.DTOs;
 using POS.Client.Models;
 using POS.Client.Services;
@@ -67,7 +68,7 @@ public partial class BranchRequestDetailWindow : Window
             var page = await _transfers.GetTransfersAsync(status: null, search: null, page: 1, limit: 30);
             var choices = new List<TransferChoice> { new(string.Empty, "— none —") };
             choices.AddRange(page.Items
-                .Where(t => t.Store?.Id == _request.Store?.Id && t.Status != "cancelled")
+                .Where(t => t.Store?.Id == _request.Store?.Id && t.Status is not (TransferStatuses.Cancelled or TransferStatuses.Returned))
                 .Select(t => new TransferChoice(t.Id, $"{t.DisplayRef}  ·  {t.StatusLabel}  ·  {t.TotalQty:0.##} units")));
             TransferCombo.ItemsSource = choices;
             TransferCombo.SelectedIndex = 0;

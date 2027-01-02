@@ -1,4 +1,5 @@
 using System.Windows;
+using POS.Client.Services;
 
 namespace POS.Client.Views.Common;
 
@@ -7,14 +8,22 @@ namespace POS.Client.Views.Common;
 /// </summary>
 public partial class TextInputDialog : Window
 {
+    private readonly int _minLength;
+
     public string Value { get; private set; } = string.Empty;
 
-    public TextInputDialog(string title, string prompt, string initial = "")
+    /// <param name="minLength">Shortest accepted text after trimming.</param>
+    /// <param name="maxLength">Longest text that can be typed; 0 = no limit.</param>
+    public TextInputDialog(string title, string prompt, string initial = "",
+        string okText = "OK", int minLength = 1, int maxLength = 0)
     {
         InitializeComponent();
-        Title           = title;
-        PromptText.Text = prompt;
-        InputBox.Text   = initial;
+        Title              = title;
+        PromptText.Text    = prompt;
+        OkButton.Content   = okText;
+        _minLength         = minLength;
+        InputBox.MaxLength = maxLength;
+        InputBox.Text      = initial;
         Loaded += (_, _) => { InputBox.Focus(); InputBox.SelectAll(); };
     }
 
@@ -23,8 +32,12 @@ public partial class TextInputDialog : Window
         var text = InputBox.Text.Trim();
         if (string.IsNullOrEmpty(text))
         {
-            MessageBox.Show("Value is required.", "Validation",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DialogService.Warning("Value is required.", "Validation");
+            return;
+        }
+        if (text.Length < _minLength)
+        {
+            DialogService.Warning($"Enter at least {_minLength} characters.", "Validation");
             return;
         }
         Value        = text;

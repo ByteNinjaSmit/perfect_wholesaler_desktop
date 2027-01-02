@@ -33,6 +33,33 @@
             <Setter Property="BorderThickness" Value="0,0,1,1"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
         </Style>
+        <Style x:Key="FooterButton" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="22,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid Margin="14">
@@ -66,6 +93,9 @@
                                 <DataTrigger Binding="{Binding Status}" Value="dispatched">
                                     <Setter Property="Background" Value="#1565C0"/>
                                 </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="returned">
+                                    <Setter Property="Background" Value="#6A4C93"/>
+                                </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
@@ -86,15 +116,16 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,12,8">
                     <TextBlock Text="From (Warehouse)" Style="{StaticResource DetailKey}"/>
-                    <TextBlock Text="{Binding WarehouseName}" Style="{StaticResource DetailVal}"/>
+                    <TextBlock Text="{Binding WarehouseName}" Style="{StaticResource DetailVal}" TextWrapping="Wrap"/>
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,12,8">
                     <TextBlock Text="To (Store)" Style="{StaticResource DetailKey}"/>
-                    <TextBlock Text="{Binding StoreName}" Style="{StaticResource DetailVal}"/>
+                    <TextBlock Text="{Binding StoreName}" Style="{StaticResource DetailVal}" TextWrapping="Wrap"/>
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,12,8">
                     <TextBlock Text="Created By" Style="{StaticResource DetailKey}"/>
@@ -110,6 +141,32 @@
                     <TextBlock Text="{Binding Notes}" Style="{StaticResource DetailVal}"
                                FontWeight="Normal" TextWrapping="Wrap"/>
                 </StackPanel>
+
+                <!-- Who returned the goods, when and why -->
+                <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="4"
+                        Margin="0,10,0,0" Padding="10,8" CornerRadius="4" Background="#F1ECF9"
+                        Visibility="{Binding IsReturned, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="2*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock Text="Returned By" Style="{StaticResource DetailKey}"/>
+                            <TextBlock Text="{Binding ReturnedByName, Mode=OneWay}" Style="{StaticResource DetailVal}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                            <TextBlock Text="Returned On" Style="{StaticResource DetailKey}"/>
+                            <TextBlock Text="{Binding ReturnedDisplay, Mode=OneWay}" Style="{StaticResource DetailVal}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Return Reason" Style="{StaticResource DetailKey}"/>
+                            <TextBlock Text="{Binding ReturnReasonText, Mode=OneWay}" Style="{StaticResource DetailVal}"
+                                       FontWeight="Normal" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </Grid>
         </Border>
 
@@ -137,10 +194,15 @@
             </DataGrid>
         </Border>
 
-        <!-- ── Footer: totals + Cancel (close only) ── -->
+        <!-- ── Footer: totals + Return to warehouse + Close ── -->
         <Border Grid.Row="3" Background="#F5F5F5" BorderBrush="#D5D5D5"
                 BorderThickness="1,1,1,1" CornerRadius="0,0,4,4" Padding="14,10">
             <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock FontSize="13" Foreground="#333333">
                         <Run Text="Total Qty:"/>
@@ -150,28 +212,19 @@
                         <Run Text="Total Amount:"/>
                         <Run Text="{Binding TotalAmount, Mode=OneWay, StringFormat='₹ {0:0.##}'}" FontWeight="Bold"/>
                     </TextBlock>
-                    <TextBlock FontSize="11" Foreground="#888888" Margin="22,0,0,0" VerticalAlignment="Center"
-                               Text="View only — this transfer cannot be edited here."/>
                 </StackPanel>
 
-                <Button Content="Cancel" HorizontalAlignment="Right" Click="Cancel_Click"
-                        Background="#607D8B" Foreground="White" BorderThickness="0"
-                        FontSize="13" FontWeight="SemiBold" Height="32" Padding="22,0"
-                        Cursor="Hand" IsCancel="True">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="bd" Property="Opacity" Value="0.88"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
+                <TextBlock x:Name="HintText" Grid.Column="1" FontSize="11" Foreground="#888888"
+                           Margin="22,0,12,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Text="View only — this transfer cannot be edited here."/>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button x:Name="ReturnButton" Content="↩ Return to warehouse" Click="Return_Click"
+                            Style="{StaticResource FooterButton}" Background="#6A4C93" Margin="0,0,8,0"
+                            Visibility="Collapsed"/>
+                    <Button Content="Close" Click="Close_Click" IsCancel="True"
+                            Style="{StaticResource FooterButton}" Background="#607D8B"/>
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

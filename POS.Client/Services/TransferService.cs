@@ -63,6 +63,13 @@ public class TransferService : ITransferService
     public async Task CompleteTransferAsync(string id) => await PatchActionAsync(id, "complete");
     public async Task CancelTransferAsync(string id)   => await PatchActionAsync(id, "cancel");
 
+    public async Task ReturnTransferAsync(string id, string reason)
+    {
+        var resp = await _http.PatchAsJsonAsync(
+            $"transfers/{Uri.EscapeDataString(id)}/return", new ReturnTransferRequest { Reason = reason });
+        await EnsureSuccessAsync(resp);
+    }
+
     private async Task PatchActionAsync(string id, string action)
     {
         var resp = await _http.PatchAsync($"transfers/{Uri.EscapeDataString(id)}/{action}", null);
