@@ -97,7 +97,7 @@ public class TransferReturnViewsTests
     // ── Transfer window ────────────────────────────────────────────────
 
     /// <summary>Shows the window off screen at its own size, runs <paramref name="check"/>, closes it.</summary>
-    private static void Show(Func<Window> build, Action<Window> check, string? picture = null)
+    internal static void Show(Func<Window> build, Action<Window> check, string? picture = null)
     {
         WpfStaHost.Drain();
         Window window = null!;

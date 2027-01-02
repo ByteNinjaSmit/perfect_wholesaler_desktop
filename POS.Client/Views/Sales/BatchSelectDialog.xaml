@@ -236,7 +236,7 @@
                 </DataGridTextColumn>
 
                 <!-- MRP -->
-                <DataGridTextColumn Header="MRP" Width="90"
+                <DataGridTextColumn Header="MRP" Width="*"
                                     Binding="{Binding Mrp, StringFormat='₹ {0:N2}'}">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
@@ -250,7 +250,7 @@
 
                 <!-- Retail Rate -->
                 <DataGridTextColumn x:Name="RetailRateCol"
-                                    Header="Retail Rate" Width="100"
+                                    Header="Retail Rate" Width="*"
                                     Binding="{Binding RetailRate, StringFormat='₹ {0:N2}'}">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
@@ -264,7 +264,7 @@
 
                 <!-- Wholesale Rate (franchise sale only) -->
                 <DataGridTextColumn x:Name="WholesaleRateCol"
-                                    Header="Wholesale Rate" Width="110"
+                                    Header="Wholesale Rate" Width="*"
                                     Visibility="Collapsed"
                                     Binding="{Binding WholesaleRate, StringFormat='₹ {0:N2}'}">
                     <DataGridTextColumn.ElementStyle>
@@ -272,21 +272,6 @@
                             <Setter Property="VerticalAlignment" Value="Center"/>
                             <Setter Property="HorizontalAlignment" Value="Right"/>
                             <Setter Property="Padding" Value="0,0,8,0"/>
-                            <Setter Property="Foreground" Value="#1A1A1A"/>
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-
-
-                <!-- Purchase Rate -->
-                <DataGridTextColumn Header="Purchase Rate" Width="*"
-                                    Binding="{Binding PurchaseRate, StringFormat='₹ {0:N2}'}">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="VerticalAlignment" Value="Center"/>
-                            <Setter Property="HorizontalAlignment" Value="Right"/>
-                            <Setter Property="Padding" Value="0,0,12,0"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
                             <Setter Property="Foreground" Value="#1A1A1A"/>
                         </Style>
                     </DataGridTextColumn.ElementStyle>

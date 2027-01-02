@@ -173,7 +173,6 @@ public partial class BatchSelectDialog : Window
         public decimal Mrp            => Source.Mrp;
         public decimal RetailRate     => Source.RetailRate;
         public decimal WholesaleRate  => Source.WholesaleRate;
-        public decimal PurchaseRate   => Source.PurchaseRate;
 
         public BatchRow(int rowNo, InventoryBatch source)
         {
